@@ -180,22 +180,26 @@ test.describe('Word Search Clue Image Support', () => {
 
     const touchAction = await page.locator('#board-stage').evaluate((el) => getComputedStyle(el).touchAction);
     expect(touchAction).toBe('none');
-    const userSelect = await page.locator('#board-stage').evaluate((el) => getComputedStyle(el).userSelect);
+    const userSelect = await page.locator('#board-stage').evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return cs.userSelect ?? cs.webkitUserSelect ?? cs.getPropertyValue('-webkit-user-select');
+    });
     expect(userSelect).toBe('none');
 
     const snake = await page.evaluate(() => (typeof State !== 'undefined' && State.placedWords ? State.placedWords[0] : null));
     expect(snake).toBeTruthy();
 
-    const centers = [];
-    for (const c of snake.cells) {
-      const box = await page.locator(`.grid-cell[data-r="${c.r}"][data-c="${c.c}"]`).boundingBox();
-      centers.push({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
-    }
-    const strayBox = await page.locator('.grid-cell[data-r="0"][data-c="0"]').boundingBox();
-    const strayPt = { x: strayBox.x + strayBox.width / 2, y: strayBox.y + strayBox.height / 2 };
-
-    // Touch drag across snake cells while a second finger/palm taps another cell
-    await page.locator('#board-stage').evaluate((el, { pts, stray }) => {
+    // Touch drag across snake cells while a second finger/palm taps another cell.
+    // Compute pointer targets in-page at dispatch time so layout shifts can't stale the coords.
+    await page.locator('#board-stage').evaluate((el, cells) => {
+      const inner = document.getElementById('board-inner');
+      const rect = inner.getBoundingClientRect();
+      const toClient = (r, c) => {
+        const p = cellCenter(r, c);
+        return { x: rect.left + p.x, y: rect.top + p.y };
+      };
+      const pts = cells.map((cell) => toClient(cell.r, cell.c));
+      const stray = toClient(0, 0);
       const send = (type, id, pt, isPrimary = true) => {
         el.dispatchEvent(new PointerEvent(type, {
           bubbles: true,
@@ -214,7 +218,7 @@ test.describe('Word Search Clue Image Support', () => {
         send('pointermove', 1, pts[i], true);
       }
       send('pointerup', 1, pts[pts.length - 1], true);
-    }, { pts: centers, stray: strayPt });
+    }, snake.cells);
 
     await expect(page.locator('#found-count')).toHaveText('1');
     await expect(page.locator(`#tag-${snake.word}`)).toHaveClass(/found/);
@@ -228,12 +232,16 @@ test.describe('Word Search Clue Image Support', () => {
 
     const classic = await page.evaluate(() => (typeof State !== 'undefined' && State.placedWords ? State.placedWords[0] : null));
     expect(classic).toBeTruthy();
-    const b1 = await page.locator(`.grid-cell[data-r="${classic.cells[0].r}"][data-c="${classic.cells[0].c}"]`).boundingBox();
-    const lastCell = classic.cells[classic.cells.length - 1];
-    const b2 = await page.locator(`.grid-cell[data-r="${lastCell.r}"][data-c="${lastCell.c}"]`).boundingBox();
+    const tapPoints = await page.evaluate((cells) => {
+      const rect = document.getElementById('board-inner').getBoundingClientRect();
+      return cells.map((cell) => {
+        const p = cellCenter(cell.r, cell.c);
+        return { x: rect.left + p.x, y: rect.top + p.y };
+      });
+    }, [classic.cells[0], classic.cells[classic.cells.length - 1]]);
 
-    await page.touchscreen.tap(b1.x + b1.width / 2, b1.y + b1.height / 2);
-    await page.touchscreen.tap(b2.x + b2.width / 2, b2.y + b2.height / 2);
+    await page.touchscreen.tap(tapPoints[0].x, tapPoints[0].y);
+    await page.touchscreen.tap(tapPoints[1].x, tapPoints[1].y);
 
     await expect(page.locator('#found-count')).toHaveText('1');
     await expect(page.locator(`#tag-${classic.word}`)).toHaveClass(/found/);

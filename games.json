@@ -80,8 +80,8 @@
     {
       "id": "tracer-whiteboard",
       "title": "Tracer Whiteboard",
-      "category": "tool",
-      "path": "./apps/tools/tracer-whiteboard/index.html",
+      "category": "game",
+      "path": "./apps/games/tracer-whiteboard/index.html",
       "icon": "edit-3",
       "color": "text-blue",
       "description": "Interactive Handwriting & Shape Tracing Studio",
@@ -97,12 +97,12 @@
       "featured": true,
       "active": true,
       "guide": {
-        "short": "A versatile handwriting and shape tracing studio with interactive classroom writing guidelines.",
+        "short": "A Konva.js handwriting and shape tracing studio with writing lines, highlighter & eraser tools, collapsible controls, and saveable tracing sets.",
         "steps": [
-          "Choose between tracing letters, custom words, or geometric shapes.",
-          "Adjust blueprint boldness and toggle classroom handwriting guide rule-lines.",
-          "Trace directly on the interactive whiteboard using a touchscreen or mouse.",
-          "Navigate using the on-screen arrows to wipe the board and move to the next template instantly."
+          "Choose Letters (A–Z uppercase, lowercase, or Aa), Numbers (0–9), custom Words, or Shapes.",
+          "Adjust guide thickness, marker size, and toggle classroom writing lines. Minimize the control panel for a full-width board.",
+          "Trace smoothly with mouse, touch, or stylus using pen, highlighter, or eraser tools with undo and redo.",
+          "Save finished tracing results to your Library for later review or export them as a crisp PNG image."
         ]
       },
       "iconImage": "./media/app-icons/tracer-whiteboard.webp"
@@ -1003,11 +1003,11 @@
       "featured": false,
       "active": true,
       "guide": {
-        "short": "A professional scoreboard for tracking points across multiple teams.",
+        "short": "Track team and player points with Number, Stars, and Bars views, leader crowns, undo, keyboard shortcuts, and winner celebrations.",
         "steps": [
-          "Register your teams through the simplified entry interface.",
-          "Update scores instantly with large, tactile touch controls.",
-          "Reset or archive scores to mark the end of an epic session."
+          "Pick a Quick Start (2 Teams, 4 Teams, Class vs Teacher) or add teams, players, or a comma-separated list of names.",
+          "Tap the big +/− controls or press keys 1–9 (Shift+1–9 to subtract), click a score to jump to any number, and use Undo anytime.",
+          "Switch Display styles (Number, Stars, Bars with Goal), toggle Focus View for projectors, and hit Winner for a podium and confetti."
         ]
       },
       "iconImage": "./media/app-icons/scoreboard.webp"
@@ -1046,24 +1046,55 @@
       "path": "./apps/games/secret-code/index.html",
       "icon": "lock-keyhole",
       "color": "text-green",
-      "description": "Secret Code Word Puzzle",
+      "description": "Crack Caesar shift, number, and mirror codes in class or print A4 worksheets with decoder keys.",
       "tags": [
         "spelling",
         "reading",
-        "creative"
+        "creative",
+        "worksheet",
+        "printable"
       ],
       "difficulty": "medium",
       "ageRange": "8+",
       "guide": {
-        "short": "Engage students with secret messages and letter-code puzzles.",
+        "short": "Engage students with Caesar shift, number (A=1), and mirror code puzzles — live classroom game plus printable A4 worksheets.",
         "steps": [
-          "Type your secret word or sentence in the setup panel.",
-          "Show the symbol or number code key to your class of code breakers.",
-          "Students use logic and spelling to crack the hidden message."
+          "Type secret messages (add | clue for an optional hint) in Quick mode or pick a starter pack.",
+          "Switch between Caesar Shift, Number Code, or Mirror Code and click any key tile to highlight matching letters.",
+          "Open the Worksheet view to print A4 puzzle sheets with optional decoder keys, clues, and teacher answer keys."
         ]
       },
       "featured": false,
       "active": true,
+      "iconImage": "./media/app-icons/secret-code.webp"
+    },
+    {
+      "id": "secret-code-printable",
+      "title": "Secret Code Worksheet",
+      "category": "printable",
+      "path": "./apps/printables/secret-code/index.html",
+      "icon": "lock-keyhole",
+      "color": "text-orange",
+      "description": "Printable Cipher Worksheet Maker",
+      "tags": [
+        "spelling",
+        "reading",
+        "creative",
+        "worksheet"
+      ],
+      "difficulty": "medium",
+      "ageRange": "8+",
+      "featured": false,
+      "new": true,
+      "active": true,
+      "guide": {
+        "short": "Create printable A4 Caesar shift, number (A=1), and mirror code worksheets with decoder keys, clues, and teacher answer keys — sharing your Secret Code sets.",
+        "steps": [
+          "Type secret messages (add | clue for an optional hint) in Quick mode or pick a starter pack.",
+          "Choose Caesar Shift, Number Code, or Mirror Code and customize blank style, tile size, Decoder Key, clues, and Teacher Answer Key.",
+          "Print clean A4 handouts or share sets seamlessly with the Secret Code game."
+        ]
+      },
       "iconImage": "./media/app-icons/secret-code.webp"
     },
     {
@@ -1528,21 +1559,24 @@
       "title": "Word List",
       "category": "tool",
       "path": "./apps/tools/wordlist/index.html",
-      "icon": "list",
+      "icon": "list-checks",
       "color": "text-blue",
-      "description": "Random Word & Name Picker",
+      "description": "Projector-Ready List Generator, Random Picker & Group Mixer",
       "tags": [
         "vocabulary",
-        "randomizer"
+        "classroom-management",
+        "randomizer",
+        "spelling",
+        "tool"
       ],
       "difficulty": "easy",
       "ageRange": "6+",
       "guide": {
-        "short": "A sleek, digital list for making fair and random selections instantly.",
+        "short": "Generate projector-ready ESL vocabulary, number, letter, phonics, or custom lists. Switch between Board view (random picker, memory hide, check-off, sort) and Groups view (shuffled copies or even team splits), plus Copy and A4 printouts.",
         "steps": [
-          "Input your list of students, vocabulary, or classroom items.",
-          "Launch the generator to pick a random item with elegant animation.",
-          "Ensure total fairness in participation and activity selection."
+          "Choose a source: Topics with CEFR levels, Numbers, Letters & Phonics, or paste your own custom list with Saved Lists sync.",
+          "Use Board view to pick a random item, hide all for memory work, check items off, shuffle, sort, or quick-add words.",
+          "Switch to Groups view to shuffle multiple randomized copies or split items evenly into teams, then Copy All or Print A4."
         ]
       },
       "featured": false,
@@ -2592,36 +2626,6 @@
         ]
       },
       "iconImage": "./media/app-icons/happy-house.webp"
-    },
-    {
-      "id": "instant-list",
-      "title": "Instant List",
-      "category": "tool",
-      "path": "./apps/tools/instant-list/index.html",
-      "icon": "list-checks",
-      "color": "text-blue",
-      "description": "Projector-Ready Classroom List Generator",
-      "tags": [
-        "vocabulary",
-        "classroom-management",
-        "randomizer",
-        "spelling",
-        "tool"
-      ],
-      "difficulty": "easy",
-      "ageRange": "Teacher",
-      "featured": false,
-      "active": true,
-      "new": true,
-      "guide": {
-        "short": "Generate projector-ready ESL vocabulary, number, letter, phonics, or custom lists. Pick a random item, hide all for memory work, check items off, shuffle, sort, copy, or print an A4 worksheet.",
-        "steps": [
-          "Choose a mode: ESL banks with CEFR levels, numbers, letters and phonics, or paste your own one-per-line list.",
-          "Set list length, prefix style, columns, and board text size, then Generate Instant List.",
-          "Use Pick Random, Hide All, Shuffle, check-off, Copy, or Print for classroom and worksheet use."
-        ]
-      },
-      "iconImage": "./media/app-icons/instant-list.webp"
     },
     {
       "id": "classroom-studio",

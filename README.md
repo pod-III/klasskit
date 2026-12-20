@@ -206,7 +206,7 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 
 > **Legend:** `PRO` = Requires `pro` or `admin` role in Cloud mode · `?player` = Supports Dual-Window `BroadcastChannel` Student View
 
-### 🖨️ Printables (25)
+### 🖨️ Printables (26)
 
 *Ready-to-print A4 worksheets, handouts, flashcards, and classroom board puzzles.*
 
@@ -237,8 +237,9 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 | **Fill in The Blank** | `fillit-printable` · [`apps/printables/fillit/`](./apps/printables/fillit/index.html) | Printable Cloze Worksheet Maker |
 | **Word Sort Worksheet** | `word-sort-printable` · [`apps/printables/word-sort/`](./apps/printables/word-sort/index.html) | Printable Category Sorting Worksheet Maker |
 | **Fix-Em Worksheet** | `fixem-printable` · [`apps/printables/fixem/`](./apps/printables/fixem/index.html) | Printable Grammar Error-Hunt Worksheet |
+| **Secret Code Worksheet** | `secret-code-printable` · [`apps/printables/secret-code/`](./apps/printables/secret-code/index.html) | Printable Cipher Worksheet Maker |
 
-### 🧰 Teaching Tools (24)
+### 🧰 Teaching Tools (22)
 
 *Essential utilities for real-time classroom management, sound monitoring, and live instruction.*
 
@@ -260,21 +261,20 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 | **Teacher Library** `PRO` | `library` · [`apps/tools/library/`](./apps/tools/library/index.html) | Teacher’s Resource Library |
 | **Team Picker** | `teampicker` · [`apps/tools/teampicker/`](./apps/tools/teampicker/index.html) | Instant Team & Group Maker |
 | **Tense Diver** | `tenses-101` · [`apps/tools/tenses-101/`](./apps/tools/tenses-101/index.html) | Grammar Tense Exploration |
-| **Tracer Whiteboard** | `tracer-whiteboard` · [`apps/tools/tracer-whiteboard/`](./apps/tools/tracer-whiteboard/index.html) | Interactive Handwriting & Shape Tracing Studio |
 | **Video Library** | `youtube` · [`apps/tools/youtube/`](./apps/tools/youtube/index.html) | Curated Video Resource Library |
 | **Whiteboard** | `whiteboard` · [`apps/tools/whiteboard/`](./apps/tools/whiteboard/index.html) | Infinite Canvas for Ideas |
-| **Word List** | `wordlist` · [`apps/tools/wordlist/`](./apps/tools/wordlist/index.html) | Random Word & Name Picker |
+| **Word List** | `wordlist` · [`apps/tools/wordlist/`](./apps/tools/wordlist/index.html) | Projector-Ready List Generator, Random Picker & Group Mixer |
 | **Classroom Studio** | `classroom-studio` · [`apps/tools/classroom-studio/`](./apps/tools/classroom-studio/index.html) | Design Multi-Slide Presentations, Flashcards, Worksheets & Posters |
 | **Happy House** | `happy-house` · [`apps/tools/happy-house/`](./apps/tools/happy-house/index.html) | Positive Classroom Community World |
-| **Instant List** | `instant-list` · [`apps/tools/instant-list/`](./apps/tools/instant-list/index.html) | Projector-Ready Classroom List Generator |
 | **Media Deck** | `media-deck` · [`apps/tools/media-deck/`](./apps/tools/media-deck/index.html) | Instant Multi-Media Classroom Slide Switcher |
 
-### 🎮 Classroom Games (34)
+### 🎮 Classroom Games (35)
 
 *High-engagement battles, team challenges, and language games.*
 
 | Game | ID & Path | Description |
 | :--- | :--- | :--- |
+| **Tracer Whiteboard** | `tracer-whiteboard` · [`apps/games/tracer-whiteboard/`](./apps/games/tracer-whiteboard/index.html) | Interactive Handwriting & Shape Tracing Studio |
 | **Fill It** | `fillit` · [`apps/games/fillit/`](./apps/games/fillit/index.html) | Fill-in-the-Blank Grammar Game |
 | **Card Match** | `cardmatch` · [`apps/games/cardmatch/`](./apps/games/cardmatch/index.html) | Visual Memory Challenge |
 | **Detective Game** `PRO` | `dg` · [`apps/games/dg/`](./apps/games/dg/index.html) | Narrative Deduction Game |
@@ -295,7 +295,7 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 | **Reveal Pic** `?player` | `reveal-picture-game` · [`apps/games/reveal-picture-game/`](./apps/games/reveal-picture-game/index.html) | The Tile Reveal Mystery |
 | **Role & Speak** | `role-and-speak` · [`apps/games/role-and-speak/`](./apps/games/role-and-speak/index.html) | Dice-Powered Grammar Jam |
 | **RPG Hub** `PRO` `?player` | `dnd-hub` · [`apps/games/dnd-hub/`](./apps/games/dnd-hub/index.html) | Fantasy RPG toolkit with character roster, arcane tabletop VTT (`dnd-map`), and dungeon printer |
-| **Secret Code** | `secret-code` · [`apps/games/secret-code/`](./apps/games/secret-code/index.html) | Secret Code Word Puzzle |
+| **Secret Code** | `secret-code` · [`apps/games/secret-code/`](./apps/games/secret-code/index.html) | Crack Caesar shift, number, and mirror codes in class or print A4 worksheets with decoder keys. |
 | **Spell It** `?player` | `spellit` · [`apps/games/spellit/`](./apps/games/spellit/index.html) | Phonics Spelling Arena |
 | **Stop the Bus** | `stopthebus` · [`apps/games/stopthebus/`](./apps/games/stopthebus/index.html) | High-Speed Vocabulary Race |
 | **Story Dice** | `storydice` · [`apps/games/storydice/`](./apps/games/storydice/index.html) | Creative Story Catalyst |

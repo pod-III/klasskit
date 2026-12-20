@@ -83,8 +83,8 @@ const GENERAL_CATEGORY_LABELS = {
 const APP_META_OVERRIDES = {
   'roar-snore':
     'Interactive classroom sound monitor with animated Quiet Beast, Roar Battle boss mode, Studio Voice Gauge, and Bouncy Lab physics. Free ESL tool on KlassKit.',
-  'instant-list':
-    'Generate projector-ready ESL vocabulary, phonics, number, or custom lists with random picker, memory hide, shuffle, and A4 printouts. Free on KlassKit.',
+  'wordlist':
+    'Generate projector-ready ESL vocabulary, phonics, number, or custom lists with random picker, memory hide, shuffled multi-groups, and A4 printouts. Free on KlassKit.',
   'classroom-studio':
     'Browser-based classroom design studio for multi-slide ESL decks, flashcards, A4 worksheets, and posters with live chalk & laser pointer. Free on KlassKit.',
   'spinwheel':
