@@ -261,7 +261,7 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 | **Teacher Library** `PRO` | `library` · [`apps/tools/library/`](./apps/tools/library/index.html) | Teacher’s Resource Library |
 | **Team Picker** | `teampicker` · [`apps/tools/teampicker/`](./apps/tools/teampicker/index.html) | Instant Team & Group Maker |
 | **Tense Diver** | `tenses-101` · [`apps/tools/tenses-101/`](./apps/tools/tenses-101/index.html) | Grammar Tense Exploration |
-| **Video Library** | `youtube` · [`apps/tools/youtube/`](./apps/tools/youtube/index.html) | Curated Video Resource Library |
+| **Video Library** | `youtube` · [`apps/tools/youtube/`](./apps/tools/youtube/index.html) | Curated Video Library & Background Player |
 | **Whiteboard** | `whiteboard` · [`apps/tools/whiteboard/`](./apps/tools/whiteboard/index.html) | Infinite Canvas for Ideas |
 | **Word List** | `wordlist` · [`apps/tools/wordlist/`](./apps/tools/wordlist/index.html) | Projector-Ready List Generator, Random Picker & Group Mixer |
 | **Classroom Studio** | `classroom-studio` · [`apps/tools/classroom-studio/`](./apps/tools/classroom-studio/index.html) | Design Multi-Slide Presentations, Flashcards, Worksheets & Posters |

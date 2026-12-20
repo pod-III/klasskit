@@ -666,7 +666,7 @@
       "path": "./apps/games/findball/index.html",
       "icon": "help-circle",
       "color": "text-green",
-      "description": "The Great Cup Shuffle",
+      "description": "Illustrated cup shuffle game with Challenge Cards, teams & projector Student View",
       "tags": [
         "interactive",
         "memory"
@@ -674,11 +674,12 @@
       "difficulty": "medium",
       "ageRange": "6+",
       "guide": {
-        "short": "A classic test of focus and visual tracking.",
+        "short": "Track the hidden ball across 10 cup styles and 6 scenes — with optional Challenge Cards under each cup.",
         "steps": [
-          "Lock your eyes on the ball before the cups begin to move.",
-          "Track the cups as they shuffle at increasing speeds.",
-          "Identify the correct cup to reveal the hidden ball and win."
+          "Choose 2–8 cups, 1+ hidden balls, shuffle speed, cup style, and scene in Setup.",
+          "Press Start Game and watch closely as the hidden balls lift before shuffling.",
+          "Click a cup or press keys 1–8 to guess, reveal a Challenge Card, and award team points.",
+          "Use Reveal All (P) anytime or open Student View for a clean projector window."
         ]
       },
       "featured": false,
@@ -1864,10 +1865,11 @@
       "path": "./apps/tools/youtube/index.html",
       "icon": "tv",
       "color": "text-blue",
-      "description": "Curated Video Resource Library",
+      "description": "Curated Video Library & Background Player",
       "tags": [
         "presentation",
         "visual",
+        "listening",
         "teaching",
         "tool"
       ],
@@ -1876,11 +1878,11 @@
       "featured": false,
       "active": true,
       "guide": {
-        "short": "Build and host a professional library of classroom video resources for your lessons.",
+        "short": "Organize, cue, and play distraction-free classroom videos with background mini-player and audio-only modes.",
         "steps": [
-          "Add videos with a YouTube link to build your classroom video collection.",
-          "Organize your collection for instant, distraction-free playback.",
-          "Manage your resources by archiving or updating unit-specific videos."
+          "Add videos individually or paste a list of YouTube links with optional titles, categories, and start timestamps.",
+          "Organize videos into lesson playlists, mark timestamp cues with auto-pause, and save teacher notes.",
+          "Minimize the player to a floating mini-player or background audio bar while browsing your library, or click Exit to stop."
         ]
       },
       "iconImage": "./media/app-icons/youtube.webp"
