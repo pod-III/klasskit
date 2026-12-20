@@ -19,12 +19,13 @@
   <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=4" />
   <link rel="stylesheet" href="../../../css/base.css?v=4" />
   <link rel="stylesheet" href="../../../css/components.css?v=4" />
-  <link rel="stylesheet" href="./style.css?v=1" />
+  <link rel="stylesheet" href="./style.css?v=2" />
 
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
   <script defer src="/supabase.js"></script>
   <script defer src="https://unpkg.com/lucide@1.16.0"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+  <script defer src="../../../components/theme-picker.js"></script>
   <script defer src="../../../components/input-modal.js"></script>
   <script defer src="../../../components/sets-library.js"></script>
   <script defer src="../../../components/media-manager.js"></script>
@@ -36,20 +37,19 @@
   <div id="print-export-area" class="hidden"></div>
 
   <!-- =========================================================================
-       1. TOP ACTION BAR
+       1. TOP HEADER BAR (Canva-clean, compact for 1366×768)
        ========================================================================= -->
-  <header class="h-14 lg:h-16 px-2.5 lg:px-4 flex items-center justify-between gap-2 border-b-[3px] border-[var(--line)] bg-[var(--card)] z-30 shrink-0">
-    <!-- Left: Brand Badge + Preset + Library -->
-    <div class="flex items-center gap-2 min-w-0">
+  <header class="h-14 px-2.5 lg:px-3.5 flex items-center justify-between gap-2 border-b-[3px] border-[var(--line)] bg-[var(--card)] z-30 shrink-0">
+    <!-- Left: Brand + Canvas Size + My Designs + Save -->
+    <div class="flex items-center gap-1.5 lg:gap-2 min-w-0">
       <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl border-[2.5px] border-[var(--line)] bg-[var(--pink)] text-[var(--on-pink)] shadow-[3px_3px_0_var(--line)] shrink-0">
         <i data-lucide="palette" class="w-4 h-4 stroke-[2.5]"></i>
-        <span class="font-fredoka font-bold tracking-wide text-xs lg:text-sm uppercase hidden sm:inline">KLASSKIT STUDIO</span>
+        <span class="font-fredoka font-bold tracking-wide text-xs lg:text-sm uppercase hidden sm:inline">Studio</span>
       </div>
 
-      <!-- Canvas Preset Selector -->
       <div class="flex items-center gap-1 bg-[var(--surface-muted)] px-2 py-1 rounded-xl border-2 border-[var(--line)] shrink-0">
-        <i data-lucide="layout-template" class="w-3.5 h-3.5 text-[var(--ink-muted)] shrink-0 hidden md:inline"></i>
-        <select id="preset-select" aria-label="Canvas Size Preset" class="bg-transparent font-bold text-xs text-[var(--ink)] focus:outline-none cursor-pointer pr-1">
+        <i data-lucide="scaling" class="w-3.5 h-3.5 text-[var(--ink-muted)] shrink-0 hidden md:inline"></i>
+        <select id="preset-select" aria-label="Canvas Size" class="bg-transparent font-bold text-xs text-[var(--ink)] focus:outline-none cursor-pointer pr-1">
           <option value="slide">16:9 Slide</option>
           <option value="flashcard">Flashcard (4:3)</option>
           <option value="a4">A4 Worksheet</option>
@@ -57,91 +57,67 @@
         </select>
       </div>
 
-      <!-- KlassKitSets Library & Save -->
-      <button id="btn-open-library" class="btn-chunky h-9 px-2.5 bg-[var(--surface-muted)] text-[var(--ink)] font-bold text-xs flex items-center gap-1.5 shrink-0" title="My Saved Designs &amp; Decks">
-        <i data-lucide="folder-heart" class="w-4 h-4"></i>
+      <div class="hidden sm:block w-px h-6 bg-[var(--line-muted)] mx-0.5"></div>
+
+      <button id="btn-open-library" class="btn-chunky btn-plain-case h-8 px-2.5 bg-[var(--surface-muted)] text-[var(--ink)] font-bold text-xs flex items-center gap-1.5 shrink-0" title="My Saved Designs &amp; Decks">
+        <i data-lucide="folder-heart" class="w-3.5 h-3.5"></i>
         <span class="hidden xl:inline">My Designs</span>
       </button>
-      <button id="btn-save-set" class="btn-chunky h-9 px-2.5 bg-[var(--surface-muted)] text-[var(--ink)] font-bold text-xs flex items-center gap-1.5 shrink-0" title="Save to My Designs (Ctrl+S)">
-        <i data-lucide="save" class="w-4 h-4"></i>
+      <button id="btn-save-set" class="btn-chunky btn-plain-case h-8 px-2.5 bg-[var(--surface-muted)] text-[var(--ink)] font-bold text-xs flex items-center gap-1.5 shrink-0" title="Save to My Designs (Ctrl+S)">
+        <i data-lucide="save" class="w-3.5 h-3.5"></i>
         <span class="hidden xl:inline">Save</span>
       </button>
-      <span id="active-deck-badge" class="hidden 2xl:inline-block text-xs font-bold text-[var(--ink-muted)] truncate max-w-[130px] px-1">Unsaved Deck</span>
-    </div>
 
-    <!-- Center: Undo/Redo, Zoom, Present CTA -->
-    <div class="flex items-center gap-1.5 shrink-0">
-      <div class="flex items-center gap-1">
-        <button id="btn-undo" class="btn-chunky w-8 h-8 lg:w-9 lg:h-9 bg-[var(--surface-muted)] flex items-center justify-center" title="Undo (Ctrl+Z)" disabled>
-          <i data-lucide="undo-2" class="w-4 h-4"></i>
+      <div class="flex items-center gap-1 ml-0.5">
+        <button id="btn-undo" class="btn-chunky w-8 h-8 bg-[var(--surface-muted)] flex items-center justify-center" title="Undo (Ctrl+Z)" disabled>
+          <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
         </button>
-        <button id="btn-redo" class="btn-chunky w-8 h-8 lg:w-9 lg:h-9 bg-[var(--surface-muted)] flex items-center justify-center" title="Redo (Ctrl+Y)" disabled>
-          <i data-lucide="redo-2" class="w-4 h-4"></i>
+        <button id="btn-redo" class="btn-chunky w-8 h-8 bg-[var(--surface-muted)] flex items-center justify-center" title="Redo (Ctrl+Y)" disabled>
+          <i data-lucide="redo-2" class="w-3.5 h-3.5"></i>
         </button>
       </div>
 
-      <!-- Zoom Controls -->
-      <div class="hidden md:flex items-center gap-1 bg-[var(--surface-muted)] px-1.5 py-0.5 rounded-xl border-2 border-[var(--line)]">
-        <button id="btn-zoom-out" class="p-1 rounded-lg hover:bg-[var(--card)]" title="Zoom Out">
-          <i data-lucide="minus" class="w-3.5 h-3.5"></i>
-        </button>
-        <span id="zoom-label" class="font-mono text-xs font-bold w-10 text-center">100%</span>
-        <button id="btn-zoom-in" class="p-1 rounded-lg hover:bg-[var(--card)]" title="Zoom In">
-          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-        </button>
-        <button id="btn-zoom-fit" class="px-1.5 py-0.5 text-[11px] font-bold rounded-lg bg-[var(--card)] border border-[var(--line)] hover:bg-[var(--orange)] hover:text-[var(--on-orange)]" title="Fit to Screen">
-          Fit
-        </button>
-      </div>
-
-      <!-- Primary Present CTA -->
-      <button id="btn-present" class="btn-chunky h-9 px-3.5 bg-[var(--green)] text-[var(--on-green)] font-fredoka font-bold text-xs lg:text-sm flex items-center gap-1.5" title="Present Fullscreen (F5)">
-        <i data-lucide="play" class="w-4 h-4 fill-current"></i>
-        <span>Present</span>
-      </button>
+      <span id="active-deck-badge" class="hidden 2xl:inline-block text-xs font-bold text-[var(--ink-muted)] truncate max-w-[140px] px-1.5">Unsaved Deck</span>
     </div>
 
-    <!-- Right: Exports, Theme Switcher, Dark Mode, SFX -->
+    <!-- Right: Exports, Present CTA, Shared Theme Picker, Dark Mode, SFX -->
     <div class="flex items-center gap-1.5 shrink-0">
-      <div class="hidden sm:flex items-center gap-1">
-        <button id="btn-save-json" class="btn-chunky w-8 h-8 lg:w-9 lg:h-9 bg-[var(--surface-muted)] flex items-center justify-center" title="Export Project (.json)">
-          <i data-lucide="file-down" class="w-4 h-4"></i>
+      <div class="hidden md:flex items-center gap-1">
+        <button id="btn-save-json" class="btn-chunky w-8 h-8 bg-[var(--surface-muted)] flex items-center justify-center" title="Download Backup (.json)">
+          <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
         </button>
-        <label class="btn-chunky w-8 h-8 lg:w-9 lg:h-9 bg-[var(--surface-muted)] flex items-center justify-center cursor-pointer" title="Import Project (.json)">
-          <i data-lucide="file-up" class="w-4 h-4"></i>
+        <label class="btn-chunky w-8 h-8 bg-[var(--surface-muted)] flex items-center justify-center cursor-pointer" title="Open Backup (.json)">
+          <i data-lucide="file-up" class="w-3.5 h-3.5"></i>
           <input type="file" id="input-load-json" accept=".json" class="hidden" />
         </label>
       </div>
 
-      <button id="btn-print" class="btn-chunky h-9 px-2.5 bg-[var(--orange)] text-[var(--on-orange)] font-bold text-xs flex items-center gap-1" title="Print / Save Multi-Page PDF">
-        <i data-lucide="printer" class="w-4 h-4"></i>
-        <span class="hidden xl:inline">PDF</span>
+      <button id="btn-print" class="btn-chunky h-8 px-2.5 bg-[var(--orange)] text-[var(--on-orange)] font-bold text-xs flex items-center gap-1" title="Print / Save Multi-Page PDF">
+        <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+        <span class="hidden lg:inline">PDF</span>
       </button>
 
-      <button id="btn-export-png" class="btn-chunky h-9 px-2.5 bg-[var(--blue)] text-[var(--on-blue)] font-bold text-xs flex items-center gap-1" title="Download Current Slide PNG (2x)">
-        <i data-lucide="download" class="w-4 h-4"></i>
-        <span class="hidden xl:inline">PNG</span>
+      <button id="btn-export-png" class="btn-chunky h-8 px-2.5 bg-[var(--blue)] text-[var(--on-blue)] font-bold text-xs flex items-center gap-1" title="Download Current Slide PNG (2x)">
+        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+        <span class="hidden lg:inline">PNG</span>
       </button>
 
-      <!-- Theme Switcher Pill -->
-      <div class="relative" id="theme-menu-wrapper">
-        <button id="btn-theme-menu" class="btn-pill h-8 px-2.5 bg-[var(--surface-muted)] flex items-center gap-1 text-xs font-bold" title="Color Theme">
-          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[var(--pink)]"></i>
-          <span id="current-theme-label" class="hidden lg:inline">Rainbow</span>
-          <i data-lucide="chevron-down" class="w-3 h-3"></i>
-        </button>
-        <div id="theme-dropdown" class="hidden absolute right-0 mt-2 w-48 brutal-panel p-2 z-50 space-y-1">
-          <div class="text-[10px] font-extrabold uppercase tracking-wider text-[var(--ink-muted)] px-2 py-1">10-Theme Palette</div>
-          <div id="theme-options-list" class="space-y-1 max-h-64 overflow-y-auto"></div>
-        </div>
-      </div>
-
-      <button id="btn-dark-mode" class="btn-chunky w-8 h-8 lg:w-9 lg:h-9 bg-[var(--surface-muted)] flex items-center justify-center" title="Toggle Dark / Blackboard Mode">
-        <i id="icon-dark-mode" data-lucide="moon" class="w-4 h-4"></i>
+      <button id="btn-present" class="btn-chunky h-8 px-3.5 bg-[var(--green)] text-[var(--on-green)] font-fredoka font-bold text-xs lg:text-sm flex items-center gap-1.5" title="Present Fullscreen (F5)">
+        <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
+        <span>Present</span>
       </button>
 
-      <button id="btn-sfx" class="btn-chunky w-8 h-8 lg:w-9 lg:h-9 bg-[var(--surface-muted)] flex items-center justify-center hidden sm:flex" title="Toggle Click Sound Effects">
-        <i id="icon-sfx" data-lucide="volume-2" class="w-4 h-4"></i>
+      <div class="hidden sm:block w-px h-6 bg-[var(--line-muted)] mx-0.5"></div>
+
+      <!-- Shared KlassKit 10-Theme Picker -->
+      <div data-kk-theme-picker data-align="right" data-close-on-select="true"></div>
+
+      <button id="btn-dark-mode" class="btn-chunky w-8 h-8 bg-[var(--surface-muted)] flex items-center justify-center" title="Toggle Dark / Blackboard Mode">
+        <i id="icon-dark-mode" data-lucide="moon" class="w-3.5 h-3.5"></i>
+      </button>
+
+      <button id="btn-sfx" class="btn-chunky w-8 h-8 bg-[var(--surface-muted)] flex items-center justify-center hidden sm:flex" title="Toggle Click Sound Effects">
+        <i id="icon-sfx" data-lucide="volume-2" class="w-3.5 h-3.5"></i>
       </button>
     </div>
   </header>
@@ -151,297 +127,617 @@
        ========================================================================= -->
   <div class="flex-1 flex min-h-0 overflow-hidden">
 
-    <!-- LEFT TOOL RAIL -->
-    <aside id="left-rail" class="w-[272px] lg:w-[296px] border-r-[3px] border-[var(--line)] bg-[var(--card)] flex shrink-0 z-20">
-      <!-- Tool Category Tabs -->
-      <nav class="w-16 border-r-[2.5px] border-[var(--line)] bg-[var(--surface-muted)] flex flex-col items-center py-2.5 gap-2 shrink-0">
-        <button data-tab="templates" class="tool-tab-btn w-12 h-12 rounded-xl border-2 border-[var(--line)] bg-[var(--pink)] text-[var(--on-pink)] shadow-[2px_2px_0_var(--line)] flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold">
-          <i data-lucide="layout-grid" class="w-4 h-4"></i>
+    <!-- LEFT TOOL RAIL (Icon Bar + Collapsible Canva Drawer) -->
+    <aside id="left-rail" class="flex shrink-0 z-20 border-r-[3px] border-[var(--line)] bg-[var(--card)]">
+      <!-- Narrow Icon Rail -->
+      <nav class="w-[66px] border-r-[2px] border-[var(--line)] bg-[var(--surface-muted)] flex flex-col items-center py-2.5 gap-1.5 shrink-0" aria-label="Design tools">
+        <button data-tab="templates" class="tool-tab-btn active w-[54px] h-[52px] rounded-xl border-2 border-transparent hover:border-[var(--line)] hover:bg-[var(--card)] flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-[var(--ink)]">
+          <i data-lucide="layout-template" class="w-4 h-4"></i>
           <span>Decks</span>
         </button>
-        <button data-tab="text" class="tool-tab-btn w-12 h-12 rounded-xl border-2 border-transparent hover:border-[var(--line)] hover:bg-[var(--card)] flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-[var(--ink)]">
+        <button data-tab="text" class="tool-tab-btn w-[54px] h-[52px] rounded-xl border-2 border-transparent hover:border-[var(--line)] hover:bg-[var(--card)] flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-[var(--ink)]">
           <i data-lucide="type" class="w-4 h-4"></i>
           <span>Text</span>
         </button>
-        <button data-tab="elements" class="tool-tab-btn w-12 h-12 rounded-xl border-2 border-transparent hover:border-[var(--line)] hover:bg-[var(--card)] flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-[var(--ink)]">
+        <button data-tab="elements" class="tool-tab-btn w-[54px] h-[52px] rounded-xl border-2 border-transparent hover:border-[var(--line)] hover:bg-[var(--card)] flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-[var(--ink)]">
           <i data-lucide="shapes" class="w-4 h-4"></i>
           <span>Elements</span>
         </button>
-        <button data-tab="media" class="tool-tab-btn w-12 h-12 rounded-xl border-2 border-transparent hover:border-[var(--line)] hover:bg-[var(--card)] flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-[var(--ink)]">
+        <button data-tab="media" class="tool-tab-btn w-[54px] h-[52px] rounded-xl border-2 border-transparent hover:border-[var(--line)] hover:bg-[var(--card)] flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-[var(--ink)]">
           <i data-lucide="image-plus" class="w-4 h-4"></i>
-          <span>Images</span>
+          <span>Uploads</span>
         </button>
-        <button data-tab="draw" class="tool-tab-btn w-12 h-12 rounded-xl border-2 border-transparent hover:border-[var(--line)] hover:bg-[var(--card)] flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-[var(--ink)]">
+        <button data-tab="draw" class="tool-tab-btn w-[54px] h-[52px] rounded-xl border-2 border-transparent hover:border-[var(--line)] hover:bg-[var(--card)] flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-[var(--ink)]">
           <i data-lucide="pen-tool" class="w-4 h-4"></i>
           <span>Draw</span>
         </button>
+        <button data-tab="background" class="tool-tab-btn w-[54px] h-[52px] rounded-xl border-2 border-transparent hover:border-[var(--line)] hover:bg-[var(--card)] flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-[var(--ink)]">
+          <i data-lucide="paint-bucket" class="w-4 h-4"></i>
+          <span>Paper</span>
+        </button>
       </nav>
 
-      <!-- Tool Panel Content -->
-      <div class="flex-1 overflow-y-auto p-3 space-y-4">
-
-        <!-- TAB 1: TEMPLATES & DECKS -->
-        <div id="panel-templates" class="tool-panel space-y-3">
-          <div>
-            <h2 class="font-fredoka text-sm font-bold uppercase tracking-wide">Presentation Decks</h2>
-            <p class="text-[11px] text-[var(--ink-muted)] mt-0.5">Multi-slide starters ready to teach &amp; present.</p>
-          </div>
-          <button data-deck="lesson-deck" class="deck-card w-full p-2.5 brutal-panel text-left hover:bg-[var(--surface-muted)] transition flex items-center gap-2.5">
-            <div class="w-10 h-10 rounded-xl border-2 border-[var(--line)] bg-[var(--blue)] text-[var(--on-blue)] flex items-center justify-center shrink-0">
-              <i data-lucide="presentation" class="w-5 h-5"></i>
-            </div>
-            <div>
-              <div class="font-fredoka font-bold text-xs">4-Slide Lesson Deck</div>
-              <div class="text-[11px] text-[var(--ink-muted)]">Title, Objectives, Vocab &amp; Quiz</div>
-            </div>
+      <!-- Collapsible Tool Drawer Content -->
+      <div id="left-drawer" class="w-[244px] lg:w-[258px] flex flex-col min-h-0 bg-[var(--card)] relative">
+        <!-- Drawer Collapse Header -->
+        <div class="h-10 px-3 flex items-center justify-between border-b border-[var(--line-muted)] shrink-0">
+          <span id="left-drawer-title" class="font-fredoka text-xs font-bold uppercase tracking-wide text-[var(--ink)]">Decks &amp; Layouts</span>
+          <button id="btn-collapse-drawer" class="w-6 h-6 rounded-lg hover:bg-[var(--surface-muted)] flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink)]" title="Collapse Panel">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
           </button>
+        </div>
 
-          <div class="pt-1 border-t-2 border-[var(--line-muted)]">
-            <div class="flex items-center justify-between mb-1.5">
-              <h3 class="font-fredoka text-xs font-bold uppercase tracking-wide">Single Slide &amp; Print Layouts</h3>
+        <div class="flex-1 overflow-y-auto p-3 space-y-4">
+          <!-- TAB 1: DECKS & TEMPLATES -->
+          <div id="panel-templates" class="tool-panel space-y-3">
+            <p class="text-[11px] text-[var(--ink-muted)] leading-snug">Pick a starter deck or slide layout. Click any layout to customize it.</p>
+
+            <button data-deck="lesson-deck" class="deck-card w-full p-2.5 brutal-panel text-left hover:bg-[var(--surface-muted)] transition space-y-2">
+              <div class="tpl-mini tpl-mini-deck">
+                <div class="tpl-mini-slide"><span class="tpl-bar bg-[var(--pink)] w-1/2"></span><span class="tpl-bar bg-[var(--ink)] w-3/4 h-2"></span></div>
+                <div class="tpl-mini-slide"><span class="tpl-bar bg-[var(--blue)] w-full h-1.5"></span><span class="tpl-bar bg-[var(--surface-muted)] w-full h-1"></span><span class="tpl-bar bg-[var(--surface-muted)] w-full h-1"></span></div>
+                <div class="tpl-mini-slide flex-row gap-1"><span class="flex-1 h-full rounded bg-[var(--blue)]/25 border border-[var(--line)]/40"></span><span class="flex-1 h-full rounded bg-[var(--pink)]/25 border border-[var(--line)]/40"></span></div>
+                <div class="tpl-mini-slide"><span class="tpl-bar bg-[var(--green)] w-1/2"></span><div class="grid grid-cols-2 gap-0.5 flex-1"><span class="rounded bg-[var(--orange)]/30"></span><span class="rounded bg-[var(--green)]/30"></span></div></div>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <div class="font-fredoka font-bold text-xs">4-Slide Lesson Deck</div>
+                  <div class="text-[10px] text-[var(--ink-muted)]">Title • Goals • Compare • Quiz</div>
+                </div>
+                <span class="px-1.5 py-0.5 rounded-md bg-[var(--blue)] text-[var(--on-blue)] text-[10px] font-bold">Deck</span>
+              </div>
+            </button>
+
+            <div class="pt-2 border-t-2 border-[var(--line-muted)] space-y-2">
+              <div class="flex items-center justify-between">
+                <h3 class="font-fredoka text-[11px] font-bold uppercase tracking-wide text-[var(--ink-muted)]">Single Layouts</h3>
+              </div>
+              <label class="flex items-center gap-1.5 text-[11px] font-bold text-[var(--ink-muted)] cursor-pointer select-none">
+                <input type="checkbox" id="chk-template-new-page" class="rounded border-2 border-[var(--line)] accent-[var(--blue)]" />
+                <span>Add as new slide</span>
+              </label>
+              <div class="grid grid-cols-2 gap-2">
+                <button data-template="slide-title" class="tpl-card p-1.5 brutal-panel text-left hover:bg-[var(--surface-muted)] space-y-1.5">
+                  <div class="tpl-mini-single">
+                    <span class="tpl-bar bg-[var(--pink)] w-1/3"></span>
+                    <span class="tpl-bar bg-[var(--ink)] w-4/5 h-2"></span>
+                    <span class="tpl-bar bg-[var(--orange)] w-2/5 mt-auto"></span>
+                  </div>
+                  <div class="font-fredoka font-bold text-[10px] truncate px-0.5">Hero Title</div>
+                </button>
+
+                <button data-template="slide-objectives" class="tpl-card p-1.5 brutal-panel text-left hover:bg-[var(--surface-muted)] space-y-1.5">
+                  <div class="tpl-mini-single">
+                    <span class="tpl-bar bg-[var(--blue)] w-full h-2"></span>
+                    <span class="tpl-bar bg-[var(--pink)]/30 w-full h-2"></span>
+                    <span class="tpl-bar bg-[var(--green)]/30 w-full h-2"></span>
+                    <span class="tpl-bar bg-[var(--orange)]/30 w-full h-2"></span>
+                  </div>
+                  <div class="font-fredoka font-bold text-[10px] truncate px-0.5">Goals List</div>
+                </button>
+
+                <button data-template="slide-columns" class="tpl-card p-1.5 brutal-panel text-left hover:bg-[var(--surface-muted)] space-y-1.5">
+                  <div class="tpl-mini-single">
+                    <span class="tpl-bar bg-[var(--ink)] w-1/2"></span>
+                    <div class="grid grid-cols-2 gap-1 flex-1 mt-0.5">
+                      <span class="rounded bg-[var(--blue)]/25 border border-[var(--line)]/40"></span>
+                      <span class="rounded bg-[var(--pink)]/25 border border-[var(--line)]/40"></span>
+                    </div>
+                  </div>
+                  <div class="font-fredoka font-bold text-[10px] truncate px-0.5">Compare</div>
+                </button>
+
+                <button data-template="slide-quiz" class="tpl-card p-1.5 brutal-panel text-left hover:bg-[var(--surface-muted)] space-y-1.5">
+                  <div class="tpl-mini-single">
+                    <span class="tpl-bar bg-[var(--green)] w-1/3"></span>
+                    <div class="grid grid-cols-2 gap-1 flex-1 mt-0.5">
+                      <span class="rounded bg-[var(--orange)]/30"></span>
+                      <span class="rounded bg-[var(--green)]/30"></span>
+                      <span class="rounded bg-[var(--blue)]/30"></span>
+                      <span class="rounded bg-[var(--pink)]/30"></span>
+                    </div>
+                  </div>
+                  <div class="font-fredoka font-bold text-[10px] truncate px-0.5">Quick Quiz</div>
+                </button>
+
+                <button data-template="flashcard" class="tpl-card p-1.5 brutal-panel text-left hover:bg-[var(--surface-muted)] space-y-1.5">
+                  <div class="tpl-mini-single items-center justify-center">
+                    <span class="w-4 h-4 rounded-full bg-[var(--pink)]/40"></span>
+                    <span class="tpl-bar bg-[var(--ink)] w-3/5 h-1.5"></span>
+                  </div>
+                  <div class="font-fredoka font-bold text-[10px] truncate px-0.5">Flashcard</div>
+                </button>
+
+                <button data-template="worksheet" class="tpl-card p-1.5 brutal-panel text-left hover:bg-[var(--surface-muted)] space-y-1.5">
+                  <div class="tpl-mini-single">
+                    <span class="tpl-bar bg-[var(--blue)] w-full h-2"></span>
+                    <span class="rounded border border-dashed border-[var(--line-muted)] flex-1"></span>
+                    <span class="rounded border border-[var(--line-muted)] h-3"></span>
+                  </div>
+                  <div class="font-fredoka font-bold text-[10px] truncate px-0.5">A4 Sheet</div>
+                </button>
+
+                <button data-template="poster" class="tpl-card p-1.5 brutal-panel text-left hover:bg-[var(--surface-muted)] space-y-1.5 col-span-2">
+                  <div class="tpl-mini-single items-center">
+                    <span class="tpl-bar bg-[var(--orange)] w-3/4 h-2"></span>
+                    <span class="tpl-bar bg-[var(--ink)]/40 w-2/3"></span>
+                    <span class="tpl-bar bg-[var(--ink)]/40 w-1/2"></span>
+                  </div>
+                  <div class="font-fredoka font-bold text-[10px] truncate px-0.5">Class Rules Poster (1:1)</div>
+                </button>
+              </div>
             </div>
-            <label class="flex items-center gap-1.5 text-[11px] font-bold text-[var(--ink-muted)] mb-2 cursor-pointer">
-              <input type="checkbox" id="chk-template-new-page" class="rounded border-2 border-[var(--line)]" />
-              <span>Insert as new page (don't replace)</span>
+          </div>
+
+          <!-- TAB 2: TEXT -->
+          <div id="panel-text" class="tool-panel hidden space-y-3">
+            <div class="space-y-2">
+              <button id="btn-add-h1" class="studio-card-btn w-full px-3 py-2.5 bg-[var(--surface-muted)] font-fredoka text-lg font-bold leading-tight">
+                Add a heading
+              </button>
+              <button id="btn-add-h2" class="studio-card-btn w-full px-3 py-2 bg-[var(--surface-muted)] font-fredoka text-sm font-bold">
+                Add a subheading
+              </button>
+              <button id="btn-add-body" class="studio-card-btn w-full px-3 py-2 bg-[var(--surface-muted)] text-xs font-semibold">
+                Add body text
+              </button>
+            </div>
+
+            <div class="pt-2 border-t-2 border-[var(--line-muted)] space-y-2">
+              <h3 class="font-fredoka text-[11px] font-bold uppercase tracking-wide text-[var(--ink-muted)]">Quick Combos</h3>
+              <button id="btn-add-pill" class="studio-card-btn w-full p-2.5 bg-[var(--orange)] text-[var(--on-orange)] !flex-row !items-center justify-between gap-2">
+                <span class="font-fredoka font-bold text-xs tracking-wide uppercase">Key Point Badge</span>
+                <i data-lucide="tag" class="w-4 h-4 shrink-0"></i>
+              </button>
+              <button id="btn-combo-title" class="studio-card-btn w-full p-2.5 bg-[var(--card)] gap-0.5">
+                <div class="font-fredoka font-bold text-sm text-[var(--pink)] leading-none">UNIT TITLE</div>
+                <div class="text-[11px] text-[var(--ink-muted)]">Tap twice to edit subtitle</div>
+              </button>
+              <button id="btn-combo-quote" class="studio-card-btn w-full p-2.5 bg-[var(--card)] border-l-[5px] border-l-[var(--blue)] gap-0.5">
+                <div class="font-fredoka font-bold text-xs italic leading-snug">"Great quote goes here"</div>
+                <div class="text-[10px] text-[var(--ink-muted)]">— Class Speaker</div>
+              </button>
+              <button id="btn-combo-vocab" class="studio-card-btn w-full p-2.5 bg-[var(--card)] gap-0.5">
+                <div class="font-fredoka font-bold text-sm text-[var(--blue)] leading-none">WORD</div>
+                <div class="font-mono text-[10px] text-[var(--ink-muted)]">/wɜːrd/ • noun</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- TAB 3: ELEMENTS & STICKERS -->
+          <div id="panel-elements" class="tool-panel hidden space-y-3">
+            <div class="relative">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-[var(--ink-muted)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input id="input-element-search" type="search" placeholder="Search stickers &amp; shapes..." class="w-full pl-8 pr-2.5 py-1.5 rounded-xl border-2 border-[var(--line)] bg-[var(--surface-muted)] text-xs font-bold focus:outline-none focus:bg-[var(--card)]" />
+            </div>
+
+            <div id="shapes-section" class="space-y-2">
+              <h3 class="font-fredoka text-[11px] font-bold uppercase tracking-wide text-[var(--ink-muted)]">Shapes</h3>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button id="btn-shape-rect" data-keywords="card box rectangle square rounded" class="element-item btn-chunky p-2 bg-[var(--surface-muted)] flex flex-col items-center gap-1 text-[10px] font-bold">
+                  <i data-lucide="square" class="w-4 h-4"></i><span>Card</span>
+                </button>
+                <button id="btn-shape-circle" data-keywords="circle round dot" class="element-item btn-chunky p-2 bg-[var(--surface-muted)] flex flex-col items-center gap-1 text-[10px] font-bold">
+                  <i data-lucide="circle" class="w-4 h-4"></i><span>Circle</span>
+                </button>
+                <button id="btn-shape-triangle" data-keywords="triangle pyramid" class="element-item btn-chunky p-2 bg-[var(--surface-muted)] flex flex-col items-center gap-1 text-[10px] font-bold">
+                  <i data-lucide="triangle" class="w-4 h-4"></i><span>Triangle</span>
+                </button>
+                <button id="btn-shape-star" data-keywords="star reward rating" class="element-item btn-chunky p-2 bg-[var(--surface-muted)] flex flex-col items-center gap-1 text-[10px] font-bold">
+                  <i data-lucide="star" class="w-4 h-4"></i><span>Star</span>
+                </button>
+                <button id="btn-shape-diamond" data-keywords="diamond rhombus kite" class="element-item btn-chunky p-2 bg-[var(--surface-muted)] flex flex-col items-center gap-1 text-[10px] font-bold">
+                  <i data-lucide="diamond" class="w-4 h-4"></i><span>Diamond</span>
+                </button>
+                <button id="btn-shape-pill" data-keywords="pill badge tag oval" class="element-item btn-chunky p-2 bg-[var(--surface-muted)] flex flex-col items-center gap-1 text-[10px] font-bold">
+                  <i data-lucide="rectangle-horizontal" class="w-4 h-4"></i><span>Pill</span>
+                </button>
+                <button id="btn-shape-arrow" data-keywords="arrow right pointer" class="element-item btn-chunky p-2 bg-[var(--surface-muted)] flex flex-col items-center gap-1 text-[10px] font-bold">
+                  <i data-lucide="arrow-right" class="w-4 h-4"></i><span>Arrow</span>
+                </button>
+                <button id="btn-shape-line" data-keywords="line divider rule" class="element-item btn-chunky p-2 bg-[var(--surface-muted)] flex flex-col items-center gap-1 text-[10px] font-bold">
+                  <i data-lucide="minus" class="w-4 h-4"></i><span>Divider</span>
+                </button>
+                <button id="btn-shape-bubble" data-keywords="speech bubble talk dialog" class="element-item btn-chunky p-2 bg-[var(--surface-muted)] flex flex-col items-center gap-1 text-[10px] font-bold">
+                  <i data-lucide="message-circle" class="w-4 h-4"></i><span>Bubble</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="space-y-2 pt-2 border-t-2 border-[var(--line-muted)]">
+              <h3 class="font-fredoka text-[11px] font-bold uppercase tracking-wide text-[var(--ink-muted)]">Classroom Stickers</h3>
+              <div id="stickers-grid" class="grid grid-cols-4 gap-1.5"></div>
+            </div>
+          </div>
+
+          <!-- TAB 4: UPLOADS & MEDIA -->
+          <div id="panel-media" class="tool-panel hidden space-y-3">
+            <p class="text-[11px] text-[var(--ink-muted)] leading-snug">Upload images, drop files onto the slide, paste screenshots, or open your KlassKit Media Library.</p>
+            <label class="btn-chunky w-full py-5 px-3 bg-[var(--blue)] text-[var(--on-blue)] flex flex-col items-center justify-center gap-1.5 cursor-pointer text-center">
+              <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+              <span class="font-fredoka font-bold text-xs">Upload Image</span>
+              <span class="text-[10px] opacity-85">PNG, JPG, WebP, SVG</span>
+              <input type="file" id="input-upload-image" accept="image/*" class="hidden" />
             </label>
-            <div class="grid grid-cols-1 gap-2">
-              <button data-template="slide-title" class="tpl-card w-full p-2.5 brutal-panel text-left hover:bg-[var(--surface-muted)] flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl border-2 border-[var(--line)] bg-[var(--pink)] text-[var(--on-pink)] flex items-center justify-center shrink-0">
-                  <i data-lucide="sparkles" class="w-4 h-4"></i>
-                </div>
-                <div>
-                  <div class="font-fredoka font-bold text-xs">Hero Title Slide</div>
-                  <div class="text-[10px] text-[var(--ink-muted)]">16:9 lesson opener</div>
-                </div>
-              </button>
 
-              <button data-template="slide-columns" class="tpl-card w-full p-2.5 brutal-panel text-left hover:bg-[var(--surface-muted)] flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl border-2 border-[var(--line)] bg-[var(--orange)] text-[var(--on-orange)] flex items-center justify-center shrink-0">
-                  <i data-lucide="columns-2" class="w-4 h-4"></i>
-                </div>
-                <div>
-                  <div class="font-fredoka font-bold text-xs">Two-Column Compare</div>
-                  <div class="text-[10px] text-[var(--ink-muted)]">Side-by-side cards</div>
-                </div>
-              </button>
+            <button id="btn-media-library" class="btn-chunky w-full py-2.5 px-3 bg-[var(--pink)] text-[var(--on-pink)] font-fredoka font-bold text-xs flex items-center justify-center gap-2">
+              <i data-lucide="images" class="w-4 h-4"></i>
+              <span>Media Library</span>
+            </button>
 
-              <button data-template="slide-quiz" class="tpl-card w-full p-2.5 brutal-panel text-left hover:bg-[var(--surface-muted)] flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl border-2 border-[var(--line)] bg-[var(--green)] text-[var(--on-green)] flex items-center justify-center shrink-0">
-                  <i data-lucide="help-circle" class="w-4 h-4"></i>
-                </div>
-                <div>
-                  <div class="font-fredoka font-bold text-xs">Quick Check Quiz</div>
-                  <div class="text-[10px] text-[var(--ink-muted)]">Question + 4 choice cards</div>
-                </div>
-              </button>
+            <div class="brutal-panel p-2.5 bg-[var(--surface-muted)] text-[11px] text-[var(--ink-muted)] space-y-1">
+              <div class="font-bold text-[var(--ink)] flex items-center gap-1.5">
+                <i data-lucide="clipboard-paste" class="w-3.5 h-3.5 text-[var(--blue)]"></i>
+                <span>Quick Paste</span>
+              </div>
+              <p>Copy any image or screenshot and press <kbd class="font-mono px-1 bg-[var(--card)] border border-[var(--line)] rounded text-[10px]">Ctrl+V</kbd> right onto the slide.</p>
+            </div>
+          </div>
 
-              <button data-template="flashcard" class="tpl-card w-full p-2.5 brutal-panel text-left hover:bg-[var(--surface-muted)] flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl border-2 border-[var(--line)] bg-[var(--blue)] text-[var(--on-blue)] flex items-center justify-center shrink-0">
-                  <i data-lucide="book-open" class="w-4 h-4"></i>
-                </div>
-                <div>
-                  <div class="font-fredoka font-bold text-xs">Vocabulary Flashcard</div>
-                  <div class="text-[10px] text-[var(--ink-muted)]">4:3 large word card</div>
-                </div>
-              </button>
+          <!-- TAB 5: DRAW -->
+          <div id="panel-draw" class="tool-panel hidden space-y-4">
+            <button id="btn-toggle-draw" class="btn-chunky w-full py-2.5 bg-[var(--green)] text-[var(--on-green)] font-fredoka font-bold text-xs flex items-center justify-center gap-2">
+              <i data-lucide="pen-tool" class="w-4 h-4"></i>
+              <span id="draw-mode-label">Enable Marker Mode</span>
+            </button>
 
-              <button data-template="worksheet" class="tpl-card w-full p-2.5 brutal-panel text-left hover:bg-[var(--surface-muted)] flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl border-2 border-[var(--line)] bg-[var(--surface-muted)] text-[var(--ink)] flex items-center justify-center shrink-0">
-                  <i data-lucide="file-text" class="w-4 h-4"></i>
-                </div>
-                <div>
-                  <div class="font-fredoka font-bold text-xs">Match &amp; Draw Worksheet</div>
-                  <div class="text-[10px] text-[var(--ink-muted)]">A4 printable sheet</div>
-                </div>
-              </button>
+            <div class="space-y-1.5">
+              <div class="text-[11px] font-extrabold uppercase text-[var(--ink-muted)]">Tool</div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button data-brush="marker" class="brush-type-btn btn-chunky py-1.5 bg-[var(--blue)] text-[var(--on-blue)] text-[11px] font-bold">Marker</button>
+                <button data-brush="highlighter" class="brush-type-btn btn-chunky py-1.5 bg-[var(--surface-muted)] text-[11px] font-bold">Highlight</button>
+                <button data-brush="fine" class="brush-type-btn btn-chunky py-1.5 bg-[var(--surface-muted)] text-[11px] font-bold">Fine Pen</button>
+              </div>
+            </div>
 
-              <button data-template="poster" class="tpl-card w-full p-2.5 brutal-panel text-left hover:bg-[var(--surface-muted)] flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl border-2 border-[var(--line)] bg-[var(--pink)] text-[var(--on-pink)] flex items-center justify-center shrink-0">
-                  <i data-lucide="award" class="w-4 h-4"></i>
-                </div>
-                <div>
-                  <div class="font-fredoka font-bold text-xs">Class Rules Poster</div>
-                  <div class="text-[10px] text-[var(--ink-muted)]">1:1 wall poster</div>
-                </div>
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs font-bold">
+                <span>Brush Size</span>
+                <span id="brush-size-label" class="font-mono">6px</span>
+              </div>
+              <input type="range" id="brush-size-slider" min="2" max="36" value="6" class="w-full" />
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold">Color</span>
+                <label class="text-[10px] font-bold text-[var(--blue)] cursor-pointer flex items-center gap-1">
+                  <span>Custom</span>
+                  <input type="color" id="input-brush-color" value="#18181b" class="w-5 h-5 rounded border border-[var(--line)] cursor-pointer p-0 bg-transparent" />
+                </label>
+              </div>
+              <div id="brush-colors-grid" class="flex flex-wrap gap-2"></div>
+            </div>
+          </div>
+
+          <!-- TAB 6: PAPER & BACKGROUND -->
+          <div id="panel-background" class="tool-panel hidden space-y-4">
+            <div class="space-y-2">
+              <h3 class="font-fredoka text-[11px] font-bold uppercase tracking-wide text-[var(--ink-muted)]">Paper Style</h3>
+              <div class="grid grid-cols-2 gap-2">
+                <button data-bg="blank" class="bg-style-btn paper-swatch-card p-2 rounded-xl border-2 border-[var(--line)] bg-[var(--blue)] text-[var(--on-blue)] flex flex-col items-center gap-1.5 text-[11px] font-bold">
+                  <span class="paper-preview paper-blank w-full h-9 rounded-lg border border-[var(--line)]"></span>
+                  <span>Blank</span>
+                </button>
+                <button data-bg="lined" class="bg-style-btn paper-swatch-card p-2 rounded-xl border-2 border-[var(--line)] bg-[var(--surface-muted)] flex flex-col items-center gap-1.5 text-[11px] font-bold">
+                  <span class="paper-preview paper-lined w-full h-9 rounded-lg border border-[var(--line)]"></span>
+                  <span>Lined</span>
+                </button>
+                <button data-bg="grid" class="bg-style-btn paper-swatch-card p-2 rounded-xl border-2 border-[var(--line)] bg-[var(--surface-muted)] flex flex-col items-center gap-1.5 text-[11px] font-bold">
+                  <span class="paper-preview paper-grid w-full h-9 rounded-lg border border-[var(--line)]"></span>
+                  <span>Grid</span>
+                </button>
+                <button data-bg="dots" class="bg-style-btn paper-swatch-card p-2 rounded-xl border-2 border-[var(--line)] bg-[var(--surface-muted)] flex flex-col items-center gap-1.5 text-[11px] font-bold">
+                  <span class="paper-preview paper-dots w-full h-9 rounded-lg border border-[var(--line)]"></span>
+                  <span>Dots</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="space-y-2 pt-2 border-t-2 border-[var(--line-muted)]">
+              <div class="flex items-center justify-between">
+                <h3 class="font-fredoka text-[11px] font-bold uppercase tracking-wide text-[var(--ink-muted)]">Slide Color</h3>
+                <label class="text-[10px] font-bold text-[var(--blue)] cursor-pointer flex items-center gap-1">
+                  <span>Custom</span>
+                  <input type="color" id="input-canvas-bg-color" value="#ffffff" class="w-5 h-5 rounded border border-[var(--line)] cursor-pointer p-0 bg-transparent" />
+                </label>
+              </div>
+              <div id="canvas-bg-swatches" class="flex flex-wrap gap-1.5"></div>
+              <button id="btn-bg-apply-all" class="btn-chunky w-full py-2 mt-1 bg-[var(--surface-muted)] text-xs font-bold">
+                Apply paper to all slides
               </button>
             </div>
           </div>
         </div>
-
-        <!-- TAB 2: TEXT -->
-        <div id="panel-text" class="tool-panel hidden space-y-3">
-          <div>
-            <h2 class="font-fredoka text-sm font-bold uppercase tracking-wide">Typography</h2>
-            <p class="text-[11px] text-[var(--ink-muted)] mt-0.5">Click to insert, double-click on canvas to edit.</p>
-          </div>
-          <div class="space-y-2">
-            <button id="btn-add-h1" class="btn-chunky w-full p-3 bg-[var(--surface-muted)] text-left font-fredoka text-lg font-bold">
-              Add Big Heading
-            </button>
-            <button id="btn-add-h2" class="btn-chunky w-full p-2.5 bg-[var(--surface-muted)] text-left font-fredoka text-sm font-bold">
-              Add Subheading
-            </button>
-            <button id="btn-add-body" class="btn-chunky w-full p-2.5 bg-[var(--surface-muted)] text-left text-xs font-semibold">
-              Add Body Paragraph
-            </button>
-            <button id="btn-add-pill" class="btn-chunky w-full p-2.5 bg-[var(--orange)] text-[var(--on-orange)] text-left text-xs font-extrabold flex items-center justify-between">
-              <span>Add Callout Badge</span>
-              <i data-lucide="tag" class="w-4 h-4"></i>
-            </button>
-          </div>
-        </div>
-
-        <!-- TAB 3: ELEMENTS & STICKERS -->
-        <div id="panel-elements" class="tool-panel hidden space-y-4">
-          <div>
-            <h2 class="font-fredoka text-sm font-bold uppercase tracking-wide mb-2">Canva Elements</h2>
-            <div class="grid grid-cols-2 gap-2">
-              <button id="btn-shape-rect" class="btn-chunky p-2 bg-[var(--surface-muted)] flex flex-col items-center gap-1 text-[11px] font-bold">
-                <i data-lucide="square" class="w-4 h-4"></i><span>Card</span>
-              </button>
-              <button id="btn-shape-circle" class="btn-chunky p-2 bg-[var(--surface-muted)] flex flex-col items-center gap-1 text-[11px] font-bold">
-                <i data-lucide="circle" class="w-4 h-4"></i><span>Circle</span>
-              </button>
-              <button id="btn-shape-triangle" class="btn-chunky p-2 bg-[var(--surface-muted)] flex flex-col items-center gap-1 text-[11px] font-bold">
-                <i data-lucide="triangle" class="w-4 h-4"></i><span>Triangle</span>
-              </button>
-              <button id="btn-shape-star" class="btn-chunky p-2 bg-[var(--surface-muted)] flex flex-col items-center gap-1 text-[11px] font-bold">
-                <i data-lucide="star" class="w-4 h-4"></i><span>Star</span>
-              </button>
-              <button id="btn-shape-arrow" class="btn-chunky p-2 bg-[var(--surface-muted)] flex flex-col items-center gap-1 text-[11px] font-bold">
-                <i data-lucide="arrow-right" class="w-4 h-4"></i><span>Arrow</span>
-              </button>
-              <button id="btn-shape-line" class="btn-chunky p-2 bg-[var(--surface-muted)] flex flex-col items-center gap-1 text-[11px] font-bold">
-                <i data-lucide="minus" class="w-4 h-4"></i><span>Divider</span>
-              </button>
-              <button id="btn-shape-bubble" class="btn-chunky p-2 bg-[var(--surface-muted)] flex flex-col items-center gap-1 text-[11px] font-bold col-span-2">
-                <i data-lucide="message-circle" class="w-4 h-4"></i><span>Speech Bubble</span>
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <h2 class="font-fredoka text-sm font-bold uppercase tracking-wide mb-2">Classroom Stickers</h2>
-            <div id="stickers-grid" class="grid grid-cols-4 gap-1.5"></div>
-          </div>
-        </div>
-
-        <!-- TAB 4: IMAGES & MEDIA LIBRARY -->
-        <div id="panel-media" class="tool-panel hidden space-y-3">
-          <div>
-            <h2 class="font-fredoka text-sm font-bold uppercase tracking-wide">Images &amp; Media</h2>
-            <p class="text-[11px] text-[var(--ink-muted)] mt-0.5">Upload, drag &amp; drop, paste (Ctrl+V), or pick from KlassKit Media.</p>
-          </div>
-          <label class="btn-chunky w-full py-5 px-3 bg-[var(--blue)] text-[var(--on-blue)] flex flex-col items-center justify-center gap-1.5 cursor-pointer text-center">
-            <i data-lucide="upload-cloud" class="w-6 h-6"></i>
-            <span class="font-fredoka font-bold text-xs">Upload Image File</span>
-            <span class="text-[10px] opacity-85">PNG, JPG, WebP, SVG</span>
-            <input type="file" id="input-upload-image" accept="image/*" class="hidden" />
-          </label>
-
-          <button id="btn-media-library" class="btn-chunky w-full py-2.5 px-3 bg-[var(--pink)] text-[var(--on-pink)] font-fredoka font-bold text-xs flex items-center justify-center gap-2">
-            <i data-lucide="images" class="w-4 h-4"></i>
-            <span>Pick from Media Library</span>
-          </button>
-
-          <div class="brutal-panel p-2.5 bg-[var(--surface-muted)] text-[11px] text-[var(--ink-muted)] space-y-1">
-            <div class="font-bold text-[var(--ink)] flex items-center gap-1.5">
-              <i data-lucide="clipboard-paste" class="w-3.5 h-3.5 text-[var(--blue)]"></i>
-              <span>Quick Paste Tip</span>
-            </div>
-            <p>Copy any image or screenshot and press <kbd class="font-mono px-1 bg-[var(--card)] border border-[var(--line)] rounded">Ctrl+V</kbd> directly onto the slide.</p>
-          </div>
-        </div>
-
-        <!-- TAB 5: FREEHAND DRAW -->
-        <div id="panel-draw" class="tool-panel hidden space-y-4">
-          <div>
-            <h2 class="font-fredoka text-sm font-bold uppercase tracking-wide">Marker &amp; Ink</h2>
-            <p class="text-[11px] text-[var(--ink-muted)] mt-0.5">Sketch notes or highlight directly on the canvas.</p>
-          </div>
-
-          <button id="btn-toggle-draw" class="btn-chunky w-full py-2.5 bg-[var(--green)] text-[var(--on-green)] font-fredoka font-bold text-xs flex items-center justify-center gap-2">
-            <i data-lucide="pen-tool" class="w-4 h-4"></i>
-            <span id="draw-mode-label">Enable Marker Mode</span>
-          </button>
-
-          <div class="space-y-1.5">
-            <div class="flex justify-between text-xs font-bold">
-              <span>Brush Size</span>
-              <span id="brush-size-label" class="font-mono">6px</span>
-            </div>
-            <input type="range" id="brush-size-slider" min="2" max="28" value="6" class="w-full" />
-          </div>
-
-          <div class="space-y-1.5">
-            <div class="text-xs font-bold">Marker Color</div>
-            <div id="brush-colors-grid" class="flex flex-wrap gap-2"></div>
-          </div>
-        </div>
-
       </div>
     </aside>
 
-    <!-- CENTER INTERACTIVE ARTBOARD WORKSPACE + FILMSTRIP -->
-    <div class="flex-1 flex flex-col min-w-0 min-h-0">
-      <main id="artboard-stage" class="flex-1 relative flex flex-col items-center justify-center overflow-hidden p-3 min-h-0">
+    <!-- CENTER WORKSPACE: CONTEXTUAL TOOLBAR + STAGE + PAGES STRIP -->
+    <div class="flex-1 flex flex-col min-w-0 min-h-0 relative">
 
-        <!-- Top Floating Artboard Bar -->
-        <div class="absolute top-2.5 left-2.5 right-2.5 z-10 flex items-center justify-between pointer-events-none">
-          <div class="pointer-events-auto flex items-center gap-1.5">
-            <button id="btn-toggle-left" class="btn-pill w-8 h-8 bg-[var(--card)] flex items-center justify-center" title="Toggle Tools Panel">
-              <i data-lucide="panel-left" class="w-4 h-4"></i>
+      <!-- CANVA CONTEXTUAL TOP TOOLBAR (morphs by active selection) -->
+      <div id="context-toolbar" class="h-11 px-2.5 lg:px-3 border-b-2 border-[var(--line)] bg-[var(--card)] flex items-center justify-between gap-2 shrink-0 z-20 overflow-x-auto">
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- CANVAS (no object selected) -->
+          <div id="ctx-canvas" class="flex items-center gap-2">
+            <button id="ctx-bg-color-btn" data-color-target="canvas-bg" class="ctx-swatch-btn flex items-center gap-1.5 px-2 h-7 rounded-lg border-2 border-[var(--line)] bg-[var(--surface-muted)] text-[11px] font-bold" title="Slide Background Color">
+              <span id="ctx-bg-color-dot" class="w-4 h-4 rounded-md border border-[var(--line)] bg-white"></span>
+              <span class="hidden sm:inline">Color</span>
             </button>
-            <div class="flex items-center gap-1 bg-[var(--card)] px-2.5 py-1 rounded-full border-2 border-[var(--line)] shadow-[2px_2px_0_var(--line)]">
-              <span class="text-[10px] font-extrabold uppercase text-[var(--ink-muted)] mr-1 hidden sm:inline">Paper:</span>
-              <button data-bg="blank" class="bg-style-btn px-2 py-0.5 rounded-full text-[11px] font-bold bg-[var(--blue)] text-[var(--on-blue)]">Blank</button>
-              <button data-bg="lined" class="bg-style-btn px-2 py-0.5 rounded-full text-[11px] font-bold hover:bg-[var(--surface-muted)]">Lined</button>
-              <button data-bg="grid" class="bg-style-btn px-2 py-0.5 rounded-full text-[11px] font-bold hover:bg-[var(--surface-muted)]">Grid</button>
-              <button data-bg="dots" class="bg-style-btn px-2 py-0.5 rounded-full text-[11px] font-bold hover:bg-[var(--surface-muted)]">Dots</button>
+
+            <div class="flex items-center gap-0.5 bg-[var(--surface-muted)] p-0.5 rounded-lg border-2 border-[var(--line)]">
+              <button data-bg="blank" class="bg-style-btn px-2 py-0.5 rounded-md text-[11px] font-bold bg-[var(--blue)] text-[var(--on-blue)]">Blank</button>
+              <button data-bg="lined" class="bg-style-btn px-2 py-0.5 rounded-md text-[11px] font-bold hover:bg-[var(--card)]">Lined</button>
+              <button data-bg="grid" class="bg-style-btn px-2 py-0.5 rounded-md text-[11px] font-bold hover:bg-[var(--card)]">Grid</button>
+              <button data-bg="dots" class="bg-style-btn px-2 py-0.5 rounded-md text-[11px] font-bold hover:bg-[var(--card)]">Dots</button>
+            </div>
+
+            <span id="artboard-dims" class="hidden md:inline-block font-mono text-[11px] font-bold text-[var(--ink-muted)] px-1.5">960 × 540</span>
+          </div>
+
+          <!-- TEXT CONTROLS -->
+          <div id="ctx-text" class="hidden flex items-center gap-1.5">
+            <select id="prop-font-family" aria-label="Font Family" class="h-7 px-2 rounded-lg border-2 border-[var(--line)] bg-[var(--surface-muted)] text-xs font-bold focus:outline-none cursor-pointer">
+              <option value="Fredoka">Fredoka</option>
+              <option value="Nunito">Nunito</option>
+              <option value="JetBrains Mono">Mono</option>
+              <option value="Georgia">Serif</option>
+            </select>
+
+            <div class="flex items-center h-7 rounded-lg border-2 border-[var(--line)] bg-[var(--surface-muted)] overflow-hidden">
+              <button id="btn-font-dec" class="w-6 h-full hover:bg-[var(--card)] font-bold text-xs flex items-center justify-center" title="Decrease font size">−</button>
+              <input type="number" id="prop-font-size" min="8" max="220" aria-label="Font Size" class="w-10 h-full bg-transparent text-center font-mono text-xs font-bold focus:outline-none" />
+              <button id="btn-font-inc" class="w-6 h-full hover:bg-[var(--card)] font-bold text-xs flex items-center justify-center" title="Increase font size">+</button>
+            </div>
+
+            <button id="ctx-text-color-btn" data-color-target="fill" class="ctx-swatch-btn w-7 h-7 rounded-lg border-2 border-[var(--line)] bg-[var(--surface-muted)] flex flex-col items-center justify-center" title="Text Color">
+              <span class="font-fredoka font-bold text-[11px] leading-none">A</span>
+              <span id="ctx-text-color-bar" class="w-4 h-1 rounded-full bg-black mt-0.5"></span>
+            </button>
+
+            <div class="w-px h-5 bg-[var(--line-muted)]"></div>
+
+            <button id="btn-text-bold" class="ctx-icon-btn w-7 h-7 rounded-lg border-2 border-transparent hover:border-[var(--line)] hover:bg-[var(--surface-muted)] font-extrabold text-xs" title="Bold">B</button>
+            <button id="btn-text-italic" class="ctx-icon-btn w-7 h-7 rounded-lg border-2 border-transparent hover:border-[var(--line)] hover:bg-[var(--surface-muted)] italic font-serif font-bold text-xs" title="Italic">I</button>
+            <button id="btn-text-underline" class="ctx-icon-btn w-7 h-7 rounded-lg border-2 border-transparent hover:border-[var(--line)] hover:bg-[var(--surface-muted)] underline font-bold text-xs" title="Underline">U</button>
+            <button id="btn-text-strike" class="ctx-icon-btn w-7 h-7 rounded-lg border-2 border-transparent hover:border-[var(--line)] hover:bg-[var(--surface-muted)] line-through font-bold text-xs" title="Strikethrough">S</button>
+
+            <div class="w-px h-5 bg-[var(--line-muted)]"></div>
+
+            <div class="flex items-center gap-0.5">
+              <button data-align-text="left" class="text-align-btn ctx-icon-btn w-7 h-7 rounded-lg border-2 border-transparent hover:border-[var(--line)] hover:bg-[var(--surface-muted)] flex items-center justify-center" title="Align Left"><i data-lucide="align-left" class="w-3.5 h-3.5"></i></button>
+              <button data-align-text="center" class="text-align-btn ctx-icon-btn w-7 h-7 rounded-lg border-2 border-transparent hover:border-[var(--line)] hover:bg-[var(--surface-muted)] flex items-center justify-center" title="Align Center"><i data-lucide="align-center" class="w-3.5 h-3.5"></i></button>
+              <button data-align-text="right" class="text-align-btn ctx-icon-btn w-7 h-7 rounded-lg border-2 border-transparent hover:border-[var(--line)] hover:bg-[var(--surface-muted)] flex items-center justify-center" title="Align Right"><i data-lucide="align-right" class="w-3.5 h-3.5"></i></button>
             </div>
           </div>
 
-          <div class="pointer-events-auto flex items-center gap-1.5">
-            <div class="bg-[var(--card)] px-2.5 py-1 rounded-full border-2 border-[var(--line)] shadow-[2px_2px_0_var(--line)] font-mono text-[11px] font-bold">
-              <span id="artboard-dims">960 × 540</span>
+          <!-- SHAPE CONTROLS -->
+          <div id="ctx-shape" class="hidden flex items-center gap-1.5">
+            <button id="ctx-fill-color-btn" data-color-target="fill" class="ctx-swatch-btn flex items-center gap-1.5 px-2 h-7 rounded-lg border-2 border-[var(--line)] bg-[var(--surface-muted)] text-[11px] font-bold" title="Fill Color">
+              <span id="ctx-fill-color-dot" class="w-4 h-4 rounded-md border border-[var(--line)] bg-[var(--blue)]"></span>
+              <span class="hidden sm:inline">Fill</span>
+            </button>
+
+            <button id="ctx-stroke-color-btn" data-color-target="stroke" class="ctx-swatch-btn flex items-center gap-1.5 px-2 h-7 rounded-lg border-2 border-[var(--line)] bg-[var(--surface-muted)] text-[11px] font-bold" title="Border Color">
+              <span id="ctx-stroke-color-dot" class="w-4 h-4 rounded-md border-2 border-[var(--line)] bg-transparent"></span>
+              <span class="hidden sm:inline">Border</span>
+            </button>
+
+            <div class="flex items-center gap-1.5 px-2 h-7 rounded-lg border-2 border-[var(--line)] bg-[var(--surface-muted)]" title="Border Width">
+              <i data-lucide="square-dashed" class="w-3.5 h-3.5 text-[var(--ink-muted)]"></i>
+              <input type="range" id="prop-stroke-width" min="0" max="14" value="0" class="w-16" />
+              <span id="prop-stroke-label" class="font-mono text-[10px] font-bold w-6 text-right">0px</span>
             </div>
-            <button id="btn-toggle-right" class="btn-pill w-8 h-8 bg-[var(--card)] flex items-center justify-center" title="Toggle Inspector Panel">
-              <i data-lucide="panel-right" class="w-4 h-4"></i>
+
+            <div id="prop-radius-section" class="hidden flex items-center gap-1.5 px-2 h-7 rounded-lg border-2 border-[var(--line)] bg-[var(--surface-muted)]" title="Corner Radius">
+              <i data-lucide="spline" class="w-3.5 h-3.5 text-[var(--ink-muted)]"></i>
+              <input type="range" id="prop-radius-slider" min="0" max="60" value="0" class="w-16" />
+              <span id="prop-radius-label" class="font-mono text-[10px] font-bold w-7 text-right">0px</span>
+            </div>
+          </div>
+
+          <!-- IMAGE CONTROLS -->
+          <div id="ctx-image" class="hidden flex items-center gap-1.5">
+            <button id="btn-img-flip-x" class="ctx-btn h-7 px-2 rounded-lg border-2 border-[var(--line)] bg-[var(--surface-muted)] hover:bg-[var(--card)] text-[11px] font-bold flex items-center gap-1" title="Flip Horizontal">
+              <i data-lucide="flip-horizontal-2" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Flip H</span>
+            </button>
+            <button id="btn-img-flip-y" class="ctx-btn h-7 px-2 rounded-lg border-2 border-[var(--line)] bg-[var(--surface-muted)] hover:bg-[var(--card)] text-[11px] font-bold flex items-center gap-1" title="Flip Vertical">
+              <i data-lucide="flip-vertical-2" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Flip V</span>
+            </button>
+            <button id="ctx-img-stroke-btn" data-color-target="stroke" class="ctx-swatch-btn flex items-center gap-1.5 px-2 h-7 rounded-lg border-2 border-[var(--line)] bg-[var(--surface-muted)] text-[11px] font-bold" title="Frame Color">
+              <span id="ctx-img-stroke-dot" class="w-4 h-4 rounded-md border-2 border-[var(--line)] bg-transparent"></span>
+              <span class="hidden sm:inline">Frame</span>
+            </button>
+          </div>
+
+          <!-- SHARED OBJECT CONTROLS -->
+          <div id="ctx-shared" class="hidden flex items-center gap-1">
+            <div class="w-px h-5 bg-[var(--line-muted)] mx-0.5"></div>
+
+            <button id="btn-ctx-opacity" class="ctx-btn h-7 px-2 rounded-lg border-2 border-transparent hover:border-[var(--line)] hover:bg-[var(--surface-muted)] flex items-center gap-1 text-[11px] font-bold" title="Transparency">
+              <i data-lucide="droplet" class="w-3.5 h-3.5"></i>
+              <span id="ctx-opacity-readout" class="font-mono text-[10px]">100%</span>
+            </button>
+
+            <button id="btn-obj-group" class="ctx-btn h-7 px-2 rounded-lg border-2 border-transparent hover:border-[var(--line)] hover:bg-[var(--surface-muted)] hidden items-center gap-1 text-[11px] font-bold" title="Group / Ungroup (Ctrl+G)">
+              <i data-lucide="group" class="w-3.5 h-3.5"></i>
+              <span id="btn-obj-group-label" class="hidden lg:inline">Group</span>
+            </button>
+
+            <button id="btn-obj-duplicate" class="ctx-icon-btn w-7 h-7 rounded-lg border-2 border-transparent hover:border-[var(--line)] hover:bg-[var(--surface-muted)] flex items-center justify-center" title="Duplicate (Ctrl+D)">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="btn-obj-lock" class="ctx-icon-btn w-7 h-7 rounded-lg border-2 border-transparent hover:border-[var(--line)] hover:bg-[var(--surface-muted)] flex items-center justify-center" title="Lock / Unlock (Ctrl+Shift+L)">
+              <i id="icon-obj-lock" data-lucide="unlock" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="btn-obj-delete" class="ctx-icon-btn w-7 h-7 rounded-lg border-2 border-transparent hover:border-[var(--line)] hover:bg-[var(--pink)] hover:text-[var(--on-pink)] flex items-center justify-center" title="Delete (Del)">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
             </button>
           </div>
         </div>
 
-        <!-- Scaled Canvas Container -->
-        <div id="canvas-scale-wrapper" class="flex items-center justify-center transition-transform duration-150 ease-out">
-          <div id="canvas-frame">
-            <canvas id="studio-canvas" width="960" height="540"></canvas>
+        <!-- Always-visible Right Actions: Position & Layers Drawer Triggers -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="ctx-type-badge" class="hidden xl:inline-block text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-[var(--surface-muted)] text-[var(--ink-muted)] border border-[var(--line-muted)]">Canvas</span>
+          <button id="btn-open-position" class="h-7 px-2.5 rounded-lg border-2 border-[var(--line)] bg-[var(--surface-muted)] hover:bg-[var(--card)] text-[11px] font-bold flex items-center gap-1" title="Align &amp; Arrange">
+            <i data-lucide="align-center-vertical" class="w-3.5 h-3.5"></i>
+            <span>Position</span>
+          </button>
+          <button id="btn-open-layers" class="h-7 px-2.5 rounded-lg border-2 border-[var(--line)] bg-[var(--surface-muted)] hover:bg-[var(--card)] text-[11px] font-bold flex items-center gap-1" title="Show Layers">
+            <i data-lucide="layers" class="w-3.5 h-3.5 text-[var(--pink)]"></i>
+            <span>Layers</span>
+            <span id="layers-badge-btn" class="font-mono text-[10px] text-[var(--ink-muted)]">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ARTBOARD STAGE + SLIDE-OVER POSITION/LAYERS DRAWER -->
+      <div class="flex-1 flex relative min-h-0 overflow-hidden">
+        <main id="artboard-stage" class="flex-1 relative overflow-auto min-h-0 flex p-4">
+          <div id="artboard-center" class="m-auto relative flex items-center justify-center">
+            <div id="canvas-frame">
+              <canvas id="studio-canvas" width="960" height="540"></canvas>
+            </div>
+
+            <!-- Floating Mini Action Pill (tracks active selection) -->
+            <div id="canvas-floating-bar" class="hidden absolute z-20 brutal-panel px-1.5 py-1 flex items-center gap-1 bg-[var(--card)]">
+              <button data-float="dup" class="w-7 h-7 rounded-lg hover:bg-[var(--surface-muted)] flex items-center justify-center" title="Duplicate (Ctrl+D)">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              </button>
+              <button data-float="lock" class="w-7 h-7 rounded-lg hover:bg-[var(--surface-muted)] flex items-center justify-center" title="Lock / Unlock">
+                <i id="icon-float-lock" data-lucide="unlock" class="w-3.5 h-3.5"></i>
+              </button>
+              <button data-float="more" class="w-7 h-7 rounded-lg hover:bg-[var(--surface-muted)] flex items-center justify-center" title="More Actions">
+                <i data-lucide="more-horizontal" class="w-3.5 h-3.5"></i>
+              </button>
+              <div class="w-px h-4 bg-[var(--line-muted)]"></div>
+              <button data-float="del" class="w-7 h-7 rounded-lg hover:bg-[var(--pink)] hover:text-[var(--on-pink)] flex items-center justify-center" title="Delete">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
           </div>
-        </div>
 
-        <!-- Bottom Shortcut Hint Pill -->
-        <div class="hidden xl:flex absolute bottom-2 left-1/2 -translate-x-1/2 bg-[var(--card)]/90 px-3 py-1 rounded-full border-2 border-[var(--line)] text-[10px] font-bold text-[var(--ink-muted)] items-center gap-2.5 pointer-events-none">
-          <span><kbd class="font-mono text-[var(--ink)]">Ctrl+C/V</kbd> Copy/Paste</span>
-          <span>•</span>
-          <span><kbd class="font-mono text-[var(--ink)]">Ctrl+G</kbd> Group</span>
-          <span>•</span>
-          <span><kbd class="font-mono text-[var(--ink)]">Arrows</kbd> Nudge</span>
-          <span>•</span>
-          <span><kbd class="font-mono text-[var(--ink)]">F5</kbd> Present</span>
-        </div>
-      </main>
+          <!-- Compact Shortcut Hint -->
+          <div class="hidden 2xl:flex fixed bottom-[148px] left-1/2 -translate-x-1/2 bg-[var(--card)]/90 px-3 py-1 rounded-full border-2 border-[var(--line)] text-[10px] font-bold text-[var(--ink-muted)] items-center gap-2 pointer-events-none z-10">
+            <span><kbd class="font-mono text-[var(--ink)]">Ctrl+Scroll</kbd> Zoom</span>
+            <span>•</span>
+            <span><kbd class="font-mono text-[var(--ink)]">Space+Drag</kbd> Pan</span>
+            <span>•</span>
+            <span><kbd class="font-mono text-[var(--ink)]">Ctrl+G</kbd> Group</span>
+            <span>•</span>
+            <span><kbd class="font-mono text-[var(--ink)]">Right-Click</kbd> Menu</span>
+          </div>
+        </main>
 
-      <!-- BOTTOM SLIDE / PAGE FILMSTRIP -->
+        <!-- SLIDE-OVER POSITION & LAYERS DRAWER (hidden by default for max canvas!) -->
+        <aside id="position-drawer" class="hidden absolute top-0 right-0 bottom-0 w-[264px] border-l-[3px] border-[var(--line)] bg-[var(--card)] flex flex-col z-30 shadow-[-6px_0_24px_rgba(0,0,0,0.08)]">
+          <div class="h-10 px-2.5 border-b-2 border-[var(--line-muted)] flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-1 bg-[var(--surface-muted)] p-0.5 rounded-xl border border-[var(--line)] flex-1">
+              <button data-drawer-tab="position" class="drawer-tab-btn flex-1 py-1 rounded-lg text-[11px] font-bold bg-[var(--card)] shadow-sm">Position</button>
+              <button data-drawer-tab="layers" class="drawer-tab-btn flex-1 py-1 rounded-lg text-[11px] font-bold text-[var(--ink-muted)]">Layers <span id="layers-count" class="font-mono text-[10px]">0</span></button>
+            </div>
+            <button id="btn-close-position-drawer" class="w-6 h-6 rounded-lg hover:bg-[var(--surface-muted)] flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink)]" title="Close">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Position Tab -->
+          <div id="drawer-tab-position" class="flex-1 overflow-y-auto p-3 space-y-4">
+            <div class="space-y-1.5">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-[var(--ink-muted)]">Arrange</div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button id="btn-layer-front" class="btn-chunky py-1.5 bg-[var(--surface-muted)] text-[11px] font-bold flex items-center justify-center gap-1">
+                  <i data-lucide="chevrons-up" class="w-3.5 h-3.5"></i><span>To Front</span>
+                </button>
+                <button id="btn-layer-back" class="btn-chunky py-1.5 bg-[var(--surface-muted)] text-[11px] font-bold flex items-center justify-center gap-1">
+                  <i data-lucide="chevrons-down" class="w-3.5 h-3.5"></i><span>To Back</span>
+                </button>
+                <button id="btn-layer-up" class="btn-chunky py-1.5 bg-[var(--surface-muted)] text-[11px] font-bold flex items-center justify-center gap-1">
+                  <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i><span>Forward</span>
+                </button>
+                <button id="btn-layer-down" class="btn-chunky py-1.5 bg-[var(--surface-muted)] text-[11px] font-bold flex items-center justify-center gap-1">
+                  <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i><span>Backward</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="space-y-1.5 pt-2 border-t-2 border-[var(--line-muted)]">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-[var(--ink-muted)]">Align to Page</div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button data-align="top" class="align-btn btn-chunky py-1.5 bg-[var(--surface-muted)] text-[11px] font-bold flex items-center gap-1.5 px-2.5"><i data-lucide="align-start-horizontal" class="w-3.5 h-3.5"></i><span>Top</span></button>
+                <button data-align="left" class="align-btn btn-chunky py-1.5 bg-[var(--surface-muted)] text-[11px] font-bold flex items-center gap-1.5 px-2.5"><i data-lucide="align-start-vertical" class="w-3.5 h-3.5"></i><span>Left</span></button>
+                <button data-align="center-v" class="align-btn btn-chunky py-1.5 bg-[var(--surface-muted)] text-[11px] font-bold flex items-center gap-1.5 px-2.5"><i data-lucide="align-center-horizontal" class="w-3.5 h-3.5"></i><span>Middle</span></button>
+                <button data-align="center-h" class="align-btn btn-chunky py-1.5 bg-[var(--surface-muted)] text-[11px] font-bold flex items-center gap-1.5 px-2.5"><i data-lucide="align-center-vertical" class="w-3.5 h-3.5"></i><span>Center</span></button>
+                <button data-align="bottom" class="align-btn btn-chunky py-1.5 bg-[var(--surface-muted)] text-[11px] font-bold flex items-center gap-1.5 px-2.5"><i data-lucide="align-end-horizontal" class="w-3.5 h-3.5"></i><span>Bottom</span></button>
+                <button data-align="right" class="align-btn btn-chunky py-1.5 bg-[var(--surface-muted)] text-[11px] font-bold flex items-center gap-1.5 px-2.5"><i data-lucide="align-end-vertical" class="w-3.5 h-3.5"></i><span>Right</span></button>
+              </div>
+            </div>
+
+            <div class="space-y-1.5 pt-2 border-t-2 border-[var(--line-muted)]">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-[var(--ink-muted)]">Transform</div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button id="btn-pos-flip-x" class="btn-chunky py-1.5 bg-[var(--surface-muted)] text-[11px] font-bold flex items-center justify-center gap-1">
+                  <i data-lucide="flip-horizontal-2" class="w-3.5 h-3.5"></i><span>Flip H</span>
+                </button>
+                <button id="btn-pos-flip-y" class="btn-chunky py-1.5 bg-[var(--surface-muted)] text-[11px] font-bold flex items-center justify-center gap-1">
+                  <i data-lucide="flip-vertical-2" class="w-3.5 h-3.5"></i><span>Flip V</span>
+                </button>
+              </div>
+              <div id="pos-metrics" class="grid grid-cols-2 gap-1.5 pt-1 font-mono text-[11px] font-bold">
+                <div class="px-2 py-1 rounded-lg bg-[var(--surface-muted)] border border-[var(--line-muted)] flex justify-between"><span class="text-[var(--ink-muted)]">X</span><span id="metric-x">—</span></div>
+                <div class="px-2 py-1 rounded-lg bg-[var(--surface-muted)] border border-[var(--line-muted)] flex justify-between"><span class="text-[var(--ink-muted)]">Y</span><span id="metric-y">—</span></div>
+                <div class="px-2 py-1 rounded-lg bg-[var(--surface-muted)] border border-[var(--line-muted)] flex justify-between"><span class="text-[var(--ink-muted)]">W</span><span id="metric-w">—</span></div>
+                <div class="px-2 py-1 rounded-lg bg-[var(--surface-muted)] border border-[var(--line-muted)] flex justify-between"><span class="text-[var(--ink-muted)]">H</span><span id="metric-h">—</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Layers Tab -->
+          <div id="drawer-tab-layers" class="hidden flex-1 flex flex-col min-h-0">
+            <div class="px-3 py-2 text-[10px] font-bold text-[var(--ink-muted)] border-b border-[var(--line-muted)]">
+              Top layer appears in front. Toggle visibility or lock directly.
+            </div>
+            <div id="layers-list" class="flex-1 overflow-y-auto p-2 space-y-1.5"></div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- BOTTOM SLIDE / PAGE STRIP -->
       <section id="page-filmstrip" class="border-t-[3px] border-[var(--line)] bg-[var(--card)] shrink-0 z-20 flex flex-col">
-        <!-- Filmstrip Header Bar -->
-        <div class="h-9 px-3 flex items-center justify-between border-b border-[var(--line-muted)] bg-[var(--surface-muted)]">
-          <div class="flex items-center gap-2">
-            <button id="btn-toggle-filmstrip" class="text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5 text-[var(--ink)] hover:text-[var(--blue)]">
-              <i data-lucide="layers" class="w-3.5 h-3.5"></i>
-              <span>Pages / Slides</span>
+        <!-- Optional Speaker Notes Drawer -->
+        <div id="speaker-notes-drawer" class="hidden px-3 py-2 border-b border-[var(--line-muted)] bg-[var(--canvas)]">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-[var(--ink-muted)]">Speaker Notes</span>
+            <button id="btn-close-notes" class="text-[11px] font-bold text-[var(--ink-muted)] hover:text-[var(--ink)]">Hide</button>
+          </div>
+          <textarea id="input-speaker-notes" rows="2" placeholder="Add talking points, answers, or teacher prompts for this slide..." class="w-full p-2 rounded-xl border-2 border-[var(--line)] bg-[var(--card)] text-xs font-semibold focus:outline-none resize-none"></textarea>
+        </div>
+
+        <!-- Thumbnail Strip -->
+        <div id="filmstrip-list" class="h-[88px] px-3 py-1.5 flex items-center gap-2 overflow-x-auto border-b border-[var(--line-muted)]">
+          <!-- Populated dynamically + trailing Canva "+" tile -->
+        </div>
+
+        <!-- Compact Canva Footer Bar (Notes + Pages + Transition + Inline Zoom + Grid View) -->
+        <div class="h-9 px-2.5 lg:px-3 flex items-center justify-between gap-2 bg-[var(--surface-muted)]">
+          <div class="flex items-center gap-2 min-w-0">
+            <button id="btn-toggle-filmstrip" class="text-[11px] font-extrabold uppercase tracking-wider flex items-center gap-1.5 text-[var(--ink)] hover:text-[var(--blue)] shrink-0" title="Show/Hide Slides">
+              <i data-lucide="chevron-down" id="icon-filmstrip-toggle" class="w-3.5 h-3.5 transition-transform"></i>
+              <span class="hidden sm:inline">Pages</span>
               <span id="page-count-badge" class="font-mono px-1.5 py-0.5 rounded-md bg-[var(--card)] border border-[var(--line)] text-[10px]">1 / 1</span>
             </button>
 
-            <div class="hidden sm:flex items-center gap-1 ml-2">
+            <button id="btn-toggle-notes" class="btn-pill px-2 py-0.5 bg-[var(--card)] text-[11px] font-bold flex items-center gap-1 shrink-0" title="Speaker Notes for Current Slide">
+              <i data-lucide="sticky-note" class="w-3 h-3 text-[var(--orange)]"></i>
+              <span>Notes</span>
+            </button>
+
+            <button id="btn-add-page" class="btn-pill px-2 py-0.5 bg-[var(--green)] text-[var(--on-green)] text-[11px] font-bold flex items-center gap-1 shrink-0" title="Add New Slide">
+              <i data-lucide="plus" class="w-3 h-3"></i>
+              <span class="hidden sm:inline">Add Slide</span>
+            </button>
+
+            <div class="hidden md:flex items-center gap-1 ml-1 shrink-0">
               <span class="text-[10px] font-bold text-[var(--ink-muted)]">Transition:</span>
               <select id="transition-select" aria-label="Slide Transition" class="bg-[var(--card)] border border-[var(--line)] rounded-lg px-1.5 py-0.5 text-[11px] font-bold focus:outline-none">
                 <option value="fade">Fade</option>
@@ -451,168 +747,104 @@
             </div>
           </div>
 
-          <div class="flex items-center gap-1.5">
-            <button id="btn-toggle-notes" class="btn-pill px-2.5 py-0.5 bg-[var(--card)] text-[11px] font-bold flex items-center gap-1" title="Speaker Notes for Current Slide">
-              <i data-lucide="sticky-note" class="w-3 h-3 text-[var(--orange)]"></i>
-              <span>Notes</span>
-            </button>
-            <button id="btn-add-page" class="btn-pill px-2.5 py-0.5 bg-[var(--green)] text-[var(--on-green)] text-[11px] font-bold flex items-center gap-1">
-              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-              <span>Add Slide</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <div class="flex items-center gap-1.5">
+              <button id="btn-zoom-out" class="w-6 h-6 rounded-lg hover:bg-[var(--card)] flex items-center justify-center" title="Zoom Out">
+                <i data-lucide="minus" class="w-3 h-3"></i>
+              </button>
+              <input type="range" id="zoom-slider" min="25" max="200" value="100" aria-label="Zoom" class="hidden sm:block w-20 lg:w-28" />
+              <button id="btn-zoom-in" class="w-6 h-6 rounded-lg hover:bg-[var(--card)] flex items-center justify-center" title="Zoom In">
+                <i data-lucide="plus" class="w-3 h-3"></i>
+              </button>
+              <span id="zoom-label" class="font-mono text-[11px] font-bold w-10 text-center">100%</span>
+              <button id="btn-zoom-fit" class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-[var(--card)] border border-[var(--line)] hover:bg-[var(--orange)] hover:text-[var(--on-orange)]" title="Fit to Screen (Ctrl+0)">
+                Fit
+              </button>
+            </div>
+
+            <div class="w-px h-4 bg-[var(--line-muted)] mx-0.5"></div>
+
+            <button id="btn-grid-view" class="btn-pill px-2 py-0.5 bg-[var(--card)] text-[11px] font-bold flex items-center gap-1" title="View All Pages Grid">
+              <i data-lucide="layout-grid" class="w-3 h-3"></i>
+              <span class="hidden sm:inline">Grid</span>
             </button>
           </div>
-        </div>
-
-        <!-- Optional Speaker Notes Drawer -->
-        <div id="speaker-notes-drawer" class="hidden px-3 py-2 border-b border-[var(--line-muted)] bg-[var(--canvas)]">
-          <div class="flex items-center justify-between mb-1">
-            <span class="text-[10px] font-extrabold uppercase tracking-wider text-[var(--ink-muted)]">Speaker Notes (shown during Presentation Mode if toggled)</span>
-            <button id="btn-close-notes" class="text-[11px] font-bold text-[var(--ink-muted)] hover:text-[var(--ink)]">Hide</button>
-          </div>
-          <textarea id="input-speaker-notes" rows="2" placeholder="Add talking points, answers, or teacher prompts for this slide..." class="w-full p-2 rounded-xl border-2 border-[var(--line)] bg-[var(--card)] text-xs font-semibold focus:outline-none resize-none"></textarea>
-        </div>
-
-        <!-- Thumbnail Strip -->
-        <div id="filmstrip-list" class="h-24 px-3 py-2 flex items-center gap-2.5 overflow-x-auto">
-          <!-- Populated dynamically -->
         </div>
       </section>
     </div>
-
-    <!-- RIGHT CONTEXTUAL INSPECTOR & LAYERS PANEL -->
-    <aside id="right-rail" class="w-[264px] lg:w-[280px] border-l-[3px] border-[var(--line)] bg-[var(--card)] flex flex-col shrink-0 z-20">
-      <!-- Top Half: Contextual Object Properties -->
-      <div class="flex-1 overflow-y-auto p-3 border-b-[2.5px] border-[var(--line)] space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="font-fredoka text-xs font-bold uppercase tracking-wide flex items-center gap-1.5">
-            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-[var(--blue)]"></i>
-            <span>Inspector</span>
-          </h2>
-          <span id="inspector-type-badge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-[var(--surface-muted)] border border-[var(--line)]">None</span>
-        </div>
-
-        <!-- Empty State -->
-        <div id="inspector-empty" class="py-6 text-center space-y-2 text-[var(--ink-muted)]">
-          <div class="w-10 h-10 mx-auto rounded-2xl border-2 border-dashed border-[var(--line-muted)] flex items-center justify-center">
-            <i data-lucide="mouse-pointer-click" class="w-5 h-5"></i>
-          </div>
-          <p class="text-xs font-semibold leading-snug">Select any element on the slide to edit style, alignment, or grouping.</p>
-        </div>
-
-        <!-- Active Object Controls -->
-        <div id="inspector-controls" class="hidden space-y-3">
-          <!-- Quick Actions Row -->
-          <div class="grid grid-cols-4 gap-1.5">
-            <button id="btn-obj-duplicate" class="btn-chunky py-1.5 bg-[var(--surface-muted)] text-[11px] font-bold flex items-center justify-center" title="Duplicate (Ctrl+D)">
-              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-            </button>
-            <button id="btn-obj-lock" class="btn-chunky py-1.5 bg-[var(--surface-muted)] text-[11px] font-bold flex items-center justify-center" title="Lock / Unlock">
-              <i id="icon-obj-lock" data-lucide="unlock" class="w-3.5 h-3.5"></i>
-            </button>
-            <button id="btn-obj-group" class="btn-chunky py-1.5 bg-[var(--surface-muted)] text-[11px] font-bold flex items-center justify-center" title="Group / Ungroup (Ctrl+G)">
-              <i data-lucide="group" class="w-3.5 h-3.5"></i>
-            </button>
-            <button id="btn-obj-delete" class="btn-chunky py-1.5 bg-[var(--pink)] text-[var(--on-pink)] text-[11px] font-bold flex items-center justify-center" title="Delete">
-              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-            </button>
-          </div>
-
-          <!-- Canva-style Align Tools -->
-          <div class="p-2 rounded-xl bg-[var(--surface-muted)] border-2 border-[var(--line)] space-y-1">
-            <div class="text-[10px] font-extrabold uppercase text-[var(--ink-muted)]">Align</div>
-            <div class="grid grid-cols-6 gap-1">
-              <button data-align="left" class="align-btn p-1 rounded-lg bg-[var(--card)] border border-[var(--line)] hover:bg-[var(--blue)] hover:text-[var(--on-blue)] flex justify-center" title="Align Left"><i data-lucide="align-start-vertical" class="w-3.5 h-3.5"></i></button>
-              <button data-align="center-h" class="align-btn p-1 rounded-lg bg-[var(--card)] border border-[var(--line)] hover:bg-[var(--blue)] hover:text-[var(--on-blue)] flex justify-center" title="Align Center"><i data-lucide="align-center-vertical" class="w-3.5 h-3.5"></i></button>
-              <button data-align="right" class="align-btn p-1 rounded-lg bg-[var(--card)] border border-[var(--line)] hover:bg-[var(--blue)] hover:text-[var(--on-blue)] flex justify-center" title="Align Right"><i data-lucide="align-end-vertical" class="w-3.5 h-3.5"></i></button>
-              <button data-align="top" class="align-btn p-1 rounded-lg bg-[var(--card)] border border-[var(--line)] hover:bg-[var(--blue)] hover:text-[var(--on-blue)] flex justify-center" title="Align Top"><i data-lucide="align-start-horizontal" class="w-3.5 h-3.5"></i></button>
-              <button data-align="center-v" class="align-btn p-1 rounded-lg bg-[var(--card)] border border-[var(--line)] hover:bg-[var(--blue)] hover:text-[var(--on-blue)] flex justify-center" title="Align Middle"><i data-lucide="align-center-horizontal" class="w-3.5 h-3.5"></i></button>
-              <button data-align="bottom" class="align-btn p-1 rounded-lg bg-[var(--card)] border border-[var(--line)] hover:bg-[var(--blue)] hover:text-[var(--on-blue)] flex justify-center" title="Align Bottom"><i data-lucide="align-end-horizontal" class="w-3.5 h-3.5"></i></button>
-            </div>
-          </div>
-
-          <!-- Typography Section -->
-          <div id="prop-text-section" class="hidden space-y-2 p-2.5 rounded-xl bg-[var(--surface-muted)] border-2 border-[var(--line)]">
-            <div class="text-[10px] font-extrabold uppercase text-[var(--ink-muted)]">Typography</div>
-            <select id="prop-font-family" class="w-full p-1.5 rounded-lg border-2 border-[var(--line)] bg-[var(--card)] text-xs font-bold">
-              <option value="Fredoka">Fredoka (Display)</option>
-              <option value="Nunito">Nunito (Body)</option>
-              <option value="JetBrains Mono">JetBrains Mono</option>
-            </select>
-            <div class="flex items-center gap-1.5">
-              <input type="number" id="prop-font-size" min="10" max="180" class="w-16 p-1 rounded-lg border-2 border-[var(--line)] bg-[var(--card)] font-mono text-xs font-bold" />
-              <div class="flex-1 flex gap-1">
-                <button data-align-text="left" class="text-align-btn flex-1 py-1 rounded-lg border-2 border-[var(--line)] bg-[var(--card)] flex justify-center"><i data-lucide="align-left" class="w-3 h-3"></i></button>
-                <button data-align-text="center" class="text-align-btn flex-1 py-1 rounded-lg border-2 border-[var(--line)] bg-[var(--card)] flex justify-center"><i data-lucide="align-center" class="w-3 h-3"></i></button>
-                <button data-align-text="right" class="text-align-btn flex-1 py-1 rounded-lg border-2 border-[var(--line)] bg-[var(--card)] flex justify-center"><i data-lucide="align-right" class="w-3 h-3"></i></button>
-              </div>
-            </div>
-            <div class="flex gap-1.5">
-              <button id="btn-text-bold" class="flex-1 py-1 rounded-lg border-2 border-[var(--line)] bg-[var(--card)] font-bold text-xs">B</button>
-              <button id="btn-text-italic" class="flex-1 py-1 rounded-lg border-2 border-[var(--line)] bg-[var(--card)] italic font-serif text-xs">I</button>
-            </div>
-          </div>
-
-          <!-- Fill Color Swatches -->
-          <div id="prop-fill-section" class="space-y-1.5">
-            <div class="text-[11px] font-extrabold uppercase text-[var(--ink-muted)]">Fill Color</div>
-            <div id="fill-swatches" class="flex flex-wrap gap-1.5"></div>
-          </div>
-
-          <!-- Border / Stroke Controls -->
-          <div id="prop-stroke-section" class="space-y-1.5">
-            <div class="flex justify-between text-[11px] font-extrabold uppercase text-[var(--ink-muted)]">
-              <span>Outline Width</span>
-              <span id="prop-stroke-label" class="font-mono">0px</span>
-            </div>
-            <input type="range" id="prop-stroke-width" min="0" max="12" value="0" class="w-full" />
-            <div id="stroke-swatches" class="flex flex-wrap gap-1.5 pt-1"></div>
-          </div>
-
-          <!-- Corner Radius (Rectangles only) -->
-          <div id="prop-radius-section" class="hidden space-y-1.5">
-            <div class="flex justify-between text-[11px] font-extrabold uppercase text-[var(--ink-muted)]">
-              <span>Corner Radius</span>
-              <span id="prop-radius-label" class="font-mono">0px</span>
-            </div>
-            <input type="range" id="prop-radius-slider" min="0" max="60" value="0" class="w-full" />
-          </div>
-
-          <!-- Opacity & Layer Order -->
-          <div class="space-y-1.5 pt-1 border-t-2 border-[var(--line-muted)]">
-            <div class="flex justify-between text-[11px] font-extrabold uppercase text-[var(--ink-muted)]">
-              <span>Opacity</span>
-              <span id="prop-opacity-label" class="font-mono">100%</span>
-            </div>
-            <input type="range" id="prop-opacity-slider" min="10" max="100" value="100" class="w-full" />
-            <div class="grid grid-cols-2 gap-1.5 pt-1">
-              <button id="btn-layer-up" class="btn-chunky py-1 bg-[var(--surface-muted)] text-[11px] font-bold flex items-center justify-center gap-1">
-                <i data-lucide="arrow-up" class="w-3 h-3"></i><span>Forward</span>
-              </button>
-              <button id="btn-layer-down" class="btn-chunky py-1 bg-[var(--surface-muted)] text-[11px] font-bold flex items-center justify-center gap-1">
-                <i data-lucide="arrow-down" class="w-3 h-3"></i><span>Backward</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Bottom Half: Interactive Layers Stack -->
-      <div class="h-44 flex flex-col bg-[var(--surface-muted)]">
-        <div class="px-3 py-1.5 border-b border-[var(--line-muted)] flex items-center justify-between bg-[var(--card)]">
-          <h3 class="font-fredoka text-xs font-bold uppercase tracking-wide flex items-center gap-1.5">
-            <i data-lucide="layers" class="w-3.5 h-3.5 text-[var(--pink)]"></i>
-            <span>Layers</span>
-          </h3>
-          <span id="layers-count" class="font-mono text-[10px] font-bold text-[var(--ink-muted)]">0</span>
-        </div>
-        <div id="layers-list" class="flex-1 overflow-y-auto p-2 space-y-1"></div>
-      </div>
-    </aside>
-
   </div>
 
   <!-- =========================================================================
-       3. FULLSCREEN PRESENTATION MODE OVERLAY
+       3. POPOVERS & CONTEXT MENU
+       ========================================================================= -->
+  <!-- Shared Color Picker Popover -->
+  <div id="color-popover" class="hidden fixed z-[8000] brutal-panel p-2.5 w-60 space-y-2 bg-[var(--card)]">
+    <div class="flex items-center justify-between">
+      <span id="color-popover-title" class="font-fredoka text-xs font-bold uppercase tracking-wide">Color</span>
+      <label class="flex items-center gap-1.5 text-[10px] font-bold text-[var(--blue)] cursor-pointer">
+        <span id="color-popover-hex" class="font-mono text-[var(--ink-muted)]">#18181B</span>
+        <input type="color" id="color-popover-native" value="#18181b" class="w-6 h-6 rounded-md border border-[var(--line)] cursor-pointer p-0 bg-transparent" />
+      </label>
+    </div>
+    <div id="color-recent-wrap" class="hidden space-y-1">
+      <div class="text-[10px] font-bold text-[var(--ink-muted)] uppercase">Recent</div>
+      <div id="color-recent-grid" class="flex flex-wrap gap-1.5"></div>
+    </div>
+    <div class="space-y-1">
+      <div class="text-[10px] font-bold text-[var(--ink-muted)] uppercase">Palette</div>
+      <div id="color-palette-grid" class="grid grid-cols-6 gap-1.5"></div>
+    </div>
+  </div>
+
+  <!-- Opacity Slider Popover -->
+  <div id="opacity-popover" class="hidden fixed z-[8000] brutal-panel p-3 w-52 space-y-2 bg-[var(--card)]">
+    <div class="flex justify-between text-[11px] font-extrabold uppercase text-[var(--ink-muted)]">
+      <span>Transparency</span>
+      <span id="prop-opacity-label" class="font-mono text-[var(--ink)]">100%</span>
+    </div>
+    <input type="range" id="prop-opacity-slider" min="5" max="100" value="100" class="w-full" />
+  </div>
+
+  <!-- Right-Click Canvas Context Menu -->
+  <div id="canvas-context-menu" class="hidden fixed z-[8200] brutal-panel p-1.5 w-48 bg-[var(--card)] text-xs font-bold space-y-0.5">
+    <button data-ctx-cmd="copy" class="ctx-menu-item"><i data-lucide="copy" class="w-3.5 h-3.5"></i><span>Copy</span><kbd>Ctrl+C</kbd></button>
+    <button data-ctx-cmd="paste" class="ctx-menu-item"><i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i><span>Paste</span><kbd>Ctrl+V</kbd></button>
+    <button data-ctx-cmd="duplicate" class="ctx-menu-item"><i data-lucide="copy-plus" class="w-3.5 h-3.5"></i><span>Duplicate</span><kbd>Ctrl+D</kbd></button>
+    <div class="h-px bg-[var(--line-muted)] my-1"></div>
+    <button data-ctx-cmd="front" class="ctx-menu-item"><i data-lucide="chevrons-up" class="w-3.5 h-3.5"></i><span>Bring to Front</span></button>
+    <button data-ctx-cmd="forward" class="ctx-menu-item"><i data-lucide="arrow-up" class="w-3.5 h-3.5"></i><span>Bring Forward</span><kbd>Ctrl+]</kbd></button>
+    <button data-ctx-cmd="backward" class="ctx-menu-item"><i data-lucide="arrow-down" class="w-3.5 h-3.5"></i><span>Send Backward</span><kbd>Ctrl+[</kbd></button>
+    <button data-ctx-cmd="back" class="ctx-menu-item"><i data-lucide="chevrons-down" class="w-3.5 h-3.5"></i><span>Send to Back</span></button>
+    <div class="h-px bg-[var(--line-muted)] my-1"></div>
+    <button data-ctx-cmd="group" class="ctx-menu-item"><i data-lucide="group" class="w-3.5 h-3.5"></i><span>Group / Ungroup</span><kbd>Ctrl+G</kbd></button>
+    <button data-ctx-cmd="lock" class="ctx-menu-item"><i data-lucide="lock" class="w-3.5 h-3.5"></i><span>Lock / Unlock</span></button>
+    <button data-ctx-cmd="delete" class="ctx-menu-item text-[var(--pink)]"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>Delete</span><kbd>Del</kbd></button>
+  </div>
+
+  <!-- =========================================================================
+       4. CANVA-STYLE PAGES GRID VIEW OVERLAY
+       ========================================================================= -->
+  <div id="pages-grid-overlay" class="hidden fixed inset-0 z-[8500] bg-[var(--canvas)] flex flex-col">
+    <div class="h-14 px-5 border-b-[3px] border-[var(--line)] bg-[var(--card)] flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-2.5">
+        <i data-lucide="layout-grid" class="w-5 h-5 text-[var(--pink)]"></i>
+        <h2 class="font-fredoka text-base font-bold uppercase tracking-wide">All Pages</h2>
+        <span id="grid-view-count" class="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-[var(--surface-muted)] border border-[var(--line)]">4</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-grid-add-page" class="btn-chunky h-9 px-3 bg-[var(--green)] text-[var(--on-green)] text-xs font-bold flex items-center gap-1.5">
+          <i data-lucide="plus" class="w-4 h-4"></i><span>Add Slide</span>
+        </button>
+        <button id="btn-close-grid-view" class="btn-chunky h-9 px-3 bg-[var(--surface-muted)] text-xs font-bold flex items-center gap-1.5">
+          <i data-lucide="x" class="w-4 h-4"></i><span>Close Grid</span>
+        </button>
+      </div>
+    </div>
+    <div id="pages-grid-list" class="flex-1 overflow-y-auto p-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5 content-start"></div>
+  </div>
+
+  <!-- =========================================================================
+       5. FULLSCREEN PRESENTATION MODE OVERLAY
        ========================================================================= -->
   <div id="presentation-overlay" class="hidden" role="dialog" aria-label="Presentation Mode">
     <div id="pres-stage-wrapper">
@@ -631,49 +863,61 @@
       <p id="pres-notes-text" class="text-[var(--ink)] whitespace-pre-wrap leading-relaxed"></p>
     </div>
 
+    <!-- Slide Progress Bar -->
+    <div class="fixed bottom-0 left-0 right-0 h-1 bg-[var(--line-muted)]/30 z-[9015]">
+      <div id="pres-progress-bar" class="h-full bg-[var(--pink)] transition-all duration-300" style="width: 25%"></div>
+    </div>
+
     <!-- Floating Presentation Control HUD -->
-    <div id="pres-hud" class="brutal-card px-3 py-1.5 flex items-center gap-2">
-      <button id="btn-pres-prev" class="btn-pill w-8 h-8 bg-[var(--surface-muted)] flex items-center justify-center" title="Previous Slide (Left Arrow)">
+    <div id="pres-hud" class="brutal-card px-3 py-1.5 flex items-center gap-2 whitespace-nowrap">
+      <button id="btn-pres-prev" class="btn-pill w-8 h-8 shrink-0 bg-[var(--surface-muted)] flex items-center justify-center" title="Previous Slide (Left Arrow)">
         <i data-lucide="chevron-left" class="w-4 h-4"></i>
       </button>
-      <span id="pres-counter" class="font-mono text-xs font-extrabold px-2">1 / 4</span>
-      <button id="btn-pres-next" class="btn-pill w-8 h-8 bg-[var(--surface-muted)] flex items-center justify-center" title="Next Slide (Right Arrow / Space)">
+      <span id="pres-counter" class="font-mono text-xs font-extrabold px-1.5 whitespace-nowrap shrink-0">1 / 4</span>
+      <button id="btn-pres-next" class="btn-pill w-8 h-8 shrink-0 bg-[var(--surface-muted)] flex items-center justify-center" title="Next Slide (Right Arrow / Space)">
         <i data-lucide="chevron-right" class="w-4 h-4"></i>
       </button>
 
-      <div class="w-px h-5 bg-[var(--line-muted)] mx-0.5"></div>
+      <div class="w-px h-5 bg-[var(--line-muted)] mx-0.5 shrink-0"></div>
 
-      <button id="btn-pres-laser" class="btn-pill px-2.5 h-8 bg-[var(--surface-muted)] text-xs font-bold flex items-center gap-1" title="Laser Pointer (L)">
-        <i data-lucide="mouse-pointer-2" class="w-3.5 h-3.5 text-[var(--pink)]"></i>
+      <button id="btn-pres-laser" class="btn-pill px-2.5 h-8 shrink-0 bg-[var(--surface-muted)] text-xs font-bold flex items-center gap-1 whitespace-nowrap" title="Laser Pointer (L)">
+        <i data-lucide="mouse-pointer-2" class="w-3.5 h-3.5"></i>
         <span class="hidden sm:inline">Laser</span>
       </button>
-      <button id="btn-pres-chalk" class="btn-pill px-2.5 h-8 bg-[var(--surface-muted)] text-xs font-bold flex items-center gap-1" title="Live Chalk Annotation (D)">
-        <i data-lucide="highlighter" class="w-3.5 h-3.5 text-[var(--orange)]"></i>
+      <button id="btn-pres-chalk" class="btn-pill px-2.5 h-8 shrink-0 bg-[var(--surface-muted)] text-xs font-bold flex items-center gap-1 whitespace-nowrap" title="Live Chalk Annotation (D)">
+        <i data-lucide="highlighter" class="w-3.5 h-3.5"></i>
         <span class="hidden sm:inline">Chalk</span>
       </button>
-      <button id="btn-pres-clear-chalk" class="btn-pill px-2 h-8 bg-[var(--surface-muted)] text-xs font-bold hidden" title="Clear Chalk">
+      <div id="pres-chalk-colors" class="hidden flex items-center gap-1 pl-0.5 shrink-0">
+        <button data-chalk="#ff4785" class="chalk-dot w-5 h-5 rounded-full border-2 border-[var(--line)] scale-110" style="background:#ff4785" title="Pink Chalk"></button>
+        <button data-chalk="#f97316" class="chalk-dot w-5 h-5 rounded-full border-2 border-[var(--line)]" style="background:#f97316" title="Orange Chalk"></button>
+        <button data-chalk="#facc15" class="chalk-dot w-5 h-5 rounded-full border-2 border-[var(--line)]" style="background:#facc15" title="Yellow Chalk"></button>
+        <button data-chalk="#38bdf8" class="chalk-dot w-5 h-5 rounded-full border-2 border-[var(--line)]" style="background:#38bdf8" title="Sky Chalk"></button>
+        <button data-chalk="#ffffff" class="chalk-dot w-5 h-5 rounded-full border-2 border-[var(--line)]" style="background:#ffffff" title="White Chalk"></button>
+      </div>
+      <button id="btn-pres-clear-chalk" class="btn-pill px-2 h-8 shrink-0 bg-[var(--surface-muted)] text-xs font-bold hidden whitespace-nowrap" title="Clear Chalk">
         Clear
       </button>
-      <button id="btn-pres-notes" class="btn-pill px-2.5 h-8 bg-[var(--surface-muted)] text-xs font-bold flex items-center gap-1" title="Speaker Notes (N)">
+      <button id="btn-pres-notes" class="btn-pill px-2.5 h-8 shrink-0 bg-[var(--surface-muted)] text-xs font-bold flex items-center gap-1 whitespace-nowrap" title="Speaker Notes (N)">
         <i data-lucide="sticky-note" class="w-3.5 h-3.5 text-[var(--blue)]"></i>
         <span class="hidden sm:inline">Notes</span>
       </button>
 
-      <div class="w-px h-5 bg-[var(--line-muted)] mx-0.5"></div>
+      <div class="w-px h-5 bg-[var(--line-muted)] mx-0.5 shrink-0"></div>
 
-      <button id="btn-pres-exit" class="btn-pill px-3 h-8 bg-[var(--pink)] text-[var(--on-pink)] text-xs font-extrabold flex items-center gap-1" title="Exit Presentation (Esc)">
+      <button id="btn-pres-exit" class="btn-pill px-3 h-8 shrink-0 bg-[var(--pink)] text-[var(--on-pink)] text-xs font-extrabold flex items-center gap-1 whitespace-nowrap" title="Exit Presentation (Esc)">
         <i data-lucide="x" class="w-3.5 h-3.5"></i>
         <span>Exit</span>
       </button>
     </div>
   </div>
 
-  <!-- Toast Notification Pill -->
-  <div id="toast-box" class="fixed bottom-6 left-1/2 -translate-x-1/2 translate-y-20 opacity-0 pointer-events-none z-[9500] brutal-panel px-4 py-2 bg-[var(--card)] flex items-center gap-2 font-bold text-xs">
+  <!-- Toast Notification Pill (floats cleanly top-right below toolbar, never blocks filmstrip or color picker) -->
+  <div id="toast-box" class="fixed top-[106px] right-4 -translate-y-4 opacity-0 pointer-events-none z-[9500] brutal-panel px-3.5 py-1.5 bg-[var(--card)] flex items-center gap-2 font-bold text-xs">
     <i id="toast-icon" data-lucide="check-circle-2" class="w-4 h-4 text-[var(--green)] shrink-0"></i>
     <span id="toast-msg">Saved!</span>
   </div>
 
-  <script src="./script.js?v=1"></script>
+  <script src="./script.js?v=2"></script>
 </body>
 </html>
