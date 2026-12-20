@@ -1,6 +1,6 @@
 ---
 name: audit-games
-description: Audit and fix a KlassKit game app so the playable game stage dominates the viewport during play and fits standard laptop / Chromebook screens (1366x768) without clipping or unnecessary scrolling.
+description: Audit and fix a KlassKit game app so it includes a ready-to-play default example set, the playable game stage dominates the viewport during play, and it fits standard laptop / Chromebook screens (1366x768) without clipping or unnecessary scrolling.
 ---
 
 # Audit Games Skill
@@ -25,6 +25,9 @@ Inspect only `apps/games/<slug>/index.html`, `style.css`, and the layout/viewpor
   - Core gameplay controls (next/submit, pause/reset, score, timer, mute) remain one-click accessible without cluttering the stage.
   - Text, game pieces, and interactive targets stay crisp and readable from across a classroom.
   - Uses semantic 10-theme tokens (`bg-canvas`, `bg-card`, `bg-surface-muted`, `text-ink`, `text-ink-muted`, `border-line`, `shadow-hard*`, `.btn-chunky`) — zero hardcoded `bg-slate-*`, `text-white`, or raw hex chrome.
+- **Default Example Set**
+  - Every game ships with a ready-to-play default example set (e.g., preloaded starter words/questions/cards or a one-click **Load Example** / **Try Sample** set) so a new user can start and test the game immediately without importing or creating content first.
+  - Default example data works out of the box with no broken media links, empty states, or required setup steps before clicking Play/Start.
 - **No Lost State**
   - Returning to setup/edit mode or toggling panels preserves the active word list, teams, scores, or settings cleanly.
 
