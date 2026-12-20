@@ -33,6 +33,7 @@
   <!-- External Libraries -->
   <script src="https://unpkg.com/lucide@1.16.0" defer></script>
   <script src="./components/input-modal.js"></script>
+  <script src="./components/student-view.js" defer></script>
 
   <!-- Precompiled Tailwind CSS -->
   <link rel="stylesheet" href="css/tailwind.generated.css">
@@ -322,6 +323,11 @@
 
       <!-- Controls Row -->
       <div class="flex items-center gap-2 shrink-0">
+        <button type="button" data-kk-sv-open data-auto-broadcast="false" aria-label="Open Student View"
+          class="hidden md:flex relative w-10 h-10 bg-surface-muted rounded-lg items-center justify-center hover:brightness-95 dark:hover:brightness-110 transition-colors border-2 border-transparent hover:border-line group"
+          title="Open Student View Window">
+          <i data-lucide="monitor" class="w-5 h-5 text-ink-muted group-hover:text-green-ink transition-colors"></i>
+        </button>
         <button data-action="openWorkspace" id="workspace-btn" aria-label="Open Workspace"
           class="hidden md:flex relative w-10 h-10 bg-surface-muted rounded-lg items-center justify-center hover:brightness-95 dark:hover:brightness-110 transition-colors border-2 border-transparent hover:border-line group"
           title="Open Workspace">

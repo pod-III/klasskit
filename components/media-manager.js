@@ -28,9 +28,12 @@ const MediaManager = {
     _pickerResolve: null,
     _pickerOnSelect: null,
     _initialized: false,
+    _objectUrls: [],
     uploadBtn: null,
     uploadInput: null,
+    emptyUploadBtn: null,
     pickConfirmBtn: null,
+    dropOverlay: null,
 
     selectBtn: null,
     selectAllBtn: null,
@@ -46,6 +49,54 @@ const MediaManager = {
             .replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;')
             .replace(/'/g, '&#39;');
+    },
+
+    escapeSelector(val) {
+        if (typeof CSS !== 'undefined' && typeof CSS.escape === 'function') {
+            return CSS.escape(String(val ?? ''));
+        }
+        return String(val ?? '').replace(/["\\]/g, '\\$&');
+    },
+
+    formatBytes(bytes) {
+        const n = Number(bytes) || 0;
+        if (n < 1024) return `${Math.max(1, Math.round(n))} B`;
+        if (n < 1024 * 1024) return `${Math.max(1, Math.round(n / 1024))} KB`;
+        return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+    },
+
+    parseSandboxUid(uid) {
+        const raw = String(uid || '');
+        const sepIndex = raw.indexOf('::');
+        if (sepIndex === -1) return { dbName: '', key: raw, uid: raw };
+        return {
+            dbName: raw.slice(0, sepIndex),
+            key: raw.slice(sepIndex + 2),
+            uid: raw
+        };
+    },
+
+    revokeObjectUrls() {
+        if (!Array.isArray(this._objectUrls) || this._objectUrls.length === 0) return;
+        for (const url of this._objectUrls) {
+            try { URL.revokeObjectURL(url); } catch (_) {}
+        }
+        this._objectUrls = [];
+    },
+
+    async confirmAction(message, { title = 'Are you sure?', confirmText = 'Confirm', cancelText = 'Cancel', icon = 'alert-triangle', iconColor = 'red' } = {}) {
+        if (typeof window.showConfirmModal === 'function') {
+            return await window.showConfirmModal(message, { title, confirmText, cancelText, icon, iconColor });
+        }
+        if (window.KlassKitModalToast && typeof window.KlassKitModalToast.confirm === 'function') {
+            return await window.KlassKitModalToast.confirm(title, message, {
+                variant: iconColor === 'red' ? 'danger' : 'primary',
+                confirmText,
+                cancelText,
+                icon
+            });
+        }
+        return window.confirm(`${title}\n\n${message}`);
     },
     
     KNOWN_DB_NAMES: [
@@ -95,11 +146,11 @@ const MediaManager = {
       </div>
       <div class="flex items-center gap-2 flex-wrap">
         <input type="file" id="media-manager-upload-input" accept="image/*" multiple class="hidden" />
-        <button type="button" id="media-manager-upload-btn" class="px-3.5 py-2 rounded-xl bg-blue text-white border-3 border-line shadow-hard-sm font-heading font-bold text-xs uppercase flex items-center gap-1.5 hover:brightness-105 transition-all cursor-pointer">
+        <button type="button" id="media-manager-upload-btn" class="px-3.5 py-2 rounded-xl bg-blue text-on-blue border-3 border-line shadow-hard-sm font-heading font-bold text-xs uppercase flex items-center gap-1.5 hover:brightness-105 transition-all cursor-pointer">
           <i data-lucide="upload" class="w-4 h-4"></i>
           <span>Upload</span>
         </button>
-        <button type="button" id="media-manager-pick-confirm-btn" class="hidden px-3.5 py-2 rounded-xl bg-green text-slate-900 border-3 border-line shadow-hard-sm font-heading font-bold text-xs uppercase items-center gap-1.5 hover:brightness-105 transition-all cursor-pointer">
+        <button type="button" id="media-manager-pick-confirm-btn" class="hidden px-3.5 py-2 rounded-xl bg-green text-on-green border-3 border-line shadow-hard-sm font-heading font-bold text-xs uppercase items-center gap-1.5 hover:brightness-105 transition-all cursor-pointer">
           <i data-lucide="check-circle-2" class="w-4 h-4"></i>
           <span data-pick-label>Add Selected (0)</span>
         </button>
@@ -108,7 +159,7 @@ const MediaManager = {
           <i data-lucide="refresh-cw" class="w-4 h-4"></i>
         </button>
         <button type="button" data-action="closeMediaManager" aria-label="Close Picture Library"
-          class="w-10 h-10 rounded-xl bg-surface-muted border-3 border-line shadow-hard-sm flex items-center justify-center hover:bg-pink hover:text-white transition-all cursor-pointer">
+          class="w-10 h-10 rounded-xl bg-surface-muted border-3 border-line shadow-hard-sm flex items-center justify-center hover:bg-pink hover:text-on-pink transition-all cursor-pointer">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -120,7 +171,7 @@ const MediaManager = {
         <div id="media-selection-actions" class="hidden items-center gap-2">
           <span id="media-selection-count" class="text-xs font-black px-2 py-1 rounded-lg bg-card border-2 border-line">0 selected</span>
           <button type="button" id="media-manager-select-all-btn" class="px-3 py-1.5 rounded-xl bg-card border-2 border-line text-xs font-bold hover:bg-surface transition-all cursor-pointer">Select All</button>
-          <button type="button" id="media-manager-delete-selected-btn" class="px-3 py-1.5 rounded-xl bg-red-500 text-white border-2 border-line text-xs font-bold hover:bg-red-600 transition-all cursor-pointer">Delete</button>
+          <button type="button" id="media-manager-delete-selected-btn" class="px-3 py-1.5 rounded-xl bg-pink text-on-pink border-2 border-line text-xs font-bold hover:brightness-95 transition-all cursor-pointer">Delete</button>
           <button type="button" id="media-manager-cancel-select-btn" class="px-3 py-1.5 rounded-xl bg-card border-2 border-line text-xs font-bold hover:bg-surface transition-all cursor-pointer">Cancel</button>
         </div>
         <button type="button" id="media-manager-select-btn" class="px-3 py-1.5 rounded-xl bg-card border-2 border-line text-xs font-bold hover:bg-surface transition-all cursor-pointer">Select</button>
@@ -132,6 +183,7 @@ const MediaManager = {
           <option value="date-asc">Oldest First</option>
           <option value="file-asc">Name A-Z</option>
           <option value="file-desc">Name Z-A</option>
+          <option value="size-desc">Largest First</option>
           <option value="folder-asc">Group A-Z</option>
         </select>
       </div>
@@ -148,6 +200,14 @@ const MediaManager = {
         </div>
         <h4 class="font-heading font-black text-lg uppercase">No Pictures Found</h4>
         <p class="text-sm font-bold text-ink-muted max-w-sm">Upload an image once to save it to your Picture Library and reuse it in any KlassKit activity.</p>
+        <button type="button" id="media-manager-empty-upload-btn" class="hidden mt-1 px-4 py-2 rounded-xl bg-blue text-on-blue border-3 border-line shadow-hard-sm font-heading font-bold text-xs uppercase items-center gap-1.5 hover:brightness-105 transition-all cursor-pointer">
+          <i data-lucide="upload" class="w-4 h-4"></i>
+          <span>Upload First Picture</span>
+        </button>
+      </div>
+      <div id="media-manager-drop-overlay" class="hidden absolute inset-3 z-30 rounded-2xl border-4 border-dashed border-blue bg-blue/10 backdrop-blur-xs flex-col items-center justify-center gap-2 pointer-events-none">
+        <i data-lucide="upload-cloud" class="w-10 h-10 text-blue"></i>
+        <p class="font-heading font-black text-lg uppercase text-blue">Drop images to upload</p>
       </div>
       <div id="media-manager-grid" class="h-full overflow-y-auto p-6 flex flex-col gap-8 custom-scrollbar"></div>
     </div>
@@ -174,6 +234,8 @@ const MediaManager = {
         this.sortSelect = document.getElementById('media-manager-sort');
         this.uploadBtn = document.getElementById('media-manager-upload-btn');
         this.uploadInput = document.getElementById('media-manager-upload-input');
+        this.emptyUploadBtn = document.getElementById('media-manager-empty-upload-btn');
+        this.dropOverlay = document.getElementById('media-manager-drop-overlay');
 
         this.selectBtn = document.getElementById('media-manager-select-btn');
         this.selectAllBtn = document.getElementById('media-manager-select-all-btn');
@@ -201,42 +263,80 @@ const MediaManager = {
             });
         }
 
+        if (this.emptyUploadBtn && this.uploadInput) {
+            this.emptyUploadBtn.addEventListener('click', () => this.uploadInput.click());
+        }
+
+        // Drag-and-drop direct upload into the Picture Library modal
+        let dragDepth = 0;
+        const setDropOverlay = (show) => {
+            if (!this.dropOverlay) return;
+            this.dropOverlay.classList.toggle('hidden', !show);
+            this.dropOverlay.classList.toggle('flex', show);
+        };
+        this.modal.addEventListener('dragenter', (e) => {
+            if (!e.dataTransfer?.types || !Array.from(e.dataTransfer.types).includes('Files')) return;
+            e.preventDefault();
+            dragDepth++;
+            setDropOverlay(true);
+        });
+        this.modal.addEventListener('dragover', (e) => {
+            if (!e.dataTransfer?.types || !Array.from(e.dataTransfer.types).includes('Files')) return;
+            e.preventDefault();
+        });
+        this.modal.addEventListener('dragleave', () => {
+            dragDepth = Math.max(0, dragDepth - 1);
+            if (dragDepth === 0) setDropOverlay(false);
+        });
+        this.modal.addEventListener('drop', async (e) => {
+            if (!e.dataTransfer?.files?.length) return;
+            e.preventDefault();
+            dragDepth = 0;
+            setDropOverlay(false);
+            const files = Array.from(e.dataTransfer.files);
+            await this.handleDirectUpload(files);
+        });
+
         this.modal.addEventListener('click', (e) => {
             if (e.target === this.modal) this.close();
         });
 
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape' && this.modal && !this.modal.classList.contains('hidden')) {
-                const confirmOpen = document.getElementById('universalInputModal');
-                if (confirmOpen && !confirmOpen.classList.contains('hidden')) return;
+                const inputConfirmOpen = document.getElementById('universalInputModal');
+                const toastConfirmOpen = document.getElementById('kk-confirm-modal');
+                if (inputConfirmOpen && !inputConfirmOpen.classList.contains('hidden')) return;
+                if (toastConfirmOpen && !toastConfirmOpen.classList.contains('hidden')) return;
                 this.close();
             }
         });
 
-        this.refreshBtn.addEventListener('click', async () => {
-            if (isSandbox()) {
-                this.loadData();
-                return;
-            }
-
-            const btn = this.refreshBtn;
-            const icon = btn.querySelector('i, svg');
-            if (icon) icon.classList.add('animate-spin');
-            btn.disabled = true;
-
-            try {
-                const user = await getUser();
-                if (user) {
-                    await recalculateUserStorage(user.id);
-                    // Update main Hub UI if it exists
-                    if (typeof StorageManager !== 'undefined') await StorageManager.update();
+        if (this.refreshBtn) {
+            this.refreshBtn.addEventListener('click', async () => {
+                if (isSandbox()) {
+                    this.loadData();
+                    return;
                 }
-                await this.loadData();
-            } finally {
-                if (icon) icon.classList.remove('animate-spin');
-                btn.disabled = false;
-            }
-        });
+
+                const btn = this.refreshBtn;
+                const icon = btn.querySelector('i, svg');
+                if (icon) icon.classList.add('animate-spin');
+                btn.disabled = true;
+
+                try {
+                    const user = await getUser();
+                    if (user) {
+                        await recalculateUserStorage(user.id);
+                        // Update main Hub UI if it exists
+                        if (typeof StorageManager !== 'undefined') await StorageManager.update();
+                    }
+                    await this.loadData();
+                } finally {
+                    if (icon) icon.classList.remove('animate-spin');
+                    btn.disabled = false;
+                }
+            });
+        }
 
         if (this.filterInput) {
             this.filterInput.addEventListener('input', () => {
@@ -424,6 +524,7 @@ const MediaManager = {
         this.pickerMode = false;
         this.pickerMultiple = false;
         this._pickerOnSelect = null;
+        this.revokeObjectUrls();
         if (this._pickerResolve) {
             const res = this._pickerResolve;
             this._pickerResolve = null;
@@ -523,13 +624,13 @@ const MediaManager = {
 
         const toast = document.createElement('div');
         const bg = {
-            success: 'bg-green',
-            warning: 'bg-orange',
-            info: 'bg-blue',
-            error: 'bg-red-500'
-        }[type] || 'bg-green';
+            success: 'bg-green text-on-green',
+            warning: 'bg-orange text-ink',
+            info: 'bg-blue text-on-blue',
+            error: 'bg-pink text-on-pink'
+        }[type] || 'bg-green text-on-green';
 
-        toast.className = `${bg} text-white px-6 py-3 rounded-2xl border-[3px] border-line shadow-hard font-bold text-sm pointer-events-auto transition-all duration-300 translate-y-10 opacity-0 flex items-center gap-2`;
+        toast.className = `${bg} px-6 py-3 rounded-2xl border-[3px] border-line shadow-hard font-bold text-sm pointer-events-auto transition-all duration-300 translate-y-10 opacity-0 flex items-center gap-2`;
         
         const icons = { success: 'check', error: 'alert-circle', warning: 'alert-triangle', info: 'info' };
         toast.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4"></i> <span>${this.escapeHtml(message)}</span>`;
@@ -697,9 +798,12 @@ const MediaManager = {
 
     createCloudCard(file, signedUrl) {
         const card = document.createElement('div');
-        card.className = "media-card bg-card rounded-2xl border-[3px] border-line p-3 flex flex-col gap-2 relative group shadow-hard hover:-translate-y-1 hover:shadow-hard-lg transition-all duration-200 cursor-pointer";
+        card.className = "media-card bg-card rounded-2xl border-[3px] border-line p-3 flex flex-col gap-2 relative group shadow-hard hover:-translate-y-1 hover:shadow-hard-lg transition-all duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue";
         card.dataset.path = file.fullPath;
         card.dataset.pickRef = file.mediaId ? `kkmedia://${file.mediaId}` : (signedUrl || file.fullPath);
+        card.setAttribute('role', 'button');
+        card.setAttribute('tabindex', '0');
+        card.setAttribute('aria-label', file.name);
 
         const safeName = this.escapeHtml(file.name);
         card.innerHTML = `
@@ -709,29 +813,37 @@ const MediaManager = {
                 </div>
             </div>
             <div class="flex-1 flex items-center justify-center bg-surface-muted rounded-xl border-2 border-line-muted aspect-square overflow-hidden relative">
-                <div class="absolute inset-0 flex items-center justify-center"><i data-lucide="image" class="w-8 h-8 text-slate-300"></i></div>
-                <img class="w-full h-full object-cover relative z-10 opacity-0 transition-opacity duration-300" />
+                <div class="media-card-placeholder absolute inset-0 flex items-center justify-center"><i data-lucide="image" class="w-8 h-8 text-ink-muted/40"></i></div>
+                <img alt="${safeName}" class="w-full h-full object-cover relative z-10 opacity-0 transition-opacity duration-300" />
             </div>
             <div class="text-center font-bold text-xs text-ink-muted truncate w-full px-2" title="${safeName}">${safeName}</div>
             <div class="flex items-center justify-between gap-1 px-1 text-[10px] font-bold">
-                <span class="text-ink-muted">${Math.max(1, Math.round((file.metadata?.size || 0) / 1024))} KB</span>
+                <span class="text-ink-muted">${this.formatBytes(file.metadata?.size || 0)}</span>
                 ${Array.isArray(file.usedIn) && file.usedIn.length > 0
                     ? `<span class="px-1.5 py-0.5 rounded-md bg-blue/15 text-blue truncate max-w-[110px]" title="${this.escapeHtml(file.usedIn.join(', '))}">${file.usedIn.length} set${file.usedIn.length > 1 ? 's' : ''}</span>`
                     : `<span class="px-1.5 py-0.5 rounded-md bg-surface-muted text-ink-muted">Unused</span>`
                 }
             </div>
 
-            <div class="media-card-actions absolute -top-3 -right-3 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-all z-20">
-                <button class="download-btn w-10 h-10 bg-blue text-white rounded-xl border-3 border-line shadow-hard hover:bg-blue-600 transition-all flex items-center justify-center hover:scale-110 btn-chunky" title="Download Image">
+            <div class="media-card-actions absolute -top-3 -right-3 flex flex-col gap-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-all z-20">
+                <button type="button" class="download-btn w-10 h-10 bg-blue text-on-blue rounded-xl border-3 border-line shadow-hard hover:brightness-105 transition-all flex items-center justify-center hover:scale-110 btn-chunky cursor-pointer" title="Download Image" aria-label="Download ${safeName}">
                     <i data-lucide="download" class="w-4 h-4"></i>
                 </button>
-                <button class="delete-btn w-10 h-10 bg-red-500 text-white rounded-xl border-3 border-line shadow-hard hover:bg-red-600 transition-all flex items-center justify-center hover:scale-110 btn-chunky" title="Delete Image">
+                <button type="button" class="delete-btn w-10 h-10 bg-pink text-on-pink rounded-xl border-3 border-line shadow-hard hover:brightness-95 transition-all flex items-center justify-center hover:scale-110 btn-chunky cursor-pointer" title="Delete Image" aria-label="Delete ${safeName}">
                     <i data-lucide="trash-2" class="w-4 h-4"></i>
                 </button>
             </div>
         `;
 
         const img = card.querySelector('img');
+        const placeholder = card.querySelector('.media-card-placeholder');
+        img.onerror = () => {
+            img.classList.add('opacity-0');
+            if (placeholder) {
+                placeholder.innerHTML = '<i data-lucide="image-off" class="w-8 h-8 text-pink/70"></i>';
+                if (window.lucide) lucide.createIcons({ root: placeholder });
+            }
+        };
         if (signedUrl) {
             img.src = signedUrl;
             img.onload = () => img.classList.remove('opacity-0');
@@ -749,10 +861,10 @@ const MediaManager = {
             this.deleteCloudFile(file, card);
         };
 
-        card.onclick = (e) => {
+        const activateCard = (e) => {
             if (this.selectionMode) {
                 e.stopPropagation();
-                this.toggleSelectCard(card, 'cloud', file);
+                this.toggleSelectCard(card, 'cloud', { fullPath: file.fullPath, mediaId: file.mediaId });
                 return;
             }
             if (this.pickerMode && this._pickerOnSelect) {
@@ -763,6 +875,13 @@ const MediaManager = {
             }
             this.downloadMedia(img.src, file.name);
         };
+        card.onclick = activateCard;
+        card.onkeydown = (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                activateCard(e);
+            }
+        };
 
         this.syncCardSelectionVisual(card, file.fullPath);
         return card;
@@ -772,7 +891,7 @@ const MediaManager = {
         const usageNote = Array.isArray(file.usedIn) && file.usedIn.length > 0
             ? ` Used in ${file.usedIn.length} set(s): ${file.usedIn.slice(0, 3).join(', ')}.`
             : '';
-        const confirmed = await showConfirmModal(`Delete "${file.name}" from cloud storage?${usageNote} This cannot be undone.`, {
+        const confirmed = await this.confirmAction(`Delete "${file.name}" from cloud storage?${usageNote} This cannot be undone.`, {
             title: 'Delete File?',
             confirmText: 'Delete',
             cancelText: 'Keep',
@@ -922,15 +1041,23 @@ const MediaManager = {
 
     createSandboxCard(dbInfo, item) {
         let srcUrl = '';
-        if (item.value instanceof Blob) srcUrl = URL.createObjectURL(item.value);
-        else if (typeof item.value === 'string') srcUrl = item.value;
-        else if (item.value && item.value.dataUrl) srcUrl = item.value.dataUrl;
+        if (item.value instanceof Blob) {
+            srcUrl = URL.createObjectURL(item.value);
+            this._objectUrls.push(srcUrl);
+        } else if (typeof item.value === 'string') {
+            srcUrl = item.value;
+        } else if (item.value && item.value.dataUrl) {
+            srcUrl = item.value.dataUrl;
+        }
 
         const card = document.createElement('div');
-        card.className = "media-card bg-card rounded-2xl border-[3px] border-line p-3 flex flex-col gap-2 relative group shadow-hard hover:-translate-y-1 hover:shadow-hard-lg transition-all duration-200 cursor-pointer";
+        card.className = "media-card bg-card rounded-2xl border-[3px] border-line p-3 flex flex-col gap-2 relative group shadow-hard hover:-translate-y-1 hover:shadow-hard-lg transition-all duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue";
         const uid = `${dbInfo.name}::${item.key}`;
         card.dataset.uid = uid;
         card.dataset.pickRef = srcUrl;
+        card.setAttribute('role', 'button');
+        card.setAttribute('tabindex', '0');
+        card.setAttribute('aria-label', String(item.key));
 
         const safeKey = this.escapeHtml(item.key);
         card.innerHTML = `
@@ -940,20 +1067,32 @@ const MediaManager = {
                 </div>
             </div>
             <div class="flex-1 flex items-center justify-center bg-surface-muted rounded-xl border-2 border-line-muted aspect-square overflow-hidden relative">
-                <img src="${this.escapeHtml(srcUrl)}" class="w-full h-full object-cover relative z-10" />
+                <div class="media-card-placeholder hidden absolute inset-0 items-center justify-center"><i data-lucide="image-off" class="w-8 h-8 text-pink/70"></i></div>
+                <img src="${this.escapeHtml(srcUrl)}" alt="${safeKey}" class="w-full h-full object-cover relative z-10" />
             </div>
             <div class="text-center font-bold text-[10px] text-ink-muted truncate w-full px-2" title="${safeKey}">${safeKey}</div>
 
-            <div class="media-card-actions absolute -top-3 -right-3 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-all z-20">
-                <button class="download-btn w-10 h-10 bg-blue text-white rounded-xl border-3 border-line shadow-hard hover:bg-blue-600 transition-all flex items-center justify-center hover:scale-110 btn-chunky" title="Download Image">
+            <div class="media-card-actions absolute -top-3 -right-3 flex flex-col gap-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-all z-20">
+                <button type="button" class="download-btn w-10 h-10 bg-blue text-on-blue rounded-xl border-3 border-line shadow-hard hover:brightness-105 transition-all flex items-center justify-center hover:scale-110 btn-chunky cursor-pointer" title="Download Image" aria-label="Download ${safeKey}">
                     <i data-lucide="download" class="w-4 h-4"></i>
                 </button>
                 ${dbInfo.name !== 'LocalStorage' ? `
-                <button class="delete-btn w-10 h-10 bg-red-500 text-white rounded-xl border-3 border-line shadow-hard hover:bg-red-600 transition-all flex items-center justify-center hover:scale-110 btn-chunky" title="Delete Image">
+                <button type="button" class="delete-btn w-10 h-10 bg-pink text-on-pink rounded-xl border-3 border-line shadow-hard hover:brightness-95 transition-all flex items-center justify-center hover:scale-110 btn-chunky cursor-pointer" title="Delete Image" aria-label="Delete ${safeKey}">
                     <i data-lucide="trash-2" class="w-4 h-4"></i>
                 </button>` : ''}
             </div>
         `;
+
+        const img = card.querySelector('img');
+        const placeholder = card.querySelector('.media-card-placeholder');
+        img.onerror = () => {
+            img.classList.add('opacity-0');
+            if (placeholder) {
+                placeholder.classList.remove('hidden');
+                placeholder.classList.add('flex');
+                if (window.lucide) lucide.createIcons({ root: placeholder });
+            }
+        };
 
         card.querySelector('.download-btn').onclick = (e) => {
             e.stopPropagation();
@@ -968,10 +1107,10 @@ const MediaManager = {
             };
         }
 
-        card.onclick = (e) => {
+        const activateCard = (e) => {
             if (this.selectionMode) {
                 e.stopPropagation();
-                this.toggleSelectCard(card, 'sandbox', { dbInfo, item, uid });
+                this.toggleSelectCard(card, 'sandbox', { dbName: dbInfo.name, key: item.key, uid });
                 return;
             }
             if (this.pickerMode && this._pickerOnSelect) {
@@ -981,13 +1120,20 @@ const MediaManager = {
             }
             this.downloadMedia(srcUrl, `${item.key}.png`);
         };
+        card.onclick = activateCard;
+        card.onkeydown = (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                activateCard(e);
+            }
+        };
 
         this.syncCardSelectionVisual(card, uid);
         return card;
     },
 
     async deleteSandboxFile(dbInfo, item, cardEl) {
-        const confirmed = await showConfirmModal(`Delete "${item.key}" from local storage?`, {
+        const confirmed = await this.confirmAction(`Delete "${item.key}" from local storage?`, {
             title: 'Delete File?',
             confirmText: 'Delete',
             cancelText: 'Keep',
@@ -1031,23 +1177,25 @@ const MediaManager = {
             this.selectionActions.classList.toggle('flex', enabled);
         }
 
+        const scope = this.modal || document;
+
         // Show/hide checkboxes on all cards
-        document.querySelectorAll('.media-card-check').forEach(el => {
+        scope.querySelectorAll('.media-card-check').forEach(el => {
             el.classList.toggle('hidden', !enabled);
         });
 
         // Show/hide section checkboxes
-        document.querySelectorAll('.media-section-check').forEach(el => {
+        scope.querySelectorAll('.media-section-check').forEach(el => {
             el.classList.toggle('hidden', !enabled);
         });
 
         // Show/hide action buttons on cards
-        document.querySelectorAll('.media-card-actions').forEach(el => {
+        scope.querySelectorAll('.media-card-actions').forEach(el => {
             el.classList.toggle('hidden', enabled);
         });
 
         // Clear all selection visuals
-        document.querySelectorAll('.media-card').forEach(card => {
+        scope.querySelectorAll('.media-card').forEach(card => {
             card.classList.remove('ring-2', 'ring-blue', 'border-blue');
             card.classList.add('border-line');
             const checkIcon = card.querySelector('.media-card-check svg, .media-card-check i');
@@ -1058,7 +1206,8 @@ const MediaManager = {
     },
 
     selectAllVisible() {
-        const cards = Array.from(document.querySelectorAll('#media-manager-modal .media-card'));
+        const scope = this.modal || document;
+        const cards = Array.from(scope.querySelectorAll('.media-card'));
         if (cards.length === 0) return;
 
         const allAlreadySelected = cards.every(card => {
@@ -1080,16 +1229,14 @@ const MediaManager = {
                 if (path) {
                     this.selectedItems.set(path, { type: 'cloud', data: { fullPath: path }, pickRef });
                 } else if (uid) {
-                    const sepIndex = uid.indexOf('::');
-                    const dbName = uid.slice(0, sepIndex);
-                    const key = uid.slice(sepIndex + 2);
-                    this.selectedItems.set(uid, { type: 'sandbox', data: { dbName, key, uid }, pickRef });
+                    const parsed = this.parseSandboxUid(uid);
+                    this.selectedItems.set(uid, { type: 'sandbox', data: parsed, pickRef });
                 }
                 this.syncCardSelectionVisual(card, path || uid);
             });
         }
 
-        document.querySelectorAll('#media-manager-modal .media-section').forEach(section => {
+        scope.querySelectorAll('.media-section').forEach(section => {
             this.syncSectionCheckboxState(section);
         });
         this.updateSelectionUI();
@@ -1098,10 +1245,13 @@ const MediaManager = {
     toggleSelectCard(card, type, data) {
         const id = type === 'cloud' ? data.fullPath : data.uid;
         const pickRef = card.dataset.pickRef || (data.mediaId ? `kkmedia://${data.mediaId}` : data.fullPath) || '';
+        const normalizedData = type === 'cloud'
+            ? { fullPath: data.fullPath, mediaId: data.mediaId }
+            : (data.dbName ? data : this.parseSandboxUid(data.uid));
         if (this.selectedItems.has(id)) {
             this.selectedItems.delete(id);
         } else {
-            this.selectedItems.set(id, { type, data, pickRef });
+            this.selectedItems.set(id, { type, data: normalizedData, pickRef });
         }
         this.syncCardSelectionVisual(card, id);
 
@@ -1116,6 +1266,7 @@ const MediaManager = {
         cards.forEach(card => {
             const path = card.dataset.path;
             const uid = card.dataset.uid;
+            const pickRef = card.dataset.pickRef || '';
             let id, type, data;
             if (path) {
                 id = path;
@@ -1123,17 +1274,14 @@ const MediaManager = {
                 data = { fullPath: path };
             } else if (uid) {
                 id = uid;
-                const sepIndex = uid.indexOf('::');
-                const dbName = uid.slice(0, sepIndex);
-                const key = uid.slice(sepIndex + 2);
                 type = 'sandbox';
-                data = { dbInfo: { name: dbName }, item: { key }, uid };
+                data = this.parseSandboxUid(uid);
             } else {
                 return;
             }
 
             if (checked) {
-                this.selectedItems.set(id, { type, data });
+                this.selectedItems.set(id, { type, data, pickRef });
             } else {
                 this.selectedItems.delete(id);
             }
@@ -1141,14 +1289,16 @@ const MediaManager = {
         });
 
         const checkbox = section.querySelector('.media-section-check .section-check-box');
-        const checkIcon = checkbox.querySelector('svg, i');
-        if (checkIcon) checkIcon.classList.toggle('hidden', !checked);
-        if (checked) {
-            checkbox.classList.add('ring-2', 'ring-blue', 'border-blue');
-            checkbox.classList.remove('border-line');
-        } else {
-            checkbox.classList.remove('ring-2', 'ring-blue', 'border-blue');
-            checkbox.classList.add('border-line');
+        if (checkbox) {
+            const checkIcon = checkbox.querySelector('svg, i');
+            if (checkIcon) checkIcon.classList.toggle('hidden', !checked);
+            if (checked) {
+                checkbox.classList.add('ring-2', 'ring-blue', 'border-blue');
+                checkbox.classList.remove('border-line');
+            } else {
+                checkbox.classList.remove('ring-2', 'ring-blue', 'border-blue');
+                checkbox.classList.add('border-line');
+            }
         }
 
         this.updateSelectionUI();
@@ -1164,6 +1314,7 @@ const MediaManager = {
         });
 
         const checkbox = section.querySelector('.media-section-check .section-check-box');
+        if (!checkbox) return;
         const checkIcon = checkbox.querySelector('svg, i');
         const isChecked = selectedCount === cards.length;
         if (checkIcon) checkIcon.classList.toggle('hidden', !isChecked);
@@ -1193,15 +1344,15 @@ const MediaManager = {
     },
 
     updateSelectionUI() {
-        const isAppPicker = Boolean(this.pickerMode);
         const isMultiPick = Boolean(this.pickerMode && this.pickerMultiple);
         const count = this.selectedItems.size;
+        const scope = this.modal || document;
 
         if (this.selectionCount) {
             this.selectionCount.textContent = `${count} selected`;
         }
         if (this.selectAllBtn) {
-            const cards = Array.from(document.querySelectorAll('#media-manager-modal .media-card'));
+            const cards = Array.from(scope.querySelectorAll('.media-card'));
             const allSelected = cards.length > 0 && cards.every(c => this.selectedItems.has(c.dataset.path || c.dataset.uid));
             const span = this.selectAllBtn.querySelector('span');
             if (span) span.textContent = allSelected ? 'None' : 'All';
@@ -1215,8 +1366,8 @@ const MediaManager = {
             this.cancelSelectBtn.classList.toggle('hidden', isMultiPick);
         }
         if (this.pickConfirmBtn) {
-            this.pickConfirmBtn.classList.toggle('hidden', !isAppPicker);
-            this.pickConfirmBtn.classList.toggle('flex', isAppPicker);
+            this.pickConfirmBtn.classList.toggle('hidden', !isMultiPick);
+            this.pickConfirmBtn.classList.toggle('flex', isMultiPick);
             const labelEl = this.pickConfirmBtn.querySelector('[data-pick-label]');
             const text = `Add Selected (${count})`;
             if (labelEl) labelEl.textContent = text;
@@ -1230,7 +1381,7 @@ const MediaManager = {
         if (this.selectedItems.size === 0) return;
         const count = this.selectedItems.size;
         const noun = count === 1 ? 'file' : 'files';
-        const confirmed = await showConfirmModal(`Delete ${count} ${noun}? This cannot be undone.`, {
+        const confirmed = await this.confirmAction(`Delete ${count} ${noun}? This cannot be undone.`, {
             title: 'Delete Selected?',
             confirmText: 'Delete',
             cancelText: 'Keep',
@@ -1239,23 +1390,29 @@ const MediaManager = {
         });
         if (!confirmed) return;
 
-        if (this.cachedMode === 'cloud') {
-            await this.deleteSelectedCloudFiles();
-        } else {
-            await this.deleteSelectedSandboxFiles();
+        if (this.deleteSelectedBtn) this.deleteSelectedBtn.disabled = true;
+        try {
+            if (this.cachedMode === 'cloud') {
+                await this.deleteSelectedCloudFiles();
+            } else {
+                await this.deleteSelectedSandboxFiles();
+            }
+        } finally {
+            if (this.deleteSelectedBtn) this.deleteSelectedBtn.disabled = false;
         }
     },
 
     async deleteSelectedCloudFiles() {
         const toDelete = [];
-        this.selectedItems.forEach((value, key) => {
+        const scope = this.modal || document;
+        this.selectedItems.forEach((value) => {
             if (value.type === 'cloud') toDelete.push(value.data.fullPath);
         });
         if (toDelete.length === 0) return;
 
         // Remove from DOM immediately for responsive feel
         toDelete.forEach(path => {
-            const card = document.querySelector(`.media-card[data-path="${CSS.escape(path)}"]`);
+            const card = scope.querySelector(`.media-card[data-path="${this.escapeSelector(path)}"]`);
             if (card) {
                 card.classList.add('opacity-50', 'pointer-events-none');
                 card.remove();
@@ -1296,23 +1453,37 @@ const MediaManager = {
 
     async deleteSelectedSandboxFiles() {
         const toDelete = [];
-        this.selectedItems.forEach((value, key) => {
-            if (value.type === 'sandbox') toDelete.push(value.data);
+        const scope = this.modal || document;
+        this.selectedItems.forEach((value) => {
+            if (value.type === 'sandbox') {
+                const entry = value.data?.dbName ? value.data : this.parseSandboxUid(value.data?.uid);
+                toDelete.push(entry);
+            }
         });
         if (toDelete.length === 0) return;
 
         // Group by db for efficient batch clearing
         const byDb = {};
-        toDelete.forEach(({ dbName, key, uid }) => {
+        const deletable = [];
+        toDelete.forEach((entry) => {
+            const { dbName, key } = entry;
+            if (!dbName || dbName === 'LocalStorage') return; // Skip localStorage
             const dbInfo = this.KNOWN_DB_NAMES.find(d => d.name === dbName);
-            if (dbName === 'LocalStorage') return; // Skip localStorage
-            if (!byDb[dbName]) byDb[dbName] = { store: dbInfo?.store || '', keys: [] };
+            if (!dbInfo?.store) return;
+            if (!byDb[dbName]) byDb[dbName] = { store: dbInfo.store, keys: [] };
             byDb[dbName].keys.push(key);
+            deletable.push(entry);
         });
 
+        if (deletable.length === 0) {
+            this.showToast('Selected localStorage items cannot be deleted individually.', 'info');
+            this.toggleSelectionMode(false);
+            return;
+        }
+
         // Remove from DOM
-        toDelete.forEach(({ uid }) => {
-            const card = document.querySelector(`.media-card[data-uid="${CSS.escape(uid)}"]`);
+        deletable.forEach(({ uid }) => {
+            const card = scope.querySelector(`.media-card[data-uid="${this.escapeSelector(uid)}"]`);
             if (card) card.remove();
         });
 
@@ -1321,20 +1492,21 @@ const MediaManager = {
             for (const [dbName, { store, keys }] of Object.entries(byDb)) {
                 const db = await this.openIDB(dbName);
                 if (!db.objectStoreNames.contains(store)) { db.close(); continue; }
-                deletePromises.push(new Promise((resolve) => {
+                deletePromises.push(new Promise((resolve, reject) => {
                     const tx = db.transaction(store, 'readwrite');
                     const objectStore = tx.objectStore(store);
                     keys.forEach(key => objectStore.delete(key));
                     tx.oncomplete = () => { db.close(); resolve(); };
+                    tx.onerror = () => { db.close(); reject(tx.error); };
                 }));
             }
             await Promise.all(deletePromises);
 
-            toDelete.forEach(({ dbName, key }) => this.removeItemFromCache(key, dbName));
+            deletable.forEach(({ dbName, key }) => this.removeItemFromCache(key, dbName));
             this.cleanupEmptySections();
             this.checkEmptyState();
             await this.updateUsageIncrementally();
-            this.showToast(`${toDelete.length} file(s) deleted locally`, 'success');
+            this.showToast(`${deletable.length} file(s) deleted locally`, 'success');
         } catch (error) {
             console.error('Batch sandbox delete failed:', error);
             this.showToast('Failed to delete some files', 'error');
@@ -1345,7 +1517,8 @@ const MediaManager = {
     },
 
     cleanupEmptySections() {
-        document.querySelectorAll('.media-section').forEach(section => {
+        const scope = this.modal || document;
+        scope.querySelectorAll('.media-section').forEach(section => {
             if (section.querySelectorAll('.media-grid > div').length === 0) {
                 section.remove();
             }
@@ -1442,6 +1615,7 @@ const MediaManager = {
             const raw = entry.file?.created_at || entry.file?.updated_at;
             return raw ? new Date(raw).getTime() : 0;
         };
+        const getFileSize = (entry) => Number(entry.file?.metadata?.size || entry.file?.size_bytes || 0);
 
         const sortItems = (items) => {
             const sorted = [...items];
@@ -1457,6 +1631,12 @@ const MediaManager = {
                     break;
                 case 'date-asc':
                     sorted.sort((a, b) => getFileDate(a) - getFileDate(b));
+                    break;
+                case 'size-desc':
+                    sorted.sort((a, b) => getFileSize(b) - getFileSize(a));
+                    break;
+                case 'size-asc':
+                    sorted.sort((a, b) => getFileSize(a) - getFileSize(b));
                     break;
                 default:
                     sorted.sort((a, b) => getFileName(a).localeCompare(getFileName(b)));
@@ -1474,14 +1654,23 @@ const MediaManager = {
             case 'file-desc':
             case 'date-asc':
             case 'date-desc':
+            case 'size-desc':
+            case 'size-asc':
                 result.sort((a, b) => {
-                    const aName = getFileName(a.items[0] || {});
-                    const bName = getFileName(b.items[0] || {});
+                    const aFirst = a.items[0] || {};
+                    const bFirst = b.items[0] || {};
+                    if (this.sortBy.startsWith('size')) {
+                        return this.sortBy === 'size-desc'
+                            ? getFileSize(bFirst) - getFileSize(aFirst)
+                            : getFileSize(aFirst) - getFileSize(bFirst);
+                    }
                     if (this.sortBy.startsWith('date')) {
                         return this.sortBy === 'date-desc'
-                            ? getFileDate(b.items[0] || {}) - getFileDate(a.items[0] || {})
-                            : getFileDate(a.items[0] || {}) - getFileDate(b.items[0] || {});
+                            ? getFileDate(bFirst) - getFileDate(aFirst)
+                            : getFileDate(aFirst) - getFileDate(bFirst);
                     }
+                    const aName = getFileName(aFirst);
+                    const bName = getFileName(bFirst);
                     return this.sortBy === 'file-desc'
                         ? bName.localeCompare(aName)
                         : aName.localeCompare(bName);
@@ -1495,6 +1684,7 @@ const MediaManager = {
     },
 
     renderGroupedView(groups, mode) {
+        this.revokeObjectUrls();
         this.grid.innerHTML = '';
         this.empty.classList.add('hidden');
         this.empty.classList.remove('flex');
@@ -1506,8 +1696,9 @@ const MediaManager = {
             this.empty.classList.add('flex');
             const emptyTitle = this.empty.querySelector('h4');
             const emptyText = this.empty.querySelector('p');
+            const isFiltered = Boolean(this.filterQuery.trim());
             if (emptyTitle && emptyText) {
-                if (this.filterQuery.trim()) {
+                if (isFiltered) {
                     emptyTitle.innerText = 'No Matches Found';
                     emptyText.innerText = 'Try a different search term or clear the filter.';
                 } else {
@@ -1515,11 +1706,16 @@ const MediaManager = {
                     emptyText.innerText = 'No saved pictures yet.';
                 }
             }
+            if (this.emptyUploadBtn) {
+                const showUpload = mode === 'cloud' && !isFiltered;
+                this.emptyUploadBtn.classList.toggle('hidden', !showUpload);
+                this.emptyUploadBtn.classList.toggle('flex', showUpload);
+            }
             return;
         }
 
         for (const group of filtered) {
-            const section = this.createSection(group.label, group.key);
+            const section = this.createSection(group.label, group.key, group.items.length);
             const grid = section.querySelector('.media-grid');
 
             for (const entry of group.items) {
@@ -1540,7 +1736,7 @@ const MediaManager = {
                     <p class="font-heading font-black text-sm uppercase text-ink">${this.legacyCount} Older Saved Picture${this.legacyCount > 1 ? 's' : ''} Found</p>
                     <p class="text-xs font-bold text-ink-muted">Organize your older pictures into Picture Library and remove duplicates to free up space. Your saved sets will keep working.</p>
                 </div>
-                <button type="button" id="media-migrate-legacy-btn" class="px-4 py-2 rounded-xl bg-orange text-slate-900 border-3 border-line shadow-hard-sm font-heading font-bold text-xs uppercase hover:brightness-105 transition-all cursor-pointer shrink-0">
+                <button type="button" id="media-migrate-legacy-btn" class="px-4 py-2 rounded-xl bg-orange text-ink border-3 border-line shadow-hard-sm font-heading font-bold text-xs uppercase hover:brightness-105 transition-all cursor-pointer shrink-0">
                     Organize Pictures
                 </button>
             `;
@@ -1570,14 +1766,15 @@ const MediaManager = {
 
         // Re-apply selection mode if active (e.g., after filter/sort)
         if (this.selectionMode) {
-            document.querySelectorAll('.media-card-check').forEach(el => el.classList.remove('hidden'));
-            document.querySelectorAll('.media-card-actions').forEach(el => el.classList.add('hidden'));
-            document.querySelectorAll('.media-section-check').forEach(el => el.classList.remove('hidden'));
-            document.querySelectorAll('.media-card').forEach(card => {
+            const scope = this.modal || document;
+            scope.querySelectorAll('.media-card-check').forEach(el => el.classList.remove('hidden'));
+            scope.querySelectorAll('.media-card-actions').forEach(el => el.classList.add('hidden'));
+            scope.querySelectorAll('.media-section-check').forEach(el => el.classList.remove('hidden'));
+            scope.querySelectorAll('.media-card').forEach(card => {
                 const id = card.dataset.path || card.dataset.uid;
                 if (id) this.syncCardSelectionVisual(card, id);
             });
-            document.querySelectorAll('.media-section').forEach(section => {
+            scope.querySelectorAll('.media-section').forEach(section => {
                 this.syncSectionCheckboxState(section);
             });
         }
@@ -1610,7 +1807,7 @@ const MediaManager = {
     // ---------------------------------------------------------
     // COMMON UI HELPERS
     // ---------------------------------------------------------
-    createSection(title, groupKey) {
+    createSection(title, groupKey, count = 0) {
         const section = document.createElement('div');
         section.className = "media-section flex flex-col gap-4";
         section.dataset.sectionKey = groupKey;
@@ -1618,13 +1815,14 @@ const MediaManager = {
         const header = document.createElement('div');
         header.className = "flex items-center justify-between border-b-[4px] border-line pb-4 mb-2";
         header.innerHTML = `
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 bg-blue text-white rounded-xl border-3 border-line flex items-center justify-center shadow-hard-sm">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 bg-blue text-on-blue rounded-xl border-3 border-line flex items-center justify-center shadow-hard-sm shrink-0">
                     <i data-lucide="folder" class="w-5 h-5"></i>
                 </div>
-                <h3 class="font-heading font-black text-2xl text-ink tracking-tight uppercase">${this.escapeHtml(title)}</h3>
+                <h3 class="font-heading font-black text-2xl text-ink tracking-tight uppercase truncate">${this.escapeHtml(title)}</h3>
+                ${count > 0 ? `<span class="px-2 py-0.5 rounded-lg bg-surface-muted border-2 border-line-muted text-xs font-black text-ink-muted shrink-0">${count}</span>` : ''}
             </div>
-            <div class="media-section-check hidden cursor-pointer select-none" title="Select folder">
+            <div class="media-section-check hidden cursor-pointer select-none shrink-0" title="Select folder">
                 <div class="section-check-box w-8 h-8 rounded-lg bg-card border-2 border-line flex items-center justify-center shadow-hard transition-all">
                     <i data-lucide="check" class="w-5 h-5 text-blue hidden"></i>
                 </div>

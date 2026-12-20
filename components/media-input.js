@@ -24,10 +24,17 @@
                 ? _scriptSrc.replace(/media-input\.js(\?.*)?$/, 'media-manager.js')
                 : '/components/media-manager.js';
             script.onload = () => {
-                if (global.MediaManager) resolve(global.MediaManager);
-                else reject(new Error('MediaManager failed to initialize.'));
+                if (global.MediaManager && typeof global.MediaManager.pick === 'function') {
+                    resolve(global.MediaManager);
+                } else {
+                    _mediaManagerLoadPromise = null;
+                    reject(new Error('MediaManager failed to initialize.'));
+                }
             };
-            script.onerror = () => reject(new Error('Could not load MediaManager.'));
+            script.onerror = () => {
+                _mediaManagerLoadPromise = null;
+                reject(new Error('Could not load MediaManager.'));
+            };
             document.head.appendChild(script);
         });
         return _mediaManagerLoadPromise;
@@ -45,6 +52,18 @@
             .replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;')
             .replace(/'/g, '&#39;');
+    }
+
+    function escapeSelectorValue(val) {
+        if (global.CSS && typeof global.CSS.escape === 'function') {
+            return global.CSS.escape(String(val ?? ''));
+        }
+        return String(val ?? '').replace(/["\\]/g, '\\$&');
+    }
+
+    function isInternalImageRef(url) {
+        const val = String(url || '').trim();
+        return val.startsWith('data:') || /^kkmedia:\/\//i.test(val);
     }
 
     function refreshLucide(root) {
@@ -200,7 +219,11 @@
         const p = resolveUrl(raw)
             .then((resolved) => {
                 if (imgEl.dataset.kkRawSrc === raw && resolved) {
-                    imgEl.src = resolved;
+                    if (imgEl.getAttribute('src') !== resolved) {
+                        imgEl.src = resolved;
+                    } else if (imgEl.complete && imgEl.naturalWidth > 0 && typeof onLoad === 'function') {
+                        onLoad(imgEl, raw);
+                    }
                 }
             })
             .finally(() => {
@@ -318,60 +341,65 @@
             const existing = document.getElementById('kk-media-url-modal');
             if (existing) existing.remove();
 
-            const hasUploadedDataUrl = Boolean(currentUrl && currentUrl.startsWith('data:'));
-            const resolvedDesc = description || (toolId
-                ? 'Paste a direct image link (https://...) or press Ctrl+V.'
+            const hasAttachedRef = isInternalImageRef(currentUrl);
+            const canUpload = Boolean(toolId);
+            const resolvedDesc = description || (canUpload
+                ? 'Paste a direct image link (https://...), drop a file here, or press Ctrl+V.'
                 : 'Paste a direct image link (https://...) or leave empty to clear.');
-            const resolvedPlaceholder = hasUploadedDataUrl
+            const resolvedPlaceholder = hasAttachedRef
                 ? 'Picture attached — paste a web link to replace'
                 : placeholder;
 
             const overlay = document.createElement('div');
             overlay.id = 'kk-media-url-modal';
-            overlay.className = 'fixed inset-0 z-[500] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm';
+            overlay.className = 'fixed inset-0 z-[500] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm';
             overlay.setAttribute('role', 'dialog');
             overlay.setAttribute('aria-modal', 'true');
             overlay.setAttribute('aria-labelledby', 'kk-url-modal-title');
 
-            const initialVal = (currentUrl && !hasUploadedDataUrl) ? currentUrl : '';
+            const initialVal = (currentUrl && !hasAttachedRef) ? currentUrl : '';
 
             overlay.innerHTML = `
-                <div class="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 w-full max-w-md rounded-2xl border-4 border-slate-900 dark:border-slate-500 shadow-[6px_6px_0_#0f172a] overflow-hidden">
-                    <div class="bg-blue text-white px-5 py-3.5 border-b-[3px] border-slate-900 dark:border-slate-500 flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-2 font-heading font-bold text-lg uppercase tracking-wide">
-                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
-                            <span id="kk-url-modal-title"></span>
+                <div id="kk-url-modal-card" class="bg-card text-ink w-full max-w-md rounded-2xl border-4 border-line shadow-hard-lg overflow-hidden transition-colors">
+                    <div class="bg-blue text-on-blue px-5 py-3.5 border-b-[3px] border-line flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 font-heading font-bold text-lg uppercase tracking-wide min-w-0">
+                            <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+                            <span id="kk-url-modal-title" class="truncate"></span>
                         </div>
-                        <button type="button" id="kk-url-modal-x" class="w-8 h-8 rounded-lg bg-white/20 hover:bg-white/30 flex items-center justify-center transition-colors" aria-label="Close">
+                        <button type="button" id="kk-url-modal-x" class="w-8 h-8 rounded-lg bg-on-blue/20 hover:bg-on-blue/30 flex items-center justify-center transition-colors shrink-0 cursor-pointer" aria-label="Close">
                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                         </button>
                     </div>
                     <div class="p-5 space-y-4">
-                        <p id="kk-url-modal-desc" class="text-sm font-bold text-slate-600 dark:text-slate-300 leading-snug"></p>
+                        <p id="kk-url-modal-desc" class="text-sm font-bold text-ink-muted leading-snug"></p>
                         <div class="flex items-center gap-3">
-                            <div id="kk-url-modal-preview-wrap" class="hidden w-14 h-14 rounded-xl border-2 border-slate-900 dark:border-slate-500 bg-slate-50 dark:bg-slate-800 overflow-hidden shrink-0 items-center justify-center">
+                            <div id="kk-url-modal-preview-wrap" class="hidden w-14 h-14 rounded-xl border-2 border-line bg-surface-muted overflow-hidden shrink-0 items-center justify-center">
                                 <img id="kk-url-modal-preview" alt="Preview" class="w-full h-full object-contain">
                             </div>
                             <input id="kk-url-modal-input" type="url"
-                                class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl border-2 border-slate-900 dark:border-slate-500 bg-slate-50 dark:bg-slate-800 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:border-blue"
+                                class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl border-2 border-line bg-surface-muted text-sm font-bold text-ink placeholder:text-ink-muted/70 focus:outline-none focus:border-blue focus:ring-2 focus:ring-blue/30"
                                 autocomplete="off">
                         </div>
+                        ${canUpload ? '<input id="kk-url-modal-file" type="file" accept="image/*" class="hidden">' : ''}
                         <p id="kk-url-modal-err" class="hidden text-xs font-extrabold text-pink"></p>
                         <p id="kk-url-modal-warn" class="hidden text-xs font-bold text-orange"></p>
                         <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
-                            ${currentUrl ? '<button type="button" id="kk-url-modal-clear" class="mr-auto px-3 py-2 rounded-xl border-2 border-slate-900 dark:border-slate-500 bg-pink/15 text-pink font-heading font-bold text-xs uppercase hover:bg-pink hover:text-white transition-colors">Clear</button>' : ''}
-                            <button type="button" id="kk-url-modal-library" class="px-3.5 py-2 rounded-xl border-2 border-slate-900 dark:border-slate-500 bg-blue/15 text-blue font-heading font-bold text-xs uppercase hover:bg-blue hover:text-white transition-colors">Library</button>
-                            <button type="button" id="kk-url-modal-cancel" class="px-4 py-2 rounded-xl border-2 border-slate-900 dark:border-slate-500 bg-slate-100 dark:bg-slate-800 font-heading font-bold text-sm uppercase hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">Cancel</button>
-                            <button type="button" id="kk-url-modal-confirm" class="px-5 py-2 rounded-xl border-2 border-slate-900 dark:border-slate-500 bg-green text-slate-900 font-heading font-bold text-sm uppercase shadow-[2px_2px_0_#0f172a] hover:brightness-105 transition-all">Save Image</button>
+                            ${currentUrl ? '<button type="button" id="kk-url-modal-clear" class="mr-auto px-3 py-2 rounded-xl border-2 border-line bg-pink/15 text-pink font-heading font-bold text-xs uppercase hover:bg-pink hover:text-on-pink transition-colors cursor-pointer">Clear</button>' : ''}
+                            ${canUpload ? '<button type="button" id="kk-url-modal-upload" class="px-3.5 py-2 rounded-xl border-2 border-line bg-surface-muted text-ink font-heading font-bold text-xs uppercase hover:border-blue hover:text-blue transition-colors cursor-pointer">Upload</button>' : ''}
+                            <button type="button" id="kk-url-modal-library" class="px-3.5 py-2 rounded-xl border-2 border-line bg-blue/15 text-blue font-heading font-bold text-xs uppercase hover:bg-blue hover:text-on-blue transition-colors cursor-pointer">Library</button>
+                            <button type="button" id="kk-url-modal-cancel" class="px-4 py-2 rounded-xl border-2 border-line bg-surface-muted text-ink font-heading font-bold text-sm uppercase hover:brightness-95 transition-all cursor-pointer">Cancel</button>
+                            <button type="button" id="kk-url-modal-confirm" class="px-5 py-2 rounded-xl border-2 border-line bg-green text-on-green font-heading font-bold text-sm uppercase shadow-hard-sm hover:brightness-105 transition-all cursor-pointer">Save Image</button>
                         </div>
                     </div>
                 </div>
             `;
 
             document.body.appendChild(overlay);
+            const cardEl = overlay.querySelector('#kk-url-modal-card');
             const titleEl = overlay.querySelector('#kk-url-modal-title');
             const descEl = overlay.querySelector('#kk-url-modal-desc');
             const inputEl = overlay.querySelector('#kk-url-modal-input');
+            const fileEl = overlay.querySelector('#kk-url-modal-file');
             const errEl = overlay.querySelector('#kk-url-modal-err');
             const warnEl = overlay.querySelector('#kk-url-modal-warn');
             const previewWrap = overlay.querySelector('#kk-url-modal-preview-wrap');
@@ -410,6 +438,7 @@
             }
 
             let settled = false;
+            let uploading = false;
             const cleanup = (result) => {
                 if (settled) return;
                 settled = true;
@@ -421,10 +450,30 @@
                 resolve(result);
             };
 
+            const handleDirectFile = async (file) => {
+                if (!canUpload || !file || uploading) return;
+                uploading = true;
+                errEl.classList.add('hidden');
+                const origLabel = confirmBtn.textContent;
+                confirmBtn.disabled = true;
+                confirmBtn.textContent = 'Uploading...';
+                try {
+                    const uploadedUrl = await uploadFile(file, { toolId, setId });
+                    cleanup(uploadedUrl);
+                } catch (err) {
+                    uploading = false;
+                    errEl.textContent = err?.message || 'Could not upload image.';
+                    errEl.classList.remove('hidden');
+                    confirmBtn.disabled = false;
+                    confirmBtn.textContent = origLabel;
+                }
+            };
+
             const onConfirm = () => {
+                if (uploading) return;
                 const raw = inputEl.value.trim();
                 if (!raw) {
-                    return cleanup(hasUploadedDataUrl ? null : '');
+                    return cleanup(hasAttachedRef ? null : '');
                 }
                 const norm = normalizeImageUrl(raw);
                 if (!norm) {
@@ -443,6 +492,19 @@
                 } else if (e.key === 'Enter' && document.activeElement === inputEl) {
                     e.preventDefault();
                     onConfirm();
+                } else if (e.key === 'Tab') {
+                    const focusables = Array.from(overlay.querySelectorAll('button:not([disabled]), input:not([type="hidden"]):not([disabled])'))
+                        .filter((el) => el.offsetParent !== null);
+                    if (focusables.length === 0) return;
+                    const first = focusables[0];
+                    const last = focusables[focusables.length - 1];
+                    if (e.shiftKey && document.activeElement === first) {
+                        e.preventDefault();
+                        last.focus();
+                    } else if (!e.shiftKey && document.activeElement === last) {
+                        e.preventDefault();
+                        first.focus();
+                    }
                 }
             };
 
@@ -453,7 +515,7 @@
                 const norm = normalizeImageUrl(inputEl.value);
                 if (norm) {
                     loadPreview(norm);
-                } else if (hasUploadedDataUrl && !inputEl.value.trim()) {
+                } else if (hasAttachedRef && !inputEl.value.trim()) {
                     loadPreview(currentUrl);
                 } else {
                     loadPreview('');
@@ -461,24 +523,30 @@
             });
 
             overlay.addEventListener('paste', async (e) => {
-                if (!toolId) return;
+                if (!canUpload) return;
                 const file = extractClipboardImage(e);
                 if (!file) return;
                 e.preventDefault();
-                errEl.classList.add('hidden');
-                const origLabel = confirmBtn.textContent;
-                confirmBtn.disabled = true;
-                confirmBtn.textContent = 'Uploading...';
-                try {
-                    const uploadedUrl = await uploadFile(file, { toolId, setId });
-                    cleanup(uploadedUrl);
-                } catch (err) {
-                    errEl.textContent = err?.message || 'Could not upload pasted image.';
-                    errEl.classList.remove('hidden');
-                    confirmBtn.disabled = false;
-                    confirmBtn.textContent = origLabel;
-                }
+                await handleDirectFile(file);
             });
+
+            if (canUpload && cardEl) {
+                overlay.addEventListener('dragover', (e) => {
+                    if (e.dataTransfer?.types && !Array.from(e.dataTransfer.types).includes('Files')) return;
+                    e.preventDefault();
+                    cardEl.classList.add('ring-4', 'ring-blue');
+                });
+                overlay.addEventListener('dragleave', (e) => {
+                    if (e.relatedTarget && overlay.contains(e.relatedTarget)) return;
+                    cardEl.classList.remove('ring-4', 'ring-blue');
+                });
+                overlay.addEventListener('drop', async (e) => {
+                    e.preventDefault();
+                    cardEl.classList.remove('ring-4', 'ring-blue');
+                    const file = e.dataTransfer?.files?.[0];
+                    if (file) await handleDirectFile(file);
+                });
+            }
 
             overlay.addEventListener('click', (e) => {
                 if (e.target === overlay) cleanup(null);
@@ -486,11 +554,17 @@
             overlay.querySelector('#kk-url-modal-x')?.addEventListener('click', () => cleanup(null));
             overlay.querySelector('#kk-url-modal-cancel')?.addEventListener('click', () => cleanup(null));
             overlay.querySelector('#kk-url-modal-clear')?.addEventListener('click', () => cleanup(''));
+            overlay.querySelector('#kk-url-modal-upload')?.addEventListener('click', () => fileEl?.click());
+            fileEl?.addEventListener('change', async (e) => {
+                const file = e.target?.files?.[0];
+                e.target.value = '';
+                if (file) await handleDirectFile(file);
+            });
             overlay.querySelector('#kk-url-modal-library')?.addEventListener('click', async () => {
                 try {
                     const picked = await pickFromLibrary({ title: `Pick Image — ${title}` });
                     if (picked) {
-                        inputEl.value = picked;
+                        if (!isInternalImageRef(picked)) inputEl.value = picked;
                         loadPreview(picked);
                         cleanup(picked);
                     }
@@ -502,6 +576,7 @@
             confirmBtn?.addEventListener('click', onConfirm);
 
             setTimeout(() => {
+                if (settled) return;
                 inputEl.focus();
                 inputEl.select();
             }, 30);
@@ -539,7 +614,7 @@
             if (countEl) countEl.textContent = String(attachedCount);
 
             if (words.length === 0) {
-                listEl.innerHTML = '<p class="text-[11px] font-bold text-slate-400 text-center py-2">Type words above to attach clue images.</p>';
+                listEl.innerHTML = '<p class="text-[11px] font-bold text-ink-muted text-center py-2">Type words above to attach clue images.</p>';
                 return;
             }
 
@@ -547,19 +622,19 @@
                 const imgUrl = images[w] || '';
                 const safeW = escapeHtml(w);
                 return `
-                    <div class="flex items-center gap-2 p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 transition-colors" data-${prefix}-img-row="${safeW}">
-                        <span class="font-mono font-extrabold text-[11px] text-dark dark:text-slate-100 truncate flex-1 min-w-0">${safeW}</span>
+                    <div class="flex items-center gap-2 p-1.5 rounded-lg bg-card border border-line-muted transition-colors" data-${prefix}-img-row="${safeW}">
+                        <span class="font-mono font-extrabold text-[11px] text-ink truncate flex-1 min-w-0">${safeW}</span>
                         <input type="file" accept="image/*" class="hidden" data-${prefix}-img-file="${safeW}">
                         ${imgUrl ? `
-                            <img data-${prefix}-img-preview="${safeW}" alt="${safeW}" class="w-7 h-7 rounded border border-slate-300 dark:border-slate-600 object-cover bg-white shrink-0">
-                            <button type="button" data-${prefix}-img-del="${safeW}" class="p-1 rounded bg-pink/15 text-pink hover:bg-pink hover:text-white transition-colors" title="Remove image">
+                            <img data-${prefix}-img-preview="${safeW}" alt="${safeW}" class="w-7 h-7 rounded border border-line-muted object-cover bg-surface-muted shrink-0">
+                            <button type="button" data-${prefix}-img-del="${safeW}" class="p-1 rounded bg-pink/15 text-pink hover:bg-pink hover:text-on-pink transition-colors cursor-pointer" title="Remove image" aria-label="Remove image for ${safeW}">
                                 <i data-lucide="x" class="w-3 h-3"></i>
                             </button>
                         ` : ''}
-                        <button type="button" data-${prefix}-img-upload="${safeW}" class="p-1 rounded border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 hover:border-blue text-slate-600 dark:text-slate-200" title="Upload or drop image">
+                        <button type="button" data-${prefix}-img-upload="${safeW}" class="p-1 rounded border border-line-muted bg-surface-muted hover:border-blue text-ink-muted hover:text-blue transition-colors cursor-pointer" title="Upload or drop image" aria-label="Upload image for ${safeW}">
                             <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
                         </button>
-                        <button type="button" data-${prefix}-img-url="${safeW}" class="p-1 rounded border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 hover:border-blue text-slate-600 dark:text-slate-200" title="Paste an image link or press Ctrl+V">
+                        <button type="button" data-${prefix}-img-url="${safeW}" class="p-1 rounded border border-line-muted bg-surface-muted hover:border-blue text-ink-muted hover:text-blue transition-colors cursor-pointer" title="Paste an image link or press Ctrl+V" aria-label="Image link for ${safeW}">
                             <i data-lucide="link" class="w-3.5 h-3.5"></i>
                         </button>
                     </div>
@@ -569,7 +644,7 @@
             refreshLucide(listEl);
             words.forEach((w) => {
                 if (!images[w]) return;
-                const imgEl = listEl.querySelector(`[data-${prefix}-img-preview="${w}"]`);
+                const imgEl = listEl.querySelector(`[data-${prefix}-img-preview="${escapeSelectorValue(w)}"]`);
                 if (imgEl) {
                     applyImgSrc(imgEl, images[w], {
                         onError: (el) => {
@@ -583,7 +658,7 @@
 
         const handleWordUpload = async (word, file, row) => {
             if (!word || !file) return;
-            const btn = row?.querySelector(`[data-${prefix}-img-upload="${word}"]`);
+            const btn = row?.querySelector(`[data-${prefix}-img-upload="${escapeSelectorValue(word)}"]`);
             const origHTML = btn ? btn.innerHTML : '';
             if (btn) {
                 btn.disabled = true;
@@ -643,6 +718,7 @@
         listEl.addEventListener('dragleave', (e) => {
             const row = e.target.closest(`[data-${prefix}-img-row]`);
             if (!row) return;
+            if (e.relatedTarget && row.contains(e.relatedTarget)) return;
             row.classList.remove('border-blue', 'bg-blue/5');
         });
 
@@ -653,7 +729,12 @@
             row.classList.remove('border-blue', 'bg-blue/5');
             const file = e.dataTransfer?.files?.[0];
             const word = row.getAttribute(`data-${prefix}-img-row`);
-            if (file && word) {
+            if (!file) return;
+            if (!file.type || !file.type.startsWith('image/')) {
+                onToast?.('Please drop an image file.', 'error');
+                return;
+            }
+            if (word) {
                 await handleWordUpload(word, file, row);
             }
         });
@@ -662,7 +743,7 @@
             const uploadBtn = e.target.closest(`[data-${prefix}-img-upload]`);
             if (uploadBtn) {
                 const word = uploadBtn.getAttribute(`data-${prefix}-img-upload`);
-                listEl.querySelector(`[data-${prefix}-img-file="${word}"]`)?.click();
+                listEl.querySelector(`[data-${prefix}-img-file="${escapeSelectorValue(word)}"]`)?.click();
                 return;
             }
             const delBtn = e.target.closest(`[data-${prefix}-img-del]`);
