@@ -755,7 +755,7 @@
 
 @media (min-width: 1280px) {
     .games-grid.view-icons .category-grid {
-        grid-template-columns: repeat(8, 1fr);
+        grid-template-columns: repeat(6, 1fr);
     }
 }
 

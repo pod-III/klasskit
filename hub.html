@@ -1059,8 +1059,9 @@
       <div class="w-12 h-0.5 bg-line-muted rounded-full mt-auto mb-1"></div>
 
       <!-- Timer Button (standalone, always visible) -->
-      <button data-action="toggleTimer" class="side-panel-btn" data-title="Timer" aria-label="Toggle Universal Timer">
+      <button id="side-panel-timer-btn" data-action="toggleTimer" class="side-panel-btn side-panel-timer-btn" data-title="Timer" aria-label="Toggle Universal Timer" aria-pressed="false">
         <i data-lucide="timer" class="w-5 h-5" aria-hidden="true"></i>
+        <span id="side-panel-timer-badge" class="side-panel-timer-badge hidden" aria-hidden="true"></span>
       </button>
 
       <!-- Settings Menu Container -->
@@ -1721,6 +1722,7 @@
   </div>
 
   <script src="./components/media-manager.js" defer></script>
+  <script src="./js/hub/audio.js" defer></script>
   <script src="./js/hub/core.js" defer></script>
   <script src="./js/hub/ui.js" defer></script>
   <script src="./js/hub/views.js" defer></script>

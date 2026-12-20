@@ -1103,20 +1103,82 @@ body.tab-dragging-grouped .tab-ungrouped-dropzone,
    22. UNIVERSAL FLOATING COUNTDOWN TIMER
    ============================================ */
 
+/* --- Side Panel Timer Button & Live Badge --- */
+.side-panel-timer-btn.active {
+  background: var(--color-blue);
+  color: var(--on-blue);
+  border-color: var(--border-primary);
+  box-shadow: 2px 2px 0 var(--border-primary);
+}
+
+.side-panel-timer-btn.timer-btn-running {
+  border-color: var(--color-green);
+}
+
+.side-panel-timer-btn.timer-btn-finished {
+  background: var(--color-pink);
+  color: var(--on-pink);
+  border-color: var(--border-primary);
+  animation: timer-badge-pulse 0.6s ease-in-out infinite alternate;
+}
+
+.side-panel-timer-badge {
+  position: absolute;
+  top: -0.45rem;
+  right: -0.45rem;
+  min-width: 2rem;
+  padding: 0.1rem 0.3rem;
+  border-radius: 999px;
+  border: 2px solid var(--border-primary);
+  background: var(--color-green);
+  color: var(--on-green);
+  font-family: 'Nunito', sans-serif;
+  font-size: 0.58rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  text-align: center;
+  box-shadow: 1px 1px 0 var(--border-primary);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.side-panel-timer-badge.hidden {
+  display: none;
+}
+
+.side-panel-timer-badge.warning {
+  background: var(--color-orange);
+  color: var(--on-orange);
+}
+
+.side-panel-timer-badge.finished {
+  background: var(--color-pink);
+  color: var(--on-pink);
+  animation: timer-badge-pulse 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes timer-badge-pulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.08); }
+}
+
+/* --- Floating Timer Card --- */
 .universal-timer {
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
+  scale: 1;
   z-index: 40;
 
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.55rem;
 
-  min-width: 9rem;
-  padding: 0.6rem 0.8rem 0.7rem;
+  width: 13.75rem;
+  padding: 0.6rem 0.75rem 0.75rem;
 
   background: var(--bg-secondary);
   backdrop-filter: blur(16px);
@@ -1124,18 +1186,18 @@ body.tab-dragging-grouped .tab-ungrouped-dropzone,
 
   border: 3px solid var(--border-primary);
   border-radius: 1.25rem;
-  box-shadow: 4px 4px 0 var(--border-primary);
+  box-shadow: 5px 5px 0 var(--border-primary);
 
   font-family: 'Nunito', sans-serif;
   user-select: none;
   cursor: default;
   touch-action: none;
 
-  transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275),
-              border-color 0.3s ease, box-shadow 0.3s ease;
+  transition: opacity 0.22s ease, scale 0.24s cubic-bezier(0.175, 0.885, 0.32, 1.275),
+              border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
-/* Kill ALL transitions while dragging so position updates are instant */
+/* Kill transitions while dragging so position updates are instant */
 .universal-timer.timer-dragging {
   transition: none !important;
   will-change: left, top;
@@ -1143,86 +1205,66 @@ body.tab-dragging-grouped .tab-ungrouped-dropzone,
 }
 
 .dark .universal-timer {
-  background: rgb(var(--surface-card-rgb) / 0.9);
-  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.6);
+  background: rgb(var(--surface-card-rgb) / 0.94);
+  box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.6);
 }
 
 .universal-timer.hidden {
   opacity: 0;
   pointer-events: none;
-  transform: scale(0.9);
+  scale: 0.92;
 }
 
 .universal-timer.running {
   border-color: var(--color-green);
-  box-shadow: 4px 4px 0 var(--color-green);
+  box-shadow: 5px 5px 0 var(--color-green);
 }
 
-.dark .universal-timer.running {
-  box-shadow: 4px 4px 0 rgba(0, 208, 99, 0.5);
+.universal-timer.timer-warning {
+  border-color: var(--color-orange);
+  box-shadow: 5px 5px 0 var(--color-orange);
 }
 
-/* Finished / alarm state */
+/* Finished / alarm state (uses CSS scale so translate(-50%,-50%) is preserved) */
 .universal-timer.timer-finished {
   border-color: var(--color-pink);
-  box-shadow: 4px 4px 0 var(--color-pink);
+  box-shadow: 5px 5px 0 var(--color-pink);
   animation: timer-alarm-pulse 0.5s ease-in-out infinite alternate;
 }
 
 @keyframes timer-alarm-pulse {
   0% {
-    transform: scale(1);
-    box-shadow: 4px 4px 0 var(--color-pink);
+    scale: 1;
+    box-shadow: 5px 5px 0 var(--color-pink);
   }
   100% {
-    transform: scale(1.06);
-    box-shadow: 4px 4px 12px var(--color-pink), 0 0 20px rgba(255, 71, 133, 0.3);
+    scale: 1.045;
+    box-shadow: 5px 5px 0 var(--color-pink), 0 0 22px color-mix(in srgb, var(--color-pink) 45%, transparent);
   }
 }
 
-/* --- Exit Button --- */
-.timer-exit-btn {
-  position: absolute;
-  top: 0.5rem;
-  right: 0.5rem;
-  z-index: 10;
-  
+/* --- Header Bar --- */
+.timer-header {
   display: flex;
   align-items: center;
-  justify-content: center;
-  
-  width: 1.25rem;
-  height: 1.25rem;
-  
-  background: transparent;
-  color: var(--text-tertiary);
-  border: none;
-  border-radius: 0.35rem;
-  
-  cursor: pointer;
-  transition: all 0.15s ease;
+  justify-content: space-between;
+  gap: 0.35rem;
+  width: 100%;
+  padding-bottom: 0.4rem;
+  border-bottom: 2px solid var(--border-secondary);
 }
 
-.timer-exit-btn:hover {
-  background: rgba(239, 68, 68, 0.1);
-  color: #ef4444;
-  transform: scale(1.1);
-}
-
-/* --- Drag Handle --- */
 .timer-drag-handle {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.25rem;
-  width: 100%;
-  padding-bottom: 0.35rem;
-  border-bottom: 2px solid var(--border-secondary);
+  gap: 0.2rem;
+  flex: 1;
+  min-width: 0;
   cursor: grab;
-  font-size: 0.6rem;
-  font-weight: 800;
+  font-size: 0.62rem;
+  font-weight: 900;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.09em;
   color: var(--text-tertiary);
   touch-action: none;
 }
@@ -1231,14 +1273,57 @@ body.tab-dragging-grouped .tab-ungrouped-dropzone,
   cursor: grabbing;
 }
 
-/* --- Circular Progress Ring --- */
-.timer-ring-wrap {
-  position: relative;
-  width: 80px;
-  height: 80px;
+.timer-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.timer-icon-btn {
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  background: transparent;
+  color: var(--text-tertiary);
+  border: none;
+  border-radius: 0.4rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.timer-icon-btn:hover {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.timer-exit-btn:hover {
+  background: color-mix(in srgb, var(--color-pink) 16%, transparent);
+  color: var(--color-pink);
+}
+
+.timer-icon-btn:focus-visible,
+.timer-preset-btn:focus-visible,
+.timer-btn:focus-visible,
+.timer-add-btn:focus-visible {
+  outline: 2px solid var(--color-blue);
+  outline-offset: 2px;
+}
+
+/* --- Circular Progress Ring --- */
+.timer-ring-wrap {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.universal-timer.timer-finished .timer-ring-wrap {
+  cursor: pointer;
 }
 
 .timer-ring {
@@ -1252,23 +1337,27 @@ body.tab-dragging-grouped .tab-ungrouped-dropzone,
 .timer-ring-bg {
   fill: none;
   stroke: var(--border-secondary);
-  stroke-width: 5;
+  stroke-width: 7;
 }
 
 .dark .timer-ring-bg {
-  stroke: rgba(71, 85, 105, 0.4);
+  stroke: color-mix(in srgb, var(--border-secondary) 70%, transparent);
 }
 
 .timer-ring-fg {
   fill: none;
   stroke: var(--color-blue);
-  stroke-width: 5;
+  stroke-width: 7;
   stroke-linecap: round;
-  transition: stroke-dashoffset 0.15s linear, stroke 0.3s ease;
+  transition: stroke-dashoffset 0.12s linear, stroke 0.25s ease;
 }
 
 .universal-timer.running .timer-ring-fg {
   stroke: var(--color-green);
+}
+
+.universal-timer.timer-warning .timer-ring-fg {
+  stroke: var(--color-orange);
 }
 
 .universal-timer.timer-finished .timer-ring-fg {
@@ -1276,28 +1365,56 @@ body.tab-dragging-grouped .tab-ungrouped-dropzone,
 }
 
 /* --- Display (inside ring) --- */
+.timer-display-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  z-index: 2;
+  pointer-events: none;
+}
+
 .timer-display {
   font-family: 'Nunito', sans-serif;
-  font-size: 1.3rem;
+  font-size: 1.55rem;
   font-weight: 900;
+  font-variant-numeric: tabular-nums;
   line-height: 1;
   color: var(--text-primary);
   text-align: center;
-  min-width: 3.5rem;
-  z-index: 2;
+  letter-spacing: -0.02em;
 }
 
+.timer-status-label {
+  font-size: 0.56rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-tertiary);
+  line-height: 1;
+}
+
+.universal-timer.running .timer-status-label {
+  color: var(--color-green);
+}
+
+.universal-timer.timer-warning .timer-status-label,
+.universal-timer.timer-warning .timer-display {
+  color: var(--color-orange);
+}
+
+.universal-timer.timer-finished .timer-status-label,
 .universal-timer.timer-finished .timer-display {
   color: var(--color-pink);
 }
 
 /* --- Preset Duration Buttons --- */
 .timer-presets {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  flex-wrap: wrap;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.22rem;
+  width: 100%;
 }
 
 .timer-preset-btn {
@@ -1305,8 +1422,8 @@ body.tab-dragging-grouped .tab-ungrouped-dropzone,
   align-items: center;
   justify-content: center;
 
-  padding: 0.2rem 0.45rem;
-  min-width: 1.8rem;
+  padding: 0.24rem 0.15rem;
+  min-width: 0;
 
   background: var(--bg-tertiary);
   color: var(--text-secondary);
@@ -1318,40 +1435,38 @@ body.tab-dragging-grouped .tab-ungrouped-dropzone,
   font-size: 0.6rem;
   font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
 
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
 }
 
 .timer-preset-btn:hover {
   background: var(--color-blue);
   color: var(--on-blue);
-  border-color: var(--color-blue);
+  border-color: var(--border-primary);
   transform: translateY(-1px);
-  box-shadow: 1px 1px 0 var(--color-blue);
 }
 
 .timer-preset-btn:active {
   transform: translateY(1px);
-  box-shadow: none;
 }
 
 .timer-preset-btn.active {
   background: var(--color-blue);
   color: var(--on-blue);
-  border-color: var(--color-blue);
-  box-shadow: 1px 1px 0 var(--color-blue);
+  border-color: var(--border-primary);
+  box-shadow: 1.5px 1.5px 0 var(--border-primary);
 }
 
 /* --- Custom Time Input --- */
 .timer-custom-input {
   width: 100%;
   display: flex;
-  flex-direction: column;
   align-items: center;
+  justify-content: space-between;
   gap: 0.35rem;
-  padding-top: 0.3rem;
+  padding-top: 0.4rem;
   border-top: 2px solid var(--border-secondary);
 }
 
@@ -1362,7 +1477,7 @@ body.tab-dragging-grouped .tab-ungrouped-dropzone,
 .timer-custom-fields {
   display: flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.25rem;
 }
 
 .timer-custom-field {
@@ -1373,12 +1488,13 @@ body.tab-dragging-grouped .tab-ungrouped-dropzone,
 }
 
 .timer-custom-field input {
-  width: 2.5rem;
-  padding: 0.2rem 0.1rem;
+  width: 2.55rem;
+  padding: 0.22rem 0.1rem;
   text-align: center;
   font-family: 'Nunito', sans-serif;
-  font-size: 1rem;
+  font-size: 0.95rem;
   font-weight: 900;
+  font-variant-numeric: tabular-nums;
   color: var(--text-primary);
   background: var(--bg-tertiary);
   border: 2px solid var(--border-secondary);
@@ -1396,7 +1512,6 @@ body.tab-dragging-grouped .tab-ungrouped-dropzone,
 
 .timer-custom-field input:focus {
   border-color: var(--color-blue);
-  box-shadow: 0 0 0 2px rgba(30, 167, 253, 0.2);
 }
 
 .timer-custom-field label {
@@ -1408,53 +1523,57 @@ body.tab-dragging-grouped .tab-ungrouped-dropzone,
 }
 
 .timer-custom-sep {
-  font-size: 1.2rem;
+  font-size: 1.1rem;
   font-weight: 900;
   color: var(--text-tertiary);
-  padding-bottom: 0.8rem;
+  padding-bottom: 0.85rem;
 }
 
 .timer-set-btn {
-  background: var(--color-green) !important;
-  color: var(--on-green) !important;
-  border-color: var(--color-green) !important;
-  padding: 0.2rem 0.8rem !important;
+  background: var(--color-green);
+  color: var(--on-green);
+  border-color: var(--border-primary);
+  padding: 0.35rem 0.7rem;
+  box-shadow: 2px 2px 0 var(--border-primary);
 }
 
 .timer-set-btn:hover {
-  box-shadow: 2px 2px 0 var(--color-green) !important;
+  background: var(--color-green);
+  color: var(--on-green);
+  border-color: var(--border-primary);
 }
 
 /* --- Timer Controls --- */
 .timer-controls {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.35rem;
+  width: 100%;
 }
 
 .timer-btn {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 0.3rem;
 
-  width: 1.8rem;
-  height: 1.8rem;
+  height: 2.15rem;
+  min-width: 2.15rem;
 
   background: var(--bg-tertiary);
   color: var(--text-secondary);
 
-  border: 2px solid var(--border-secondary);
-  border-radius: 0.5rem;
+  border: 2px solid var(--border-primary);
+  border-radius: 0.65rem;
+  box-shadow: 2px 2px 0 var(--border-primary);
 
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease, color 0.15s ease;
 }
 
 .timer-btn:hover {
-  background: var(--bg-primary);
-  border-color: var(--border-primary);
   transform: translateY(-1px);
-  box-shadow: 2px 2px 0 var(--border-primary);
+  box-shadow: 2px 3px 0 var(--border-primary);
 }
 
 .timer-btn:active {
@@ -1462,91 +1581,168 @@ body.tab-dragging-grouped .tab-ungrouped-dropzone,
   box-shadow: none;
 }
 
-.timer-play:hover {
-  background: var(--color-green);
-  color: var(--on-green);
-  border-color: var(--color-green);
-  box-shadow: 2px 2px 0 var(--color-green);
+.timer-primary-btn {
+  flex: 1;
+  padding: 0 0.65rem;
+  font-size: 0.72rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
-.timer-pause:hover {
+.timer-primary-btn.hidden {
+  display: none;
+}
+
+.timer-play {
+  background: var(--color-green);
+  color: var(--on-green);
+}
+
+.timer-pause {
   background: var(--color-orange);
   color: var(--on-orange);
-  border-color: var(--color-orange);
-  box-shadow: 2px 2px 0 var(--color-orange);
 }
 
 .timer-reset:hover {
   background: var(--color-blue);
   color: var(--on-blue);
-  border-color: var(--color-blue);
-  box-shadow: 2px 2px 0 var(--color-blue);
 }
 
-/* --- Add Time Buttons --- */
+.timer-mute.muted {
+  background: var(--bg-primary);
+  color: var(--color-pink);
+  border-color: var(--color-pink);
+  box-shadow: 2px 2px 0 var(--color-pink);
+}
+
+/* --- Adjust Time Buttons (-30s / +30s / +1m) --- */
 .timer-add-time {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.3rem;
-  margin-top: 0.3rem;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.28rem;
+  width: 100%;
 }
 
 .timer-add-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0.2rem 0.4rem;
-  border-radius: 6px;
-  border: 2px solid var(--border-primary);
+  padding: 0.25rem 0.35rem;
+  border-radius: 0.5rem;
+  border: 2px solid var(--border-secondary);
   background: var(--bg-primary);
   color: var(--text-primary);
-  font-size: 0.6rem;
+  font-size: 0.62rem;
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
 }
 
-.timer-add-btn:hover {
-  background: var(--color-green);
-  color: var(--on-green);
-  border-color: var(--color-green);
-  box-shadow: 1px 1px 0 var(--color-green);
+.timer-add-btn:hover:not(:disabled) {
+  background: var(--color-blue);
+  color: var(--on-blue);
+  border-color: var(--border-primary);
   transform: translateY(-1px);
 }
 
-.timer-add-btn:active {
+.timer-add-btn:active:not(:disabled) {
   transform: translateY(1px);
-  box-shadow: none;
+}
+
+.timer-add-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* --- Compact Mini-Pill Mode --- */
+.universal-timer.timer-compact {
+  width: auto;
+  min-width: 11.75rem;
+  padding: 0.4rem 0.55rem;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+}
+
+.universal-timer.timer-compact .timer-header {
+  width: auto;
+  border-bottom: none;
+  padding-bottom: 0;
+  gap: 0.15rem;
+}
+
+.universal-timer.timer-compact .timer-drag-handle span,
+.universal-timer.timer-compact .timer-ring,
+.universal-timer.timer-compact .timer-status-label,
+.universal-timer.timer-compact .timer-presets,
+.universal-timer.timer-compact .timer-custom-input,
+.universal-timer.timer-compact .timer-add-time,
+.universal-timer.timer-compact .timer-reset,
+.universal-timer.timer-compact .timer-mute,
+.universal-timer.timer-compact .timer-primary-label {
+  display: none;
+}
+
+.universal-timer.timer-compact .timer-ring-wrap {
+  width: auto;
+  height: auto;
+  order: 2;
+}
+
+.universal-timer.timer-compact .timer-display {
+  font-size: 1.05rem;
+  min-width: 3.1rem;
+}
+
+.universal-timer.timer-compact .timer-controls {
+  width: auto;
+  order: 3;
+}
+
+.universal-timer.timer-compact .timer-primary-btn {
+  flex: none;
+  width: 1.9rem;
+  height: 1.9rem;
+  min-width: 1.9rem;
+  padding: 0;
+  border-radius: 999px;
+}
+
+.universal-timer.timer-compact .timer-header {
+  order: 1;
+}
+
+.universal-timer.timer-compact .timer-header-actions {
+  order: 4;
 }
 
 /* --- Responsive Timer --- */
 @media (max-width: 767px) {
   .universal-timer {
-    top: 50%;
-    left: 50%;
-    right: auto;
-    transform: translate(-50%, -50%);
-    min-width: 7.5rem;
-    padding: 0.4rem 0.6rem;
+    width: 12.25rem;
+    padding: 0.5rem 0.65rem 0.6rem;
+    gap: 0.45rem;
   }
 
   .timer-ring-wrap {
-    width: 68px;
-    height: 68px;
+    width: 92px;
+    height: 92px;
   }
 
   .timer-display {
-    font-size: 1.1rem;
+    font-size: 1.3rem;
   }
 
   .timer-btn {
-    width: 1.6rem;
-    height: 1.6rem;
+    height: 1.95rem;
+    min-width: 1.95rem;
   }
 
   .timer-preset-btn {
     font-size: 0.55rem;
-    padding: 0.15rem 0.35rem;
+    padding: 0.2rem 0.1rem;
   }
 }

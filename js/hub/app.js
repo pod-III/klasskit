@@ -99,7 +99,7 @@ const GameModal = {
 
     if (iconEl) {
       iconEl.className = `w-24 h-24 rounded-2xl border-4 border-line flex items-center justify-center shadow-hard shrink-0 ${bgClass} ${fgClass}`;
-      iconEl.innerHTML = Utils.renderAppIcon(game, game.iconImage ? 'w-16 h-16' : 'w-12 h-12');
+      iconEl.innerHTML = Utils.renderAppIcon(game, game.iconImage ? 'w-20 h-20' : 'w-12 h-12');
     }
     if (titleEl) titleEl.textContent = game.title.toUpperCase();
     if (categoryEl) categoryEl.textContent = game.category.toUpperCase();
@@ -1197,7 +1197,7 @@ const SettingsModal = {
         sw.addEventListener('click', () => {
           const next = !Boolean(control.get?.());
           control.set?.(next);
-          AudioEngine?.click?.();
+          if (!control.silentSelect) AudioEngine?.toggleState?.(next);
           this.syncControls();
         });
         card.appendChild(sw);
@@ -1231,7 +1231,7 @@ const SettingsModal = {
 
           btn.addEventListener('click', () => {
             control.set?.(opt.value);
-            AudioEngine?.click?.();
+            if (!control.silentSelect) AudioEngine?.switchTab?.();
             this.syncControls();
           });
           group.appendChild(btn);

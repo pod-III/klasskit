@@ -360,68 +360,7 @@ const Storage = {
   }
 };
 
-// --- AUDIO ENGINE ---
-const AudioEngine = {
-  ctx: null,
-  muted: false,
-
-  init() {
-    if (this.ctx) return;
-    try {
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
-      this.ctx = new AudioContext();
-      this.muted = Storage.get(CONFIG.storageKeys.sound, false);
-      this.updateUI();
-    } catch (error) {
-      console.warn('Web Audio API not supported:', error);
-    }
-  },
-
-  playTone(freq, type, duration) {
-    if (this.muted || !this.ctx) return;
-    try {
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
-      gain.gain.setValueAtTime(0.1, this.ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
-      osc.connect(gain).connect(this.ctx.destination);
-      osc.start();
-      osc.stop(this.ctx.currentTime + duration);
-    } catch (error) {
-      console.warn('Audio error:', error);
-    }
-  },
-
-  hover() { this.playTone(400, 'sine', 0.1); },
-  click() { this.playTone(600, 'square', 0.15); },
-
-  toggle() {
-    if (!this.ctx) this.init();
-    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
-    this.muted = !this.muted;
-    Storage.set(CONFIG.storageKeys.sound, this.muted);
-    this.updateUI();
-    window.SettingsModal?.syncControls?.();
-  },
-
-  updateUI() {
-    const config = this.muted
-      ? { icon: 'volume-x', color: 'rgb(248 113 113)' }
-      : { icon: 'volume-2', color: 'rgb(74 222 128)' };
-    document.querySelectorAll('#sound-btn-icon, .sound-btn-icon').forEach(node => {
-      const fresh = document.createElement('i');
-      if (node.id) fresh.id = node.id;
-      fresh.setAttribute('data-lucide', config.icon);
-      fresh.setAttribute('class', node.getAttribute('class') || '');
-      fresh.setAttribute('aria-hidden', 'true');
-      fresh.style.color = config.color;
-      node.replaceWith(fresh);
-      if (fresh.parentElement) Utils.refreshIcons(fresh.parentElement);
-    });
-  }
-};
+// AudioEngine lives in ./js/hub/audio.js (semantic Web Audio engine)
 
 // --- THEME ---
 const Theme = {
@@ -926,10 +865,74 @@ const HubSettings = {
           type: 'toggle',
           label: 'Hub UI Sound Effects',
           description: 'Play subtle tactile audio feedback when clicking Hub controls.',
+          silentSelect: true,
           get: () => !AudioEngine.muted,
           set: (val) => {
             const shouldMute = !val;
             if (AudioEngine.muted !== shouldMute) AudioEngine.toggle();
+          }
+        },
+        {
+          id: 'sound-volume',
+          type: 'segmented',
+          label: 'Sound Volume',
+          description: 'Overall loudness for Hub UI sounds and the countdown timer.',
+          options: [
+            { value: '0.35', label: 'Low' },
+            { value: '0.7', label: 'Med' },
+            { value: '1', label: 'High' }
+          ],
+          get: () => {
+            const v = AudioEngine.volume ?? 0.7;
+            if (v <= 0.5) return '0.35';
+            if (v >= 0.85) return '1';
+            return '0.7';
+          },
+          set: (val) => {
+            AudioEngine.setVolume(parseFloat(val));
+          }
+        },
+        {
+          id: 'sound-profile',
+          type: 'segmented',
+          label: 'Sound Feel',
+          description: 'Tune button clicks and navigation cues to your classroom speakers.',
+          options: [
+            { value: 'soft', label: 'Soft' },
+            { value: 'crisp', label: 'Crisp' },
+            { value: 'playful', label: 'Playful' }
+          ],
+          get: () => AudioEngine.profile || 'soft',
+          set: (val) => {
+            AudioEngine.setProfile(val);
+          }
+        },
+        {
+          id: 'timer-alarm',
+          type: 'segmented',
+          label: 'Timer Alarm Sound',
+          description: 'Select the sound played when the floating timer finishes.',
+          silentSelect: true,
+          options: [
+            { value: 'chime', label: 'Chime' },
+            { value: 'bell', label: 'Bell' },
+            { value: 'gong', label: 'Gong' },
+            { value: 'arcade', label: 'Arcade' },
+            { value: 'beep', label: 'Beep' }
+          ],
+          get: () => AudioEngine.timerAlarm || 'chime',
+          set: (val) => {
+            AudioEngine.setTimerAlarm(val, true);
+          }
+        },
+        {
+          id: 'timer-tick',
+          type: 'toggle',
+          label: 'Last 5s Countdown Tick',
+          description: 'Play a soft woodblock tick during the final 5 seconds.',
+          get: () => Boolean(AudioEngine.timerTick),
+          set: (val) => {
+            AudioEngine.setTimerTick(val);
           }
         },
         {
