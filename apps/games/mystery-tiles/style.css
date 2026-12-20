@@ -1,19 +1,35 @@
-/* Mystery Tiles — KlassKit Soft Brutalism Game Styles */
+/* =========================================================================
+   Mystery Tiles — KlassKit Soft Brutalism Game Styles
+   Token-aligned with all 10 KlassKit Hub Themes + Light / Dark Mode
+   ========================================================================= */
 
-:root {
-    --mt-shadow: #0f172a;
-    --mt-border: #0f172a;
+html,
+body {
+    min-height: 100%;
+    -webkit-tap-highlight-color: transparent;
 }
 
-html.dark {
-    --mt-shadow: #000000;
-    --mt-border: #64748b;
+/* Subtle Classroom Grid Backdrop */
+.stage-grid-bg {
+    background-color: var(--bg-canvas);
+    background-image:
+        linear-gradient(color-mix(in srgb, var(--text-primary) 6%, transparent) 1px, transparent 1px),
+        linear-gradient(90deg, color-mix(in srgb, var(--text-primary) 6%, transparent) 1px, transparent 1px);
+    background-size: 28px 28px;
 }
 
-/* Focus Accessibility Ring (<RULE[user_global]>) */
+/* Focus Accessibility Ring */
 *:focus-visible {
     outline: 3px solid var(--color-blue) !important;
     outline-offset: 2px;
+}
+
+/* Glassmorphic Topbar */
+.mt-glass {
+    background: var(--bg-secondary);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 3px solid var(--border-primary);
 }
 
 /* Chromebook / Projector Viewport Lock during Active Gameplay */
@@ -28,8 +44,8 @@ html.dark {
         min-height: 0;
         display: flex;
         flex-direction: column;
-        padding-top: 0.65rem;
-        padding-bottom: 0.75rem;
+        padding-top: 0.5rem;
+        padding-bottom: 0.65rem;
     }
 
     body.in-game-viewport #view-game {
@@ -40,61 +56,109 @@ html.dark {
     }
 }
 
-/* Setup Simple vs Complex Visibility */
-body.setup-simple .setup-complex-only {
+/* Quick / Custom Setup Visibility */
+body.setup-quick .custom-only {
     display: none !important;
 }
 
-body.setup-complex .setup-simple-only {
+body.setup-custom .quick-only {
     display: none !important;
+}
+
+/* Compact Quick Setup framing on desktop/Chromebook */
+@media (min-width: 1024px) {
+    body.setup-quick #view-setup {
+        max-width: 1120px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+}
+
+/* Quick / Custom Mode Pill */
+.qc-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.22rem;
+    border-radius: 9999px;
+    background: rgb(var(--bg-tertiary-rgb));
+    border: 2.5px solid var(--border-primary);
+    box-shadow: 2px 2px 0 var(--shadow-color);
+}
+
+.qc-pill-btn {
+    padding: 0.28rem 0.9rem;
+    border-radius: 9999px;
+    font-family: "Fredoka", sans-serif;
+    font-weight: 700;
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: rgb(var(--text-secondary-rgb));
+    transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    cursor: pointer;
+}
+
+.qc-pill-btn.is-active {
+    background: var(--color-blue);
+    color: var(--on-blue);
+    box-shadow: 0 2px 0 var(--shadow-color);
 }
 
 /* Tactile Soft-Brutal Card & Shadow Helpers */
 .mt-card {
-    border: 3px solid var(--mt-border);
-    box-shadow: 0 5px 0 var(--mt-shadow);
+    background-color: rgb(var(--surface-card-rgb));
+    border: 3px solid var(--border-primary);
+    box-shadow: 0 5px 0 var(--shadow-color);
     border-radius: 1.35rem;
-    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease;
+    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+                box-shadow 0.18s ease,
+                background-color 0.2s ease,
+                border-color 0.2s ease;
 }
 
 .mt-card-sm {
-    border: 2.5px solid var(--mt-border);
-    box-shadow: 0 3px 0 var(--mt-shadow);
+    background-color: rgb(var(--surface-card-rgb));
+    border: 2.5px solid var(--border-primary);
+    box-shadow: 0 3px 0 var(--shadow-color);
     border-radius: 1rem;
 }
 
 .mt-card-lg {
-    border: 4px solid var(--mt-border);
-    box-shadow: 0 8px 0 var(--mt-shadow);
-    border-radius: 2rem;
+    background-color: rgb(var(--surface-card-rgb));
+    border: 4px solid var(--border-primary);
+    box-shadow: 0 8px 0 var(--shadow-color);
+    border-radius: 1.85rem;
 }
 
 /* Chunky Game Buttons */
 .mt-btn {
-    border: 3px solid var(--mt-border);
-    box-shadow: 0 4px 0 var(--mt-shadow);
-    transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1),
-                box-shadow 0.14s ease,
+    border: 2.5px solid var(--border-primary);
+    box-shadow: 0 3.5px 0 var(--shadow-color);
+    transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1),
+                box-shadow 0.12s ease,
                 background-color 0.15s ease,
+                filter 0.15s ease,
                 opacity 0.15s ease;
     user-select: none;
+    cursor: pointer;
 }
 
 .mt-btn:hover:not(:disabled) {
     transform: translateY(-2px);
-    box-shadow: 0 6px 0 var(--mt-shadow);
+    box-shadow: 0 5.5px 0 var(--shadow-color);
+    filter: brightness(1.03);
 }
 
 .mt-btn:active:not(:disabled) {
     transform: translateY(3px);
-    box-shadow: 0 1px 0 var(--mt-shadow);
+    box-shadow: 0 0.5px 0 var(--shadow-color);
 }
 
 .mt-btn:disabled {
     opacity: 0.45;
     cursor: not-allowed;
     transform: none;
-    box-shadow: 0 2px 0 var(--mt-shadow);
+    box-shadow: 0 2px 0 var(--shadow-color);
 }
 
 /* Auto-Fit Mystery Tile Button */
@@ -102,9 +166,11 @@ body.setup-complex .setup-simple-only {
     position: relative;
     width: 100%;
     height: 100%;
-    min-height: 60px;
-    border: 3px solid var(--mt-border);
-    box-shadow: 0 5px 0 var(--mt-shadow);
+    min-height: 58px;
+    background-color: rgb(var(--surface-card-rgb));
+    color: rgb(var(--text-primary-rgb));
+    border: 3px solid var(--border-primary);
+    box-shadow: 0 5px 0 var(--shadow-color);
     border-radius: 1.1rem;
     transition: transform 0.14s ease,
                 box-shadow 0.14s ease,
@@ -112,49 +178,68 @@ body.setup-complex .setup-simple-only {
                 border-color 0.15s ease;
     user-select: none;
     overflow: hidden;
+    cursor: pointer;
 }
 
 .tile-btn:hover:not(:disabled) {
     transform: translateY(-3px);
-    box-shadow: 0 8px 0 var(--mt-shadow);
+    box-shadow: 0 8px 0 var(--shadow-color);
     border-color: var(--color-blue);
+    background-color: color-mix(in srgb, var(--color-blue) 8%, rgb(var(--surface-card-rgb)));
     z-index: 2;
 }
 
 .tile-btn:active:not(:disabled) {
     transform: translateY(3px);
-    box-shadow: 0 1px 0 var(--mt-shadow);
+    box-shadow: 0 1px 0 var(--shadow-color);
 }
 
 .tile-btn.tile-used {
+    background-color: color-mix(in srgb, rgb(var(--bg-tertiary-rgb)) 65%, transparent);
+    color: color-mix(in srgb, rgb(var(--text-secondary-rgb)) 55%, transparent);
     border-width: 2px;
     border-style: dashed;
+    border-color: rgb(var(--border-secondary-rgb));
     box-shadow: none;
     transform: none !important;
     cursor: default;
 }
 
+.tile-btn.tile-lucky-flash {
+    border-color: var(--color-orange);
+    background-color: color-mix(in srgb, var(--color-orange) 22%, rgb(var(--surface-card-rgb)));
+    transform: scale(1.04);
+    z-index: 4;
+}
+
 /* Calm Active Team Spotlight */
 .team-card-active {
     transform: translateY(-2px);
-    box-shadow: 0 6px 0 var(--mt-shadow);
+    box-shadow: 0 6px 0 var(--shadow-color);
     z-index: 5;
+}
+
+/* Modal Viewport Containment (Chromebook 1366×768 safe) */
+.mt-modal-shell {
+    max-height: calc(100dvh - 1.75rem);
+    display: flex;
+    flex-direction: column;
 }
 
 /* Animated Reveal & Score Effects */
 @keyframes trapShake {
     0%, 100% { transform: translateX(0); }
-    15% { transform: translateX(-8px) rotate(-2deg); }
-    30% { transform: translateX(8px) rotate(2deg); }
-    45% { transform: translateX(-6px) rotate(-1.5deg); }
-    60% { transform: translateX(6px) rotate(1.5deg); }
-    75% { transform: translateX(-3px); }
+    15% { transform: translateX(-7px) rotate(-3deg); }
+    30% { transform: translateX(7px) rotate(3deg); }
+    45% { transform: translateX(-5px) rotate(-2deg); }
+    60% { transform: translateX(5px) rotate(2deg); }
+    75% { transform: translateX(-2px); }
 }
 
 @keyframes giftBounce {
-    0% { transform: scale(0.75) translateY(14px); opacity: 0; }
-    55% { transform: scale(1.05) translateY(-6px); opacity: 1; }
-    75% { transform: scale(0.98) translateY(2px); }
+    0% { transform: scale(0.7) translateY(10px); opacity: 0; }
+    55% { transform: scale(1.08) translateY(-5px); opacity: 1; }
+    78% { transform: scale(0.96) translateY(2px); }
     100% { transform: scale(1) translateY(0); opacity: 1; }
 }
 
@@ -166,11 +251,11 @@ body.setup-complex .setup-simple-only {
 }
 
 .animate-trap-shake {
-    animation: trapShake 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    animation: trapShake 0.52s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
 
 .animate-gift-bounce {
-    animation: giftBounce 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    animation: giftBounce 0.46s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
 .score-delta-badge {
@@ -179,7 +264,7 @@ body.setup-complex .setup-simple-only {
 
 /* Projector Question Scaling */
 .projector-question-text {
-    font-size: clamp(1.5rem, 3.2vw, 2.5rem);
+    font-size: clamp(1.4rem, 3vw, 2.35rem);
     line-height: 1.24;
     word-break: break-word;
 }
@@ -195,29 +280,18 @@ body.setup-complex .setup-simple-only {
 }
 
 .custom-scroll::-webkit-scrollbar-thumb {
-    background: rgba(100, 116, 139, 0.35);
+    background: color-mix(in srgb, var(--text-secondary) 32%, transparent);
     border-radius: 9999px;
 }
 
 .custom-scroll::-webkit-scrollbar-thumb:hover {
-    background: rgba(100, 116, 139, 0.6);
-}
-
-/* Glass Panel Dark Mode Override Guarantee */
-html.dark .mt-glass {
-    background-color: rgba(15, 23, 42, 0.88);
-    border-color: rgba(148, 163, 184, 0.28);
-}
-
-html:not(.dark) .mt-glass {
-    background-color: rgba(255, 255, 255, 0.88);
-    border-color: rgba(15, 23, 42, 0.12);
+    background: color-mix(in srgb, var(--text-secondary) 55%, transparent);
 }
 
 /* Tile Grid: Mobile auto-fill + Desktop Viewport Auto-Fit via CSS variables */
 .mt-tile-grid {
     display: grid;
-    gap: 0.75rem;
+    gap: 0.65rem;
     grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
     width: 100%;
 }
@@ -244,6 +318,6 @@ html:not(.dark) .mt-glass {
     .mt-tile-grid.is-scrollable {
         height: auto;
         grid-template-rows: none;
-        grid-auto-rows: minmax(82px, 1fr);
+        grid-auto-rows: minmax(80px, 1fr);
     }
 }
