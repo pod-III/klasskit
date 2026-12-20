@@ -1,5 +1,5 @@
 {
-  "version": "1.9.28",
+  "version": "1.9.30",
   "lastUpdated": "2026-12-20",
   "metadata": {
     "totalGames": 92,
@@ -268,7 +268,7 @@
       "path": "./apps/printables/bingomaker/index.html",
       "icon": "grid-3x3",
       "color": "text-orange",
-      "description": "Custom Printable Bingo Card Generator",
+      "description": "Custom Printable Bingo Card Generator & Live Caller",
       "tags": [
         "vocabulary",
         "interactive",
@@ -280,11 +280,11 @@
       "featured": false,
       "active": true,
       "guide": {
-        "short": "Design and host professional Bingo sessions for vocabulary and concept review.",
+        "short": "Create unique printable Bingo cards in Portrait or Landscape and run live classroom Caller Mode with clues, audio, and a master word board.",
         "steps": [
-          "Input your vocabulary words in the streamlined setup interface.",
-          "Generate beautiful cards ready for high-quality printing or digital play.",
-          "Launch 'Caller Mode' to randomly draw and track words for the whole class."
+          "Start fast in Quick mode or switch to Custom for titles, subtitles, free space labels, font scaling, cut lines, and optional Word : Clue hints.",
+          "Preview and print unique A4/Letter card batches with optional card numbers and a teacher Caller Sheet.",
+          "Launch Caller Mode with fullscreen display, undo, auto-call, sound effects, voice readout, and a searchable master board to verify winners."
         ]
       },
       "iconImage": "./media/app-icons/bingomaker.webp"
@@ -2027,15 +2027,18 @@
     },
     {
       "id": "tenses-101",
-      "title": "Tense Diver",
+      "title": "Grammar Diver",
       "category": "tool",
       "path": "./apps/tools/tenses-101/index.html",
       "icon": "compass",
       "color": "text-blue",
-      "description": "Interactive English Grammar Tense Guide",
+      "description": "English Grammar Dictionary & Tense Explorer",
       "tags": [
         "grammar",
+        "dictionary",
         "tenses",
+        "reference",
+        "cefr",
         "interactive",
         "teaching",
         "tool"
@@ -2045,11 +2048,11 @@
       "featured": false,
       "active": true,
       "guide": {
-        "short": "Interactive English tense explorer with animated timelines, formulas, usage rules, and a hands-on Timeline Builder.",
+        "short": "Complete A1–C1 English grammar dictionary and 16-tense explorer with animated timelines, reference tables, instant Ctrl+K search, verb library, and quick checks.",
         "steps": [
-          "Select any of the 16 English tenses from the Present, Past, Future, and Past Future sidebar groups.",
-          "Review the formula, animated Past-Now-Future timeline visualization, and key usage notes.",
-          "Practice placing pins, ranges, and time markers on the interactive Timeline Builder and check your answer."
+          "Press Ctrl+K or / to search any tense, grammar rule, signal word, common mistake, or verb instantly.",
+          "Browse all 12 categories from the collapsible sidebar or open All Categories to jump across A1–C1 topics.",
+          "Use animated timelines, Timeline Builder, Sentence Lab, Compare mode, and the filterable Verb Library during live lessons."
         ]
       },
       "iconImage": "./media/app-icons/tenses-101.webp"

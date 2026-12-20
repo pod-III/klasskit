@@ -1,6 +1,6 @@
 # 🍎 KlassKit: The Ultimate Classroom Command Center
 
-![Version](https://img.shields.io/badge/version-1.9.28-blue?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.9.30-blue?style=for-the-badge)
 ![Activities](https://img.shields.io/badge/activities-92%20Active-green?style=for-the-badge)
 ![Status](https://img.shields.io/badge/status-Active%20Development-orange?style=for-the-badge)
 ![Aesthetic](https://img.shields.io/badge/aesthetic-Soft%20Brutalism-pink?style=for-the-badge)
@@ -213,7 +213,7 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 
 | Printable | ID & Path | Description |
 | :--- | :--- | :--- |
-| **Bingo Maker** | `bingomaker` · [`apps/printables/bingomaker/`](./apps/printables/bingomaker/index.html) | Custom Printable Bingo Card Generator |
+| **Bingo Maker** | `bingomaker` · [`apps/printables/bingomaker/`](./apps/printables/bingomaker/index.html) | Custom Printable Bingo Card Generator & Live Caller |
 | **Cards Maker** | `card-maker` · [`apps/printables/card-maker/`](./apps/printables/card-maker/index.html) | Flashcard generator; smaller grids move overflow cards to additional pages, and replacing cards or removing pictures requires confirmation. Removing pictures from a workspace leaves saved-set images intact. |
 | **Crossword** `?player` | `crossword` · [`apps/printables/crossword/`](./apps/printables/crossword/index.html) | Printable Crossword Puzzle Sheet Maker |
 | **Cryptogram** `?player` | `cryptogram` · [`apps/printables/cryptogram/`](./apps/printables/cryptogram/index.html) | Number Cipher & Vocabulary Decoder Maker |
@@ -261,7 +261,7 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 | **Task Assigner** | `taskassigner` · [`apps/tools/taskassigner/`](./apps/tools/taskassigner/index.html) | Classroom Jobs & Student Role Assigner |
 | **Teacher Library** `PRO` | `library` · [`apps/tools/library/`](./apps/tools/library/index.html) | Curated Teacher Resource & Link Library |
 | **Team Picker** | `teampicker` · [`apps/tools/teampicker/`](./apps/tools/teampicker/index.html) | Instant Random Team & Group Generator |
-| **Tense Diver** | `tenses-101` · [`apps/tools/tenses-101/`](./apps/tools/tenses-101/index.html) | Interactive English Grammar Tense Guide |
+| **Grammar Diver** | `tenses-101` · [`apps/tools/tenses-101/`](./apps/tools/tenses-101/index.html) | English Grammar Dictionary & Tense Explorer |
 | **Video Library** | `youtube` · [`apps/tools/youtube/`](./apps/tools/youtube/index.html) | Curated Classroom Video & Audio Player |
 | **Whiteboard** | `whiteboard` · [`apps/tools/whiteboard/`](./apps/tools/whiteboard/index.html) | Infinite Digital Canvas & Drawing Board |
 | **Word List** | `wordlist` · [`apps/tools/wordlist/`](./apps/tools/wordlist/index.html) | Projector Word List & Random Picker |
@@ -490,7 +490,7 @@ npm run docs:build
 Keep version numbers and catalog counts synchronized across `games.json`, `README.md`, `sw.js`, `package.json`, and `package-lock.json`:
 
 ```bash
-node bump.js 1.9.28          # Explicit version (or: patch | minor | major)
+node bump.js 1.9.30          # Explicit version (or: patch | minor | major)
 node bump.js patch --dry-run
 ```
 
@@ -507,4 +507,4 @@ node bump.js patch --dry-run
 Built with ❤️ by **Fahrul Ahyan**.
 KlassKit is a passion project dedicated to teachers everywhere. It is, and always will be, **100% Free**.
 
-*Current Version: 1.9.28 — Active Development.*
+*Current Version: 1.9.30 — Active Development.*
