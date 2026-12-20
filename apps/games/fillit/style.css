@@ -63,11 +63,51 @@ body.is-stage-fullscreen #stageMain {
 }
 
 body.is-stage-fullscreen #challengeCard {
-  max-width: 72rem;
+  max-width: 78rem;
+  max-height: none;
 }
 
-body.is-stage-fullscreen .stage-well {
-  max-height: 58vh;
+/* --- Deck Progress Bar --- */
+.deck-progress-track {
+  width: 100%;
+  height: 0.45rem;
+  border-radius: 9999px;
+  border: 2px solid var(--border-primary);
+  background: var(--bg-tertiary);
+  overflow: hidden;
+}
+
+.deck-progress-fill {
+  height: 100%;
+  border-radius: 9999px;
+  background: var(--color-green);
+  transition: width 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* --- Stage Font Scale Control --- */
+.font-scale-btn {
+  height: 100%;
+  min-width: 1.9rem;
+  padding: 0 0.4rem;
+  border-radius: calc(var(--radius-md) - 5px);
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 0.72rem;
+  color: var(--text-primary);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.font-scale-btn:hover:not(:disabled) {
+  background: var(--color-blue);
+  color: var(--on-blue);
+}
+
+.font-scale-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 /* --- Segmented Play Mode Switcher --- */
@@ -244,6 +284,13 @@ body.is-stage-fullscreen .stage-well {
   box-shadow: 0 0 0 3px rgb(var(--color-orange-rgb) / 0.3);
 }
 
+.blank-input.is-drag-over:not(:disabled) {
+  border-color: var(--color-blue);
+  background: rgb(var(--color-blue-rgb) / 0.14);
+  transform: scale(1.04);
+  box-shadow: 0 0 0 3px rgb(var(--color-blue-rgb) / 0.32);
+}
+
 .blank-input.is-correct {
   border-color: var(--color-green);
   background: rgb(var(--color-green-rgb) / 0.16);
@@ -268,16 +315,17 @@ body.is-stage-fullscreen .stage-well {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.4rem 0.85rem;
+  padding: 0.35rem 0.75rem;
   border-radius: var(--radius-md);
   border: 2px solid var(--border-primary);
   background: var(--surface-card);
   color: var(--text-primary);
   font-family: 'Fredoka', sans-serif;
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   box-shadow: var(--shadow-sm);
   cursor: pointer;
+  user-select: none;
   transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 }
 
@@ -288,6 +336,11 @@ body.is-stage-fullscreen .stage-well {
   color: var(--on-blue);
 }
 
+.word-bank-chip.is-dragging {
+  opacity: 0.55;
+  transform: scale(0.95);
+}
+
 .word-bank-chip.is-used,
 .word-bank-chip:disabled {
   opacity: 0.42;
@@ -295,6 +348,39 @@ body.is-stage-fullscreen .stage-well {
   cursor: default;
   transform: none;
   box-shadow: none;
+}
+
+/* --- Editor Row Validation & Actions --- */
+.editor-row-invalid {
+  border-color: var(--color-pink) !important;
+}
+
+.editor-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.28rem 0.55rem;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--border-primary);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 0.7rem;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);
+}
+
+.editor-mini-btn:hover:not(:disabled) {
+  background: var(--color-blue);
+  color: var(--on-blue);
+  transform: translateY(-1px);
+}
+
+.editor-mini-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
 }
 
 /* --- Editor Token Selector --- */
@@ -386,7 +472,7 @@ body.is-stage-fullscreen .stage-well {
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  background: var(--backdrop-bg, rgba(2, 6, 23, 0.72));
+  background: var(--backdrop-bg);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   z-index: 60;

@@ -1,6 +1,6 @@
 /* ============================================
-   FILL IN THE BLANK - Cloze Grammar Engine
-   KlassKit Modernized Modular Script
+   FILL IT - Fill-in-the-Blank Game Engine
+   KlassKit Modular Classroom Script
    ============================================ */
 
 (function () {
@@ -10,9 +10,45 @@
     var SCORE_KEY = 'englishGameScore';
     var THEME_KEY = 'theme_fill-it';
     var PREFS_KEY = 'kk_fill_it_prefs_v2';
-    var setsLib = null;
-    var bulkImportModal = null;
-    var isHydrating = false;
+
+    var TOKEN_RE = /[\w'-]+|\s+|[^\w\s'-]+/g;
+    var SPACE_RE = /^\s+$/;
+    var WORD_RE = /^[\w'-]+$/;
+    var BRACKET_RE = /\[([^\]]+)\]/g;
+    var BLANK_LINE_SPLIT_RE = /\n\s*\n+/;
+    var BLANK_LINE_TEST_RE = /\n\s*\n/;
+
+    var MODAL_OPEN_SELECTOR =
+        '.modal-overlay.open, .kk-import-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-drawer-overlay.open, .kk-sets-confirm-overlay.open';
+    var SHARED_OVERLAY_OPEN_SELECTOR =
+        '.kk-import-overlay.open, .kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open';
+
+    var FONT_SCALE_CLASSES = [
+        ['text-lg sm:text-xl', 'text-xl sm:text-2xl', 'text-2xl sm:text-3xl', 'text-3xl sm:text-4xl'], // length > 450, > 260, > 150, short
+        ['text-base sm:text-lg', 'text-lg sm:text-xl', 'text-xl sm:text-2xl', 'text-2xl sm:text-3xl'], // -1
+        ['text-xl sm:text-2xl', 'text-2xl sm:text-3xl', 'text-3xl sm:text-4xl', 'text-3xl sm:text-5xl'], // +1
+        ['text-2xl sm:text-3xl', 'text-2xl sm:text-4xl', 'text-3xl sm:text-5xl', 'text-4xl sm:text-5xl']  // +2
+    ];
+    // Map fontScale (-1, 0, 1, 2) -> index in FONT_SCALE_CLASSES
+    var FONT_SCALE_INDEX = { '-1': 1, '0': 0, '1': 2, '2': 3 };
+
+    var SFX_PATTERNS = {
+        click: [{ f: 520, d: 0.06, delay: 0, type: 'triangle', v: 0.07 }],
+        correct: [
+            { f: 587.33, d: 0.09, delay: 0, type: 'triangle', v: 0.1 },
+            { f: 880, d: 0.14, delay: 0.06, type: 'triangle', v: 0.11 }
+        ],
+        wrong: [
+            { f: 220, d: 0.11, delay: 0, type: 'sawtooth', v: 0.06 },
+            { f: 165, d: 0.15, delay: 0.08, type: 'sawtooth', v: 0.06 }
+        ],
+        win: [
+            { f: 523.25, d: 0.1, delay: 0, type: 'triangle', v: 0.11 },
+            { f: 659.25, d: 0.1, delay: 0.08, type: 'triangle', v: 0.11 },
+            { f: 783.99, d: 0.12, delay: 0.16, type: 'triangle', v: 0.12 },
+            { f: 1046.5, d: 0.24, delay: 0.24, type: 'triangle', v: 0.13 }
+        ]
+    };
 
     var ICON_FALLBACKS = {
         'edit-3': 'pen-line',
@@ -22,15 +58,24 @@
         'x-octagon': 'circle-x'
     };
 
+    var setsLib = null;
+    var bulkImportModal = null;
+    var isHydrating = false;
+    var checkTimer = null;
+    var lastWordBankSignature = '';
+    var dom = {};
+
+    // --- Core Text Parsing & Migration ---
     function tokenizeText(text) {
         var tokens = [];
-        var regex = /[\w'-]+|\s+|[^\w\s'-]+/g;
+        TOKEN_RE.lastIndex = 0;
+        var input = String(text || '');
         var match;
-        while ((match = regex.exec(String(text || ''))) !== null) {
+        while ((match = TOKEN_RE.exec(input)) !== null) {
             var str = match[0];
             var type = 'punctuation';
-            if (/^\s+$/.test(str)) type = 'space';
-            else if (/^[\w'-]+$/.test(str)) type = 'word';
+            if (SPACE_RE.test(str)) type = 'space';
+            else if (WORD_RE.test(str)) type = 'word';
             tokens.push({ text: str, type: type, isBlank: false, clue: '' });
         }
         return tokens;
@@ -44,11 +89,24 @@
             clue: String(t && t.clue ? t.clue : '')
         };
         if (t && Array.isArray(t.accepted) && t.accepted.length > 0) {
-            out.accepted = t.accepted
-                .map(function (a) { return String(a || '').trim(); })
-                .filter(Boolean);
+            var clean = [];
+            for (var i = 0; i < t.accepted.length; i++) {
+                var val = String(t.accepted[i] || '').trim();
+                if (val) clean.push(val);
+            }
+            if (clean.length > 0) out.accepted = clean;
         }
         return out;
+    }
+
+    function countBlanks(q) {
+        if (!q || !Array.isArray(q.tokens)) return 0;
+        var n = 0;
+        for (var i = 0; i < q.tokens.length; i++) {
+            var t = q.tokens[i];
+            if (t.type === 'word' && t.isBlank) n++;
+        }
+        return n;
     }
 
     function migrateOldQuestion(q) {
@@ -67,12 +125,12 @@
             var rawText = q.sentence.replace('_', q.answer);
             var tokens = tokenizeText(rawText);
             var answerLower = q.answer.toLowerCase();
-            var blankToken = tokens.find(function (t) {
-                return t.type === 'word' && t.text.toLowerCase() === answerLower;
-            });
-            if (blankToken) {
-                blankToken.isBlank = true;
-                blankToken.clue = String(q.clue || '');
+            for (var i = 0; i < tokens.length; i++) {
+                if (tokens[i].type === 'word' && tokens[i].text.toLowerCase() === answerLower) {
+                    tokens[i].isBlank = true;
+                    tokens[i].clue = String(q.clue || '');
+                    break;
+                }
             }
             return { rawText: rawText, tokens: tokens };
         }
@@ -80,18 +138,19 @@
     }
 
     function makePassageFromBracketText(bracketText, title) {
-        var regex = /\[([^\]]+)\]/g;
         var tokens = [];
         var rawParts = [];
         var lastIdx = 0;
-        var match;
         var input = String(bracketText || '');
+        BRACKET_RE.lastIndex = 0;
+        var match;
 
-        while ((match = regex.exec(input)) !== null) {
+        while ((match = BRACKET_RE.exec(input)) !== null) {
             var plain = input.slice(lastIdx, match.index);
             if (plain) {
                 rawParts.push(plain);
-                tokenizeText(plain).forEach(function (t) { tokens.push(t); });
+                var plainTokens = tokenizeText(plain);
+                for (var p = 0; p < plainTokens.length; p++) tokens.push(plainTokens[p]);
             }
 
             var inner = match[1].trim();
@@ -103,15 +162,8 @@
 
             if (primary) {
                 rawParts.push(primary);
-                var tok = {
-                    text: primary,
-                    type: 'word',
-                    isBlank: true,
-                    clue: clue
-                };
-                if (variants.length > 1) {
-                    tok.accepted = variants.slice(1);
-                }
+                var tok = { text: primary, type: 'word', isBlank: true, clue: clue };
+                if (variants.length > 1) tok.accepted = variants.slice(1);
                 tokens.push(tok);
             }
             lastIdx = match.index + match[0].length;
@@ -120,57 +172,31 @@
         var tail = input.slice(lastIdx);
         if (tail) {
             rawParts.push(tail);
-            tokenizeText(tail).forEach(function (t) { tokens.push(t); });
+            var tailTokens = tokenizeText(tail);
+            for (var t = 0; t < tailTokens.length; t++) tokens.push(tailTokens[t]);
         }
 
-        var q = {
-            rawText: rawParts.join(''),
-            tokens: tokens
-        };
-        if (title && String(title).trim()) {
-            q.title = String(title).trim();
-        }
+        var q = { rawText: rawParts.join(''), tokens: tokens };
+        if (title && String(title).trim()) q.title = String(title).trim();
         return q;
+    }
+
+    function cloneQuestions(list) {
+        return JSON.parse(JSON.stringify(Array.isArray(list) ? list : []));
     }
 
     function buildDefaultQuestions() {
         var list = [
-            {
-                rawText: 'Plants need sunlight to grow. They also require water and nutrients from the soil. This process is called photosynthesis.',
-                tokens: tokenizeText('Plants need sunlight to grow. They also require water and nutrients from the soil. This process is called photosynthesis.')
-            },
-            {
-                rawText: 'The Great Wall of China is a famous landmark. It was built thousands of years ago to protect the empire. Today, it is visited by millions of tourists.',
-                tokens: tokenizeText('The Great Wall of China is a famous landmark. It was built thousands of years ago to protect the empire. Today, it is visited by millions of tourists.')
-            },
-            {
-                rawText: 'I went to the store to buy some groceries. I forgot my wallet at home so I had to go back. It was a very busy afternoon.',
-                tokens: tokenizeText('I went to the store to buy some groceries. I forgot my wallet at home so I had to go back. It was a very busy afternoon.')
-            }
+            makePassageFromBracketText(
+                'Plants need [sunlight|Energy from the sun] to grow. They also require [water|H2O] and nutrients from the soil. This process is called [photosynthesis|Process of making food].'
+            ),
+            makePassageFromBracketText(
+                'The Great Wall of [China|Country with the Wall] is a famous landmark. It was built thousands of years ago to [protect|To keep safe] the empire. Today, it is visited by millions of [tourists|People who visit].'
+            ),
+            makePassageFromBracketText(
+                'I went to the [store|Place to buy things] to buy some groceries. I forgot my [wallet|Used to carry money] at home so I had to go back. It was a very [busy|Full of activity] afternoon.'
+            )
         ];
-
-        function markDefault(q, word, clue) {
-            var tok = q.tokens.find(function (t) {
-                return t.type === 'word' && t.text.toLowerCase() === word.toLowerCase() && !t.isBlank;
-            });
-            if (tok) {
-                tok.isBlank = true;
-                tok.clue = clue;
-            }
-        }
-
-        markDefault(list[0], 'sunlight', 'Energy from the sun');
-        markDefault(list[0], 'water', 'H2O');
-        markDefault(list[0], 'photosynthesis', 'Process of making food');
-
-        markDefault(list[1], 'China', 'Country with the Wall');
-        markDefault(list[1], 'protect', 'To keep safe');
-        markDefault(list[1], 'tourists', 'People who visit');
-
-        markDefault(list[2], 'store', 'Place to buy things');
-        markDefault(list[2], 'wallet', 'Used to carry money');
-        markDefault(list[2], 'busy', 'Full of activity');
-
         return list;
     }
 
@@ -202,12 +228,32 @@
             }
         },
         {
+            id: 'articles_a1',
+            label: 'Articles (a / an / the)',
+            build: function () {
+                return [
+                    makePassageFromBracketText('Lena packed [an|vowel sound] apple and [a|consonant sound] sandwich for lunch, then sat under [the|specific] big oak tree.', 'Park Picnic'),
+                    makePassageFromBracketText('We saw [an|vowel sound] elephant at the zoo. [The|already mentioned] elephant splashed water with its trunk.', 'At the Zoo')
+                ];
+            }
+        },
+        {
             id: 'daily_a1',
             label: 'Daily Routines (A1)',
             build: function () {
                 return [
                     makePassageFromBracketText('Every morning I [brush|clean] my teeth, pack my [backpack/bag|school bag], and catch the [bus|transport].', 'School Day'),
                     makePassageFromBracketText('After dinner, my sister [reads|looks at a book] a story while I [practice|train] the guitar.', 'Evening Time')
+                ];
+            }
+        },
+        {
+            id: 'present_perfect',
+            label: 'Present Perfect (B1)',
+            build: function () {
+                return [
+                    makePassageFromBracketText('Have you [ever|at any time] visited Japan? I have [already|before now] bought my plane ticket!', 'Travel Plans'),
+                    makePassageFromBracketText('Our team has [worked|work] on this science project [since|starting point] Monday and we have not finished [yet|until now].', 'Science Project')
                 ];
             }
         },
@@ -231,6 +277,8 @@
         currentQuestionIndex: 0,
         score: 0,
         showWordBank: false,
+        showClues: true,
+        fontScale: 0, // -1, 0, 1, 2
         orderMode: 'sequential',
         playMode: 'type', // 'type' | 'tap'
         sfxEnabled: true,
@@ -251,12 +299,39 @@
         toastTimer: null,
         isSpeaking: false,
         isFullscreenFallback: false,
-        audioCtx: null
+        audioCtx: null,
+        presetsRendered: false,
+        draggedWord: null
     };
 
-    // --- Safe Helpers ---
+    // --- Safe DOM, Storage & Icon Helpers ---
     function $(id) {
-        return document.getElementById(id);
+        return dom[id] || document.getElementById(id);
+    }
+
+    function cacheDom() {
+        var ids = [
+            'topBar', 'scoreDisplay', 'progressBadge', 'manageBtn', 'sfxToggleBtn', 'sfxIconSlot',
+            'fullscreenBtn', 'fullscreenIconSlot', 'themeToggleBtn', 'themeToggleIconSlot',
+            'teamScoreboardBar', 'teamCardsList', 'challengeCard', 'deckProgressFill',
+            'passageTitleBadge', 'blankStatusText', 'stageCluesBtn', 'stageCluesIconSlot',
+            'stageCluesLabel', 'fontDownBtn', 'fontUpBtn', 'resetPassageBtn', 'prevBtn', 'nextBtn',
+            'passageDots', 'wordBankBar', 'wordBankLabel', 'wordBankChips', 'stageWell',
+            'sentenceContainer', 'listenPassageBtn', 'listenIconSlot', 'listenBtnLabel',
+            'hintBtn', 'revealBtn', 'checkBtn', 'skipBtn', 'skipIconSlot', 'skipBtnLabel',
+            'manageModal', 'btnModeType', 'btnModeTap', 'wordBankToggleBtn', 'wordBankToggleIconSlot',
+            'cluesToggleBtn', 'cluesToggleIconSlot', 'cluesToggleLabel', 'orderModeBtn',
+            'orderModeIconSlot', 'orderModeLabel', 'teamModeToggleBtn', 'teamModeIconSlot',
+            'presetChips', 'editorList', 'importFile',
+            'roundCompleteModal', 'roundRewardBadge', 'roundModalTitle', 'roundModalMessage',
+            'setSummaryGrid', 'setTeamStandings', 'roundCompleteActionBtn', 'roundModalActionLabel',
+            'reviewMissedBtn',
+            'confirmModal', 'confirmIconWrap', 'confirmTitle', 'confirmMessage', 'confirmActionBtn',
+            'toastBanner', 'toastIconSlot', 'toastText'
+        ];
+        for (var i = 0; i < ids.length; i++) {
+            dom[ids[i]] = document.getElementById(ids[i]);
+        }
     }
 
     function escapeHTML(str) {
@@ -268,22 +343,43 @@
             .replace(/'/g, '&#39;');
     }
 
+    function readStorageJSON(key) {
+        try {
+            var raw = localStorage.getItem(key);
+            return raw ? JSON.parse(raw) : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function writeStorageValue(key, value) {
+        try {
+            localStorage.setItem(key, value);
+        } catch (e) { /* ignore quota/privacy errors */ }
+    }
+
     function safeIcon(name) {
         if (!name || typeof name !== 'string') return 'info';
         return ICON_FALLBACKS[name] || name;
     }
 
-    function refreshIcons() {
-        if (window.lucide && typeof window.lucide.createIcons === 'function') {
-            window.lucide.createIcons();
+    function refreshIcons(scopeEl) {
+        if (!window.lucide || typeof window.lucide.createIcons !== 'function') return;
+        if (scopeEl && scopeEl.nodeType === 1) {
+            try {
+                window.lucide.createIcons({ root: scopeEl });
+                return;
+            } catch (e) { /* fallback below */ }
         }
+        window.lucide.createIcons();
     }
 
     function setSlotIcon(slotId, iconName, iconClass) {
         var slot = $(slotId);
         if (!slot) return;
-        slot.innerHTML = '<i data-lucide="' + escapeHTML(safeIcon(iconName)) + '" class="' + escapeHTML(iconClass || 'w-4 h-4') + '"></i>';
-        refreshIcons();
+        slot.innerHTML =
+            '<i data-lucide="' + escapeHTML(safeIcon(iconName)) + '" class="' + escapeHTML(iconClass || 'w-4 h-4') + '"></i>';
+        refreshIcons(slot);
     }
 
     function showToast(message, iconName) {
@@ -304,15 +400,16 @@
     function triggerConfetti() {
         if (typeof window.confetti !== 'function') return;
         try {
-            window.confetti({
-                particleCount: 85,
-                spread: 68,
-                origin: { y: 0.62 }
-            });
+            window.confetti({ particleCount: 85, spread: 68, origin: { y: 0.62 } });
         } catch (e) { /* ignore */ }
     }
 
-    // --- Web Audio SFX ---
+    function isManageModalOpen() {
+        var modal = $('manageModal');
+        return Boolean(modal && modal.classList.contains('open'));
+    }
+
+    // --- Web Audio SFX (lazy AudioContext) ---
     var Sfx = {
         getCtx: function () {
             if (state.audioCtx) return state.audioCtx;
@@ -334,19 +431,9 @@
                     ctx.resume().catch(function () {});
                 }
                 var now = ctx.currentTime;
-                var patterns = {
-                    click: [{ f: 520, d: 0.06, delay: 0, type: 'triangle', v: 0.07 }],
-                    correct: [{ f: 587.33, d: 0.09, delay: 0, type: 'triangle', v: 0.1 }, { f: 880, d: 0.14, delay: 0.06, type: 'triangle', v: 0.11 }],
-                    wrong: [{ f: 220, d: 0.11, delay: 0, type: 'sawtooth', v: 0.06 }, { f: 165, d: 0.15, delay: 0.08, type: 'sawtooth', v: 0.06 }],
-                    win: [
-                        { f: 523.25, d: 0.1, delay: 0, type: 'triangle', v: 0.11 },
-                        { f: 659.25, d: 0.1, delay: 0.08, type: 'triangle', v: 0.11 },
-                        { f: 783.99, d: 0.12, delay: 0.16, type: 'triangle', v: 0.12 },
-                        { f: 1046.5, d: 0.24, delay: 0.24, type: 'triangle', v: 0.13 }
-                    ]
-                };
-                var notes = patterns[kind] || patterns.click;
-                notes.forEach(function (n) {
+                var notes = SFX_PATTERNS[kind] || SFX_PATTERNS.click;
+                for (var i = 0; i < notes.length; i++) {
+                    var n = notes[i];
                     var osc = ctx.createOscillator();
                     var gain = ctx.createGain();
                     osc.type = n.type;
@@ -358,46 +445,45 @@
                     gain.connect(ctx.destination);
                     osc.start(now + n.delay);
                     osc.stop(now + n.delay + n.d + 0.02);
-                });
+                }
             } catch (e) { /* ignore */ }
         }
     };
 
     // --- Preferences & Cloud Sync ---
     function loadPrefs() {
-        try {
-            var raw = localStorage.getItem(PREFS_KEY);
-            if (!raw) return;
-            var parsed = JSON.parse(raw);
-            if (parsed && typeof parsed === 'object') {
-                if (typeof parsed.showWordBank === 'boolean') state.showWordBank = parsed.showWordBank;
-                if (parsed.orderMode === 'shuffle' || parsed.orderMode === 'sequential') state.orderMode = parsed.orderMode;
-                if (parsed.playMode === 'type' || parsed.playMode === 'tap') state.playMode = parsed.playMode;
-                if (typeof parsed.sfxEnabled === 'boolean') state.sfxEnabled = parsed.sfxEnabled;
-                if (typeof parsed.teamMode === 'boolean') state.teamMode = parsed.teamMode;
-                if (Array.isArray(parsed.teams) && parsed.teams.length >= 2) {
-                    state.teams = parsed.teams.slice(0, 4).map(function (t, i) {
-                        return {
-                            name: String(t && t.name ? t.name : ('Team ' + (i + 1))).slice(0, 20),
-                            score: Number(t && t.score) || 0
-                        };
-                    });
-                }
-            }
-        } catch (e) { /* ignore */ }
+        var parsed = readStorageJSON(PREFS_KEY);
+        if (!parsed || typeof parsed !== 'object') return;
+        if (typeof parsed.showWordBank === 'boolean') state.showWordBank = parsed.showWordBank;
+        if (typeof parsed.showClues === 'boolean') state.showClues = parsed.showClues;
+        if (typeof parsed.fontScale === 'number' && parsed.fontScale >= -1 && parsed.fontScale <= 2) {
+            state.fontScale = parsed.fontScale;
+        }
+        if (parsed.orderMode === 'shuffle' || parsed.orderMode === 'sequential') state.orderMode = parsed.orderMode;
+        if (parsed.playMode === 'type' || parsed.playMode === 'tap') state.playMode = parsed.playMode;
+        if (typeof parsed.sfxEnabled === 'boolean') state.sfxEnabled = parsed.sfxEnabled;
+        if (typeof parsed.teamMode === 'boolean') state.teamMode = parsed.teamMode;
+        if (Array.isArray(parsed.teams) && parsed.teams.length >= 2) {
+            state.teams = parsed.teams.slice(0, 4).map(function (t, i) {
+                return {
+                    name: String(t && t.name ? t.name : ('Team ' + (i + 1))).slice(0, 20),
+                    score: Number(t && t.score) || 0
+                };
+            });
+        }
     }
 
     function savePrefs() {
-        try {
-            localStorage.setItem(PREFS_KEY, JSON.stringify({
-                showWordBank: state.showWordBank,
-                orderMode: state.orderMode,
-                playMode: state.playMode,
-                sfxEnabled: state.sfxEnabled,
-                teamMode: state.teamMode,
-                teams: state.teams
-            }));
-        } catch (e) { /* ignore */ }
+        writeStorageValue(PREFS_KEY, JSON.stringify({
+            showWordBank: state.showWordBank,
+            showClues: state.showClues,
+            fontScale: state.fontScale,
+            orderMode: state.orderMode,
+            playMode: state.playMode,
+            sfxEnabled: state.sfxEnabled,
+            teamMode: state.teamMode,
+            teams: state.teams
+        }));
     }
 
     function syncToCloud() {
@@ -416,16 +502,13 @@
     }
 
     function persistLocalQuestions() {
-        try {
-            localStorage.setItem(QUESTIONS_KEY, JSON.stringify(state.questions));
-        } catch (e) { /* ignore */ }
+        writeStorageValue(QUESTIONS_KEY, JSON.stringify(state.questions));
     }
 
     function updateScoreUI() {
-        if ($('scoreDisplay')) $('scoreDisplay').textContent = String(state.score);
-        try {
-            localStorage.setItem(SCORE_KEY, String(state.score));
-        } catch (e) { /* ignore */ }
+        var el = $('scoreDisplay');
+        if (el) el.textContent = String(state.score);
+        writeStorageValue(SCORE_KEY, String(state.score));
     }
 
     function markWorkspaceDirty() {
@@ -433,9 +516,8 @@
     }
 
     function getWorkspace() {
-        var modal = $('manageModal');
         return {
-            questions: modal && modal.classList.contains('open') ? state.editorQuestions : state.questions
+            questions: isManageModalOpen() ? state.editorQuestions : state.questions
         };
     }
 
@@ -451,14 +533,14 @@
         isHydrating = true;
         try {
             state.questions = workspace.questions.map(migrateOldQuestion).filter(Boolean);
-            state.editorQuestions = JSON.parse(JSON.stringify(state.questions));
+            state.editorQuestions = cloneQuestions(state.questions);
             resetSessionMetrics();
             persistLocalQuestions();
             rebuildOrderQueue(false);
-            renderEditorList();
+            if (isManageModalOpen()) renderEditorList();
             renderQuestionAtIndex(state.orderQueue[0] || 0);
         } finally {
-            isHydrating = false;
+            isHydrating = wasHydrating;
         }
     }
 
@@ -529,9 +611,7 @@
     function toggleDarkMode() {
         var isDark = !document.documentElement.classList.contains('dark');
         document.documentElement.classList.toggle('dark', isDark);
-        try {
-            localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
-        } catch (e) { /* ignore */ }
+        writeStorageValue(THEME_KEY, isDark ? 'dark' : 'light');
         if (window.KlassKitTheme && typeof window.KlassKitTheme.applyMode === 'function') {
             window.KlassKitTheme.applyMode(isDark);
         }
@@ -557,9 +637,7 @@
         }
         var root = document.documentElement;
         if (root && typeof root.requestFullscreen === 'function') {
-            root.requestFullscreen().then(function () {
-                syncFullscreenUI();
-            }).catch(function () {
+            root.requestFullscreen().then(syncFullscreenUI).catch(function () {
                 state.isFullscreenFallback = true;
                 syncFullscreenUI();
             });
@@ -577,37 +655,79 @@
         var bankBar = $('wordBankBar');
         if (bankBtn) {
             bankBtn.className = bankVisible
-                ? 'btn-chunky bg-blue text-on-blue rounded-xl px-2.5 sm:px-3 py-1.5 text-xs flex items-center gap-1.5'
-                : 'btn-chunky bg-card text-ink rounded-xl px-2.5 sm:px-3 py-1.5 text-xs flex items-center gap-1.5';
-            setSlotIcon('wordBankToggleIconSlot', 'book-open', bankVisible ? 'w-4 h-4' : 'w-4 h-4 text-blue');
+                ? 'btn-chunky bg-blue text-on-blue rounded-xl px-2.5 py-1.5 text-xs flex items-center gap-1.5'
+                : 'btn-chunky bg-card text-ink rounded-xl px-2.5 py-1.5 text-xs flex items-center gap-1.5';
+            setSlotIcon('wordBankToggleIconSlot', 'book-open', bankVisible ? 'w-3.5 h-3.5' : 'w-3.5 h-3.5 text-blue');
         }
-        if (bankBar) {
-            bankBar.classList.toggle('is-hidden', !bankVisible);
-        }
+        if (bankBar) bankBar.classList.toggle('is-hidden', !bankVisible);
         if ($('wordBankLabel')) {
-            $('wordBankLabel').textContent = isTap ? 'Tap a chip to fill selected blank:' : 'Word Bank:';
+            $('wordBankLabel').textContent = isTap ? 'Tap or drag a word:' : 'Word Bank:';
         }
+
+        // Clues toggle (both stage & editor modal)
+        var cluesBtn = $('cluesToggleBtn');
+        if (cluesBtn) {
+            cluesBtn.className = state.showClues
+                ? 'btn-chunky bg-orange text-on-orange rounded-xl px-2.5 py-1.5 text-xs flex items-center gap-1.5'
+                : 'btn-chunky bg-card text-ink rounded-xl px-2.5 py-1.5 text-xs flex items-center gap-1.5';
+            setSlotIcon('cluesToggleIconSlot', state.showClues ? 'help-circle' : 'eye-off', state.showClues ? 'w-3.5 h-3.5' : 'w-3.5 h-3.5 text-ink-muted');
+        }
+        var stageCluesBtn = $('stageCluesBtn');
+        if (stageCluesBtn) {
+            stageCluesBtn.className = state.showClues
+                ? 'btn-chunky bg-card text-ink rounded-xl px-2.5 h-8 text-[11px] flex items-center gap-1'
+                : 'btn-chunky bg-surface-muted text-ink-muted rounded-xl px-2.5 h-8 text-[11px] flex items-center gap-1';
+            setSlotIcon('stageCluesIconSlot', state.showClues ? 'help-circle' : 'eye-off', state.showClues ? 'w-3.5 h-3.5 text-orange' : 'w-3.5 h-3.5 text-ink-muted');
+        }
+        if ($('stageCluesLabel')) $('stageCluesLabel').textContent = state.showClues ? 'Clues On' : 'Clues Off';
+
+        if ($('fontDownBtn')) $('fontDownBtn').disabled = state.fontScale <= -1;
+        if ($('fontUpBtn')) $('fontUpBtn').disabled = state.fontScale >= 2;
 
         if ($('btnModeType')) $('btnModeType').classList.toggle('is-active', !isTap);
         if ($('btnModeTap')) $('btnModeTap').classList.toggle('is-active', isTap);
 
-        var orderLabel = $('orderModeLabel');
-        if (orderLabel) {
-            orderLabel.textContent = state.orderMode === 'shuffle' ? 'Shuffle' : 'In Order';
+        if ($('orderModeLabel')) {
+            $('orderModeLabel').textContent = state.orderMode === 'shuffle' ? 'Shuffle' : 'In Order';
         }
         setSlotIcon('orderModeIconSlot', state.orderMode === 'shuffle' ? 'shuffle' : 'list-ordered', 'w-3.5 h-3.5 text-pink');
-
         setSlotIcon('sfxIconSlot', state.sfxEnabled ? 'volume-2' : 'volume-x', state.sfxEnabled ? 'w-4 h-4 text-green-ink' : 'w-4 h-4 text-ink-muted');
 
         var teamBtn = $('teamModeToggleBtn');
         if (teamBtn) {
             teamBtn.className = state.teamMode
-                ? 'btn-chunky bg-pink text-on-pink rounded-xl px-2.5 sm:px-3 py-1.5 text-xs flex items-center gap-1.5'
-                : 'btn-chunky bg-card text-ink rounded-xl px-2.5 sm:px-3 py-1.5 text-xs flex items-center gap-1.5';
-            setSlotIcon('teamModeIconSlot', 'users', state.teamMode ? 'w-4 h-4' : 'w-4 h-4 text-pink');
+                ? 'btn-chunky bg-pink text-on-pink rounded-xl px-2.5 py-1.5 text-xs flex items-center gap-1.5'
+                : 'btn-chunky bg-card text-ink rounded-xl px-2.5 py-1.5 text-xs flex items-center gap-1.5';
+            setSlotIcon('teamModeIconSlot', 'users', state.teamMode ? 'w-3.5 h-3.5' : 'w-3.5 h-3.5 text-pink');
         }
         if ($('teamScoreboardBar')) {
             $('teamScoreboardBar').classList.toggle('is-hidden', !state.teamMode);
+        }
+    }
+
+    function applySentenceFontClass() {
+        var container = $('sentenceContainer');
+        var currentQ = state.questions[state.currentQuestionIndex];
+        if (!container || !currentQ) return;
+        var textLength = currentQ.rawText.length;
+        var bucket = textLength > 450 ? 0 : textLength > 260 ? 1 : textLength > 150 ? 2 : 3;
+        var scaleIdx = FONT_SCALE_INDEX[String(state.fontScale)] || 0;
+        container.className = 'font-body font-bold text-ink w-full ' + FONT_SCALE_CLASSES[scaleIdx][bucket];
+    }
+
+    function applyBlankPlaceholders() {
+        var currentQ = state.questions[state.currentQuestionIndex];
+        if (!currentQ) return;
+        var isTap = state.playMode === 'tap';
+        var inputs = getBlankInputs();
+        for (var i = 0; i < inputs.length; i++) {
+            var inp = inputs[i];
+            var tok = currentQ.tokens[Number(inp.getAttribute('data-index'))];
+            if (!tok) continue;
+            var hasClue = state.showClues && Boolean(tok.clue);
+            inp.placeholder = hasClue ? tok.clue : (isTap ? 'Tap chip' : '...');
+            if (hasClue) inp.setAttribute('title', 'Clue: ' + tok.clue);
+            else inp.removeAttribute('title');
         }
     }
 
@@ -619,7 +739,7 @@
         syncPreferenceButtons();
         Sfx.play('click');
         renderCurrentQuestion();
-        showToast(mode === 'tap' ? 'Mode: Tap-to-Fill' : 'Mode: Keyboard Typing', mode === 'tap' ? 'mouse-pointer-click' : 'keyboard');
+        showToast(mode === 'tap' ? 'Mode: Tap-to-Fill' : 'Mode: Type Answers', mode === 'tap' ? 'mouse-pointer-click' : 'keyboard');
     }
 
     function toggleWordBank() {
@@ -630,7 +750,27 @@
         state.showWordBank = !state.showWordBank;
         savePrefs();
         syncPreferenceButtons();
-        renderWordBank();
+        lastWordBankSignature = '';
+        renderWordBank(true);
+    }
+
+    function toggleClues() {
+        state.showClues = !state.showClues;
+        savePrefs();
+        syncPreferenceButtons();
+        applyBlankPlaceholders();
+        Sfx.play('click');
+        showToast(state.showClues ? 'Clues shown inside blanks' : 'Clues hidden (challenge mode)', state.showClues ? 'help-circle' : 'eye-off');
+    }
+
+    function adjustFontScale(delta) {
+        var next = Math.max(-1, Math.min(2, state.fontScale + delta));
+        if (next === state.fontScale) return;
+        state.fontScale = next;
+        savePrefs();
+        syncPreferenceButtons();
+        applySentenceFontClass();
+        Sfx.play('click');
     }
 
     function toggleSfx() {
@@ -647,7 +787,10 @@
         savePrefs();
         syncPreferenceButtons();
         renderCurrentQuestion();
-        showToast(state.orderMode === 'shuffle' ? 'Order: Shuffle Deck' : 'Order: Sequential (1, 2, 3)', state.orderMode === 'shuffle' ? 'shuffle' : 'list-ordered');
+        showToast(
+            state.orderMode === 'shuffle' ? 'Order: Shuffled deck' : 'Order: Sequential (1, 2, 3)',
+            state.orderMode === 'shuffle' ? 'shuffle' : 'list-ordered'
+        );
     }
 
     // --- Optional Team Scoreboard ---
@@ -655,7 +798,7 @@
         state.teamMode = !state.teamMode;
         savePrefs();
         syncPreferenceButtons();
-        renderTeams();
+        if (state.teamMode) renderTeams();
         Sfx.play('click');
     }
 
@@ -676,16 +819,21 @@
 
     function renameTeam(idx) {
         var team = state.teams[idx];
-        if (!team) return;
-        var card = document.querySelector('[data-team-idx="' + idx + '"]');
+        var list = $('teamCardsList');
+        if (!team || !list) return;
+        var card = list.querySelector('[data-team-idx="' + idx + '"]');
         var nameEl = card ? card.querySelector('.team-name-label') : null;
         if (!nameEl) return;
+
         var input = document.createElement('input');
         input.type = 'text';
         input.value = team.name;
         input.maxLength = 18;
         input.className = 'w-20 px-1.5 py-0.5 text-xs font-heading font-bold rounded border-2 border-blue bg-canvas text-ink';
+        var done = false;
         var commit = function () {
+            if (done) return;
+            done = true;
             var val = String(input.value || '').trim();
             if (val) team.name = val;
             savePrefs();
@@ -694,7 +842,7 @@
         input.addEventListener('blur', commit);
         input.addEventListener('keydown', function (e) {
             if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
-            else if (e.key === 'Escape') { e.preventDefault(); renderTeams(); }
+            else if (e.key === 'Escape') { e.preventDefault(); done = true; renderTeams(); }
         });
         input.addEventListener('click', function (e) { e.stopPropagation(); });
         nameEl.replaceWith(input);
@@ -726,47 +874,36 @@
     function renderTeams() {
         var list = $('teamCardsList');
         if (!list) return;
-        list.innerHTML = '';
-        state.teams.forEach(function (team, idx) {
+        var html = [];
+        for (var idx = 0; idx < state.teams.length; idx++) {
+            var team = state.teams[idx];
             var isActive = idx === state.activeTeamIndex;
-            var card = document.createElement('div');
-            card.className = 'team-card' + (isActive ? ' is-active-team' : '');
-            card.setAttribute('data-team-idx', String(idx));
-            card.onclick = function () { selectTeam(idx); };
-            card.innerHTML =
-                '<span class="w-2.5 h-2.5 rounded-full shrink-0 ' + (isActive ? 'bg-blue' : 'bg-line-muted') + '"></span>' +
-                '<button type="button" class="team-name-label font-heading font-bold text-xs uppercase tracking-wide text-ink hover:text-blue truncate max-w-[90px]" title="Click to rename">' + escapeHTML(team.name) + '</button>' +
-                '<span class="font-mono font-bold text-sm px-1.5 py-0.5 rounded bg-surface-muted border border-line-muted text-ink">' + String(team.score) + '</span>' +
-                '<div class="flex items-center gap-1">' +
-                    '<button type="button" class="team-score-btn" aria-label="Subtract 5 points" data-adj="-5">-5</button>' +
-                    '<button type="button" class="team-score-btn" aria-label="Add 5 points" data-adj="5">+5</button>' +
-                '</div>';
-
-            var nameBtn = card.querySelector('.team-name-label');
-            if (nameBtn) {
-                nameBtn.addEventListener('click', function (e) {
-                    e.stopPropagation();
-                    renameTeam(idx);
-                });
-            }
-            card.querySelectorAll('.team-score-btn').forEach(function (btn) {
-                btn.addEventListener('click', function (e) {
-                    e.stopPropagation();
-                    adjustTeamScore(idx, Number(btn.getAttribute('data-adj')));
-                });
-            });
-            list.appendChild(card);
-        });
+            html.push(
+                '<div class="team-card' + (isActive ? ' is-active-team' : '') + '" data-team-idx="' + idx + '">' +
+                    '<span class="w-2.5 h-2.5 rounded-full shrink-0 ' + (isActive ? 'bg-blue' : 'bg-line-muted') + '"></span>' +
+                    '<button type="button" data-team-action="rename" data-team-idx="' + idx + '" class="team-name-label font-heading font-bold text-xs uppercase tracking-wide text-ink hover:text-blue truncate max-w-[90px]" title="Click to rename">' + escapeHTML(team.name) + '</button>' +
+                    '<span class="font-mono font-bold text-sm px-1.5 py-0.5 rounded bg-surface-muted border border-line-muted text-ink">' + String(team.score) + '</span>' +
+                    '<div class="flex items-center gap-1">' +
+                        '<button type="button" class="team-score-btn" aria-label="Subtract 5 points" data-team-action="score" data-team-idx="' + idx + '" data-adj="-5">-5</button>' +
+                        '<button type="button" class="team-score-btn" aria-label="Add 5 points" data-team-action="score" data-team-idx="' + idx + '" data-adj="5">+5</button>' +
+                    '</div>' +
+                '</div>'
+            );
+        }
+        list.innerHTML = html.join('');
     }
 
-    // --- Deck Ordering & Stepper ---
+    // --- Deck Ordering, Progress Bar & Stepper ---
     function rebuildOrderQueue(keepCurrent, avoidFirstIndex, explicitIndices) {
         var n = state.questions.length;
-        var indices = Array.isArray(explicitIndices)
-            ? explicitIndices.filter(function (i) { return i >= 0 && i < n; })
-            : [];
+        var indices = [];
 
-        if (!Array.isArray(explicitIndices)) {
+        if (Array.isArray(explicitIndices)) {
+            for (var k = 0; k < explicitIndices.length; k++) {
+                var eIdx = explicitIndices[k];
+                if (eIdx >= 0 && eIdx < n) indices.push(eIdx);
+            }
+        } else {
             for (var i = 0; i < n; i++) indices.push(i);
             if (state.orderMode === 'shuffle' && n > 1) {
                 for (var j = n - 1; j > 0; j--) {
@@ -784,37 +921,60 @@
         }
 
         state.orderQueue = indices;
-        if (keepCurrent && indices.indexOf(state.currentQuestionIndex) !== -1) {
-            state.queuePos = indices.indexOf(state.currentQuestionIndex);
+        var foundPos = keepCurrent ? indices.indexOf(state.currentQuestionIndex) : -1;
+        if (foundPos !== -1) {
+            state.queuePos = foundPos;
         } else {
             state.queuePos = 0;
             state.currentQuestionIndex = indices.length > 0 ? indices[0] : 0;
         }
     }
 
+    function updateDeckProgressBar() {
+        var fill = $('deckProgressFill');
+        if (!fill) return;
+        var total = state.orderQueue.length;
+        if (total === 0) {
+            fill.style.width = '0%';
+            return;
+        }
+        var done = 0;
+        for (var i = 0; i < total; i++) {
+            if (state.passageOutcomes[state.orderQueue[i]]) done++;
+        }
+        fill.style.width = Math.round((done / total) * 100) + '%';
+    }
+
     function renderPassageDots() {
         var container = $('passageDots');
         if (!container) return;
-        container.innerHTML = '';
-        if (state.orderQueue.length === 0) return;
-
-        state.orderQueue.forEach(function (qIdx, pos) {
+        var len = state.orderQueue.length;
+        if (len === 0) {
+            container.innerHTML = '';
+            updateDeckProgressBar();
+            return;
+        }
+        var frag = document.createDocumentFragment();
+        for (var pos = 0; pos < len; pos++) {
+            var qIdx = state.orderQueue[pos];
             var dot = document.createElement('button');
             dot.type = 'button';
             var outcome = state.passageOutcomes[qIdx];
-            var isCurrent = pos === state.queuePos;
             dot.className = 'passage-dot' +
-                (isCurrent ? ' is-active' : '') +
+                (pos === state.queuePos ? ' is-active' : '') +
                 (outcome === 'solved' ? ' is-solved' : outcome === 'revealed' ? ' is-revealed' : '');
             dot.textContent = String(pos + 1);
             dot.title = 'Passage ' + (pos + 1);
-            dot.onclick = function () { jumpToPassage(pos); };
-            container.appendChild(dot);
-        });
+            dot.setAttribute('data-pos', String(pos));
+            frag.appendChild(dot);
+        }
+        container.replaceChildren(frag);
+        updateDeckProgressBar();
     }
 
     function jumpToPassage(queuePos) {
         if (queuePos < 0 || queuePos >= state.orderQueue.length) return;
+        cancelPendingCheck();
         stopSpeaking();
         state.queuePos = queuePos;
         state.currentQuestionIndex = state.orderQueue[queuePos];
@@ -822,7 +982,26 @@
     }
 
     // --- Passage Rendering & Interactive Gameplay ---
+    function cancelPendingCheck() {
+        if (checkTimer) {
+            clearTimeout(checkTimer);
+            checkTimer = null;
+        }
+    }
+
+    function syncAdvanceButton(isDone) {
+        var btn = $('skipBtn');
+        var label = $('skipBtnLabel');
+        if (!btn || !label) return;
+        label.textContent = isDone ? 'Next' : 'Skip';
+        setSlotIcon('skipIconSlot', isDone ? 'arrow-right' : 'skip-forward', 'w-4 h-4');
+        btn.className = isDone
+            ? 'btn-chunky bg-green text-on-green rounded-xl px-4 py-2 text-xs sm:text-sm flex items-center gap-1.5'
+            : 'btn-chunky bg-blue text-on-blue rounded-xl px-4 py-2 text-xs sm:text-sm flex items-center gap-1.5';
+    }
+
     function loadQuestion(explicitIndex) {
+        cancelPendingCheck();
         stopSpeaking();
         var container = $('sentenceContainer');
         if (!container) return;
@@ -830,18 +1009,25 @@
         if (state.questions.length === 0) {
             state.orderQueue = [];
             state.queuePos = 0;
-            container.innerHTML = '<span class="text-orange">No passages available yet. Click Manage to add or import passages.</span>';
+            container.className = 'font-body font-bold text-ink w-full text-xl sm:text-2xl text-center';
+            container.innerHTML =
+                '<div class="flex flex-col items-center gap-3 py-6">' +
+                    '<p class="text-orange-ink">No passages yet. Open Passage Setup to add sentences or pick a Starter Pack!</p>' +
+                    '<button type="button" onclick="App.openManageModal()" class="btn-chunky bg-orange text-on-orange rounded-xl px-4 py-2 text-sm flex items-center gap-1.5">' +
+                        '<i data-lucide="sliders-horizontal" class="w-4 h-4"></i><span>Open Setup</span>' +
+                    '</button>' +
+                '</div>';
+            refreshIcons(container);
             if ($('progressBadge')) $('progressBadge').textContent = '0 / 0';
             if ($('blankStatusText')) $('blankStatusText').textContent = '0 / 0 Blanks Solved';
             if ($('passageTitleBadge')) $('passageTitleBadge').classList.add('is-hidden');
             renderPassageDots();
-            renderWordBank();
+            renderWordBank(true);
+            syncAdvanceButton(false);
             return;
         }
 
-        if (state.orderQueue.length === 0) {
-            rebuildOrderQueue(false);
-        }
+        if (state.orderQueue.length === 0) rebuildOrderQueue(false);
 
         if (typeof explicitIndex === 'number' && explicitIndex >= 0 && explicitIndex < state.questions.length) {
             state.currentQuestionIndex = explicitIndex;
@@ -862,6 +1048,7 @@
     }
 
     function prevQuestion() {
+        cancelPendingCheck();
         stopSpeaking();
         if (state.questions.length === 0) {
             loadQuestion();
@@ -878,6 +1065,7 @@
     }
 
     function renderQuestionAtIndex(idx) {
+        cancelPendingCheck();
         stopSpeaking();
         if (state.questions.length === 0) {
             loadQuestion();
@@ -891,19 +1079,30 @@
         renderCurrentQuestion();
     }
 
+    function resetCurrentPassage() {
+        if (state.questions.length === 0) return;
+        cancelPendingCheck();
+        stopSpeaking();
+        delete state.passageOutcomes[state.currentQuestionIndex];
+        renderCurrentQuestion();
+        Sfx.play('click');
+        showToast('Passage cleared — ready to try again!', 'rotate-ccw');
+    }
+
     function getAcceptedAnswers(token) {
         if (!token) return [];
         var list = [String(token.text || '').trim().toLowerCase()];
         if (Array.isArray(token.accepted)) {
-            token.accepted.forEach(function (alt) {
-                var clean = String(alt || '').trim().toLowerCase();
+            for (var i = 0; i < token.accepted.length; i++) {
+                var clean = String(token.accepted[i] || '').trim().toLowerCase();
                 if (clean && list.indexOf(clean) === -1) list.push(clean);
-            });
+            }
         }
         return list.filter(Boolean);
     }
 
     function renderCurrentQuestion() {
+        cancelPendingCheck();
         var container = $('sentenceContainer');
         var currentQ = state.questions[state.currentQuestionIndex];
         if (!container || !currentQ) return;
@@ -911,6 +1110,7 @@
         state.roundAwarded = false;
         state.currentHintsUsed = 0;
         state.focusedInputIndex = null;
+        lastWordBankSignature = '';
 
         if ($('progressBadge')) {
             var total = Math.max(1, state.orderQueue.length);
@@ -929,34 +1129,29 @@
 
         var isTap = state.playMode === 'tap';
         var htmlParts = [];
-        currentQ.tokens.forEach(function (t, index) {
+        for (var i = 0; i < currentQ.tokens.length; i++) {
+            var t = currentQ.tokens[i];
             if (t.type === 'word' && t.isBlank) {
-                var placeholder = t.clue ? escapeHTML(t.clue) : (isTap ? 'Tap chip' : '...');
-                var titleAttr = t.clue ? ' title="Clue: ' + escapeHTML(t.clue) + '"' : '';
+                var hasClue = state.showClues && Boolean(t.clue);
+                var placeholder = hasClue ? escapeHTML(t.clue) : (isTap ? 'Tap chip' : '...');
+                var titleAttr = hasClue ? ' title="Clue: ' + escapeHTML(t.clue) + '"' : '';
                 var chWidth = Math.max(8, Math.min(18, t.text.length + 3));
                 htmlParts.push(
-                    '<input type="text" class="blank-input answer-input' + (isTap ? ' is-tap-mode' : '') + '" data-index="' + index + '" ' +
+                    '<input type="text" class="blank-input answer-input' + (isTap ? ' is-tap-mode' : '') + '" data-index="' + i + '" ' +
                     (isTap ? 'readonly ' : '') +
-                    'style="width:' + chWidth + 'ch;" placeholder="' + placeholder + '"' + titleAttr + ' autocomplete="off" />'
+                    'style="width:' + chWidth + 'ch;" placeholder="' + placeholder + '"' + titleAttr + ' autocomplete="off" spellcheck="false" />'
                 );
             } else {
                 htmlParts.push(escapeHTML(t.text));
             }
-        });
+        }
 
         container.innerHTML = htmlParts.join('');
-
-        var textLength = currentQ.rawText.length;
-        var fontClass = 'text-3xl sm:text-4xl';
-        if (textLength > 450) fontClass = 'text-lg sm:text-xl';
-        else if (textLength > 260) fontClass = 'text-xl sm:text-2xl';
-        else if (textLength > 150) fontClass = 'text-2xl sm:text-3xl';
-
-        container.className = 'font-body font-bold text-ink w-full ' + fontClass;
-
+        applySentenceFontClass();
         updateBlankStatus();
         renderPassageDots();
-        renderWordBank();
+        renderWordBank(true);
+        syncAdvanceButton(false);
 
         if (isTap) {
             var firstInput = container.querySelector('.answer-input');
@@ -966,9 +1161,9 @@
             }
         } else {
             setTimeout(function () {
-                var inputs = container.querySelectorAll('.answer-input');
-                if (inputs[0] && typeof inputs[0].focus === 'function') {
-                    inputs[0].focus();
+                var first = container.querySelector('.answer-input');
+                if (first && typeof first.focus === 'function' && !isManageModalOpen()) {
+                    first.focus();
                 }
             }, 50);
         }
@@ -983,78 +1178,111 @@
     function syncTapTargetHighlight() {
         var inputs = getBlankInputs();
         var isTap = state.playMode === 'tap';
-        inputs.forEach(function (inp) {
+        for (var i = 0; i < inputs.length; i++) {
+            var inp = inputs[i];
             var idx = Number(inp.getAttribute('data-index'));
             inp.classList.toggle('is-tap-target', isTap && !inp.disabled && idx === state.focusedInputIndex);
-        });
-    }
-
-    function updateBlankStatus() {
-        var inputs = getBlankInputs();
-        var solved = inputs.filter(function (el) {
-            return el.classList.contains('is-correct');
-        }).length;
-        if ($('blankStatusText')) {
-            $('blankStatusText').textContent = solved + ' / ' + inputs.length + ' Blanks Solved';
         }
     }
 
-    function renderWordBank() {
+    function updateBlankStatus(statusOverride) {
+        var el = $('blankStatusText');
+        if (!el) return;
+        if (statusOverride) {
+            el.textContent = statusOverride;
+            return;
+        }
+        var inputs = getBlankInputs();
+        var solved = 0;
+        for (var i = 0; i < inputs.length; i++) {
+            if (inputs[i].classList.contains('is-correct')) solved++;
+        }
+        el.textContent = solved + ' / ' + inputs.length + ' Blanks Solved';
+    }
+
+    function triggerShakeBatch(elements) {
+        if (!elements || elements.length === 0) return;
+        for (var i = 0; i < elements.length; i++) {
+            elements[i].classList.remove('is-wrong');
+        }
+        // Single layout read to restart CSS keyframe animation across all wrong blanks at once
+        void elements[0].offsetWidth;
+        for (var j = 0; j < elements.length; j++) {
+            elements[j].classList.add('is-wrong');
+        }
+    }
+
+    function renderWordBank(force) {
         var chipsContainer = $('wordBankChips');
         if (!chipsContainer) return;
         var currentQ = state.questions[state.currentQuestionIndex];
         if (!currentQ) {
             chipsContainer.innerHTML = '';
+            lastWordBankSignature = '';
             return;
         }
 
         var inputs = getBlankInputs();
-        var solvedCounts = {};
-        inputs.forEach(function (inp) {
-            if (inp.classList.contains('is-correct')) {
-                var tok = currentQ.tokens[Number(inp.getAttribute('data-index'))];
+        var solvedCounts = Object.create(null);
+        for (var i = 0; i < inputs.length; i++) {
+            if (inputs[i].classList.contains('is-correct')) {
+                var tok = currentQ.tokens[Number(inputs[i].getAttribute('data-index'))];
                 if (tok) {
                     var key = tok.text.toLowerCase();
                     solvedCounts[key] = (solvedCounts[key] || 0) + 1;
                 }
             }
-        });
+        }
 
-        var blanks = currentQ.tokens
-            .map(function (t, idx) { return { text: t.text, isBlank: t.isBlank, type: t.type, index: idx }; })
-            .filter(function (t) { return t.type === 'word' && t.isBlank; });
-
+        var blanks = [];
+        for (var t = 0; t < currentQ.tokens.length; t++) {
+            var itemTok = currentQ.tokens[t];
+            if (itemTok.type === 'word' && itemTok.isBlank) {
+                blanks.push({ text: itemTok.text, index: t });
+            }
+        }
         blanks.sort(function (a, b) {
             var cmp = a.text.toLowerCase().localeCompare(b.text.toLowerCase());
             return cmp !== 0 ? cmp : a.index - b.index;
         });
 
-        chipsContainer.innerHTML = '';
-        var usedTrack = {};
-        blanks.forEach(function (item) {
-            var lower = item.text.toLowerCase();
+        var sigParts = [String(state.currentQuestionIndex)];
+        var usedTrack = Object.create(null);
+        for (var b = 0; b < blanks.length; b++) {
+            var lower = blanks[b].text.toLowerCase();
             usedTrack[lower] = (usedTrack[lower] || 0) + 1;
             var isUsed = (solvedCounts[lower] || 0) >= usedTrack[lower];
+            blanks[b].isUsed = isUsed;
+            sigParts.push(blanks[b].text + ':' + (isUsed ? '1' : '0'));
+        }
+        var sig = sigParts.join('|');
+        if (!force && sig === lastWordBankSignature) return;
+        lastWordBankSignature = sig;
 
+        var frag = document.createDocumentFragment();
+        for (var c = 0; c < blanks.length; c++) {
+            var item = blanks[c];
             var btn = document.createElement('button');
             btn.type = 'button';
-            btn.className = 'word-bank-chip' + (isUsed ? ' is-used' : '');
-            btn.disabled = isUsed;
+            btn.className = 'word-bank-chip' + (item.isUsed ? ' is-used' : '');
+            btn.disabled = item.isUsed;
+            btn.draggable = !item.isUsed;
             btn.textContent = item.text;
-            btn.onclick = function () {
-                fillBlankFromBank(item.text);
-            };
-            chipsContainer.appendChild(btn);
-        });
+            btn.setAttribute('data-word', item.text);
+            frag.appendChild(btn);
+        }
+        chipsContainer.replaceChildren(frag);
     }
 
-    function fillBlankFromBank(word) {
+    function fillBlankFromBank(word, explicitTarget) {
         var inputs = getBlankInputs();
-        var target = inputs.find(function (inp) {
-            return !inp.disabled && Number(inp.getAttribute('data-index')) === state.focusedInputIndex;
-        }) || inputs.find(function (inp) {
-            return !inp.disabled;
-        });
+        var target = (explicitTarget && !explicitTarget.disabled)
+            ? explicitTarget
+            : inputs.find(function (inp) {
+                return !inp.disabled && Number(inp.getAttribute('data-index')) === state.focusedInputIndex;
+            }) || inputs.find(function (inp) {
+                return !inp.disabled;
+            });
         if (!target) return;
 
         target.value = word;
@@ -1062,9 +1290,7 @@
 
         if (!target.disabled) {
             Sfx.play('wrong');
-            target.classList.remove('is-wrong');
-            void target.offsetWidth;
-            target.classList.add('is-wrong');
+            triggerShakeBatch([target]);
             if (state.playMode === 'tap') {
                 target.value = '';
                 syncTapTargetHighlight();
@@ -1088,16 +1314,18 @@
         var allCorrect = true;
         var anyRevealed = false;
         var newlySolvedElement = null;
+        var wrongToShake = [];
 
-        inputs.forEach(function (inputEl) {
+        for (var i = 0; i < inputs.length; i++) {
+            var inputEl = inputs[i];
             var tokenIndex = Number(inputEl.getAttribute('data-index'));
             var token = currentQ.tokens[tokenIndex];
-            if (!token) return;
+            if (!token) continue;
 
             if (inputEl.classList.contains('is-revealed')) {
                 anyRevealed = true;
                 allCorrect = false;
-                return;
+                continue;
             }
 
             var userAnswer = String(inputEl.value || '').trim().toLowerCase();
@@ -1113,18 +1341,15 @@
             } else {
                 allCorrect = false;
                 inputEl.classList.remove('is-correct');
-                if (explicitCheck) {
-                    inputEl.classList.remove('is-wrong');
-                    void inputEl.offsetWidth;
-                    inputEl.classList.add('is-wrong');
-                } else {
-                    inputEl.classList.remove('is-wrong');
-                }
+                if (explicitCheck) wrongToShake.push(inputEl);
+                else inputEl.classList.remove('is-wrong');
             }
-        });
+        }
+
+        if (wrongToShake.length > 0) triggerShakeBatch(wrongToShake);
 
         updateBlankStatus();
-        renderWordBank();
+        renderWordBank(false);
 
         if (newlySolvedElement && !allCorrect) {
             Sfx.play('correct');
@@ -1143,6 +1368,8 @@
             state.passageOutcomes[state.currentQuestionIndex] = 'solved';
             if (state.currentHintsUsed === 0) state.cleanSolvesCount += 1;
             renderPassageDots();
+            updateBlankStatus('All Blanks Solved!');
+            syncAdvanceButton(true);
 
             state.score += 10;
             updateScoreUI();
@@ -1187,7 +1414,11 @@
         var full = tok.text;
         var cur = String(target.value || '').trim();
         var revealLen = 1;
-        while (revealLen <= cur.length && revealLen <= full.length && cur.slice(0, revealLen).toLowerCase() === full.slice(0, revealLen).toLowerCase()) {
+        while (
+            revealLen <= cur.length &&
+            revealLen <= full.length &&
+            cur.slice(0, revealLen).toLowerCase() === full.slice(0, revealLen).toLowerCase()
+        ) {
             revealLen++;
         }
         revealLen = Math.min(full.length, Math.max(1, revealLen));
@@ -1201,31 +1432,38 @@
     }
 
     function revealAnswers() {
+        cancelPendingCheck();
         var currentQ = state.questions[state.currentQuestionIndex];
         var inputs = getBlankInputs();
         if (!currentQ || inputs.length === 0) return;
 
-        inputs.forEach(function (inp) {
-            if (inp.classList.contains('is-correct')) return;
+        for (var i = 0; i < inputs.length; i++) {
+            var inp = inputs[i];
+            if (inp.classList.contains('is-correct')) continue;
             var tok = currentQ.tokens[Number(inp.getAttribute('data-index'))];
-            if (!tok) return;
+            if (!tok) continue;
             inp.value = tok.text;
             inp.disabled = true;
             inp.classList.remove('is-wrong', 'is-tap-target');
             inp.classList.add('is-revealed');
-        });
+            if (Array.isArray(tok.accepted) && tok.accepted.length > 0) {
+                inp.setAttribute('title', 'Also accepts: ' + tok.accepted.join(', '));
+            }
+        }
         state.roundAwarded = true;
         state.passageOutcomes[state.currentQuestionIndex] = 'revealed';
         renderPassageDots();
+        updateBlankStatus('Revealed — Ready for Next');
+        syncAdvanceButton(true);
         Sfx.play('wrong');
         showToast('Answers revealed for review', 'eye');
     }
 
-    // --- Passage TTS Read-Aloud ---
+    // --- Passage Read-Aloud (Web Speech API) ---
     function stopSpeaking() {
         state.isSpeaking = false;
         if (window.speechSynthesis && typeof window.speechSynthesis.cancel === 'function') {
-            try { window.speechSynthesis.cancel(); } catch (e) {}
+            try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
         }
         setSlotIcon('listenIconSlot', 'volume-2', 'w-4 h-4 text-blue');
         if ($('listenBtnLabel')) $('listenBtnLabel').textContent = 'Hear Passage';
@@ -1239,64 +1477,67 @@
         var currentQ = state.questions[state.currentQuestionIndex];
         if (!currentQ) return;
         if (!window.speechSynthesis || typeof window.SpeechSynthesisUtterance !== 'function') {
-            showToast('Speech unavailable in this browser', 'volume-x');
+            showToast('Read-aloud is unavailable in this browser', 'volume-x');
             return;
         }
 
         var inputs = getBlankInputs();
-        var inputMap = {};
-        inputs.forEach(function (inp) {
-            inputMap[Number(inp.getAttribute('data-index'))] = inp;
-        });
+        var inputMap = Object.create(null);
+        for (var i = 0; i < inputs.length; i++) {
+            inputMap[Number(inputs[i].getAttribute('data-index'))] = inputs[i];
+        }
 
-        var spoken = currentQ.tokens.map(function (t, idx) {
-            if (t.type === 'word' && t.isBlank) {
-                var el = inputMap[idx];
+        var parts = [];
+        for (var t = 0; t < currentQ.tokens.length; t++) {
+            var tok = currentQ.tokens[t];
+            if (tok.type === 'word' && tok.isBlank) {
+                var el = inputMap[t];
                 if (el && (el.classList.contains('is-correct') || el.classList.contains('is-revealed'))) {
-                    return el.value || t.text;
+                    parts.push(el.value || tok.text);
+                } else {
+                    parts.push(' ... blank ... ');
                 }
-                return ' ... blank ... ';
+            } else {
+                parts.push(tok.text);
             }
-            return t.text;
-        }).join('');
+        }
 
         try {
             window.speechSynthesis.cancel();
-            var utter = new window.SpeechSynthesisUtterance(spoken);
+            var utter = new window.SpeechSynthesisUtterance(parts.join(''));
             utter.lang = 'en-US';
             utter.rate = 0.94;
             state.isSpeaking = true;
             setSlotIcon('listenIconSlot', 'square', 'w-4 h-4 text-pink');
             if ($('listenBtnLabel')) $('listenBtnLabel').textContent = 'Stop Audio';
-            utter.onend = function () { stopSpeaking(); };
-            utter.onerror = function () { stopSpeaking(); };
+            utter.onend = stopSpeaking;
+            utter.onerror = stopSpeaking;
             window.speechSynthesis.speak(utter);
         } catch (e) {
             stopSpeaking();
-            showToast('Speech unavailable in this browser', 'volume-x');
+            showToast('Read-aloud is unavailable in this browser', 'volume-x');
         }
     }
 
-    // --- Modals ---
+    // --- Round Complete & Confirm Modals ---
     function getMissedPassageIndices() {
-        return state.orderQueue.filter(function (qIdx) {
-            return state.passageOutcomes[qIdx] !== 'solved';
-        });
+        var missed = [];
+        for (var i = 0; i < state.orderQueue.length; i++) {
+            var qIdx = state.orderQueue[i];
+            if (state.passageOutcomes[qIdx] !== 'solved') missed.push(qIdx);
+        }
+        return missed;
     }
 
     function openRoundCompleteModal() {
         var isFinal = state.orderQueue.length > 0 && state.queuePos === state.orderQueue.length - 1;
-        if ($('roundModalTitle')) {
-            $('roundModalTitle').textContent = isFinal ? 'Set Complete!' : 'Great Job!';
-        }
+        if ($('roundModalTitle')) $('roundModalTitle').textContent = isFinal ? 'Set Complete!' : 'Great Job!';
         if ($('roundModalMessage')) {
             $('roundModalMessage').textContent = isFinal
                 ? 'You completed all ' + state.orderQueue.length + ' passages in this set!'
                 : 'Every blank in this passage was solved accurately.';
         }
-        if ($('roundModalActionLabel')) {
-            $('roundModalActionLabel').textContent = isFinal ? 'Play Again' : 'Next Passage';
-        }
+        if ($('roundModalActionLabel')) $('roundModalActionLabel').textContent = isFinal ? 'Play Again' : 'Next Passage';
 
         var summaryGrid = $('setSummaryGrid');
         var teamStandings = $('setTeamStandings');
@@ -1304,7 +1545,10 @@
 
         if (summaryGrid) {
             if (isFinal) {
-                var solvedCount = state.orderQueue.filter(function (i) { return state.passageOutcomes[i] === 'solved'; }).length;
+                var solvedCount = 0;
+                for (var i = 0; i < state.orderQueue.length; i++) {
+                    if (state.passageOutcomes[state.orderQueue[i]] === 'solved') solvedCount++;
+                }
                 summaryGrid.innerHTML =
                     '<div class="p-2.5 rounded-xl bg-surface-muted border-2 border-line-muted text-center">' +
                         '<div class="font-heading font-bold text-lg text-green-ink">' + solvedCount + ' / ' + state.orderQueue.length + '</div>' +
@@ -1338,8 +1582,7 @@
         }
 
         if (reviewBtn) {
-            var missed = getMissedPassageIndices();
-            reviewBtn.classList.toggle('is-hidden', !(isFinal && missed.length > 0));
+            reviewBtn.classList.toggle('is-hidden', !(isFinal && getMissedPassageIndices().length > 0));
         }
 
         var modal = $('roundCompleteModal');
@@ -1388,19 +1631,22 @@
         if (typeof fn === 'function') fn();
     }
 
-    // --- Presets & Guided Bulk Import ---
+    // --- Starter Packs & Guided Bulk Import ---
     function renderPresets() {
         var container = $('presetChips');
         if (!container) return;
-        container.innerHTML = '';
-        PRESETS.forEach(function (preset) {
+        var frag = document.createDocumentFragment();
+        for (var i = 0; i < PRESETS.length; i++) {
+            var preset = PRESETS[i];
             var btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'preset-chip-btn';
             btn.textContent = preset.label;
-            btn.onclick = function () { loadPreset(preset.id); };
-            container.appendChild(btn);
-        });
+            btn.setAttribute('data-preset-id', preset.id);
+            frag.appendChild(btn);
+        }
+        container.replaceChildren(frag);
+        state.presetsRendered = true;
     }
 
     function loadPreset(presetId) {
@@ -1419,39 +1665,42 @@
         var rawBlocks = window.KlassKitBulkImport.splitImportBlocks(rawText);
         var expanded = [];
 
-        rawBlocks.forEach(function (blk) {
+        for (var i = 0; i < rawBlocks.length; i++) {
+            var blk = rawBlocks[i];
             var joined = blk.lines.join('\n').trim();
-            if (!joined) return;
-            if (!blk.hasExplicitTitle && /\n\s*\n/.test(joined)) {
-                joined.split(/\n\s*\n+/).forEach(function (para) {
-                    var trimmed = para.trim();
+            if (!joined) continue;
+            if (!blk.hasExplicitTitle && BLANK_LINE_TEST_RE.test(joined)) {
+                var paras = joined.split(BLANK_LINE_SPLIT_RE);
+                for (var p = 0; p < paras.length; p++) {
+                    var trimmed = paras[p].trim();
                     if (trimmed) expanded.push({ title: '', text: trimmed });
-                });
+                }
             } else {
                 expanded.push({ title: blk.title || '', text: joined });
             }
-        });
+        }
 
         var items = [];
         var warnings = [];
         var badges = [];
 
-        expanded.forEach(function (blk, idx) {
-            var q = makePassageFromBracketText(blk.text, blk.title);
-            var blanks = q.tokens.filter(function (t) { return t.type === 'word' && t.isBlank; });
-            if (!q.rawText.trim()) return;
-            if (blanks.length === 0) {
-                warnings.push('Passage #' + (idx + 1) + (blk.title ? ' (' + blk.title + ')' : '') + ' has no [blank] brackets and was skipped.');
-                return;
+        for (var idx = 0; idx < expanded.length; idx++) {
+            var entry = expanded[idx];
+            var q = makePassageFromBracketText(entry.text, entry.title);
+            if (!q.rawText.trim()) continue;
+            var blanks = countBlanks(q);
+            if (blanks === 0) {
+                warnings.push('Passage #' + (idx + 1) + (entry.title ? ' (' + entry.title + ')' : '') + ' has no [blank] brackets and was skipped.');
+                continue;
             }
             items.push(q);
             badges.push({
-                label: blk.title || q.rawText.slice(0, 28) + (q.rawText.length > 28 ? '...' : ''),
-                meta: blanks.length + (blanks.length === 1 ? ' blank' : ' blanks'),
+                label: entry.title || q.rawText.slice(0, 28) + (q.rawText.length > 28 ? '...' : ''),
+                meta: blanks + (blanks === 1 ? ' blank' : ' blanks'),
                 tone: 'blue',
                 title: q.rawText
             });
-        });
+        }
 
         return { items: items, warnings: warnings, badges: badges };
     }
@@ -1460,38 +1709,36 @@
         if (!window.KlassKitBulkImport || typeof window.KlassKitBulkImport.create !== 'function') return;
         bulkImportModal = window.KlassKitBulkImport.create({
             id: 'fill-it-bulk-import',
-            title: 'Paste Cloze Passages',
-            subtitle: 'Mark blanks with [word] or [answer|clue] or [ans1/ans2|clue]',
+            title: 'Paste Passages',
+            subtitle: 'Mark blanks with [word], [answer|clue], or [ans1/ans2|clue]',
             accentColor: 'blue',
             unitLabel: 'passage',
             unitLabelPlural: 'passages',
             guideItems: [
                 { label: 'Simple Blank', syntax: 'The cat [slept] on the sofa.', color: 'blue', desc: 'Turns "slept" into a blank.' },
                 { label: 'With Clue', syntax: 'She [went|past of go] home.', color: 'orange', desc: 'Shows clue inside the blank box.' },
-                { label: 'Multiple Answers', syntax: 'They [went/walked|moved] fast.', color: 'green', desc: 'Accepts either "went" or "walked".' },
+                { label: 'Extra Answers', syntax: 'They [went/walked|moved] fast.', color: 'green', desc: 'Accepts either "went" or "walked".' },
                 { label: 'Separate Passages', syntax: '## Title\nText...\n---\nNext...', color: 'pink', desc: 'Use ## Title, ---, or blank lines.' }
             ],
             tips: [
-                'Ask an AI: "Write 4 short A2 cloze passages separated by --- with [answer|clue] brackets."'
+                'Ask an AI: "Write 4 short A2 fill-in-the-blank passages separated by --- with [answer|clue] brackets."'
             ],
             placeholder: '## Morning Routine\nEvery day I [wake|get out of bed] at 6 AM and [brush/clean|wash teeth] my teeth.\n---\n## Weekend Trip\nWe [went/traveled|go] to the mountains [by|transport] train.',
             template: '## Passage Title\nWrite your sentence here with [answer|short clue] and optional [variant1/variant2|clue] blanks.\n\n---\n\n## Second Passage\nSeparate each passage with --- or a blank line, and put [blanks] in square brackets.',
             sample: '## Rainforests\nTropical rainforests [cover|spread over] less than ten percent of Earth, yet they [provide/give|supply] clean oxygen for millions of species.\n---\n## School Science Fair\nYesterday Maya [built|past of build] a solar car and [won|past of win] the first prize!',
             options: [
-                { id: 'replaceExisting', label: 'Replace current passages (uncheck to append)', defaultChecked: true }
+                { id: 'replaceExisting', label: 'Replace current passages (uncheck to add to end)', defaultChecked: true }
             ],
             parse: parseBulkClozeText,
             onImport: function (result, opts) {
                 var imported = result.items || [];
                 if (imported.length === 0) return false;
-                if (opts && opts.replaceExisting) {
-                    state.editorQuestions = imported;
-                } else {
-                    state.editorQuestions = state.editorQuestions.concat(imported);
-                }
+                state.editorQuestions = (opts && opts.replaceExisting)
+                    ? imported
+                    : state.editorQuestions.concat(imported);
                 markWorkspaceDirty();
                 renderEditorList();
-                showToast('Imported ' + imported.length + ' passage' + (imported.length === 1 ? '' : 's') + '! Click Save Changes to play.', 'circle-check');
+                showToast('Added ' + imported.length + ' passage' + (imported.length === 1 ? '' : 's') + '! Click Save Changes to play.', 'circle-check');
                 return true;
             }
         });
@@ -1502,10 +1749,10 @@
         if (bulkImportModal) bulkImportModal.open();
     }
 
-    // --- Question Editor Modal ---
+    // --- Passage Setup Modal & Delegated Editor ---
     function openManageModal() {
-        state.editorQuestions = JSON.parse(JSON.stringify(state.questions));
-        renderPresets();
+        state.editorQuestions = cloneQuestions(state.questions);
+        if (!state.presetsRendered) renderPresets();
         renderEditorList();
         var modal = $('manageModal');
         if (modal) modal.classList.add('open');
@@ -1514,76 +1761,108 @@
     function closeManageModal() {
         var modal = $('manageModal');
         if (modal) modal.classList.remove('open');
-        if (JSON.stringify(state.editorQuestions) !== JSON.stringify(state.questions)) {
-            state.editorQuestions = JSON.parse(JSON.stringify(state.questions));
-            markWorkspaceDirty();
-        }
+        // Discard unsaved edits cleanly without marking workspace dirty
+        state.editorQuestions = cloneQuestions(state.questions);
     }
 
     function buildRowTokensHTML(q, rowIndex) {
         var parts = [];
-        q.tokens.forEach(function (t, tIndex) {
+        for (var tIndex = 0; tIndex < q.tokens.length; tIndex++) {
+            var t = q.tokens[tIndex];
             if (t.type === 'word') {
                 var altsValue = Array.isArray(t.accepted) ? t.accepted.join('/') : '';
                 parts.push(
                     '<div class="inline-flex flex-col items-center align-top m-1">' +
-                        '<button type="button" onclick="App.toggleTokenBlank(' + rowIndex + ', ' + tIndex + ')" class="token word ' + (t.isBlank ? 'is-blank' : '') + '">' +
+                        '<button type="button" data-ed-action="toggle-blank" data-row="' + rowIndex + '" data-tok="' + tIndex + '" class="token word ' + (t.isBlank ? 'is-blank' : '') + '">' +
                             escapeHTML(t.text) +
                         '</button>' +
                         (t.isBlank
-                            ? '<input type="text" class="clue-mini-input" placeholder="Clue (optional)" value="' + escapeHTML(t.clue || '') + '" oninput="App.updateTokenClue(' + rowIndex + ', ' + tIndex + ', this.value)" />' +
-                              '<input type="text" class="clue-mini-input" placeholder="Alt: a/b (optional)" value="' + escapeHTML(altsValue) + '" oninput="App.updateTokenAlts(' + rowIndex + ', ' + tIndex + ', this.value)" />'
+                            ? '<input type="text" class="clue-mini-input" data-ed-input="clue" data-row="' + rowIndex + '" data-tok="' + tIndex + '" placeholder="Clue (optional)" value="' + escapeHTML(t.clue || '') + '" />' +
+                              '<input type="text" class="clue-mini-input" data-ed-input="alts" data-row="' + rowIndex + '" data-tok="' + tIndex + '" placeholder="Also accept: a/b" value="' + escapeHTML(altsValue) + '" />'
                             : '') +
                     '</div>'
                 );
             } else {
                 parts.push('<span class="token ' + escapeHTML(t.type) + '">' + escapeHTML(t.text).replace(/ /g, '&nbsp;') + '</span>');
             }
-        });
+        }
         return parts.join('');
+    }
+
+    function refreshEditorRowTokens(qIndex) {
+        var q = state.editorQuestions[qIndex];
+        if (!q) return;
+        var tokenBox = document.getElementById('rowTokens-' + qIndex);
+        if (tokenBox) {
+            tokenBox.innerHTML = buildRowTokensHTML(q, qIndex);
+        } else {
+            renderEditorList();
+            return;
+        }
+        var count = countBlanks(q);
+        var countEl = document.getElementById('rowBlankCount-' + qIndex);
+        if (countEl) countEl.textContent = count + (count === 1 ? ' Blank' : ' Blanks');
+        var rowCard = document.getElementById('editorRow-' + qIndex);
+        if (rowCard) rowCard.classList.toggle('editor-row-invalid', count === 0 || !q.rawText.trim());
     }
 
     function renderEditorList() {
         var listContainer = $('editorList');
         if (!listContainer) return;
-        listContainer.innerHTML = '';
 
         if (state.editorQuestions.length === 0) {
-            listContainer.innerHTML = '<div class="rounded-2xl border-2 border-dashed border-line-muted p-8 text-center font-bold text-ink-muted">No passages yet. Click Add Passage, pick a Quick Pack, or use Paste List!</div>';
+            listContainer.innerHTML =
+                '<div class="rounded-2xl border-2 border-dashed border-line-muted p-8 text-center font-bold text-ink-muted">' +
+                    'No passages yet. Click Add Passage, pick a Starter Pack above, or use Paste List!' +
+                '</div>';
             return;
         }
 
-        state.editorQuestions.forEach(function (q, index) {
-            var blankCount = q.tokens.filter(function (t) { return t.type === 'word' && t.isBlank; }).length;
-            var row = document.createElement('div');
-            row.className = 'bg-card border-3 border-line rounded-2xl p-4 shadow-hard-sm space-y-3';
-
-            row.innerHTML =
-                '<div class="flex flex-wrap items-center justify-between gap-2">' +
-                    '<div class="flex items-center gap-2 flex-1 min-w-0">' +
-                        '<span class="sticker bg-blue text-on-blue px-2.5 py-0.5 rounded-lg text-xs uppercase shrink-0">Passage #' + (index + 1) + ' · <span id="rowBlankCount-' + index + '">' + blankCount + ' Blanks</span></span>' +
-                        '<input type="text" placeholder="Optional Title..." value="' + escapeHTML(q.title || '') + '" oninput="App.updateRowTitle(' + index + ', this.value)" ' +
-                            'class="px-2.5 py-1 text-xs font-bold rounded-lg border-2 border-line-muted bg-canvas text-ink min-w-[130px] max-w-[220px] flex-1" />' +
+        var lastIdx = state.editorQuestions.length - 1;
+        var html = [];
+        for (var index = 0; index < state.editorQuestions.length; index++) {
+            var q = state.editorQuestions[index];
+            var blankCount = countBlanks(q);
+            var isInvalid = blankCount === 0 || !String(q.rawText || '').trim();
+            html.push(
+                '<div id="editorRow-' + index + '" class="bg-card border-3 border-line rounded-2xl p-4 shadow-hard-sm space-y-3' + (isInvalid ? ' editor-row-invalid' : '') + '">' +
+                    '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                        '<div class="flex items-center gap-2 flex-1 min-w-0">' +
+                            '<span class="sticker bg-blue text-on-blue px-2.5 py-0.5 rounded-lg text-xs uppercase shrink-0">#' + (index + 1) + ' · <span id="rowBlankCount-' + index + '">' + blankCount + (blankCount === 1 ? ' Blank' : ' Blanks') + '</span></span>' +
+                            '<input type="text" placeholder="Optional Title..." value="' + escapeHTML(q.title || '') + '" data-ed-input="title" data-row="' + index + '" ' +
+                                'class="px-2.5 py-1 text-xs font-bold rounded-lg border-2 border-line-muted bg-canvas text-ink min-w-[120px] max-w-[220px] flex-1" />' +
+                        '</div>' +
+                        '<div class="flex items-center gap-1 flex-wrap shrink-0">' +
+                            '<button type="button" class="editor-mini-btn" data-ed-action="move-up" data-row="' + index + '" title="Move up"' + (index === 0 ? ' disabled' : '') + '><i data-lucide="arrow-up" class="w-3.5 h-3.5"></i></button>' +
+                            '<button type="button" class="editor-mini-btn" data-ed-action="move-down" data-row="' + index + '" title="Move down"' + (index === lastIdx ? ' disabled' : '') + '><i data-lucide="arrow-down" class="w-3.5 h-3.5"></i></button>' +
+                            '<button type="button" class="editor-mini-btn" data-ed-action="duplicate" data-row="' + index + '" title="Duplicate passage"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>' +
+                            '<button type="button" class="btn-chunky bg-pink text-on-pink rounded-xl px-2.5 py-1 text-xs flex items-center gap-1" data-ed-action="delete" data-row="' + index + '" title="Delete passage">' +
+                                '<i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>Delete</span>' +
+                            '</button>' +
+                        '</div>' +
                     '</div>' +
-                    '<button type="button" onclick="App.deleteRow(' + index + ')" class="btn-chunky bg-pink text-on-pink rounded-xl px-3 py-1.5 text-xs flex items-center gap-1 shrink-0">' +
-                        '<i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>Delete</span>' +
-                    '</button>' +
-                '</div>' +
-                '<div>' +
-                    '<label class="block text-[11px] font-heading font-bold uppercase tracking-wider text-ink-muted mb-1">Paragraph / Sentence</label>' +
-                    '<textarea rows="2" oninput="App.updateRowText(' + index + ', this.value)" class="w-full p-3 font-body font-bold border-2 border-line rounded-xl bg-canvas text-ink resize-y">' + escapeHTML(q.rawText) + '</textarea>' +
-                '</div>' +
-                '<div>' +
-                    '<span class="block text-[11px] font-heading font-bold uppercase tracking-wider text-ink-muted mb-1">Click words to toggle blanks</span>' +
-                    '<div id="rowTokens-' + index + '" class="flex flex-wrap items-start bg-canvas p-3 border-2 border-line rounded-xl min-h-[56px]">' +
-                        buildRowTokensHTML(q, index) +
+                    '<div>' +
+                        '<label class="block text-[11px] font-heading font-bold uppercase tracking-wider text-ink-muted mb-1">Paragraph / Sentence</label>' +
+                        '<textarea rows="2" data-ed-input="text" data-row="' + index + '" class="w-full p-3 font-body font-bold border-2 border-line rounded-xl bg-canvas text-ink resize-y">' + escapeHTML(q.rawText) + '</textarea>' +
                     '</div>' +
-                '</div>';
+                    '<div>' +
+                        '<div class="flex flex-wrap items-center justify-between gap-2 mb-1">' +
+                            '<span class="text-[11px] font-heading font-bold uppercase tracking-wider text-ink-muted">Click words to make blanks</span>' +
+                            '<div class="flex items-center gap-1">' +
+                                '<button type="button" class="editor-mini-btn" data-ed-action="auto-blank" data-row="' + index + '" title="Automatically blank every 5th word">Every 5th Word</button>' +
+                                '<button type="button" class="editor-mini-btn" data-ed-action="clear-blanks" data-row="' + index + '" title="Clear all blanks in this passage">Clear Blanks</button>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div id="rowTokens-' + index + '" class="flex flex-wrap items-start bg-canvas p-3 border-2 border-line rounded-xl min-h-[56px]">' +
+                            buildRowTokensHTML(q, index) +
+                        '</div>' +
+                    '</div>' +
+                '</div>'
+            );
+        }
 
-            listContainer.appendChild(row);
-        });
-
-        refreshIcons();
+        listContainer.innerHTML = html.join('');
+        refreshIcons(listContainer);
     }
 
     function updateRowTitle(qIndex, newTitle) {
@@ -1596,39 +1875,35 @@
         var q = state.editorQuestions[qIndex];
         if (!q || q.rawText === newText) return;
 
-        var oldBlanks = q.tokens
-            .filter(function (t) { return t.type === 'word' && t.isBlank; })
-            .map(function (t) { return { text: t.text.toLowerCase(), clue: t.clue, accepted: t.accepted }; });
+        // O(1) Map lookup to preserve existing clues & accepted alternatives by word
+        var savedBlanks = new Map();
+        for (var i = 0; i < q.tokens.length; i++) {
+            var oldTok = q.tokens[i];
+            if (oldTok.type === 'word' && oldTok.isBlank) {
+                var key = oldTok.text.toLowerCase();
+                if (!savedBlanks.has(key)) savedBlanks.set(key, []);
+                savedBlanks.get(key).push({ clue: oldTok.clue, accepted: oldTok.accepted });
+            }
+        }
 
         q.rawText = newText;
         q.tokens = tokenizeText(newText);
 
-        q.tokens.forEach(function (t) {
-            if (t.type === 'word') {
-                var matchIdx = oldBlanks.findIndex(function (b) { return b.text === t.text.toLowerCase(); });
-                if (matchIdx !== -1) {
-                    t.isBlank = true;
-                    t.clue = oldBlanks[matchIdx].clue;
-                    if (Array.isArray(oldBlanks[matchIdx].accepted)) {
-                        t.accepted = oldBlanks[matchIdx].accepted;
-                    }
-                    oldBlanks.splice(matchIdx, 1);
+        for (var j = 0; j < q.tokens.length; j++) {
+            var tok = q.tokens[j];
+            if (tok.type === 'word') {
+                var bucket = savedBlanks.get(tok.text.toLowerCase());
+                if (bucket && bucket.length > 0) {
+                    var meta = bucket.shift();
+                    tok.isBlank = true;
+                    tok.clue = meta.clue;
+                    if (Array.isArray(meta.accepted)) tok.accepted = meta.accepted;
                 }
             }
-        });
+        }
 
         markWorkspaceDirty();
-        var tokenBox = $('rowTokens-' + qIndex);
-        if (tokenBox) {
-            tokenBox.innerHTML = buildRowTokensHTML(q, qIndex);
-        } else {
-            renderEditorList();
-        }
-        var countEl = $('rowBlankCount-' + qIndex);
-        if (countEl) {
-            var count = q.tokens.filter(function (t) { return t.type === 'word' && t.isBlank; }).length;
-            countEl.textContent = count + ' Blanks';
-        }
+        refreshEditorRowTokens(qIndex);
     }
 
     function toggleTokenBlank(qIndex, tIndex) {
@@ -1636,25 +1911,54 @@
         if (!q || !q.tokens[tIndex]) return;
         q.tokens[tIndex].isBlank = !q.tokens[tIndex].isBlank;
         markWorkspaceDirty();
+        refreshEditorRowTokens(qIndex);
+    }
 
-        var tokenBox = $('rowTokens-' + qIndex);
-        if (tokenBox) {
-            tokenBox.innerHTML = buildRowTokensHTML(q, qIndex);
-        } else {
-            renderEditorList();
+    function autoBlankRow(qIndex) {
+        var q = state.editorQuestions[qIndex];
+        if (!q) return;
+        var wordSeen = 0;
+        var blanked = 0;
+        for (var i = 0; i < q.tokens.length; i++) {
+            var tok = q.tokens[i];
+            if (tok.type === 'word') {
+                wordSeen++;
+                // Blank every 5th word of length >= 3; keep short words readable
+                var makeBlank = (wordSeen % 5 === 0) && tok.text.length >= 3;
+                tok.isBlank = makeBlank;
+                if (makeBlank) blanked++;
+            }
         }
-        var countEl = $('rowBlankCount-' + qIndex);
-        if (countEl) {
-            var count = q.tokens.filter(function (t) { return t.type === 'word' && t.isBlank; }).length;
-            countEl.textContent = count + ' Blanks';
+        // Guarantee at least one blank if passage is short
+        if (blanked === 0) {
+            for (var j = q.tokens.length - 1; j >= 0; j--) {
+                if (q.tokens[j].type === 'word') {
+                    q.tokens[j].isBlank = true;
+                    blanked = 1;
+                    break;
+                }
+            }
         }
+        markWorkspaceDirty();
+        refreshEditorRowTokens(qIndex);
+        showToast('Marked ' + blanked + ' blank' + (blanked === 1 ? '' : 's') + ' automatically', 'sparkles');
+    }
+
+    function clearRowBlanks(qIndex) {
+        var q = state.editorQuestions[qIndex];
+        if (!q) return;
+        for (var i = 0; i < q.tokens.length; i++) {
+            q.tokens[i].isBlank = false;
+        }
+        markWorkspaceDirty();
+        refreshEditorRowTokens(qIndex);
     }
 
     function updateTokenClue(qIndex, tIndex, newClue) {
-        if (state.editorQuestions[qIndex] && state.editorQuestions[qIndex].tokens[tIndex]) {
-            state.editorQuestions[qIndex].tokens[tIndex].clue = newClue;
-            markWorkspaceDirty();
-        }
+        var tok = state.editorQuestions[qIndex] && state.editorQuestions[qIndex].tokens[tIndex];
+        if (!tok) return;
+        tok.clue = newClue;
+        markWorkspaceDirty();
     }
 
     function updateTokenAlts(qIndex, tIndex, rawAlts) {
@@ -1668,18 +1972,34 @@
 
     function addNewRow() {
         var sample = 'Type your new sentence here.';
-        state.editorQuestions.push({
-            rawText: sample,
-            tokens: tokenizeText(sample)
-        });
+        state.editorQuestions.push({ rawText: sample, tokens: tokenizeText(sample) });
         renderEditorList();
         markWorkspaceDirty();
         var listContainer = $('editorList');
         if (listContainer) {
-            setTimeout(function () {
+            requestAnimationFrame(function () {
                 listContainer.scrollTop = listContainer.scrollHeight;
-            }, 60);
+            });
         }
+    }
+
+    function duplicateRow(index) {
+        var q = state.editorQuestions[index];
+        if (!q) return;
+        state.editorQuestions.splice(index + 1, 0, JSON.parse(JSON.stringify(q)));
+        renderEditorList();
+        markWorkspaceDirty();
+        showToast('Passage duplicated', 'copy');
+    }
+
+    function moveRow(index, delta) {
+        var target = index + delta;
+        if (target < 0 || target >= state.editorQuestions.length) return;
+        var temp = state.editorQuestions[index];
+        state.editorQuestions[index] = state.editorQuestions[target];
+        state.editorQuestions[target] = temp;
+        renderEditorList();
+        markWorkspaceDirty();
     }
 
     function deleteRow(index) {
@@ -1689,18 +2009,25 @@
     }
 
     function saveAllQuestions() {
-        var invalidIndex = state.editorQuestions.findIndex(function (q) {
-            var hasText = q.rawText && q.rawText.trim() !== '';
-            var hasBlank = q.tokens && q.tokens.some(function (t) { return t.type === 'word' && t.isBlank; });
-            return !hasText || !hasBlank;
-        });
+        var invalidIndex = -1;
+        for (var i = 0; i < state.editorQuestions.length; i++) {
+            var q = state.editorQuestions[i];
+            if (!q.rawText || !q.rawText.trim() || countBlanks(q) === 0) {
+                invalidIndex = i;
+                break;
+            }
+        }
 
         if (invalidIndex !== -1) {
+            var rowEl = document.getElementById('editorRow-' + invalidIndex);
+            if (rowEl && typeof rowEl.scrollIntoView === 'function') {
+                rowEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
             showToast('Passage #' + (invalidIndex + 1) + ' needs text and at least one blank word', 'triangle-alert');
             return;
         }
 
-        state.questions = JSON.parse(JSON.stringify(state.editorQuestions));
+        state.questions = cloneQuestions(state.editorQuestions);
         resetSessionMetrics();
         rebuildOrderQueue(false);
         persistLocalQuestions();
@@ -1713,10 +2040,10 @@
 
     function promptResetData() {
         openConfirmModal({
-            title: 'Reset to Defaults?',
-            message: 'Restore default passages and reset your score to 0? This cannot be undone.',
+            title: 'Start Fresh?',
+            message: 'Restore the starter passages and reset your score to 0? This cannot be undone.',
             icon: 'rotate-ccw',
-            confirmLabel: 'Reset Data',
+            confirmLabel: 'Start Fresh',
             onConfirm: function () {
                 try {
                     localStorage.removeItem(QUESTIONS_KEY);
@@ -1725,24 +2052,23 @@
                 state.questions = buildDefaultQuestions();
                 resetSessionMetrics();
                 rebuildOrderQueue(false);
-                state.editorQuestions = JSON.parse(JSON.stringify(state.questions));
+                state.editorQuestions = cloneQuestions(state.questions);
                 state.score = 0;
                 persistLocalQuestions();
                 updateScoreUI();
-                renderEditorList();
                 renderQuestionAtIndex(state.orderQueue[0] || 0);
                 markWorkspaceDirty();
                 syncToCloud();
                 closeManageModal();
-                showToast('Default passages restored', 'rotate-ccw');
+                showToast('Starter passages restored', 'rotate-ccw');
             }
         });
     }
 
-    // --- Export / Import JSON ---
+    // --- Backup Save / Load (.json) ---
     function exportJSON() {
         if (state.questions.length === 0) {
-            showToast('No passages available to export', 'triangle-alert');
+            showToast('No passages available to save', 'triangle-alert');
             return;
         }
         var dataStr = JSON.stringify(state.questions, null, 2);
@@ -1750,12 +2076,12 @@
         var url = URL.createObjectURL(blob);
         var a = document.createElement('a');
         a.href = url;
-        a.download = 'english_blanks_questions.json';
+        a.download = 'fill_it_passages_backup.json';
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        showToast('Backup file saved', 'download');
+        showToast('Backup file saved (.json)', 'download');
     }
 
     function importJSON(event) {
@@ -1775,7 +2101,7 @@
                 for (var i = 0; i < parsed.length; i++) {
                     var item = migrateOldQuestion(parsed[i]);
                     if (!item) {
-                        showToast('Invalid passage format inside this backup file', 'triangle-alert');
+                        showToast('Could not read a passage inside this backup file', 'triangle-alert');
                         return;
                     }
                     migrated.push(item);
@@ -1783,13 +2109,13 @@
                 state.questions = migrated;
                 resetSessionMetrics();
                 rebuildOrderQueue(false);
-                state.editorQuestions = JSON.parse(JSON.stringify(migrated));
+                state.editorQuestions = cloneQuestions(migrated);
                 persistLocalQuestions();
                 markWorkspaceDirty();
                 syncToCloud();
-                renderEditorList();
+                if (isManageModalOpen()) renderEditorList();
                 renderQuestionAtIndex(state.orderQueue[0] || 0);
-                showToast('Imported ' + migrated.length + ' passages!', 'circle-check');
+                showToast('Loaded ' + migrated.length + ' passages!', 'circle-check');
             } catch (err) {
                 showToast('Could not open this backup file', 'circle-x');
             } finally {
@@ -1799,64 +2125,173 @@
         reader.readAsText(file);
     }
 
-    // --- Global Listeners & Boot ---
+    // --- Event Delegation & Global Shortcuts ---
     function isAnyModalOpen() {
-        return Boolean(document.querySelector(
-            '.modal-overlay.open, .kk-import-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-drawer-overlay.open, .kk-sets-confirm-overlay.open'
-        ));
+        return Boolean(document.querySelector(MODAL_OPEN_SELECTOR));
+    }
+
+    function bindDelegatedEvents() {
+        // Passage stepper dots
+        var dots = $('passageDots');
+        if (dots) {
+            dots.addEventListener('click', function (e) {
+                var btn = e.target.closest('.passage-dot');
+                if (btn) jumpToPassage(Number(btn.getAttribute('data-pos')));
+            });
+        }
+
+        // Team scoreboard cards
+        var teamsList = $('teamCardsList');
+        if (teamsList) {
+            teamsList.addEventListener('click', function (e) {
+                var actionBtn = e.target.closest('[data-team-action]');
+                if (actionBtn) {
+                    e.stopPropagation();
+                    var action = actionBtn.getAttribute('data-team-action');
+                    var idx = Number(actionBtn.getAttribute('data-team-idx'));
+                    if (action === 'rename') renameTeam(idx);
+                    else if (action === 'score') adjustTeamScore(idx, Number(actionBtn.getAttribute('data-adj')));
+                    return;
+                }
+                var card = e.target.closest('[data-team-idx]');
+                if (card) selectTeam(Number(card.getAttribute('data-team-idx')));
+            });
+        }
+
+        // Word Bank chips (click + drag)
+        var bank = $('wordBankChips');
+        if (bank) {
+            bank.addEventListener('click', function (e) {
+                var chip = e.target.closest('.word-bank-chip');
+                if (chip && !chip.disabled) {
+                    fillBlankFromBank(chip.getAttribute('data-word') || chip.textContent);
+                }
+            });
+            bank.addEventListener('dragstart', function (e) {
+                var chip = e.target.closest('.word-bank-chip');
+                if (!chip || chip.disabled) return;
+                var word = chip.getAttribute('data-word') || chip.textContent;
+                state.draggedWord = word;
+                chip.classList.add('is-dragging');
+                if (e.dataTransfer) {
+                    e.dataTransfer.setData('text/plain', word);
+                    e.dataTransfer.effectAllowed = 'copy';
+                }
+            });
+            bank.addEventListener('dragend', function (e) {
+                var chip = e.target.closest('.word-bank-chip');
+                if (chip) chip.classList.remove('is-dragging');
+                state.draggedWord = null;
+                var overs = document.querySelectorAll('.blank-input.is-drag-over');
+                for (var i = 0; i < overs.length; i++) overs[i].classList.remove('is-drag-over');
+            });
+        }
+
+        // Sentence stage blanks (focus, tap, typing, drop)
+        var stage = $('sentenceContainer');
+        if (stage) {
+            stage.addEventListener('focusin', function (e) {
+                if (e.target.classList && e.target.classList.contains('answer-input')) {
+                    state.focusedInputIndex = Number(e.target.getAttribute('data-index'));
+                    syncTapTargetHighlight();
+                }
+            });
+            stage.addEventListener('click', function (e) {
+                var inputEl = e.target.closest('.answer-input');
+                if (!inputEl) return;
+                if (state.playMode === 'tap' && !inputEl.disabled) {
+                    state.focusedInputIndex = Number(inputEl.getAttribute('data-index'));
+                    inputEl.classList.remove('is-wrong');
+                    syncTapTargetHighlight();
+                }
+            });
+            stage.addEventListener('input', function (e) {
+                if (e.target.classList && e.target.classList.contains('answer-input')) {
+                    cancelPendingCheck();
+                    checkTimer = setTimeout(function () {
+                        checkTimer = null;
+                        checkAnswer(false);
+                    }, 140);
+                }
+            });
+            stage.addEventListener('dragover', function (e) {
+                var inputEl = e.target.closest('.answer-input');
+                if (!inputEl || inputEl.disabled) return;
+                e.preventDefault();
+                if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+                inputEl.classList.add('is-drag-over');
+            });
+            stage.addEventListener('dragleave', function (e) {
+                var inputEl = e.target.closest('.answer-input');
+                if (inputEl) inputEl.classList.remove('is-drag-over');
+            });
+            stage.addEventListener('drop', function (e) {
+                var inputEl = e.target.closest('.answer-input');
+                if (!inputEl || inputEl.disabled) return;
+                e.preventDefault();
+                inputEl.classList.remove('is-drag-over');
+                var word = (e.dataTransfer && e.dataTransfer.getData('text/plain')) || state.draggedWord;
+                state.draggedWord = null;
+                if (word) {
+                    state.focusedInputIndex = Number(inputEl.getAttribute('data-index'));
+                    fillBlankFromBank(word, inputEl);
+                }
+            });
+        }
+
+        // Starter pack chips
+        var presets = $('presetChips');
+        if (presets) {
+            presets.addEventListener('click', function (e) {
+                var btn = e.target.closest('[data-preset-id]');
+                if (btn) loadPreset(btn.getAttribute('data-preset-id'));
+            });
+        }
+
+        // Passage editor list
+        var editorList = $('editorList');
+        if (editorList) {
+            editorList.addEventListener('click', function (e) {
+                var btn = e.target.closest('[data-ed-action]');
+                if (!btn || btn.disabled) return;
+                var action = btn.getAttribute('data-ed-action');
+                var row = Number(btn.getAttribute('data-row'));
+                if (action === 'toggle-blank') toggleTokenBlank(row, Number(btn.getAttribute('data-tok')));
+                else if (action === 'auto-blank') autoBlankRow(row);
+                else if (action === 'clear-blanks') clearRowBlanks(row);
+                else if (action === 'duplicate') duplicateRow(row);
+                else if (action === 'move-up') moveRow(row, -1);
+                else if (action === 'move-down') moveRow(row, 1);
+                else if (action === 'delete') deleteRow(row);
+            });
+            editorList.addEventListener('input', function (e) {
+                var target = e.target;
+                var kind = target && target.getAttribute ? target.getAttribute('data-ed-input') : null;
+                if (!kind) return;
+                var row = Number(target.getAttribute('data-row'));
+                if (kind === 'title') updateRowTitle(row, target.value);
+                else if (kind === 'text') updateRowText(row, target.value);
+                else if (kind === 'clue') updateTokenClue(row, Number(target.getAttribute('data-tok')), target.value);
+                else if (kind === 'alts') updateTokenAlts(row, Number(target.getAttribute('data-tok')), target.value);
+            });
+        }
     }
 
     function bindGlobalEvents() {
-        var checkTimer = null;
-
-        document.addEventListener('focusin', function (e) {
-            if (e.target && e.target.classList && e.target.classList.contains('answer-input')) {
-                state.focusedInputIndex = Number(e.target.getAttribute('data-index'));
-                syncTapTargetHighlight();
-            }
-        });
-
-        document.addEventListener('click', function (e) {
-            var inputEl = e.target && e.target.closest ? e.target.closest('.answer-input') : null;
-            if (!inputEl) return;
-            if (state.playMode === 'tap' && !inputEl.disabled) {
-                state.focusedInputIndex = Number(inputEl.getAttribute('data-index'));
-                inputEl.classList.remove('is-wrong');
-                syncTapTargetHighlight();
-            }
-        });
-
-        document.addEventListener('input', function (e) {
-            if (e.target && e.target.classList && e.target.classList.contains('answer-input')) {
-                if (checkTimer) clearTimeout(checkTimer);
-                checkTimer = setTimeout(function () {
-                    checkAnswer(false);
-                }, 140);
-            }
-        });
-
         document.addEventListener('fullscreenchange', syncFullscreenUI);
         window.addEventListener('klasskit:theme-change', syncThemeIcon);
 
         document.addEventListener('keydown', function (e) {
-            if (document.querySelector('.kk-import-overlay.open, .kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open')) {
-                return;
-            }
+            if (document.querySelector(SHARED_OVERLAY_OPEN_SELECTOR)) return;
 
             if (e.key === 'Escape') {
                 if ($('confirmModal') && $('confirmModal').classList.contains('open')) {
                     cancelConfirm();
-                    return;
-                }
-                if ($('roundCompleteModal') && $('roundCompleteModal').classList.contains('open')) {
+                } else if ($('roundCompleteModal') && $('roundCompleteModal').classList.contains('open')) {
                     closeRoundCompleteModal(true);
-                    return;
-                }
-                if ($('manageModal') && $('manageModal').classList.contains('open')) {
+                } else if (isManageModalOpen()) {
                     closeManageModal();
-                    return;
-                }
-                if (state.isFullscreenFallback) {
+                } else if (state.isFullscreenFallback) {
                     toggleFullscreen();
                 }
                 return;
@@ -1870,8 +2305,16 @@
                 }
                 if (e.target && e.target.classList && e.target.classList.contains('answer-input')) {
                     e.preventDefault();
-                    if (checkTimer) clearTimeout(checkTimer);
+                    cancelPendingCheck();
                     checkAnswer(true);
+                    return;
+                }
+                if (!isAnyModalOpen() && state.roundAwarded) {
+                    var activeTag = document.activeElement && document.activeElement.tagName;
+                    if (!activeTag || activeTag.toUpperCase() === 'BODY') {
+                        e.preventDefault();
+                        nextQuestion();
+                    }
                 }
                 return;
             }
@@ -1883,19 +2326,27 @@
                 return;
             }
 
-            if (String(e.key || '').toUpperCase() === 'F') {
+            if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                prevQuestion();
+            } else if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                nextQuestion();
+            } else if (String(e.key || '').toUpperCase() === 'F') {
                 e.preventDefault();
                 toggleFullscreen();
             }
         });
     }
 
+    // --- Boot ---
     async function init() {
+        cacheDom();
         loadPrefs();
         syncThemeIcon();
         syncPreferenceButtons();
-        renderTeams();
-        renderPresets();
+        if (state.teamMode) renderTeams();
+        bindDelegatedEvents();
         bindGlobalEvents();
         refreshIcons();
 
@@ -1917,11 +2368,11 @@
                 var hasLocalTheme = false;
                 try {
                     hasLocalTheme = Boolean(localStorage.getItem(THEME_KEY) || localStorage.getItem('theme_hub'));
-                } catch (e) {}
+                } catch (e) { /* ignore */ }
                 if (!hasLocalTheme) {
                     var isDark = cloudData.theme === 'dark';
                     document.documentElement.classList.toggle('dark', isDark);
-                    try { localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light'); } catch (e) {}
+                    writeStorageValue(THEME_KEY, isDark ? 'dark' : 'light');
                     syncThemeIcon();
                 }
             }
@@ -1935,28 +2386,17 @@
         }
 
         if (state.questions.length === 0) {
-            try {
-                var savedQ = localStorage.getItem(QUESTIONS_KEY);
-                if (savedQ) {
-                    var parsedQ = JSON.parse(savedQ);
-                    if (Array.isArray(parsedQ)) {
-                        state.questions = parsedQ.map(migrateOldQuestion).filter(Boolean);
-                    }
-                }
-            } catch (e) {
-                state.questions = [];
+            var parsedQ = readStorageJSON(QUESTIONS_KEY);
+            if (Array.isArray(parsedQ)) {
+                state.questions = parsedQ.map(migrateOldQuestion).filter(Boolean);
             }
-
             if (state.questions.length === 0) {
                 state.questions = buildDefaultQuestions();
                 persistLocalQuestions();
             }
-
             try {
                 var savedScore = localStorage.getItem(SCORE_KEY);
-                if (savedScore !== null) {
-                    state.score = parseInt(savedScore, 10) || 0;
-                }
+                if (savedScore !== null) state.score = parseInt(savedScore, 10) || 0;
             } catch (e) { /* ignore */ }
         }
 
@@ -1984,6 +2424,8 @@
         toggleFullscreen: toggleFullscreen,
         toggleSfx: toggleSfx,
         toggleWordBank: toggleWordBank,
+        toggleClues: toggleClues,
+        adjustFontScale: adjustFontScale,
         toggleOrderMode: toggleOrderMode,
         setPlayMode: setPlayMode,
         speakPassage: speakPassage,
@@ -1997,6 +2439,7 @@
         reviewMissedPassages: reviewMissedPassages,
         prevQuestion: prevQuestion,
         nextQuestion: nextQuestion,
+        resetCurrentPassage: resetCurrentPassage,
         checkAnswer: checkAnswer,
         giveLetterHint: giveLetterHint,
         revealAnswers: revealAnswers,
@@ -2007,9 +2450,13 @@
         updateRowTitle: updateRowTitle,
         updateRowText: updateRowText,
         toggleTokenBlank: toggleTokenBlank,
+        autoBlankRow: autoBlankRow,
+        clearRowBlanks: clearRowBlanks,
         updateTokenClue: updateTokenClue,
         updateTokenAlts: updateTokenAlts,
         addNewRow: addNewRow,
+        duplicateRow: duplicateRow,
+        moveRow: moveRow,
         deleteRow: deleteRow,
         saveAllQuestions: saveAllQuestions,
         promptResetData: promptResetData,
@@ -2021,7 +2468,5 @@
         _getState: function () { return state; }
     };
 
-    document.addEventListener('DOMContentLoaded', function () {
-        init();
-    });
+    document.addEventListener('DOMContentLoaded', init);
 })();
