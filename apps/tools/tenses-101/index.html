@@ -4,8 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tense Diver — Free English Teaching Tool | KlassKit</title>
-    <meta name="description" content="Interactive English tense explorer with animated timelines, formulas, usage rules, and a hands-on Timeline Builder. Free English teaching tool on KlassKit.">
+    <title>Grammar Diver — Free English Teaching Tool | KlassKit</title>
+    <meta name="description" content="Complete A1–C1 English grammar dictionary and 16-tense explorer with animated timelines, reference tables, instant Ctrl+K search. Free on KlassKit.">
     <link rel="canonical" href="https://klasskit.fun/apps/tools/tenses-101/index.html">
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
@@ -13,89 +13,114 @@
     <!-- Early Synchronous Dark Mode & Hub Color-Theme Sync -->
     <script src="../../../js/theme-init.js" data-theme-key="theme_tenses-101"></script>
 
-    <!-- Core Typography: Fredoka (Headings) + Nunito (Body) -->
+    <!-- Core Typography: Fredoka (Headings) + Nunito (Body) + JetBrains Mono (Formulas) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 
-    <!-- Stylesheets (?v=2) -->
-    <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=2" />
-    <link rel="stylesheet" href="../../../css/base.css?v=2" />
-    <link rel="stylesheet" href="../../../css/components.css?v=2" />
-    <link rel="stylesheet" href="./style.css?v=2" />
+    <!-- Stylesheets (?v=3) -->
+    <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=3" />
+    <link rel="stylesheet" href="../../../css/base.css?v=3" />
+    <link rel="stylesheet" href="../../../css/components.css?v=3" />
+    <link rel="stylesheet" href="./style.css?v=3" />
 
     <!-- Deferred Runtime Scripts -->
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
     <script defer src="/supabase.js"></script>
     <script defer src="https://unpkg.com/lucide@1.16.0"></script>
-    <script defer src="./js/tenses-data.js?v=2"></script>
-    <script defer src="./script.js?v=2"></script>
+    <script defer src="../../../components/modal-toast.js?v=3"></script>
+    <script defer src="../../../components/theme-picker.js?v=3"></script>
+    <script defer src="./js/tenses-data.js?v=3"></script>
+    <script defer src="./js/grammar-topics-core.js?v=3"></script>
+    <script defer src="./js/grammar-topics-advanced.js?v=3"></script>
+    <script defer src="./js/grammar-index.js?v=3"></script>
+    <script defer src="./js/timeline-engine.js?v=3"></script>
+    <script defer src="./js/grammar-view.js?v=3"></script>
+    <script defer src="./js/library-bank.js?v=3"></script>
+    <script defer src="./js/search-palette.js?v=3"></script>
+    <script defer src="./script.js?v=3"></script>
     <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="opacity-0 transition-opacity duration-200 h-screen w-screen overflow-hidden font-body text-dark dark:text-slate-100 flex flex-col">
+<body class="opacity-0 transition-opacity duration-200 h-screen w-screen overflow-hidden font-body text-ink flex flex-col">
 
     <!-- TOP GLASSMORPHIC NAVIGATION BAR -->
-    <header id="topBar" class="glass-topbar sticky top-0 z-40 px-3 sm:px-5 py-2.5 flex-none">
+    <header id="topBar" class="glass-topbar sticky top-0 z-40 px-3 sm:px-5 py-2 flex-none">
         <div class="flex items-center justify-between gap-2 w-full">
             <!-- Left: Mobile Sidebar Toggle + Brand + Quick Prev/Next -->
-            <div class="flex items-center gap-2.5 min-w-0">
-                <button type="button" id="sidebarToggleBtn" onclick="App.toggleSidebar()" aria-label="Toggle tenses sidebar"
-                    class="btn-chunky md:hidden bg-white dark:bg-slate-800 text-dark dark:text-white w-9 h-9 p-0 flex-shrink-0">
+            <div class="flex items-center gap-2 min-w-0">
+                <button type="button" id="sidebarToggleBtn" onclick="App.toggleSidebar()" aria-label="Toggle grammar sidebar"
+                    class="btn-chunky md:hidden bg-card text-ink w-9 h-9 p-0 flex-shrink-0">
                     <i data-lucide="panel-left" class="w-4 h-4"></i>
                 </button>
 
-                <div class="w-9 h-9 rounded-xl bg-pink text-white border-[2.5px] border-dark dark:border-slate-500 shadow-hard-sm flex items-center justify-center flex-shrink-0 -rotate-3 hover:rotate-0 transition-transform">
+                <button type="button" onclick="App.openOverview()" aria-label="Show all grammar categories"
+                    class="w-9 h-9 rounded-xl bg-pink text-on-pink border-[2.5px] border-line shadow-hard-sm flex items-center justify-center flex-shrink-0 -rotate-3 hover:rotate-0 transition-transform cursor-pointer">
                     <i data-lucide="compass" class="w-5 h-5"></i>
-                </div>
+                </button>
 
                 <div class="min-w-0 flex items-center gap-2">
-                    <h1 class="font-heading font-bold text-lg sm:text-xl uppercase tracking-tight leading-none text-dark dark:text-white truncate">
-                        Tense <span class="text-blue">Diver</span>
-                    </h1>
-                    <span id="headerTenseMeta" class="hidden sm:inline-flex px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 flex-shrink-0">
-                        1 / 16
+                    <div class="min-w-0 leading-none">
+                        <h1 class="font-heading font-bold text-base sm:text-xl uppercase tracking-tight leading-none text-ink truncate">
+                            Grammar <span class="text-blue-ink">Diver</span>
+                        </h1>
+                        <p class="hidden xl:block text-[9px] font-black uppercase tracking-widest text-ink-muted mt-0.5 truncate">
+                            Dictionary &amp; Tense Explorer
+                        </p>
+                    </div>
+                    <span id="headerTenseMeta" class="hidden sm:inline-flex px-2 py-0.5 rounded-lg bg-surface-muted border border-line-muted text-[10px] font-black uppercase tracking-wider text-ink-muted flex-shrink-0">
+                        1 / 81
                     </span>
                 </div>
 
-                <div class="hidden sm:flex items-center gap-1 ml-1">
-                    <button type="button" id="prevTenseBtn" onclick="App.prevTense()" aria-label="Previous tense"
-                        class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white w-8 h-8 p-0" title="Previous tense (Left Arrow)">
+                <div class="hidden sm:flex items-center gap-1 ml-0.5">
+                    <button type="button" id="prevTenseBtn" onclick="App.prevTense()" aria-label="Previous topic"
+                        class="btn-chunky bg-card text-ink w-8 h-8 p-0" title="Previous topic (Left Arrow)">
                         <i data-lucide="chevron-left" class="w-4 h-4"></i>
                     </button>
-                    <button type="button" id="nextTenseBtn" onclick="App.nextTense()" aria-label="Next tense"
-                        class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white w-8 h-8 p-0" title="Next tense (Right Arrow)">
+                    <button type="button" id="nextTenseBtn" onclick="App.nextTense()" aria-label="Next topic"
+                        class="btn-chunky bg-card text-ink w-8 h-8 p-0" title="Next topic (Right Arrow)">
                         <i data-lucide="chevron-right" class="w-4 h-4"></i>
                     </button>
                 </div>
             </div>
 
-            <!-- Right: Mastery Counter + Compare + Board Mode + Theme -->
-            <div class="flex items-center gap-2 flex-shrink-0">
-                <span id="masteryHeaderPill" class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-green/15 border-2 border-green/40 text-[11px] font-black uppercase tracking-wide text-green">
+            <!-- Right: Global Search + Mastery + Compare + Board + Theme Picker + Dark Toggle -->
+            <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+                <button type="button" id="openSearchBtn" onclick="App.openSearchPalette()" aria-label="Search grammar dictionary"
+                    class="btn-chunky bg-card text-ink px-2.5 sm:px-3 py-1.5 text-xs font-body font-bold gap-2"
+                    title="Search all tenses, grammar rules &amp; verbs (Ctrl+K or /)">
+                    <i data-lucide="search" class="w-4 h-4 text-blue-ink"></i>
+                    <span class="hidden sm:inline text-ink-muted">Search...</span>
+                    <kbd class="hidden lg:inline-flex gd-kbd">Ctrl+K</kbd>
+                </button>
+
+                <span id="masteryHeaderPill" class="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-green/15 border-2 border-green/40 text-[11px] font-black uppercase tracking-wide text-green-ink">
                     <i data-lucide="award" class="w-3.5 h-3.5"></i>
-                    <span id="masteryHeaderText">0 / 16 Mastered</span>
+                    <span id="masteryHeaderText">0 / 81 Mastered</span>
                 </span>
 
                 <button type="button" id="compareOpenBtn" onclick="App.openCompareModal()"
-                    class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white px-2.5 sm:px-3 py-1.5 text-xs font-heading font-bold uppercase tracking-wide gap-1.5"
+                    class="btn-chunky bg-card text-ink px-2.5 sm:px-3 py-1.5 text-xs font-heading font-bold uppercase tracking-wide gap-1.5"
                     title="Compare two tenses side by side">
-                    <i data-lucide="columns-2" class="w-4 h-4 text-orange"></i>
-                    <span class="hidden sm:inline">Compare</span>
+                    <i data-lucide="columns-2" class="w-4 h-4 text-orange-ink"></i>
+                    <span class="hidden md:inline">Compare</span>
                 </button>
 
                 <button type="button" id="boardModeBtn" onclick="App.toggleBoardMode()" aria-label="Toggle projector board mode"
-                    class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white px-2.5 sm:px-3 py-1.5 text-xs font-heading font-bold uppercase tracking-wide gap-1.5"
-                    title="Classroom Board / Projector Mode">
-                    <i id="boardModeIcon" data-lucide="maximize-2" class="w-4 h-4 text-blue"></i>
-                    <span class="hidden md:inline">Board</span>
+                    class="btn-chunky bg-card text-ink px-2.5 sm:px-3 py-1.5 text-xs font-heading font-bold uppercase tracking-wide gap-1.5"
+                    title="Projector Board Mode">
+                    <i id="boardModeIcon" data-lucide="maximize-2" class="w-4 h-4 text-blue-ink"></i>
+                    <span class="hidden lg:inline">Board</span>
                 </button>
 
+                <div data-kk-theme-picker data-align="right" data-close-on-select="true"></div>
+
                 <button type="button" id="themeToggleBtn" onclick="App.toggleTheme()" aria-label="Toggle light or dark theme"
-                    class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white w-9 h-9 p-0"
+                    class="btn-chunky bg-card text-ink w-9 h-9 p-0"
                     title="Toggle Light / Dark Mode">
-                    <i id="themeIconSun" data-lucide="sun" class="w-4 h-4 text-orange is-hidden"></i>
-                    <i id="themeIconMoon" data-lucide="moon" class="w-4 h-4 text-blue"></i>
+                    <i id="themeIconSun" data-lucide="sun" class="w-4 h-4 text-orange-ink is-hidden"></i>
+                    <i id="themeIconMoon" data-lucide="moon" class="w-4 h-4 text-blue-ink"></i>
                 </button>
             </div>
         </div>
@@ -109,45 +134,48 @@
 
         <!-- LEFT GLASSMORPHIC SIDEBAR -->
         <aside id="sidebar" class="glass-sidebar flex flex-col flex-none h-full overflow-hidden">
-            <!-- Instant Search Filter -->
-            <div class="p-3 border-b-2 border-slate-200/80 dark:border-slate-700/80 flex-none space-y-2.5">
+            <div class="p-3 border-b-2 border-line-muted/70 flex-none space-y-2">
+                <!-- Sidebar Quick Filter -->
                 <div class="relative">
-                    <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                    <input type="text" id="tenseSearchInput" placeholder="Find tense or signal word..."
-                        class="w-full pl-8 pr-7 py-2 text-xs font-bold bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600 focus:border-blue rounded-xl text-dark dark:text-slate-100 placeholder-slate-400 outline-none select-text transition-colors">
-                    <button type="button" id="tenseSearchClearBtn" onclick="App.clearSearch()" aria-label="Clear search"
-                        class="is-hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-pink p-0.5 rounded cursor-pointer">
+                    <i data-lucide="search" class="w-3.5 h-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    <input type="text" id="tenseSearchInput" placeholder="Filter topics or clues..."
+                        class="w-full pl-8 pr-7 py-1.5 text-xs font-bold bg-surface-muted border-2 border-line-muted focus:border-blue rounded-xl text-ink placeholder:text-ink-muted/70 outline-none select-text transition-colors">
+                    <button type="button" id="tenseSearchClearBtn" onclick="App.clearSearch()" aria-label="Clear filter"
+                        class="is-hidden absolute right-2 top-1/2 -translate-y-1/2 text-ink-muted hover:text-pink-ink p-0.5 rounded cursor-pointer">
                         <i data-lucide="x" class="w-3.5 h-3.5"></i>
                     </button>
                 </div>
 
+                <!-- CEFR Level Chips -->
+                <div id="cefrFilterBar" class="flex flex-wrap gap-1" role="group" aria-label="Filter by CEFR level"></div>
+
                 <!-- Mastery Progress Strip -->
-                <div class="px-2.5 py-2 rounded-xl bg-slate-100/90 dark:bg-slate-900/70 border-2 border-slate-200 dark:border-slate-700 space-y-1.5">
-                    <div class="flex items-center justify-between gap-2 text-[11px] font-black">
-                        <span id="masteryProgressText" class="text-slate-600 dark:text-slate-300 uppercase tracking-wider">0 / 16 Mastered</span>
+                <div class="px-2.5 py-1.5 rounded-xl bg-surface-muted border-2 border-line-muted space-y-1">
+                    <div class="flex items-center justify-between gap-2 text-[10px] font-black">
+                        <span id="masteryProgressText" class="text-ink-muted uppercase tracking-wider">0 / 81 Mastered</span>
                         <button type="button" id="resetProgressBtn" onclick="App.resetAllProgress()"
-                            class="text-[10px] font-extrabold text-slate-400 hover:text-pink flex items-center gap-1 cursor-pointer transition-colors"
-                            title="Reset saved mastery, drafts & examples">
+                            class="text-[10px] font-extrabold text-ink-muted hover:text-pink-ink flex items-center gap-1 cursor-pointer transition-colors"
+                            title="Clear mastery checkmarks, drafts &amp; saved examples">
                             <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
                             <span>Reset</span>
                         </button>
                     </div>
-                    <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                    <div class="w-full h-1.5 rounded-full bg-card overflow-hidden border border-line-muted/50">
                         <div id="masteryProgressFill" class="h-full bg-green rounded-full transition-all duration-300" style="width: 0%"></div>
                     </div>
                 </div>
             </div>
 
-            <!-- 16 Tense Groups -->
-            <nav id="sidebarContent" aria-label="English Grammar Tenses" class="flex-1 min-h-0 overflow-y-auto p-3 custom-scrollbar space-y-5"></nav>
+            <!-- Collapsible Grammar Categories & 16 Tenses -->
+            <nav id="sidebarContent" aria-label="English Grammar Dictionary" class="flex-1 min-h-0 overflow-y-auto p-2.5 custom-scrollbar space-y-2.5"></nav>
         </aside>
 
         <!-- MAIN SCROLLABLE LEARNING STAGE -->
         <main id="mainStage" class="flex-1 min-w-0 h-full overflow-y-auto custom-scrollbar pr-0.5">
-            <div class="max-w-5xl mx-auto mb-3">
+            <div class="max-w-5xl mx-auto mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div class="seg-track inline-flex items-center gap-1" role="tablist" aria-label="Workspace mode">
                     <button type="button" id="modeExploreWorkspaceBtn" onclick="App.setWorkspaceMode('explorer')" class="seg-btn is-active-blue">
-                        <span>Explorer</span>
+                        <span>Dictionary</span>
                     </button>
                     <button type="button" id="modeLibraryBtn" onclick="App.setWorkspaceMode('library')" class="seg-btn">
                         <span>Verb Library</span>
@@ -156,35 +184,56 @@
                         <span>Word Bank</span>
                     </button>
                 </div>
+
+                <button type="button" id="allCategoriesBtn" onclick="App.openOverview()"
+                    class="btn-chunky bg-card text-ink px-3 py-1.5 text-[11px] font-heading font-bold uppercase tracking-wide gap-1.5">
+                    <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-orange-ink"></i>
+                    <span>All Categories</span>
+                </button>
             </div>
 
+            <!-- VERB LIBRARY PANEL -->
             <section id="libraryPanel" class="is-hidden max-w-5xl mx-auto pb-10">
                 <div class="glass-panel p-4 sm:p-5 space-y-4">
                     <div class="flex flex-col lg:flex-row lg:items-end gap-3">
-                        <div class="flex-1">
-                            <label for="librarySearchInput" class="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">Search verb library</label>
-                            <input id="librarySearchInput" type="search" placeholder="Search any verb form..."
-                                class="mt-1 w-full px-3 py-2 text-sm font-bold bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600 focus:border-blue rounded-xl text-dark dark:text-slate-100 outline-none">
+                        <div class="flex-1 min-w-0">
+                            <label for="librarySearchInput" class="text-[10px] font-black uppercase tracking-widest text-ink-muted">Search verb library</label>
+                            <input id="librarySearchInput" type="search" placeholder="Search V1, V2, V3, V-ing, or type..."
+                                class="mt-1 w-full px-3 py-2 text-sm font-bold bg-surface-muted border-2 border-line-muted focus:border-blue rounded-xl text-ink placeholder:text-ink-muted/70 outline-none">
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
-                            <span id="libraryVerbCount" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 text-[10px] font-black uppercase tracking-wider text-slate-500">0 verbs</span>
-                            <button type="button" onclick="App.copyVerbTable()" class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white px-3 py-1.5 text-xs font-heading font-bold uppercase gap-1.5" title="Copy visible table">
-                                <i data-lucide="copy" class="w-3.5 h-3.5 text-blue"></i>
+                            <span id="libraryVerbCount" class="px-2.5 py-1.5 rounded-lg bg-surface-muted border-2 border-line-muted text-[10px] font-black uppercase tracking-wider text-ink-muted">0 verbs</span>
+                            <button type="button" onclick="App.copyVerbTable()" class="btn-chunky bg-card text-ink px-3 py-1.5 text-xs font-heading font-bold uppercase gap-1.5" title="Copy visible table">
+                                <i data-lucide="copy" class="w-3.5 h-3.5 text-blue-ink"></i>
                                 <span>Copy</span>
                             </button>
-                            <button type="button" onclick="App.exportVerbTable()" class="btn-chunky bg-orange text-white px-3 py-1.5 text-xs font-heading font-bold uppercase gap-1.5" title="Download visible table as CSV">
+                            <button type="button" onclick="App.exportVerbTable()" class="btn-chunky bg-orange text-on-orange px-3 py-1.5 text-xs font-heading font-bold uppercase gap-1.5" title="Download visible table as CSV">
                                 <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                                <span>CSV</span>
+                                <span>Download CSV</span>
                             </button>
                         </div>
                     </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-[10px] font-black uppercase tracking-widest text-ink-muted">Show:</span>
+                        <div id="libraryTypeFilters" class="seg-track inline-flex flex-wrap items-center gap-1" role="group" aria-label="Filter verbs by type">
+                            <button type="button" data-verb-filter="all" class="seg-btn is-active-blue">All</button>
+                            <button type="button" data-verb-filter="irregular" class="seg-btn">Irregular</button>
+                            <button type="button" data-verb-filter="regular" class="seg-btn">Regular</button>
+                            <button type="button" data-verb-filter="stative" class="seg-btn">Stative</button>
+                        </div>
+                    </div>
+
                     <div class="verb-table-wrap custom-scrollbar overflow-auto">
                         <table class="verb-table w-full border-collapse text-left">
                             <thead class="sticky top-0 z-10">
                                 <tr>
-                                    <th><button type="button" onclick="App.sortVerbTable('base')" class="verb-sort-btn">Verb 1 / Infinitive <span id="sortIconBase" class="verb-sort-icon">↕</span></button></th>
+                                    <th><button type="button" onclick="App.sortVerbTable('base')" class="verb-sort-btn">Verb 1 / Base <span id="sortIconBase" class="verb-sort-icon">↕</span></button></th>
                                     <th><button type="button" onclick="App.sortVerbTable('v2')" class="verb-sort-btn">Verb 2 / Past <span id="sortIconV2" class="verb-sort-icon">↕</span></button></th>
-                                    <th><button type="button" onclick="App.sortVerbTable('v3')" class="verb-sort-btn">Verb 3 / Past Participle <span id="sortIconV3" class="verb-sort-icon">↕</span></button></th>
+                                    <th><button type="button" onclick="App.sortVerbTable('v3')" class="verb-sort-btn">Verb 3 / Participle <span id="sortIconV3" class="verb-sort-icon">↕</span></button></th>
+                                    <th class="hidden sm:table-cell px-[0.8rem] py-[0.7rem] text-[10px] font-heading font-bold uppercase tracking-wider text-ink-muted">V-ing</th>
+                                    <th class="hidden md:table-cell px-[0.8rem] py-[0.7rem] text-[10px] font-heading font-bold uppercase tracking-wider text-ink-muted">He/She -s</th>
+                                    <th class="hidden sm:table-cell px-[0.8rem] py-[0.7rem] text-[10px] font-heading font-bold uppercase tracking-wider text-ink-muted">Type</th>
                                 </tr>
                             </thead>
                             <tbody id="libraryVerbList"></tbody>
@@ -193,22 +242,23 @@
                 </div>
             </section>
 
+            <!-- WORD BANK PANEL -->
             <section id="wordBankPanel" class="is-hidden max-w-5xl mx-auto pb-10">
                 <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)] gap-4">
                     <div class="glass-panel p-4 sm:p-5 h-fit">
                         <div class="flex items-center justify-between gap-2 mb-4">
                             <div>
-                                <h2 class="font-heading font-bold text-lg uppercase text-dark dark:text-white">Word Bank Form</h2>
-                                <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Add or edit a custom verb</p>
+                                <h2 class="font-heading font-bold text-lg uppercase text-ink">Add or Edit Verb</h2>
+                                <p class="text-[11px] font-bold text-ink-muted">Custom verbs appear in the Library &amp; Sentence Lab</p>
                             </div>
-                            <button type="button" onclick="App.resetVerbForm()" class="btn-chunky bg-slate-100 dark:bg-slate-700 text-dark dark:text-white w-9 h-9 p-0" title="Clear form">
+                            <button type="button" onclick="App.resetVerbForm()" class="btn-chunky bg-surface-muted text-ink w-9 h-9 p-0" title="Clear form">
                                 <i data-lucide="plus" class="w-4 h-4"></i>
                             </button>
                         </div>
                         <form id="wordBankForm" class="space-y-3" onsubmit="App.saveWordBankVerb(event)">
                             <input type="hidden" id="wordBankId">
                             <div>
-                                <label for="wordBase" class="word-form-label">Base verb *</label>
+                                <label for="wordBase" class="word-form-label">Verb 1 / Base *</label>
                                 <input id="wordBase" required maxlength="40" class="word-form-input" placeholder="e.g. teach">
                             </div>
                             <div class="grid grid-cols-2 gap-2">
@@ -217,27 +267,27 @@
                                     <input id="wordV2" required maxlength="40" class="word-form-input" placeholder="taught">
                                 </div>
                                 <div>
-                                    <label for="wordV3" class="word-form-label">Verb 3 / Past participle *</label>
+                                    <label for="wordV3" class="word-form-label">Verb 3 / Participle *</label>
                                     <input id="wordV3" required maxlength="40" class="word-form-input" placeholder="taught">
                                 </div>
                             </div>
-                            <button type="submit" class="btn-chunky w-full bg-green text-white px-4 py-2.5 text-xs font-heading font-bold uppercase tracking-wider">
-                                Save to word bank
+                            <button type="submit" class="btn-chunky w-full bg-green text-on-green px-4 py-2.5 text-xs font-heading font-bold uppercase tracking-wider">
+                                Save to Word Bank
                             </button>
                         </form>
 
-                        <div class="mt-4 pt-4 border-t-2 border-slate-200 dark:border-slate-700 space-y-2.5">
+                        <div class="mt-4 pt-4 border-t-2 border-line-muted/60 space-y-2.5">
                             <div>
-                                <h3 class="font-heading font-bold text-sm uppercase text-dark dark:text-white">Paste List</h3>
-                                <p class="text-[10px] font-bold text-slate-500 dark:text-slate-400">One verb per line: infinitive, past, past participle (comma, tab, or |)</p>
+                                <h3 class="font-heading font-bold text-sm uppercase text-ink">Paste List</h3>
+                                <p class="text-[10px] font-bold text-ink-muted">One verb per line — separate Verb 1, Verb 2, Verb 3 with commas, tabs, or |</p>
                             </div>
-                            <textarea id="bulkVerbInput" rows="6"
+                            <textarea id="bulkVerbInput" rows="5"
                                 placeholder="be,was/were,been&#10;teach,taught,taught&#10;go | went | gone"
-                                class="word-form-input resize-y min-h-[128px] font-mono text-xs"></textarea>
+                                class="word-form-input resize-y min-h-[112px] font-mono text-xs"></textarea>
                             <button type="button" onclick="App.importBulkVerbs()"
-                                class="btn-chunky w-full bg-blue text-white px-4 py-2.5 text-xs font-heading font-bold uppercase tracking-wider gap-1.5">
+                                class="btn-chunky w-full bg-blue text-on-blue px-4 py-2.5 text-xs font-heading font-bold uppercase tracking-wider gap-1.5">
                                 <i data-lucide="upload" class="w-4 h-4"></i>
-                                <span>Import lines</span>
+                                <span>Add Lines</span>
                             </button>
                         </div>
                     </div>
@@ -245,16 +295,16 @@
                     <div class="glass-panel p-4 sm:p-5 min-w-0">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                             <div>
-                                <h2 class="font-heading font-bold text-lg uppercase text-dark dark:text-white">Saved Verbs</h2>
-                                <p id="wordBankCount" class="text-[11px] font-bold text-slate-500 dark:text-slate-400">0 custom verbs</p>
+                                <h2 class="font-heading font-bold text-lg uppercase text-ink">Saved Verbs</h2>
+                                <p id="wordBankCount" class="text-[11px] font-bold text-ink-muted">0 custom verbs</p>
                             </div>
                             <div class="flex items-center gap-2">
-                                <input id="wordBankSearchInput" type="search" placeholder="Search..."
-                                    class="w-full sm:w-44 px-3 py-2 text-xs font-bold bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600 rounded-xl outline-none">
-                                <button type="button" onclick="App.exportWordBank()" class="btn-chunky bg-orange text-white w-9 h-9 p-0" title="Save Backup">
+                                <input id="wordBankSearchInput" type="search" placeholder="Filter saved verbs..."
+                                    class="w-full sm:w-44 px-3 py-2 text-xs font-bold bg-surface-muted border-2 border-line-muted focus:border-blue rounded-xl text-ink placeholder:text-ink-muted/70 outline-none">
+                                <button type="button" onclick="App.exportWordBank()" class="btn-chunky bg-orange text-on-orange w-9 h-9 p-0" title="Save Backup (.json)">
                                     <i data-lucide="download" class="w-4 h-4"></i>
                                 </button>
-                                <button type="button" onclick="App.triggerWordBankImport()" class="btn-chunky bg-blue text-white w-9 h-9 p-0" title="Load Backup">
+                                <button type="button" onclick="App.triggerWordBankImport()" class="btn-chunky bg-blue text-on-blue w-9 h-9 p-0" title="Load Backup (.json)">
                                     <i data-lucide="upload" class="w-4 h-4"></i>
                                 </button>
                                 <input id="wordBankFileInput" type="file" accept=".json,application/json" class="is-hidden">
@@ -265,421 +315,431 @@
                 </div>
             </section>
 
+            <!-- DICTIONARY STAGE CONTAINER -->
             <div class="stage-container max-w-5xl mx-auto space-y-5 pb-10">
 
-                <!-- 1. HERO HEADER & INTERACTIVE + / - / ? FORMULA CARD -->
-                <section class="glass-panel p-4 sm:p-6">
-                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                        <!-- Left Title, Badges, Description & Signal Word Stickers -->
-                        <div class="lg:col-span-7 space-y-3">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <span id="tenseCategory" class="px-2.5 py-0.5 rounded-lg text-[11px] font-black uppercase tracking-wider border-2">
-                                    Present
-                                </span>
-                                <span id="tenseIndexBadge" class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-[11px] font-black text-slate-500 dark:text-slate-300">
-                                    #1 of 16
-                                </span>
-                                <span id="masteredHeroBadge" class="is-hidden inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-green text-white border-2 border-dark dark:border-slate-500 text-[10px] font-black uppercase tracking-wider">
-                                    <i data-lucide="circle-check" class="w-3 h-3"></i>
-                                    <span>Mastered</span>
-                                </span>
-                            </div>
-
-                            <h2 id="tenseTitle" class="font-heading font-bold text-3xl sm:text-4xl uppercase tracking-tight leading-none text-dark dark:text-white">
-                                Simple Present
-                            </h2>
-
-                            <p id="tenseDesc" class="text-sm sm:text-base font-bold text-slate-600 dark:text-slate-300 leading-relaxed">
-                                Used for facts, habits, daily routines, and fixed schedules.
-                            </p>
-
-                            <!-- Time Signal Word Stickers -->
-                            <div class="pt-1">
-                                <p class="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-400 mb-2">
-                                    Time Signal Words
-                                </p>
-                                <div id="signalWordsList" class="flex flex-wrap gap-2"></div>
-                            </div>
-                        </div>
-
-                        <!-- Right Formula (+ / - / ?) & Model Example Card -->
-                        <div class="lg:col-span-5 p-4 rounded-2xl bg-slate-100/90 dark:bg-slate-900/75 border-3 border-dark dark:border-slate-600 shadow-hard-sm space-y-3">
-                            <div class="flex items-center justify-between gap-2">
-                                <div class="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-300">
-                                    <i data-lucide="square-function" class="w-4 h-4 text-blue"></i>
-                                    <span>Formula &amp; Pattern</span>
-                                </div>
-
-                                <!-- + / - / ? Form Switcher -->
-                                <div class="seg-track grid grid-cols-3 gap-1" role="group" aria-label="Sentence form">
-                                    <button type="button" id="formBtnPos" onclick="App.setSentenceForm('pos')" class="seg-btn is-active">+ Pos</button>
-                                    <button type="button" id="formBtnNeg" onclick="App.setSentenceForm('neg')" class="seg-btn">- Neg</button>
-                                    <button type="button" id="formBtnQ" onclick="App.setSentenceForm('q')" class="seg-btn">? Q</button>
-                                </div>
-                            </div>
-
-                            <div class="px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 font-mono font-extrabold text-sm sm:text-base text-dark dark:text-white text-center select-text">
-                                <span id="tenseFormula">S + V1 (s/es)</span>
-                            </div>
-
-                            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/80 dark:bg-slate-800/80 border-2 border-slate-200 dark:border-slate-700">
-                                <p id="heroExampleText" class="text-xs sm:text-sm font-bold text-dark dark:text-slate-100 italic select-text flex-1">
-                                    I play tennis every Sunday.
-                                </p>
-                                <button type="button" id="heroSpeakBtn" onclick="App.speakHeroExample()" aria-label="Listen to example sentence"
-                                    class="btn-chunky bg-white dark:bg-slate-700 text-dark dark:text-white w-8 h-8 p-0 flex-shrink-0" title="Listen">
-                                    <i data-lucide="volume-2" class="w-4 h-4 text-blue"></i>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- 2. INTERACTIVE TIMELINE VISUALIZER & SANDBOX BUILDER -->
-                <section id="timelineCard" class="glass-panel p-4 sm:p-5 space-y-3.5">
-                    <!-- Stage Header: Mode Switch + Actions -->
-                    <div class="flex flex-wrap items-center justify-between gap-2.5">
-                        <div class="seg-track inline-flex items-center gap-1" role="tablist" aria-label="Timeline mode">
-                            <button type="button" id="modeExploreBtn" onclick="App.setStageMode('explore')" class="seg-btn is-active-blue flex items-center gap-1.5">
-                                <i data-lucide="compass" class="w-3.5 h-3.5"></i>
-                                <span>Explore Timeline</span>
-                            </button>
-                            <button type="button" id="modeBuilderBtn" onclick="App.setStageMode('builder')" class="seg-btn flex items-center gap-1.5">
-                                <i data-lucide="wrench" class="w-3.5 h-3.5"></i>
-                                <span>Timeline Builder</span>
-                            </button>
-                        </div>
-
-                        <!-- Explore Controls -->
-                        <div id="exploreControls" class="flex items-center gap-2">
-                            <button type="button" id="stepTimelineBtn" onclick="App.stepTimeline()"
-                                class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white px-3 py-1.5 text-xs font-heading font-bold uppercase tracking-wide gap-1.5"
-                                title="Step through timeline events one by one">
-                                <i data-lucide="play" class="w-3.5 h-3.5 text-orange"></i>
-                                <span>Step</span>
-                            </button>
-                            <button type="button" id="replayTimelineBtn" onclick="App.replayAnimation()"
-                                class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white px-3 py-1.5 text-xs font-heading font-bold uppercase tracking-wide gap-1.5"
-                                title="Replay timeline animation">
-                                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-blue"></i>
-                                <span>Replay</span>
-                            </button>
-                        </div>
-
-                        <!-- Builder Controls -->
-                        <div id="builderControls" class="is-hidden flex flex-wrap items-center gap-1.5">
-                            <button type="button" id="builderUndoBtn" onclick="App.undoBuilder()"
-                                class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white px-2.5 py-1.5 text-xs font-heading font-bold uppercase tracking-wide gap-1"
-                                title="Undo last placement">
-                                <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
-                                <span class="hidden sm:inline">Undo</span>
-                            </button>
-                            <button type="button" id="builderHintBtn" onclick="App.showBuilderHint()"
-                                class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white px-2.5 py-1.5 text-xs font-heading font-bold uppercase tracking-wide gap-1"
-                                title="Show what this tense needs">
-                                <i data-lucide="lightbulb" class="w-3.5 h-3.5 text-orange"></i>
-                                <span class="hidden sm:inline">Hint</span>
-                            </button>
-                            <button type="button" id="builderSolutionBtn" onclick="App.toggleBuilderSolution()"
-                                class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white px-2.5 py-1.5 text-xs font-heading font-bold uppercase tracking-wide gap-1"
-                                title="Toggle translucent solution overlay">
-                                <i data-lucide="eye" class="w-3.5 h-3.5 text-blue"></i>
-                                <span class="hidden sm:inline">Solution</span>
-                            </button>
-                            <button type="button" id="builderClearBtn" onclick="App.resetBuilder()"
-                                class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white px-2.5 py-1.5 text-xs font-heading font-bold uppercase tracking-wide gap-1"
-                                title="Clear placed items">
-                                <i data-lucide="trash-2" class="w-3.5 h-3.5 text-pink"></i>
-                                <span class="hidden sm:inline">Clear</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Past - NOW - Future Visual Canvas -->
-                    <div id="timelineContainer" onclick="App.handleTimelineClick(event)" class="timeline-stage">
-                        <div class="timeline-track-line"></div>
-                        <div class="timeline-now-line"></div>
-                        <div class="timeline-now-pill">NOW</div>
-
-                        <div class="absolute top-3 left-3.5 flex items-center gap-1 opacity-60 pointer-events-none">
-                            <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-dark dark:text-slate-200"></i>
-                            <span class="font-heading font-bold text-xs uppercase tracking-widest text-dark dark:text-slate-200">Past</span>
-                        </div>
-                        <div class="absolute top-3 right-3.5 flex items-center gap-1 opacity-60 pointer-events-none">
-                            <span class="font-heading font-bold text-xs uppercase tracking-widest text-dark dark:text-slate-200">Future</span>
-                            <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-dark dark:text-slate-200"></i>
-                        </div>
-
-                        <span id="builderBadge" class="is-hidden absolute bottom-2.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-orange text-white border-2 border-dark text-[10px] font-black uppercase tracking-widest z-30 pointer-events-none">
-                            Builder Mode · Pick a tool and click the canvas
-                        </span>
-                        <span id="stepStatusBadge" class="is-hidden absolute bottom-2.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-blue text-white border-2 border-dark text-[10px] font-black uppercase tracking-widest z-30 pointer-events-none">
-                            Step 1 / 2
-                        </span>
-
-                        <!-- Translucent Ghost Solution Overlay + Main Timeline Layer -->
-                        <div id="solutionLayer" class="absolute inset-0 z-10 pointer-events-none"></div>
-                        <div id="timelineLayer" class="absolute inset-0 z-20 pointer-events-none"></div>
-                    </div>
-
-                    <!-- Builder Dock (Shown when Builder mode is active) -->
-                    <div id="builderDock" class="is-hidden p-3.5 rounded-2xl bg-slate-100/90 dark:bg-slate-900/75 border-2 border-slate-300 dark:border-slate-700 space-y-3">
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                            <button type="button" id="tool-pin" onclick="App.selectTool('pin')" class="tool-chip">
-                                <span class="w-7 h-7 rounded-full bg-blue border-2 border-dark flex items-center justify-center text-white">
-                                    <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
-                                </span>
-                                <span class="font-heading font-bold text-[11px] uppercase text-dark dark:text-slate-100">Event Pin</span>
-                            </button>
-                            <button type="button" id="tool-range" onclick="App.selectTool('range')" class="tool-chip">
-                                <span class="w-10 h-4 rounded-md bg-green border-2 border-dark flex items-center justify-center"></span>
-                                <span class="font-heading font-bold text-[11px] uppercase text-dark dark:text-slate-100">Duration Range</span>
-                            </button>
-                            <button type="button" id="tool-arrow" onclick="App.selectTool('arrow')" class="tool-chip">
-                                <span class="w-9 h-7 rounded-md bg-orange/15 border-2 border-orange flex items-center justify-center text-orange">
-                                    <i data-lucide="move-horizontal" class="w-4 h-4"></i>
-                                </span>
-                                <span class="font-heading font-bold text-[11px] uppercase text-dark dark:text-slate-100">Result Arrow</span>
-                            </button>
-                            <button type="button" id="tool-marker" onclick="App.selectTool('marker')" class="tool-chip">
-                                <span class="w-7 h-7 rounded-md bg-pink/15 border-2 border-pink flex items-center justify-center text-pink">
-                                    <i data-lucide="flag" class="w-3.5 h-3.5"></i>
-                                </span>
-                                <span class="font-heading font-bold text-[11px] uppercase text-dark dark:text-slate-100">Time Marker</span>
-                            </button>
-                        </div>
-
-                        <!-- Selected Item Fine-Control Bar -->
-                        <div id="builderInspector" class="is-hidden px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border-2 border-blue/50 flex flex-wrap items-center justify-between gap-2">
-                            <span id="builderInspectorLabel" class="text-xs font-extrabold text-blue">Selected: Pin</span>
-                            <div class="flex flex-wrap items-center gap-1.5">
-                                <div id="builderWidthControls" class="flex items-center gap-1 mr-1">
-                                    <button type="button" onclick="App.resizeSelectedItem(-6)" class="btn-chunky bg-slate-100 dark:bg-slate-700 text-dark dark:text-white px-2 py-1 text-[10px]" title="Narrower">
-                                        <i data-lucide="minus" class="w-3 h-3"></i>
-                                        <span>Width</span>
-                                    </button>
-                                    <button type="button" onclick="App.resizeSelectedItem(6)" class="btn-chunky bg-slate-100 dark:bg-slate-700 text-dark dark:text-white px-2 py-1 text-[10px]" title="Wider">
-                                        <i data-lucide="plus" class="w-3 h-3"></i>
-                                        <span>Width</span>
-                                    </button>
-                                </div>
-                                <button type="button" onclick="App.nudgeSelectedItem(-5)" class="btn-chunky bg-slate-100 dark:bg-slate-700 text-dark dark:text-white px-2 py-1 text-[10px]" title="Move left (Past)">
-                                    <i data-lucide="chevron-left" class="w-3 h-3"></i>
-                                </button>
-                                <button type="button" onclick="App.nudgeSelectedItem(5)" class="btn-chunky bg-slate-100 dark:bg-slate-700 text-dark dark:text-white px-2 py-1 text-[10px]" title="Move right (Future)">
-                                    <i data-lucide="chevron-right" class="w-3 h-3"></i>
-                                </button>
-                                <button type="button" onclick="App.deleteSelectedItem()" class="btn-chunky bg-pink text-white px-2.5 py-1 text-[10px] gap-1">
-                                    <i data-lucide="trash-2" class="w-3 h-3"></i>
-                                    <span>Remove</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
-                            <p id="builderFeedback" class="text-xs sm:text-sm font-extrabold text-slate-600 dark:text-slate-300 min-h-[20px]">
-                                Select a tool above, then click on the timeline. Drag any placed item to reposition.
-                            </p>
-                            <button type="button" id="checkBuilderBtn" onclick="App.checkBuilder()"
-                                class="btn-chunky bg-green text-white px-4 py-2 text-xs font-heading font-bold uppercase tracking-wider gap-1.5 flex-shrink-0">
-                                <i data-lucide="circle-check" class="w-4 h-4"></i>
-                                <span>Check Answer</span>
-                            </button>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- 3. TEACHING RULES & INTERACTIVE PRACTICE DECK -->
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-
-                    <!-- Left Card: Usage Rules, Watch Out Mistake & Class Example Note -->
-                    <section class="glass-panel p-4 sm:p-5 flex flex-col gap-4">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-9 h-9 rounded-xl bg-orange/15 text-orange border-2 border-dark dark:border-slate-500 flex items-center justify-center flex-shrink-0">
-                                <i data-lucide="lightbulb" class="w-5 h-5"></i>
-                            </div>
-                            <div>
-                                <h3 class="font-heading font-bold text-lg uppercase tracking-tight leading-none text-dark dark:text-white">When to Use</h3>
-                                <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400 mt-0.5">Core situations &amp; common errors</p>
-                            </div>
-                        </div>
-
-                        <ul id="usageList" class="space-y-2.5"></ul>
-
-                        <!-- Common Mistake Callout -->
-                        <div class="p-3.5 rounded-2xl bg-pink/5 dark:bg-pink/10 border-2 border-pink/35 space-y-2">
-                            <div class="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-pink">
-                                <i data-lucide="triangle-alert" class="w-3.5 h-3.5"></i>
-                                <span>Watch Out · Common Mistake</span>
-                            </div>
-                            <p id="mistakeWrong" class="text-xs font-extrabold text-pink line-through select-text"></p>
-                            <p id="mistakeRight" class="text-xs font-extrabold text-green select-text"></p>
-                            <p id="mistakeTip" class="text-[11px] font-bold text-slate-600 dark:text-slate-300 leading-snug"></p>
-                        </div>
-
-                        <!-- Teacher Custom Class Example (LocalStorage per tense) -->
-                        <div class="mt-auto pt-3 border-t-2 border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
-                            <div class="flex items-center justify-between gap-2">
-                                <label for="customExampleInput" class="text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-300 flex items-center gap-1.5">
-                                    <i data-lucide="pencil" class="w-3.5 h-3.5 text-blue"></i>
-                                    <span>My Class Example (Saved on Device)</span>
-                                </label>
-                                <span id="customExampleStatus" class="text-[10px] font-extrabold text-slate-400">Auto-saves</span>
-                            </div>
-                            <input type="text" id="customExampleInput" maxlength="140"
-                                placeholder="Write your own board example for students..."
-                                class="w-full px-3 py-2 text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600 focus:border-blue rounded-xl text-dark dark:text-slate-100 placeholder-slate-400 outline-none select-text transition-colors">
-                        </div>
-                    </section>
-
-                    <!-- Right Card: Live Sentence Lab & Quick Spot-Check Quiz -->
-                    <section class="glass-panel p-4 sm:p-5 flex flex-col gap-4">
-                        <div class="flex items-center justify-between gap-2">
-                            <div class="seg-track inline-flex items-center gap-1" role="tablist" aria-label="Practice lab mode">
-                                <button type="button" id="tabLabBtn" onclick="App.setLabTab('lab')" class="seg-btn is-active-blue flex items-center gap-1.5">
-                                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                                    <span>Sentence Lab</span>
-                                </button>
-                                <button type="button" id="tabQuizBtn" onclick="App.setLabTab('quiz')" class="seg-btn flex items-center gap-1.5">
-                                    <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
-                                    <span>Quick Quiz</span>
-                                    <span id="quizBadge" class="px-1.5 py-0.2 rounded-md bg-slate-200 dark:bg-slate-700 text-[10px] font-black text-slate-600 dark:text-slate-200">0/2</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Live Sentence Conjugator Lab -->
-                        <div id="labPanel" class="flex-1 flex flex-col gap-3.5">
-                            <div>
-                                <p class="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5">Subject</p>
-                                <div id="labSubjects" class="flex flex-wrap gap-1.5"></div>
-                            </div>
-
-                            <div>
-                                <p class="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5">Verb Action</p>
-                                <div id="labVerbs" class="flex flex-wrap gap-1.5"></div>
-                            </div>
-
-                            <div class="mt-auto p-4 rounded-2xl bg-slate-100/95 dark:bg-slate-900/80 border-3 border-dark dark:border-slate-600 shadow-hard-sm space-y-3">
-                                <div class="flex items-center justify-between gap-2">
-                                    <span class="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">
-                                        Generated Output
+                <!-- A. INTERACTIVE TENSE STAGE (16 Verb Tenses) -->
+                <div id="tenseStage" class="space-y-5">
+                    <!-- 1. HERO HEADER & INTERACTIVE + / - / ? FORMULA CARD -->
+                    <section class="glass-panel p-4 sm:p-6">
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                            <div class="lg:col-span-7 space-y-3">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span id="tenseCategory" class="px-2.5 py-0.5 rounded-lg text-[11px] font-black uppercase tracking-wider border-2">
+                                        Present Tense
                                     </span>
-                                    <span class="text-[10px] font-extrabold text-blue">Matches + / - / ? toggle above</span>
+                                    <span id="tenseCefrBadge" class="gd-cefr">A1</span>
+                                    <span id="tenseIndexBadge" class="px-2 py-0.5 rounded-lg bg-surface-muted border border-line-muted text-[11px] font-black text-ink-muted">
+                                        #1 of 81
+                                    </span>
+                                    <span id="masteredHeroBadge" class="is-hidden inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-green text-on-green border-2 border-line text-[10px] font-black uppercase tracking-wider">
+                                        <i data-lucide="circle-check" class="w-3 h-3"></i>
+                                        <span>Mastered</span>
+                                    </span>
                                 </div>
 
-                                <p id="labSentenceOutput" class="font-heading font-bold text-lg sm:text-xl leading-snug text-dark dark:text-white select-text">
-                                    I play tennis every day.
+                                <h2 id="tenseTitle" class="font-heading font-bold text-3xl sm:text-4xl uppercase tracking-tight leading-none text-ink">
+                                    Simple Present
+                                </h2>
+
+                                <p id="tenseDesc" class="text-sm sm:text-base font-bold text-ink-muted leading-relaxed">
+                                    Used for facts, habits, daily routines, and fixed schedules.
                                 </p>
 
-                                <div class="flex items-center gap-2 pt-1">
-                                    <button type="button" id="labSpeakBtn" onclick="App.speakLabSentence()"
-                                        class="btn-chunky bg-blue text-white px-3 py-1.5 text-xs font-heading font-bold uppercase tracking-wide gap-1.5">
-                                        <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
-                                        <span>Speak</span>
-                                    </button>
-                                    <button type="button" id="labCopyBtn" onclick="App.copyLabSentence()"
-                                        class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white px-3 py-1.5 text-xs font-heading font-bold uppercase tracking-wide gap-1.5">
-                                        <i data-lucide="copy" class="w-3.5 h-3.5 text-orange"></i>
-                                        <span>Copy</span>
+                                <div class="pt-1">
+                                    <p class="text-[10px] font-black uppercase tracking-widest text-ink-muted mb-2">Time Signal Words</p>
+                                    <div id="signalWordsList" class="flex flex-wrap gap-2"></div>
+                                </div>
+
+                                <div id="tenseRelatedWrap" class="pt-2 border-t-2 border-line-muted/50">
+                                    <p class="text-[10px] font-black uppercase tracking-widest text-ink-muted mb-2">See Also</p>
+                                    <div id="tenseRelatedList" class="flex flex-wrap gap-1.5"></div>
+                                </div>
+                            </div>
+
+                            <!-- Formula (+ / - / ?) & Model Example Card -->
+                            <div class="lg:col-span-5 p-4 rounded-2xl bg-surface-muted border-[3px] border-line shadow-hard-sm space-y-3">
+                                <div class="flex items-center justify-between gap-2 flex-wrap">
+                                    <div class="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-ink-muted">
+                                        <i data-lucide="square-function" class="w-4 h-4 text-blue-ink"></i>
+                                        <span>Formula &amp; Pattern</span>
+                                    </div>
+
+                                    <div class="seg-track grid grid-cols-3 gap-1" role="group" aria-label="Sentence form">
+                                        <button type="button" id="formBtnPos" onclick="App.setSentenceForm('pos')" class="seg-btn is-active">+ Pos</button>
+                                        <button type="button" id="formBtnNeg" onclick="App.setSentenceForm('neg')" class="seg-btn">- Neg</button>
+                                        <button type="button" id="formBtnQ" onclick="App.setSentenceForm('q')" class="seg-btn">? Q</button>
+                                    </div>
+                                </div>
+
+                                <div class="px-3.5 py-2.5 rounded-xl bg-card border-2 border-line font-mono font-bold text-sm sm:text-base text-ink text-center select-text">
+                                    <span id="tenseFormula">S + V1 (s/es)</span>
+                                </div>
+
+                                <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-card border-2 border-line-muted">
+                                    <p id="heroExampleText" class="text-xs sm:text-sm font-bold text-ink italic select-text flex-1">
+                                        I play tennis every Sunday.
+                                    </p>
+                                    <button type="button" id="heroSpeakBtn" onclick="App.speakHeroExample()" aria-label="Listen to example sentence"
+                                        class="btn-chunky bg-surface-muted text-blue-ink w-8 h-8 p-0 flex-shrink-0" title="Listen">
+                                        <i data-lucide="volume-2" class="w-4 h-4"></i>
                                     </button>
                                 </div>
                             </div>
                         </div>
+                    </section>
 
-                        <!-- Quick Spot-Check Quiz -->
-                        <div id="quizPanel" class="is-hidden flex-1 flex flex-col gap-3">
-                            <div class="flex items-center justify-between gap-2">
-                                <span id="quizScoreLabel" class="text-xs font-extrabold text-slate-600 dark:text-slate-300">Answer both questions cleanly</span>
-                                <button type="button" id="quizResetBtn" onclick="App.resetQuiz()"
-                                    class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white px-2.5 py-1 text-[10px] font-heading font-bold uppercase tracking-wide gap-1">
-                                    <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
-                                    <span>Retry</span>
+                    <!-- 2. INTERACTIVE TIMELINE VISUALIZER & BUILDER -->
+                    <section id="timelineCard" class="glass-panel p-4 sm:p-5 space-y-3.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2.5">
+                            <div class="seg-track inline-flex items-center gap-1" role="tablist" aria-label="Timeline mode">
+                                <button type="button" id="modeExploreBtn" onclick="App.setStageMode('explore')" class="seg-btn is-active-blue flex items-center gap-1.5">
+                                    <i data-lucide="compass" class="w-3.5 h-3.5"></i>
+                                    <span>Explore Timeline</span>
+                                </button>
+                                <button type="button" id="modeBuilderBtn" onclick="App.setStageMode('builder')" class="seg-btn flex items-center gap-1.5">
+                                    <i data-lucide="wrench" class="w-3.5 h-3.5"></i>
+                                    <span>Timeline Builder</span>
                                 </button>
                             </div>
-                            <div id="quizContainer" class="space-y-3"></div>
+
+                            <div id="exploreControls" class="flex items-center gap-2">
+                                <button type="button" id="stepTimelineBtn" onclick="App.stepTimeline()"
+                                    class="btn-chunky bg-card text-ink px-3 py-1.5 text-xs font-heading font-bold uppercase tracking-wide gap-1.5"
+                                    title="Show timeline shapes one by one">
+                                    <i data-lucide="play" class="w-3.5 h-3.5 text-orange-ink"></i>
+                                    <span>Step</span>
+                                </button>
+                                <button type="button" id="replayTimelineBtn" onclick="App.replayAnimation()"
+                                    class="btn-chunky bg-card text-ink px-3 py-1.5 text-xs font-heading font-bold uppercase tracking-wide gap-1.5"
+                                    title="Replay timeline animation">
+                                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-blue-ink"></i>
+                                    <span>Replay</span>
+                                </button>
+                            </div>
+
+                            <div id="builderControls" class="is-hidden flex flex-wrap items-center gap-1.5">
+                                <button type="button" id="builderUndoBtn" onclick="App.undoBuilder()"
+                                    class="btn-chunky bg-card text-ink px-2.5 py-1.5 text-xs font-heading font-bold uppercase tracking-wide gap-1" title="Undo last change">
+                                    <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+                                    <span class="hidden sm:inline">Undo</span>
+                                </button>
+                                <button type="button" id="builderHintBtn" onclick="App.showBuilderHint()"
+                                    class="btn-chunky bg-card text-ink px-2.5 py-1.5 text-xs font-heading font-bold uppercase tracking-wide gap-1" title="Show what this tense needs">
+                                    <i data-lucide="lightbulb" class="w-3.5 h-3.5 text-orange-ink"></i>
+                                    <span class="hidden sm:inline">Hint</span>
+                                </button>
+                                <button type="button" id="builderSolutionBtn" onclick="App.toggleBuilderSolution()"
+                                    class="btn-chunky bg-card text-ink px-2.5 py-1.5 text-xs font-heading font-bold uppercase tracking-wide gap-1" title="Toggle answer guide overlay">
+                                    <i data-lucide="eye" class="w-3.5 h-3.5 text-blue-ink"></i>
+                                    <span class="hidden sm:inline">Guide</span>
+                                </button>
+                                <button type="button" id="builderClearBtn" onclick="App.resetBuilder()"
+                                    class="btn-chunky bg-card text-ink px-2.5 py-1.5 text-xs font-heading font-bold uppercase tracking-wide gap-1" title="Clear placed shapes">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5 text-pink-ink"></i>
+                                    <span class="hidden sm:inline">Clear</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="timelineContainer" onclick="App.handleTimelineClick(event)" class="timeline-stage">
+                            <div class="timeline-track-line"></div>
+                            <div class="timeline-now-line"></div>
+                            <div class="timeline-now-pill">NOW</div>
+
+                            <div class="absolute top-3 left-3.5 flex items-center gap-1 opacity-70 pointer-events-none">
+                                <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-ink"></i>
+                                <span class="font-heading font-bold text-xs uppercase tracking-widest text-ink">Past</span>
+                            </div>
+                            <div class="absolute top-3 right-3.5 flex items-center gap-1 opacity-70 pointer-events-none">
+                                <span class="font-heading font-bold text-xs uppercase tracking-widest text-ink">Future</span>
+                                <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-ink"></i>
+                            </div>
+
+                            <span id="builderBadge" class="is-hidden absolute bottom-2.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-orange text-on-orange border-2 border-line text-[10px] font-black uppercase tracking-widest z-30 pointer-events-none">
+                                Build Mode · Pick a shape and click the timeline
+                            </span>
+                            <span id="stepStatusBadge" class="is-hidden absolute bottom-2.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-blue text-on-blue border-2 border-line text-[10px] font-black uppercase tracking-widest z-30 pointer-events-none">
+                                Step 1 / 2
+                            </span>
+
+                            <div id="solutionLayer" class="absolute inset-0 z-10 pointer-events-none"></div>
+                            <div id="timelineLayer" class="absolute inset-0 z-20 pointer-events-none"></div>
+                        </div>
+
+                        <div id="builderDock" class="is-hidden p-3.5 rounded-2xl bg-surface-muted border-2 border-line-muted space-y-3">
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                                <button type="button" id="tool-pin" onclick="App.selectTool('pin')" class="tool-chip">
+                                    <span class="w-7 h-7 rounded-full bg-blue text-on-blue border-2 border-line flex items-center justify-center">
+                                        <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+                                    </span>
+                                    <span class="font-heading font-bold text-[11px] uppercase text-ink">Event Pin</span>
+                                </button>
+                                <button type="button" id="tool-range" onclick="App.selectTool('range')" class="tool-chip">
+                                    <span class="w-10 h-4 rounded-md bg-green border-2 border-line flex items-center justify-center"></span>
+                                    <span class="font-heading font-bold text-[11px] uppercase text-ink">Duration Range</span>
+                                </button>
+                                <button type="button" id="tool-arrow" onclick="App.selectTool('arrow')" class="tool-chip">
+                                    <span class="w-9 h-7 rounded-md bg-orange/15 border-2 border-orange flex items-center justify-center text-orange-ink">
+                                        <i data-lucide="move-horizontal" class="w-4 h-4"></i>
+                                    </span>
+                                    <span class="font-heading font-bold text-[11px] uppercase text-ink">Result Arrow</span>
+                                </button>
+                                <button type="button" id="tool-marker" onclick="App.selectTool('marker')" class="tool-chip">
+                                    <span class="w-7 h-7 rounded-md bg-pink/15 border-2 border-pink flex items-center justify-center text-pink-ink">
+                                        <i data-lucide="flag" class="w-3.5 h-3.5"></i>
+                                    </span>
+                                    <span class="font-heading font-bold text-[11px] uppercase text-ink">Time Marker</span>
+                                </button>
+                            </div>
+
+                            <div id="builderInspector" class="is-hidden px-3 py-2 rounded-xl bg-card border-2 border-blue/50 flex flex-wrap items-center justify-between gap-2">
+                                <span id="builderInspectorLabel" class="text-xs font-extrabold text-blue-ink">Selected: Pin</span>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <div id="builderWidthControls" class="flex items-center gap-1 mr-1">
+                                        <button type="button" onclick="App.resizeSelectedItem(-6)" class="btn-chunky bg-surface-muted text-ink px-2 py-1 text-[10px]" title="Narrower">
+                                            <i data-lucide="minus" class="w-3 h-3"></i>
+                                            <span>Width</span>
+                                        </button>
+                                        <button type="button" onclick="App.resizeSelectedItem(6)" class="btn-chunky bg-surface-muted text-ink px-2 py-1 text-[10px]" title="Wider">
+                                            <i data-lucide="plus" class="w-3 h-3"></i>
+                                            <span>Width</span>
+                                        </button>
+                                    </div>
+                                    <button type="button" onclick="App.nudgeSelectedItem(-5)" class="btn-chunky bg-surface-muted text-ink px-2 py-1 text-[10px]" title="Move left (Past)">
+                                        <i data-lucide="chevron-left" class="w-3 h-3"></i>
+                                    </button>
+                                    <button type="button" onclick="App.nudgeSelectedItem(5)" class="btn-chunky bg-surface-muted text-ink px-2 py-1 text-[10px]" title="Move right (Future)">
+                                        <i data-lucide="chevron-right" class="w-3 h-3"></i>
+                                    </button>
+                                    <button type="button" onclick="App.deleteSelectedItem()" class="btn-chunky bg-pink text-on-pink px-2.5 py-1 text-[10px] gap-1">
+                                        <i data-lucide="trash-2" class="w-3 h-3"></i>
+                                        <span>Remove</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
+                                <p id="builderFeedback" class="text-xs sm:text-sm font-extrabold text-ink-muted min-h-[20px]">
+                                    Pick a shape above, then click on the timeline. Drag any placed item to move it.
+                                </p>
+                                <button type="button" id="checkBuilderBtn" onclick="App.checkBuilder()"
+                                    class="btn-chunky bg-green text-on-green px-4 py-2 text-xs font-heading font-bold uppercase tracking-wider gap-1.5 flex-shrink-0">
+                                    <i data-lucide="circle-check" class="w-4 h-4"></i>
+                                    <span>Check Answer</span>
+                                </button>
+                            </div>
                         </div>
                     </section>
+
+                    <!-- 3. TEACHING RULES & INTERACTIVE PRACTICE DECK -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                        <section class="glass-panel p-4 sm:p-5 flex flex-col gap-4">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-9 h-9 rounded-xl bg-orange/15 text-orange-ink border-2 border-line flex items-center justify-center flex-shrink-0">
+                                    <i data-lucide="lightbulb" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-heading font-bold text-lg uppercase tracking-tight leading-none text-ink">When to Use</h3>
+                                    <p class="text-[11px] font-bold text-ink-muted mt-0.5">Core situations &amp; common errors</p>
+                                </div>
+                            </div>
+
+                            <ul id="usageList" class="space-y-2.5"></ul>
+
+                            <div class="p-3.5 rounded-2xl bg-pink/10 border-2 border-pink/40 space-y-2">
+                                <div class="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-pink-ink">
+                                    <i data-lucide="triangle-alert" class="w-3.5 h-3.5"></i>
+                                    <span>Watch Out · Common Mistake</span>
+                                </div>
+                                <p id="mistakeWrong" class="text-xs font-extrabold text-pink-ink line-through select-text"></p>
+                                <p id="mistakeRight" class="text-xs font-extrabold text-green-ink select-text"></p>
+                                <p id="mistakeTip" class="text-[11px] font-bold text-ink-muted leading-snug"></p>
+                            </div>
+
+                            <div class="mt-auto pt-3 border-t-2 border-line-muted/60 space-y-1.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <label for="customExampleInput" class="text-[11px] font-black uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
+                                        <i data-lucide="pencil" class="w-3.5 h-3.5 text-blue-ink"></i>
+                                        <span>My Class Example</span>
+                                    </label>
+                                    <span id="customExampleStatus" class="text-[10px] font-extrabold text-ink-muted">Auto-saves</span>
+                                </div>
+                                <input type="text" id="customExampleInput" maxlength="160"
+                                    placeholder="Write your own board example for students..."
+                                    class="w-full px-3 py-2 text-xs sm:text-sm font-bold bg-surface-muted border-2 border-line-muted focus:border-blue rounded-xl text-ink placeholder:text-ink-muted/70 outline-none select-text transition-colors">
+                            </div>
+                        </section>
+
+                        <section class="glass-panel p-4 sm:p-5 flex flex-col gap-4">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="seg-track inline-flex items-center gap-1" role="tablist" aria-label="Practice lab mode">
+                                    <button type="button" id="tabLabBtn" onclick="App.setLabTab('lab')" class="seg-btn is-active-blue flex items-center gap-1.5">
+                                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                        <span>Sentence Lab</span>
+                                    </button>
+                                    <button type="button" id="tabQuizBtn" onclick="App.setLabTab('quiz')" class="seg-btn flex items-center gap-1.5">
+                                        <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+                                        <span>Quick Check</span>
+                                        <span id="quizBadge" class="px-1.5 py-0.5 rounded-md bg-card text-[10px] font-black text-ink-muted">0/2</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div id="labPanel" class="flex-1 flex flex-col gap-3.5">
+                                <div>
+                                    <p class="text-[10px] font-black uppercase tracking-widest text-ink-muted mb-1.5">Subject</p>
+                                    <div id="labSubjects" class="flex flex-wrap gap-1.5"></div>
+                                </div>
+
+                                <div>
+                                    <p class="text-[10px] font-black uppercase tracking-widest text-ink-muted mb-1.5">Verb Action</p>
+                                    <div id="labVerbs" class="flex flex-wrap gap-1.5"></div>
+                                </div>
+
+                                <div class="mt-auto p-4 rounded-2xl bg-surface-muted border-[3px] border-line shadow-hard-sm space-y-3">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-[10px] font-black uppercase tracking-widest text-ink-muted">Example Sentence</span>
+                                        <span class="text-[10px] font-extrabold text-blue-ink">Follows + / - / ? above</span>
+                                    </div>
+
+                                    <p id="labSentenceOutput" class="font-heading font-bold text-lg sm:text-xl leading-snug text-ink select-text">
+                                        I play every day.
+                                    </p>
+
+                                    <p id="labVerbNote" class="is-hidden px-2.5 py-1.5 rounded-xl bg-orange/15 border border-orange/40 text-[11px] font-bold text-orange-ink leading-snug"></p>
+
+                                    <div class="flex items-center gap-2 pt-1">
+                                        <button type="button" id="labSpeakBtn" onclick="App.speakLabSentence()"
+                                            class="btn-chunky bg-blue text-on-blue px-3 py-1.5 text-xs font-heading font-bold uppercase tracking-wide gap-1.5">
+                                            <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                                            <span>Speak</span>
+                                        </button>
+                                        <button type="button" id="labCopyBtn" onclick="App.copyLabSentence()"
+                                            class="btn-chunky bg-card text-ink px-3 py-1.5 text-xs font-heading font-bold uppercase tracking-wide gap-1.5">
+                                            <i data-lucide="copy" class="w-3.5 h-3.5 text-orange-ink"></i>
+                                            <span>Copy</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="quizPanel" class="is-hidden flex-1 flex flex-col gap-3">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span id="quizScoreLabel" class="text-xs font-extrabold text-ink-muted">Answer both quick checks</span>
+                                    <button type="button" id="quizResetBtn" onclick="App.resetQuiz()"
+                                        class="btn-chunky bg-card text-ink px-2.5 py-1 text-[10px] font-heading font-bold uppercase tracking-wide gap-1">
+                                        <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+                                        <span>Retry</span>
+                                    </button>
+                                </div>
+                                <div id="quizContainer" class="space-y-3"></div>
+                            </div>
+                        </section>
+                    </div>
                 </div>
+
+                <!-- B. GRAMMAR DICTIONARY TOPIC STAGE (65 Topics) -->
+                <div id="grammarStage" class="is-hidden space-y-5"></div>
+
+                <!-- C. ALL CATEGORIES OVERVIEW STAGE -->
+                <div id="overviewStage" class="is-hidden space-y-5"></div>
 
             </div>
         </main>
     </div>
 
-    <!-- SIDE-BY-SIDE COMPARE MODAL -->
+    <!-- GLOBAL INSTANT SEARCH PALETTE (Ctrl+K / '/') -->
+    <div id="searchPaletteModal" class="modal-overlay is-palette" role="dialog" aria-modal="true" aria-label="Search grammar dictionary">
+        <div class="modal-card w-full max-w-2xl max-h-[82vh] bg-card border-4 border-line rounded-[1.75rem] shadow-hard-lg flex flex-col overflow-hidden">
+            <div class="p-3.5 sm:p-4 border-b-[3px] border-line space-y-2.5 flex-none">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="search" class="w-5 h-5 text-blue-ink flex-shrink-0"></i>
+                    <input type="text" id="searchPaletteInput" autocomplete="off" spellcheck="false"
+                        placeholder="Search tenses, rules (e.g. in on at, conditional), mistakes, or verbs..."
+                        class="flex-1 min-w-0 bg-transparent text-sm sm:text-base font-bold text-ink placeholder:text-ink-muted/70 outline-none select-text">
+                    <button type="button" onclick="App.closeSearchPalette()" aria-label="Close search"
+                        class="btn-chunky bg-surface-muted text-ink w-8 h-8 p-0 flex-shrink-0">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div id="searchPaletteScopes" class="seg-track inline-flex items-center gap-1" role="group" aria-label="Search scope">
+                        <button type="button" data-search-scope="all" class="seg-btn is-active-blue">All</button>
+                        <button type="button" data-search-scope="tense" class="seg-btn">Tenses</button>
+                        <button type="button" data-search-scope="grammar" class="seg-btn">Grammar</button>
+                        <button type="button" data-search-scope="verb" class="seg-btn">Verbs</button>
+                    </div>
+                    <div id="searchPaletteCefr" class="flex flex-wrap items-center gap-1" role="group" aria-label="Filter results by CEFR level">
+                        <button type="button" data-search-cefr="all" class="gd-cefr-chip is-active">All</button>
+                        <button type="button" data-search-cefr="A1" class="gd-cefr-chip">A1</button>
+                        <button type="button" data-search-cefr="A2" class="gd-cefr-chip">A2</button>
+                        <button type="button" data-search-cefr="B1" class="gd-cefr-chip">B1</button>
+                        <button type="button" data-search-cefr="B2" class="gd-cefr-chip">B2</button>
+                        <button type="button" data-search-cefr="C1" class="gd-cefr-chip">C1</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="searchPaletteResults" role="listbox" class="flex-1 min-h-0 overflow-y-auto p-2.5 sm:p-3 custom-scrollbar"></div>
+
+            <div class="px-4 py-2 border-t-2 border-line-muted/60 bg-surface-muted flex items-center justify-between gap-2 text-[10px] font-extrabold text-ink-muted flex-none">
+                <div class="flex items-center gap-3">
+                    <span><kbd class="gd-kbd">↑↓</kbd> Move</span>
+                    <span><kbd class="gd-kbd">Enter</kbd> Open</span>
+                    <span><kbd class="gd-kbd">Esc</kbd> Close</span>
+                </div>
+                <span id="searchPaletteCount">0 shown</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- SIDE-BY-SIDE TENSE COMPARE MODAL -->
     <div id="compareModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="compareModalTitle"
         onclick="if (event.target === this) App.closeCompareModal()">
-        <div class="modal-card w-full max-w-5xl max-h-[90vh] bg-white/95 dark:bg-slate-800/95 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-[2rem] shadow-hard-lg flex flex-col overflow-hidden">
-            <div class="px-4 sm:px-6 py-3.5 border-b-[3px] border-dark dark:border-slate-600 flex items-center justify-between gap-3 flex-none">
+        <div class="modal-card w-full max-w-5xl max-h-[90vh] bg-card border-4 border-line rounded-[2rem] shadow-hard-lg flex flex-col overflow-hidden">
+            <div class="px-4 sm:px-6 py-3.5 border-b-[3px] border-line flex items-center justify-between gap-3 flex-none">
                 <div class="flex items-center gap-3 min-w-0">
-                    <div class="w-10 h-10 rounded-xl bg-orange text-white border-2 border-dark dark:border-slate-500 shadow-hard-sm flex items-center justify-center flex-shrink-0 -rotate-3">
+                    <div class="w-10 h-10 rounded-xl bg-orange text-on-orange border-2 border-line shadow-hard-sm flex items-center justify-center flex-shrink-0 -rotate-3">
                         <i data-lucide="columns-2" class="w-5 h-5"></i>
                     </div>
                     <div class="min-w-0">
-                        <h3 id="compareModalTitle" class="font-heading font-bold text-lg uppercase tracking-tight text-dark dark:text-white leading-none truncate">Compare Two Tenses</h3>
-                        <p class="text-[11px] font-bold text-slate-500 dark:text-slate-300 mt-1 truncate">Spot timeline differences &amp; grammar rules side by side</p>
+                        <h3 id="compareModalTitle" class="font-heading font-bold text-lg uppercase tracking-tight text-ink leading-none truncate">Compare Two Tenses</h3>
+                        <p class="text-[11px] font-bold text-ink-muted mt-1 truncate">Spot timeline differences &amp; grammar rules side by side</p>
                     </div>
                 </div>
                 <button type="button" onclick="App.closeCompareModal()" aria-label="Close comparison modal"
-                    class="btn-chunky bg-white dark:bg-slate-700 text-dark dark:text-white w-9 h-9 p-0 flex-shrink-0">
+                    class="btn-chunky bg-surface-muted text-ink w-9 h-9 p-0 flex-shrink-0">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
 
             <div class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 custom-scrollbar space-y-4">
-                <!-- Curated Quick Pairs -->
                 <div id="compareQuickPairs" class="flex flex-wrap gap-2"></div>
 
-                <!-- Dropdown Pickers -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                        <label for="compareSelectLeft" class="block text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 mb-1">Left Tense</label>
+                        <label for="compareSelectLeft" class="block text-[10px] font-black uppercase tracking-widest text-ink-muted mb-1">Left Tense</label>
                         <select id="compareSelectLeft" onchange="App.onCompareSelectChange()"
-                            class="w-full px-3 py-2 text-xs sm:text-sm font-extrabold bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-500 focus:border-blue rounded-xl text-dark dark:text-slate-100 outline-none cursor-pointer"></select>
+                            class="w-full px-3 py-2 text-xs sm:text-sm font-extrabold bg-surface-muted border-2 border-line focus:border-blue rounded-xl text-ink outline-none cursor-pointer"></select>
                     </div>
                     <div>
-                        <label for="compareSelectRight" class="block text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 mb-1">Right Tense</label>
+                        <label for="compareSelectRight" class="block text-[10px] font-black uppercase tracking-widest text-ink-muted mb-1">Right Tense</label>
                         <select id="compareSelectRight" onchange="App.onCompareSelectChange()"
-                            class="w-full px-3 py-2 text-xs sm:text-sm font-extrabold bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-500 focus:border-blue rounded-xl text-dark dark:text-slate-100 outline-none cursor-pointer"></select>
+                            class="w-full px-3 py-2 text-xs sm:text-sm font-extrabold bg-surface-muted border-2 border-line focus:border-blue rounded-xl text-ink outline-none cursor-pointer"></select>
                     </div>
                 </div>
 
-                <!-- Side-by-Side Comparison Panels -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div id="compareLeftPanel" class="p-4 rounded-2xl bg-slate-50/90 dark:bg-slate-900/70 border-2 border-slate-300 dark:border-slate-600 space-y-3"></div>
-                    <div id="compareRightPanel" class="p-4 rounded-2xl bg-slate-50/90 dark:bg-slate-900/70 border-2 border-slate-300 dark:border-slate-600 space-y-3"></div>
+                    <div id="compareLeftPanel" class="p-4 rounded-2xl bg-surface-muted border-2 border-line-muted space-y-3"></div>
+                    <div id="compareRightPanel" class="p-4 rounded-2xl bg-surface-muted border-2 border-line-muted space-y-3"></div>
                 </div>
 
-                <!-- Key Contrast Callout -->
-                <div id="compareTakeaway" class="p-3.5 rounded-2xl bg-blue/10 border-2 border-blue/40 text-xs sm:text-sm font-bold text-dark dark:text-slate-100 leading-relaxed"></div>
+                <div id="compareTakeaway" class="p-3.5 rounded-2xl bg-blue/10 border-2 border-blue/40 text-xs sm:text-sm font-bold text-ink leading-relaxed"></div>
             </div>
         </div>
     </div>
-
-    <!-- CONFIRMATION MODAL -->
-    <div id="confirmModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="confirmTitle"
-        onclick="if (event.target === this) App.cancelConfirm()">
-        <div class="modal-card w-full max-w-md bg-white/95 dark:bg-slate-800/95 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-[2rem] shadow-hard-lg p-6 text-center">
-            <div id="confirmIconWrap" class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-pink/15 text-pink border-2 border-dark dark:border-slate-500 shadow-hard-sm flex items-center justify-center">
-                <i data-lucide="rotate-ccw" class="w-7 h-7"></i>
-            </div>
-            <h3 id="confirmTitle" class="font-heading font-bold text-xl uppercase tracking-tight text-dark dark:text-white mb-1.5">Reset Progress?</h3>
-            <p id="confirmDesc" class="text-sm font-semibold text-slate-600 dark:text-slate-300 mb-6">This will clear your mastery badges, saved drafts, and custom board examples.</p>
-            <div class="grid grid-cols-2 gap-3">
-                <button type="button" id="confirmCancelBtn"
-                    class="btn-chunky bg-slate-100 dark:bg-slate-700 text-dark dark:text-white py-2.5 text-xs font-heading font-bold uppercase tracking-wider">
-                    Cancel
-                </button>
-                <button type="button" id="confirmOkBtn"
-                    class="btn-chunky bg-pink text-white py-2.5 text-xs font-heading font-bold uppercase tracking-wider">
-                    Reset All
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- TOAST STACK -->
-    <div id="toastContainer" aria-live="polite" class="toast-stack"></div>
 
 </body>
 

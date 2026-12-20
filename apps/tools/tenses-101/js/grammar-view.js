@@ -458,8 +458,8 @@
                                     <i data-lucide="${esc(g.icon)}" class="w-4 h-4"></i>
                                 </span>
                                 <div class="min-w-0">
-                                    <h3 class="font-heading font-bold text-base uppercase tracking-tight text-ink leading-tight truncate">${esc(g.label)}</h3>
-                                    <p class="text-[11px] font-bold text-ink-muted truncate">${esc(g.subtitle)}</p>
+                                    <h3 class="font-heading font-bold text-base uppercase tracking-tight text-ink leading-tight">${esc(g.label)}</h3>
+                                    <p class="text-[11px] font-bold text-ink-muted leading-snug mt-0.5">${esc(g.subtitle)}</p>
                                 </div>
                             </div>
                             ${range ? `<span class="gd-cefr flex-shrink-0">${esc(range)}</span>` : ''}
@@ -506,7 +506,7 @@
                         Tip: Press Ctrl+K or / to search anything
                     </span>
                 </section>
-                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">${cardsHtml}</div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">${cardsHtml}</div>
             `;
 
             ctx.refreshIcons(stage);

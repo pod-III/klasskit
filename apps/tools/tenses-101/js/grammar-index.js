@@ -260,6 +260,19 @@
             _verbDocs = null;
         }
 
+        function matchesToken(text, tok, wordRe) {
+            if (!text || !tok) return false;
+            return wordRe ? wordRe.test(text) : text.includes(tok);
+        }
+
+        function buildTokenMatcher(tok) {
+            if (tok.length <= 3 && /^[a-z0-9']+$/i.test(tok)) {
+                const escaped = tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                return new RegExp(`(?:^|[^a-z0-9'])${escaped}(?:$|[^a-z0-9'])`, 'i');
+            }
+            return null;
+        }
+
         function search(query, options = {}) {
             const q = normalizeForSearch(query);
             const scope = options.scope || 'all'; // 'all' | 'tense' | 'grammar' | 'verb'
@@ -267,6 +280,8 @@
             const customVerbs = options.customVerbs || [];
             const limit = typeof options.limit === 'number' ? options.limit : 40;
             const tokens = q ? q.split(' ').filter(Boolean) : [];
+            const tokenMatchers = tokens.map(buildTokenMatcher);
+            const qCompact = q.replace(/\s+/g, '');
 
             const hits = [];
 
@@ -291,38 +306,40 @@
                     let matchLabel = 'Rule';
                     let snippet = d.subtitle;
                     let matchedAll = true;
+                    const titleNoPunct = d.titleLow.replace(/[\/\-–—().,]+/g, ' ').replace(/\s+/g, ' ');
 
                     for (let t = 0; t < tokens.length; t += 1) {
                         const tok = tokens[t];
+                        const re = tokenMatchers[t];
                         let tokScore = 0;
 
-                        if (d.titleLow === q) tokScore = 160;
+                        if (d.titleLow === q) tokScore = 200;
                         else if (d.titleLow.startsWith(tok)) tokScore = 95;
-                        else if (d.titleLow.includes(tok)) tokScore = 70;
-                        else if (d.keywordsLow.includes(tok)) {
+                        else if (matchesToken(titleNoPunct, tok, re)) tokScore = 72;
+                        else if (matchesToken(d.keywordsLow, tok, re)) {
                             tokScore = 52;
                             if (matchLabel === 'Rule') {
                                 matchLabel = 'Signal';
                                 snippet = d.signalsRaw || d.subtitle;
                             }
-                        } else if (d.formulaLow.includes(tok)) {
+                        } else if (matchesToken(d.formulaLow, tok, re)) {
                             tokScore = 44;
                             if (matchLabel === 'Rule') {
                                 matchLabel = 'Formula';
                                 snippet = d.formulaRaw || d.subtitle;
                             }
-                        } else if (d.catLow.includes(tok)) {
+                        } else if (matchesToken(d.catLow, tok, re)) {
                             tokScore = 36;
                             if (matchLabel === 'Rule') matchLabel = 'Category';
-                        } else if (d.bodyLow.includes(tok)) {
+                        } else if (matchesToken(d.bodyLow, tok, re)) {
                             tokScore = 24;
-                        } else if (d.examplesLow.includes(tok)) {
+                        } else if (matchesToken(d.examplesLow, tok, re)) {
                             tokScore = 20;
                             if (matchLabel === 'Rule') {
                                 matchLabel = 'Example';
                                 snippet = d.examplesRaw.slice(0, 120);
                             }
-                        } else if (d.mistakesLow.includes(tok)) {
+                        } else if (matchesToken(d.mistakesLow, tok, re)) {
                             tokScore = 18;
                             if (matchLabel === 'Rule') {
                                 matchLabel = 'Mistake';
@@ -338,6 +355,9 @@
                     }
 
                     if (matchedAll && score > 0) {
+                        if (tokens.length > 1 && (titleNoPunct.includes(q) || titleNoPunct.replace(/\s+/g, '').includes(qCompact))) {
+                            score += 120;
+                        }
                         if (d.titleLow === q) matchLabel = 'Exact';
                         hits.push({ ...d, score, matchLabel, snippet });
                     }

@@ -23,6 +23,7 @@
         let _scope = 'all';
         let _cefr = 'all';
         let _query = '';
+        let _renderedQuery = null;
         let _activeIdx = 0;
         let _results = [];
         let _debounceTimer = null;
@@ -49,6 +50,7 @@
                     _query = input.value || '';
                     clearTimeout(_debounceTimer);
                     _debounceTimer = setTimeout(() => {
+                        _debounceTimer = null;
                         _activeIdx = 0;
                         renderResults();
                     }, 70);
@@ -69,6 +71,12 @@
                         }
                     } else if (e.key === 'Enter') {
                         e.preventDefault();
+                        if (_debounceTimer || _renderedQuery !== _query) {
+                            clearTimeout(_debounceTimer);
+                            _debounceTimer = null;
+                            _activeIdx = 0;
+                            renderResults();
+                        }
                         if (_results[_activeIdx]) selectResult(_results[_activeIdx]);
                     }
                 });
@@ -164,6 +172,7 @@
             const masteredTenses = new Set(state.masteredTenses);
             const masteredTopics = new Set(state.masteredTopics);
 
+            _renderedQuery = _query;
             _results = gi.search(_query, {
                 scope: _scope,
                 cefr: _cefr,
