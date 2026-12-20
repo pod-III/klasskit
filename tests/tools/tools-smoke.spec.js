@@ -11,9 +11,9 @@ const CASES = [
     },
   },
   {
-    app: 'instant-list',
+    app: 'wordlist',
     check: async (page) => {
-      await expect(page.locator('#theme-select option')).toHaveCount(10);
+      await expect(page.locator('#mode-toggle')).toBeVisible();
       await expect(page.locator('#list-container .list-item').first()).toBeVisible();
     },
   },

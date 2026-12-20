@@ -48,7 +48,7 @@ test.describe('Text Workshop (text-workshop)', () => {
       page.click('#sendInstantListBtn'),
     ]);
     await instantPage.waitForLoadState('domcontentloaded');
-    await expect(instantPage).toHaveURL(/apps\/tools\/instant-list\/index\.html\?import=handoff/);
+    await expect(instantPage).toHaveURL(/apps\/tools\/wordlist\/index\.html\?import=handoff/);
     await expect(instantPage.locator('#panel-custom')).toBeVisible();
     await expect(instantPage.locator('#custom-input')).toHaveValue(/Apple/);
     await expect(instantPage.locator('#list-container .list-item')).toHaveCount(3);

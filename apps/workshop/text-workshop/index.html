@@ -1758,7 +1758,8 @@
         // --- CROSS-APP SUPPORT: INSTANT LIST ---
         const INSTANT_LIST_HANDOFF_KEY = 'klasskit_instant_list_handoff_v1';
         const INSTANT_LIST_SETS_KEY = 'klasskit_instant_list_sets_v1';
-        const INSTANT_LIST_STATE_KEY = 'klasskit_instant-list_v1';
+        const INSTANT_LIST_STATE_KEY = 'klasskit_wordlist_v1';
+        const INSTANT_LIST_LEGACY_STATE_KEY = 'klasskit_instant-list_v1';
 
         function handoffToInstantList(text, title = 'From Text Workshop') {
             const cleanText = String(text || '').trim();
@@ -1777,7 +1778,7 @@
                 showToast('Could not prepare Instant List handoff', 'error');
                 return;
             }
-            const targetUrl = '../../tools/instant-list/index.html?import=handoff';
+            const targetUrl = '../../tools/wordlist/index.html?import=handoff';
             const opened = window.open(targetUrl, '_blank');
             if (!opened) {
                 window.location.href = targetUrl;
@@ -1819,7 +1820,7 @@
             } catch (_) {}
 
             try {
-                const rawActive = localStorage.getItem(INSTANT_LIST_STATE_KEY);
+                const rawActive = localStorage.getItem(INSTANT_LIST_STATE_KEY) || localStorage.getItem(INSTANT_LIST_LEGACY_STATE_KEY);
                 if (rawActive) {
                     const active = JSON.parse(rawActive);
                     const items = Array.isArray(active.items) && active.items.length

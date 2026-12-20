@@ -1,503 +1,395 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <!-- Supabase Auth -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
-    <script src="/supabase.js"></script>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Word List — Free English Teaching Tool | KlassKit</title>
-    <meta name="description" content="A sleek, digital list for making fair and random selections instantly. Free English teaching tool for ESL/EFL classrooms — projector-ready, no sign-in.">
-    <link rel="canonical" href="https://klasskit.fun/apps/tools/wordlist/index.html">
-    <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
-    <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
-    
-    <script src="https://unpkg.com/lucide@1.16.0"></script>
-    
-    <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
-    <script>
-        const st = localStorage.getItem('theme_random-word-list');
-        if (st === 'dark' || (!st && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-            document.documentElement.classList.add('dark');
-        } else {
-            document.documentElement.classList.remove('dark');
-        }
-    </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Word List — Free English Teaching Tool | KlassKit</title>
+  <meta name="description" content="Generate projector-ready ESL vocabulary, phonics, number, or custom lists with random picker, memory hide, shuffled multi-groups, and A4 printouts. Free on KlassKit.">
+  <link rel="canonical" href="https://klasskit.fun/apps/tools/wordlist/index.html">
+  <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
+  <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <!-- Pre-paint dark mode, 10-theme palette, and iframe sync -->
+  <script src="../../../js/theme-init.js" data-theme-key="theme_random-word-list"></script>
 
-    <style>
-        /* --- Neo-Brutalism Classes --- */
-        .card-neo {
-            background-color: white;
-            border: 3px solid var(--border-primary, #1e293b);
-            border-radius: 1.5rem; /* rounded-3xl */
-            box-shadow: var(--shadow-hard-md, 4px 4px 0px 0px rgba(30, 41, 59, 1));
-        }
-        .dark .card-neo {
-            background-color: #1e293b;
-            border-color: #64748b;
-            box-shadow: 4px 4px 0px 0px #64748b;
-        }
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
 
-        .btn-neo {
-            font-family: 'Fredoka', sans-serif;
-            font-weight: 600;
-            border: 3px solid var(--border-primary, #1e293b);
-            border-radius: 0.75rem; /* rounded-xl */
-            box-shadow: var(--shadow-hard-md, 4px 4px 0px 0px rgba(30, 41, 59, 1));
-            transition: all 0.1s ease;
-        }
-        .dark .btn-neo {
-            border-color: #64748b;
-            box-shadow: 4px 4px 0px 0px #64748b;
-        }
-        .btn-neo:hover {
-            transform: translate(-1px, -1px);
-            box-shadow: var(--shadow-hard-lg, 6px 6px 0px 0px rgba(30, 41, 59, 1));
-        }
-        .dark .btn-neo:hover {
-            box-shadow: 6px 6px 0px 0px #64748b;
-        }
-        .btn-neo:active {
-            transform: translate(4px, 4px);
-            box-shadow: 0px 0px 0px 0px rgba(30, 41, 59, 1);
-        }
+  <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
+  <link rel="stylesheet" href="../../../css/base.css" />
+  <link rel="stylesheet" href="../../../css/components.css" />
+  <link rel="stylesheet" href="./style.css" />
 
-        .input-neo {
-            background-color: #f8fafc;
-            border: 3px solid var(--border-primary, #1e293b);
-            border-radius: 1rem;
-            padding: 1rem;
-            font-family: 'Nunito', sans-serif;
-            font-weight: 600;
-            transition: all 0.2s;
-            resize: none;
-            color: #1e293b;
-        }
-        .dark .input-neo {
-            background-color: #0f172a;
-            border-color: #64748b;
-            color: #f8fafc;
-        }
-        .input-neo:focus {
-            outline: none;
-            background-color: white;
-            box-shadow: 4px 4px 0px 0px #2979FF;
-            border-color: #2979FF;
-        }
-        .dark .input-neo:focus {
-            background-color: #1e293b;
-            box-shadow: 4px 4px 0px 0px #2979FF;
-        }
-
-        /* Animation */
-        @keyframes popIn {
-            0% { transform: scale(0.9); opacity: 0; }
-            100% { transform: scale(1); opacity: 1; }
-        }
-        .animate-pop {
-            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
-        }
-
-        /* Scrollbar */
-        ::-webkit-scrollbar { width: 12px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border: 3px solid #1e293b; border-radius: 99px; }
-        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-        .dark ::-webkit-scrollbar-thumb { border-color: #64748b; background: #475569; }
-        .dark ::-webkit-scrollbar-thumb:hover { background: #64748b; }
-    </style>
-    <link rel="stylesheet" href="../../../css/base.css" />
-    <link rel="stylesheet" href="../../../css/components.css" />
-  
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+  <script defer src="/supabase.js"></script>
+  <script defer src="https://unpkg.com/lucide@1.16.0"></script>
   <script defer src="/js/analytics.js"></script>
+  <script defer src="../../../components/modal-toast.js"></script>
+  <script defer src="../../../components/input-modal.js"></script>
+  <script defer src="../../../components/sets-library.js"></script>
 </head>
-<body class="flex flex-col min-h-screen pb-12 transition-colors duration-300">
+<body class="p-3 md:p-4 lg:p-5">
 
-    <header class="w-full bg-white dark:bg-slate-800 border-b-3 border-brand-dark dark:border-slate-500 sticky top-0 z-50">
-        <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
-            <div class="flex items-center gap-4">
-                <div class="bg-brand-pink border-3 border-brand-dark dark:border-slate-500 w-12 h-12 rounded-xl flex items-center justify-center text-white shadow-neo-sm transform -rotate-3">
-                    <i data-lucide="dices" class="w-7 h-7 stroke-[2.5px]"></i>
-                </div>
-                <div>
-                    <h1 class="text-3xl font-heading font-bold text-brand-dark dark:text-white leading-none">Word List</h1>
-                    <div class="text-sm font-bold text-brand-blue bg-blue-100 px-2 rounded border-2 border-brand-blue dark:border-brand-blue inline-block mt-1">KlassKit</div>
-                </div>
-            </div>
-            
-            <div class="flex items-center gap-4">
-                <button onclick="toggleTheme()" id="themeToggleBtn" class="btn-neo bg-white dark:bg-slate-800 dark:bg-slate-800 dark:text-white dark:border-slate-500 px-4 py-2 text-sm flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-700">
-                    <i data-lucide="moon" class="w-4 h-4 dark:hidden block"></i>
-                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
-                </button>
-                <button onclick="copyAllLists()" class="hidden md:flex btn-neo bg-white dark:bg-slate-800 dark:bg-slate-800 dark:text-white dark:border-slate-500 px-4 py-2 text-sm flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-700">
-                    <i data-lucide="copy" class="w-4 h-4"></i> Copy All
-                </button>
-            </div>
+  <!-- PRINT HEADER (A4 Worksheet) -->
+  <div class="print-only mb-5 pb-3 border-b-2 border-black">
+    <div class="flex items-end justify-between">
+      <div>
+        <div id="print-subtitle" class="text-xs font-bold uppercase tracking-widest">Classroom List Worksheet</div>
+        <h1 id="print-title" class="text-2xl font-bold uppercase mt-0.5">Word List</h1>
+      </div>
+      <div class="text-right text-sm font-bold space-y-1">
+        <div>Name: ___________________________</div>
+        <div>Date: ___________________________</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOP HEADER -->
+  <header class="no-print max-w-[1440px] mx-auto mb-4 kk-card px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-2xl border-[2.5px] border-[var(--line)] flex items-center justify-center shadow-[3px_3px_0_var(--line)]" style="background: var(--orange); color: var(--on-orange);">
+        <i data-lucide="list-checks" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-[10px] font-mono-kk font-bold uppercase px-2 py-0.5 rounded-full border-2 border-[var(--line)]" style="background: var(--green); color: var(--on-green);">KLASSKIT</span>
+          <span class="text-xs font-bold text-[var(--ink-muted)] hidden sm:inline">Lists &amp; Groups</span>
         </div>
-    </header>
+        <h1 class="text-xl md:text-2xl font-bold uppercase leading-tight">Word List</h1>
+      </div>
+    </div>
 
-    <main class="w-full max-w-7xl mx-auto p-6 md:p-8 animate-pop">
-        
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            
-            <div class="lg:col-span-4 flex flex-col gap-6">
-                
-                <div class="card-neo p-6 flex flex-col gap-4 relative overflow-hidden">
-                    <div class="absolute top-0 left-0 w-full h-4 bg-brand-orange border-b-3 border-brand-dark dark:border-slate-500"></div>
-                    
-                    <div class="mt-2 flex justify-between items-center">
-                         <label class="font-heading font-bold text-xl text-brand-dark dark:text-white">Word List</label>
-                         <button onclick="clearInput()" class="text-xs font-bold text-slate-400 hover:text-red-500 hover:underline">Clear</button>
-                    </div>
+    <!-- CENTER VIEW SWITCH: BOARD | GROUPS -->
+    <div class="view-pill" role="tablist" aria-label="Display Mode">
+      <button id="view-board-btn" data-view="board" role="tab" aria-selected="true" class="view-pill-btn is-active">
+        <i data-lucide="layout-list" class="w-4 h-4"></i>
+        <span>Board</span>
+      </button>
+      <button id="view-groups-btn" data-view="groups" role="tab" aria-selected="false" class="view-pill-btn">
+        <i data-lucide="layers" class="w-4 h-4"></i>
+        <span>Groups</span>
+      </button>
+    </div>
 
-                    <textarea id="wordInput" rows="8" class="input-neo text-lg" placeholder="Type names or words here...&#10;Apple&#10;Banana&#10;Cherry"></textarea>
-                    
-                    <div class="flex flex-wrap gap-2">
-                        <button onclick="loadPreset('verbs')" class="btn-neo bg-blue-100 hover:bg-brand-blue hover:text-white px-3 py-1 text-xs border-2">Verbs</button>
-                        <button onclick="loadPreset('animals')" class="btn-neo bg-orange-100 hover:bg-brand-orange hover:text-white px-3 py-1 text-xs border-2">Animals</button>
-                        <button onclick="loadPreset('classroom')" class="btn-neo bg-green-100 hover:bg-brand-green hover:text-white px-3 py-1 text-xs border-2">Class</button>
-                        <button onclick="loadPreset('colors')" class="btn-neo bg-pink-100 hover:bg-brand-pink hover:text-white px-3 py-1 text-xs border-2">Colors</button>
-                    </div>
-                </div>
+    <!-- Header Controls -->
+    <div class="flex flex-wrap items-center gap-2">
+      <!-- Light / Dark Mode Toggle -->
+      <button id="mode-toggle" type="button" title="Toggle Light / Dark Mode" class="btn-chunky w-9 h-9 bg-[var(--card)]">
+        <i id="mode-icon" data-lucide="moon" class="w-4 h-4"></i>
+      </button>
 
-                <div class="card-neo p-6 flex flex-col gap-4">
-                    <div>
-                        <label class="font-heading font-bold text-xl text-brand-dark dark:text-white flex items-center gap-2 mb-4">
-                            <i data-lucide="layers" class="w-5 h-5 text-brand-blue"></i>
-                            How many groups?
-                        </label>
-                        
-                        <div class="flex items-center gap-3">
-                            <button onclick="adjustCount(-1)" class="w-14 h-14 btn-neo bg-white dark:bg-slate-800 hover:bg-red-50 flex items-center justify-center text-brand-pink">
-                                <i data-lucide="minus" class="w-8 h-8 stroke-[3px]"></i>
-                            </button>
-                            
-                            <div class="flex-1 bg-brand-dark dark:bg-slate-800 rounded-xl border-3 border-brand-dark dark:border-slate-500 h-14 flex items-center justify-center relative overflow-hidden">
-                                <input type="number" id="listCount" value="4" min="1" max="12" class="w-full h-full bg-slate-800 text-white text-3xl font-heading font-bold text-center outline-none border-none">
-                            </div>
+      <!-- Sound Toggle -->
+      <button id="sound-toggle" type="button" class="btn-chunky px-2.5 py-2 text-xs bg-[var(--card)]" title="Toggle Sound Effects">
+        <i id="sound-icon" data-lucide="volume-2" class="w-4 h-4"></i>
+        <span class="hidden sm:inline">SFX</span>
+      </button>
 
-                            <button onclick="adjustCount(1)" class="w-14 h-14 btn-neo bg-white dark:bg-slate-800 hover:bg-green-50 flex items-center justify-center text-brand-green">
-                                <i data-lucide="plus" class="w-8 h-8 stroke-[3px]"></i>
-                            </button>
-                        </div>
-                    </div>
-                    
-                    <hr class="border-2 border-slate-100 dark:border-slate-700 my-2">
+      <!-- Focus / Projector Toggle -->
+      <button id="focus-toggle" type="button" class="btn-chunky px-3 py-2 text-xs" style="background: var(--blue); color: var(--on-blue);" title="Toggle Projector View">
+        <i id="focus-icon" data-lucide="maximize-2" class="w-4 h-4"></i>
+        <span id="focus-label" class="hidden sm:inline">Projector</span>
+      </button>
 
-                    <div>
-                        <label class="font-heading font-bold text-xl text-brand-dark dark:text-white flex items-center gap-2 mb-4">
-                            <i data-lucide="list-ordered" class="w-5 h-5 text-brand-pink"></i>
-                            List Format
-                        </label>
-                        <div class="flex gap-2">
-                            <button id="formatUnordered" onclick="setFormat('unordered')" class="flex-1 btn-neo bg-brand-pink text-white py-2 font-bold border-3">Unordered</button>
-                            <button id="formatOrdered" onclick="setFormat('ordered')" class="flex-1 btn-neo bg-white dark:bg-slate-800 text-brand-dark dark:text-white py-2 font-bold border-3">Ordered</button>
-                        </div>
-                    </div>
+      <!-- Print Worksheet -->
+      <button id="print-btn" type="button" class="btn-chunky px-3 py-2 text-xs bg-[var(--card)]" title="Print A4 Worksheet">
+        <i data-lucide="printer" class="w-4 h-4"></i>
+        <span class="hidden md:inline">Print</span>
+      </button>
+    </div>
+  </header>
 
-                    <button id="generateButton" class="mt-2 w-full btn-neo bg-brand-blue text-white py-4 text-2xl tracking-wide flex items-center justify-center gap-3 hover:bg-blue-600 transition-colors">
-                        <i data-lucide="shuffle" class="w-7 h-7 stroke-[3px]"></i> MIX IT UP!
-                    </button>
-                    <button onclick="resetAll()" class="w-full btn-neo bg-slate-200 dark:bg-slate-700 text-slate-500 py-3 text-lg font-bold flex items-center justify-center gap-2 hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
-                        <i data-lucide="rotate-ccw" class="w-5 h-5"></i> Reset Everything
-                    </button>
-                </div>
-            </div>
+  <!-- MAIN WORKSPACE -->
+  <main id="main-layout" class="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-4 items-start">
 
-            <div class="lg:col-span-8">
-                <div id="emptyState" class="h-full min-h-[400px] flex flex-col items-center justify-center text-center p-8 bg-white dark:bg-slate-800/50 border-3 border-dashed border-slate-300 rounded-3xl">
-                    <div class="bg-white dark:bg-slate-800 p-6 rounded-full border-3 border-brand-dark dark:border-slate-500 shadow-neo mb-6 transform rotate-3">
-                        <i data-lucide="layout-grid" class="w-16 h-16 text-brand-orange stroke-[2px]"></i>
-                    </div>
-                    <h3 class="text-3xl font-heading font-bold text-brand-dark dark:text-white mb-2">Ready to Sort</h3>
-                    <p class="text-lg font-body text-slate-500 max-w-md">
-                        Enter your list on the left and click "Mix It Up" to create your groups.
-                    </p>
-                </div>
+    <!-- LEFT SIDEBAR: GENERATOR CONTROLS -->
+    <aside id="sidebar-panel" class="no-print kk-card p-4 space-y-3.5">
+      <!-- Source Selector Tabs -->
+      <div class="grid grid-cols-4 gap-1.5" role="tablist" aria-label="Word Source">
+        <button type="button" data-mode-tab="esl" class="mode-tab btn-chunky py-2 px-1 text-xs flex-col gap-1">
+          <i data-lucide="book-open" class="w-4 h-4"></i>
+          <span>Topics</span>
+        </button>
+        <button type="button" data-mode-tab="numbers" class="mode-tab btn-chunky py-2 px-1 text-xs flex-col gap-1">
+          <i data-lucide="hash" class="w-4 h-4"></i>
+          <span>Numbers</span>
+        </button>
+        <button type="button" data-mode-tab="letters" class="mode-tab btn-chunky py-2 px-1 text-xs flex-col gap-1">
+          <i data-lucide="type" class="w-4 h-4"></i>
+          <span>Letters</span>
+        </button>
+        <button type="button" data-mode-tab="custom" class="mode-tab btn-chunky py-2 px-1 text-xs flex-col gap-1">
+          <i data-lucide="edit-3" class="w-4 h-4"></i>
+          <span>Custom</span>
+        </button>
+      </div>
 
-                <div id="listsGrid" class="hidden grid grid-cols-1 md:grid-cols-2 gap-6 pb-20">
-                    </div>
-            </div>
-
+      <!-- SOURCE 1: TOPIC BANKS -->
+      <div id="panel-esl" class="mode-panel space-y-3">
+        <div>
+          <label for="esl-category" class="block text-xs font-extrabold uppercase tracking-wider text-[var(--ink-muted)] mb-1">Topic</label>
+          <select id="esl-category" class="kk-select w-full px-3 py-2 text-sm">
+            <option value="everyday">Everyday Vocabulary (Mixed)</option>
+            <option value="animals">Animals</option>
+            <option value="food">Food &amp; Drink</option>
+            <option value="classroom">Classroom Objects</option>
+            <option value="verbs">Action Verbs</option>
+            <option value="adjectives">Adjectives (Opposites &amp; Traits)</option>
+            <option value="jobs">Jobs &amp; Occupations</option>
+            <option value="places">Places in Town</option>
+            <option value="cvc">Phonics: CVC &amp; Short Vowels</option>
+            <option value="irregular">Irregular Verbs (V1 → V2 → V3)</option>
+            <option value="phrasal">Phrasal Verbs</option>
+            <option value="speaking">Speaking &amp; Warm-up Prompts</option>
+            <option value="connectors">Writing Connectors &amp; Starters</option>
+          </select>
         </div>
-    </main>
 
-    <script>
-        // --- CONFIG & STATE ---
-        const LS_KEY_WORDS = 'kk_randomizer_words';
-        const LS_KEY_RESULTS = 'kk_randomizer_results';
-        
-        const presets = {
-            verbs: "Run\nJump\nSwim\nFly\nRead\nWrite\nSing\nDance\nPlay\nSleep\nEat\nDrink\nWalk\nTalk\nListen\nWatch",
-            adjectives: "Happy\nSad\nBig\nSmall\nFast\nSlow\nHot\nCold\nHungry\nThirsty\nLoud\nQuiet\nStrong\nWeak",
-            animals: "Lion\nTiger\nElephant\nGiraffe\nMonkey\nZebra\nBear\nWolf\nFox\nRabbit\nCat\nDog\nBird\nSnake",
-            colors: "Red\nOrange\nYellow\nGreen\nBlue\nPurple\nPink\nBlack\nWhite\nBrown\nGrey",
-            classroom: "Pencil\nPen\nEraser\nRuler\nNotebook\nBook\nBackpack\nDesk\nChair\nWhiteboard\nMarker"
-        };
+        <div>
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-[var(--ink-muted)] mb-1">Level</label>
+          <div class="grid grid-cols-4 gap-1.5" id="level-pills">
+            <button type="button" data-level="all" class="level-btn btn-chunky py-1.5 text-xs">All</button>
+            <button type="button" data-level="a1" class="level-btn btn-chunky py-1.5 text-xs">Kids/A1</button>
+            <button type="button" data-level="a2" class="level-btn btn-chunky py-1.5 text-xs">A2–B1</button>
+            <button type="button" data-level="b2" class="level-btn btn-chunky py-1.5 text-xs">B2+</button>
+          </div>
+        </div>
+      </div>
 
-        // KlassKit Palette Cycle
-        const themeCycle = [
-            { bg: 'bg-brand-pink', border: 'border-brand-pink dark:border-brand-pink', text: 'text-brand-pink' },
-            { bg: 'bg-brand-orange', border: 'border-brand-orange dark:border-brand-orange', text: 'text-brand-orange' },
-            { bg: 'bg-brand-green', border: 'border-brand-green dark:border-brand-green', text: 'text-brand-green' },
-            { bg: 'bg-brand-blue', border: 'border-brand-blue dark:border-brand-blue', text: 'text-brand-blue' }
-        ];
+      <!-- SOURCE 2: NUMBERS -->
+      <div id="panel-numbers" class="mode-panel hidden space-y-3">
+        <div>
+          <label for="num-type" class="block text-xs font-extrabold uppercase tracking-wider text-[var(--ink-muted)] mb-1">Number Type</label>
+          <select id="num-type" class="kk-select w-full px-3 py-2 text-sm">
+            <option value="sequence">Sequential (Count / Skip Count)</option>
+            <option value="random">Random Numbers</option>
+            <option value="ordinals">Ordinal Numbers (1st, 2nd, 3rd...)</option>
+            <option value="time">Telling Time (Clock Drills)</option>
+            <option value="years">Years (History / Pronunciation)</option>
+          </select>
+        </div>
 
-        // --- DOM ---
-        const wordInput = document.getElementById('wordInput');
-        const listCountInput = document.getElementById('listCount');
-        const listsGrid = document.getElementById('listsGrid');
-        const emptyState = document.getElementById('emptyState');
+        <div id="num-range-wrap" class="grid grid-cols-3 gap-2">
+          <div>
+            <label for="num-start" class="block text-[11px] font-extrabold uppercase text-[var(--ink-muted)] mb-1">Start</label>
+            <input id="num-start" type="number" value="1" class="kk-input w-full px-2.5 py-1.5 text-sm font-mono-kk" />
+          </div>
+          <div>
+            <label for="num-end" class="block text-[11px] font-extrabold uppercase text-[var(--ink-muted)] mb-1">End</label>
+            <input id="num-end" type="number" value="20" class="kk-input w-full px-2.5 py-1.5 text-sm font-mono-kk" />
+          </div>
+          <div id="num-step-wrap">
+            <label for="num-step" class="block text-[11px] font-extrabold uppercase text-[var(--ink-muted)] mb-1">Step</label>
+            <input id="num-step" type="number" value="1" min="1" class="kk-input w-full px-2.5 py-1.5 text-sm font-mono-kk" />
+          </div>
+        </div>
 
-        // --- LOGIC ---
+        <label id="num-unique-wrap" class="hidden flex items-center gap-2 text-xs font-bold cursor-pointer">
+          <input id="num-unique" type="checkbox" checked class="w-4 h-4 accent-[var(--blue)]" />
+          <span>No duplicate numbers</span>
+        </label>
+      </div>
 
-        function loadPreset(key) {
-            if (presets[key]) {
-                wordInput.value = presets[key];
-                saveWords(wordInput.value);
-                showToast(`Loaded ${key}`);
-            }
-        }
+      <!-- SOURCE 3: LETTERS & PHONICS -->
+      <div id="panel-letters" class="mode-panel hidden space-y-3">
+        <div>
+          <label for="letter-type" class="block text-xs font-extrabold uppercase tracking-wider text-[var(--ink-muted)] mb-1">Letter Set</label>
+          <select id="letter-type" class="kk-select w-full px-3 py-2 text-sm">
+            <option value="az-upper">Alphabet A – Z (Uppercase)</option>
+            <option value="az-lower">Alphabet a – z (Lowercase)</option>
+            <option value="az-both">Alphabet Aa – Zz (Pairs)</option>
+            <option value="random-letters">Random Letters (Boggle / Categories)</option>
+            <option value="vowels">Vowels Only (A, E, I, O, U)</option>
+            <option value="consonants">Consonants Only</option>
+            <option value="digraphs">Digraphs &amp; Blends (sh, ch, th...)</option>
+          </select>
+        </div>
+      </div>
 
-        function clearInput() {
-            wordInput.value = '';
-            saveWords('');
-            wordInput.focus();
-        }
+      <!-- SOURCE 4: CUSTOM LIST -->
+      <div id="panel-custom" class="mode-panel hidden space-y-2.5">
+        <div id="sets-library-slot"></div>
+        <div class="flex items-center justify-between">
+          <label for="custom-input" class="text-xs font-extrabold uppercase tracking-wider text-[var(--ink-muted)]">Your Words (1 per line)</label>
+          <div class="flex gap-1.5 text-[11px] font-bold">
+            <button id="load-names-btn" type="button" class="underline text-[var(--blue)] cursor-pointer">Students</button>
+            <span class="text-[var(--ink-muted)]">·</span>
+            <button id="load-spelling-btn" type="button" class="underline text-[var(--pink)] cursor-pointer">Spelling</button>
+            <span class="text-[var(--ink-muted)]">·</span>
+            <button id="clear-custom-btn" type="button" class="underline text-[var(--ink-muted)] hover:text-[var(--pink)] cursor-pointer">Clear</button>
+          </div>
+        </div>
+        <textarea id="custom-input" rows="5" class="kk-textarea w-full p-2.5 text-sm" placeholder="Apple&#10;Banana&#10;Cherry&#10;..."></textarea>
+      </div>
 
-        function adjustCount(delta) {
-            let current = parseInt(listCountInput.value) || 4;
-            let newVal = current + delta;
-            if (newVal < 1) newVal = 1;
-            if (newVal > 12) newVal = 12;
-            listCountInput.value = newVal;
-        }
+      <!-- GROUP OPTIONS (SHOWN IN GROUPS VIEW) -->
+      <div id="group-controls-wrap" class="hidden kk-muted p-3 space-y-3">
+        <div>
+          <label for="group-count" class="block text-xs font-extrabold uppercase tracking-wider text-[var(--ink-muted)] mb-1.5">How many groups?</label>
+          <div class="flex items-center gap-2">
+            <button id="group-minus-btn" type="button" class="btn-chunky w-10 h-10 bg-[var(--card)]" aria-label="Decrease groups">
+              <i data-lucide="minus" class="w-4 h-4"></i>
+            </button>
+            <input id="group-count" type="number" min="1" max="12" value="4" class="kk-input flex-1 h-10 text-center text-lg font-display font-bold" />
+            <button id="group-plus-btn" type="button" class="btn-chunky w-10 h-10 bg-[var(--card)]" aria-label="Increase groups">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
 
-        function saveWords(text) {
-             try { 
-                 localStorage.setItem(LS_KEY_WORDS, text); 
-                 saveToCloud(text);
-             } catch (e) {}
-        }
+        <div>
+          <label class="block text-[11px] font-extrabold uppercase text-[var(--ink-muted)] mb-1">Group Style</label>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" id="group-mode-shuffle" data-group-mode="shuffle" class="group-mode-btn btn-chunky py-1.5 text-xs">Shuffle Each</button>
+            <button type="button" id="group-mode-split" data-group-mode="split" class="group-mode-btn btn-chunky py-1.5 text-xs">Split Evenly</button>
+          </div>
+        </div>
 
-        async function saveToCloud(text) {
-            try {
-                await saveProgress('randomizer_words_data', { words: text, updatedAt: Date.now() });
-            } catch (e) {
-                console.error("Cloud save failed", e);
-            }
-        }
+        <div>
+          <label class="block text-[11px] font-extrabold uppercase text-[var(--ink-muted)] mb-1">Numbering</label>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" id="format-unordered" data-group-format="unordered" class="group-format-btn btn-chunky py-1.5 text-xs">Bullets</button>
+            <button type="button" id="format-ordered" data-group-format="ordered" class="group-format-btn btn-chunky py-1.5 text-xs">Numbered</button>
+          </div>
+        </div>
+      </div>
 
-        async function loadFromCloud() {
-            try {
-                const data = await loadProgress('randomizer_words_data');
-                if (data && data.words) {
-                    wordInput.value = data.words;
-                    localStorage.setItem(LS_KEY_WORDS, data.words);
-                }
-            } catch (e) {
-                console.error("Cloud load failed", e);
-            }
-        }
+      <!-- SHARED LENGTH & DISPLAY CONTROLS -->
+      <div class="kk-muted p-3 space-y-3">
+        <div id="count-control-wrap">
+          <div class="flex items-center justify-between mb-1">
+            <label for="item-count" class="text-xs font-extrabold uppercase tracking-wider text-[var(--ink-muted)]">List Length</label>
+            <span id="count-badge" class="font-mono-kk text-xs font-bold px-2 py-0.5 rounded-lg border-2 border-[var(--line)] bg-[var(--card)]">10 items</span>
+          </div>
+          <input id="item-count" type="range" min="1" max="30" value="10" class="w-full accent-[var(--pink)] cursor-pointer" />
+          <div class="flex gap-1.5 mt-1.5">
+            <button type="button" data-quick-count="5" class="quick-count-btn flex-1 text-xs font-mono-kk font-bold py-1 rounded-lg border-2 border-[var(--line)] bg-[var(--card)] cursor-pointer hover:opacity-85">5</button>
+            <button type="button" data-quick-count="10" class="quick-count-btn flex-1 text-xs font-mono-kk font-bold py-1 rounded-lg border-2 border-[var(--line)] bg-[var(--card)] cursor-pointer hover:opacity-85">10</button>
+            <button type="button" data-quick-count="12" class="quick-count-btn flex-1 text-xs font-mono-kk font-bold py-1 rounded-lg border-2 border-[var(--line)] bg-[var(--card)] cursor-pointer hover:opacity-85">12</button>
+            <button type="button" data-quick-count="20" class="quick-count-btn flex-1 text-xs font-mono-kk font-bold py-1 rounded-lg border-2 border-[var(--line)] bg-[var(--card)] cursor-pointer hover:opacity-85">20</button>
+          </div>
+        </div>
 
-        const LS_KEY_FORMAT = 'kk_randomizer_format';
-        let currentFormat = 'unordered';
+        <div id="board-layout-wrap" class="grid grid-cols-2 gap-2">
+          <div>
+            <label for="prefix-style" class="block text-[11px] font-extrabold uppercase text-[var(--ink-muted)] mb-1">List Style</label>
+            <select id="prefix-style" class="kk-select w-full px-2 py-1.5 text-xs">
+              <option value="number">1. Numbered</option>
+              <option value="alpha">A. Lettered</option>
+              <option value="bullet">• Bullets</option>
+              <option value="checkbox">☐ Checkboxes</option>
+              <option value="none">None</option>
+            </select>
+          </div>
+          <div>
+            <label for="col-layout" class="block text-[11px] font-extrabold uppercase text-[var(--ink-muted)] mb-1">Columns</label>
+            <select id="col-layout" class="kk-select w-full px-2 py-1.5 text-xs">
+              <option value="1">1 Column</option>
+              <option value="2" selected>2 Columns</option>
+              <option value="3">3 Columns</option>
+              <option value="4">4 Grid Cards</option>
+            </select>
+          </div>
+        </div>
 
-        function setFormat(format) {
-            currentFormat = format;
-            localStorage.setItem(LS_KEY_FORMAT, format);
-            document.getElementById('formatUnordered').className = `flex-1 btn-neo py-2 font-bold border-3 ${format === 'unordered' ? 'bg-brand-pink text-white' : 'bg-white dark:bg-slate-800 text-brand-dark dark:text-white'}`;
-            document.getElementById('formatOrdered').className = `flex-1 btn-neo py-2 font-bold border-3 ${format === 'ordered' ? 'bg-brand-pink text-white' : 'bg-white dark:bg-slate-800 text-brand-dark dark:text-white'}`;
-            
-            try {
-                const savedResults = localStorage.getItem(LS_KEY_RESULTS);
-                if (savedResults && !emptyState.classList.contains('hidden')) {
-                    // Do nothing if hidden (reset state)
-                } else if (savedResults) {
-                    renderLists(JSON.parse(savedResults));
-                }
-            } catch(e){}
-        }
+        <div>
+          <label class="block text-[11px] font-extrabold uppercase text-[var(--ink-muted)] mb-1">Text Size</label>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button type="button" data-size="sm" class="size-btn btn-chunky py-1 text-xs">S</button>
+            <button type="button" data-size="md" class="size-btn btn-chunky py-1 text-xs">M</button>
+            <button type="button" data-size="lg" class="size-btn btn-chunky py-1 text-xs">L</button>
+            <button type="button" data-size="xl" class="size-btn btn-chunky py-1 text-xs">XL</button>
+          </div>
+        </div>
+      </div>
 
-        function resetAll() {
-            clearInput();
-            localStorage.removeItem(LS_KEY_RESULTS);
-            listsGrid.innerHTML = '';
-            listsGrid.classList.add('hidden');
-            emptyState.classList.remove('hidden');
-            document.getElementById('listCount').value = 4;
-            setFormat('unordered');
-            showToast('Everything reset!');
-        }
+      <!-- PRIMARY GENERATE CTA -->
+      <button id="generate-btn" type="button" class="btn-chunky w-full py-3 text-base uppercase tracking-wide" style="background: var(--pink); color: var(--on-pink);">
+        <i data-lucide="sparkles" class="w-5 h-5"></i>
+        <span id="generate-label">Generate List</span>
+      </button>
+    </aside>
 
-        function loadState() {
-            try {
-                const savedFormat = localStorage.getItem(LS_KEY_FORMAT);
-                if (savedFormat) setFormat(savedFormat);
+    <!-- RIGHT STAGE: BOARD OR GROUPS -->
+    <section id="stage-card" class="kk-card p-4 md:p-5 min-h-[540px] flex flex-col">
+      <!-- Stage Toolbar -->
+      <div class="no-print flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b-2 border-dashed border-[var(--line-muted)]">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 id="list-heading" class="text-lg md:text-xl font-bold uppercase">Everyday Vocabulary</h2>
+          <span id="progress-pill" class="font-mono-kk text-xs font-bold px-2.5 py-1 rounded-full border-2 border-[var(--line)] bg-[var(--surface-muted)]">0 / 10 done</span>
+        </div>
 
-                const savedWords = localStorage.getItem(LS_KEY_WORDS);
-                if (savedWords) wordInput.value = savedWords;
+        <!-- Board Actions -->
+        <div id="board-toolbar" class="flex flex-wrap items-center gap-1.5">
+          <button id="spotlight-btn" type="button" class="btn-chunky px-3 py-1.5 text-xs" style="background: var(--orange); color: var(--on-orange);" title="Pick a random item from this list">
+            <i data-lucide="dices" class="w-4 h-4"></i>
+            <span>Pick Random</span>
+          </button>
 
-                const savedResults = localStorage.getItem(LS_KEY_RESULTS);
-                if (savedResults) {
-                    const parsed = JSON.parse(savedResults);
-                    if (parsed && parsed.length > 0) {
-                        document.getElementById('listCount').value = parsed.length;
-                        renderLists(parsed);
-                    }
-                }
-            } catch (e) {}
-        }
+          <button id="hide-toggle-btn" type="button" class="btn-chunky px-3 py-1.5 text-xs bg-[var(--card)]" title="Hide all items for memory reveal">
+            <i id="hide-icon" data-lucide="eye-off" class="w-4 h-4"></i>
+            <span id="hide-label">Hide All</span>
+          </button>
 
-        function shuffle(array) {
-            let newArr = [...array];
-            for (let i = newArr.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [newArr[i], newArr[j]] = [newArr[j], newArr[i]];
-            }
-            return newArr;
-        }
+          <button id="shuffle-btn" type="button" class="btn-chunky px-2.5 py-1.5 text-xs bg-[var(--card)]" title="Shuffle current list">
+            <i data-lucide="shuffle" class="w-4 h-4"></i>
+          </button>
 
-        function generateLists() {
-            const text = wordInput.value.trim();
-            saveWords(text);
+          <button id="sort-btn" type="button" class="btn-chunky px-2.5 py-1.5 text-xs bg-[var(--card)]" title="Sort A–Z / 1–9">
+            <i data-lucide="arrow-down-a-z" class="w-4 h-4"></i>
+          </button>
 
-            if (!text) {
-                showToast("Please enter some words!", true);
-                return;
-            }
+          <button id="reset-checks-btn" type="button" class="btn-chunky px-2.5 py-1.5 text-xs bg-[var(--card)]" title="Clear all checkmarks">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          </button>
 
-            // Split by newline or comma
-            const words = text.split(/[\n,]+/).map(w => w.trim()).filter(w => w.length > 0);
-            
-            if (words.length < 2) {
-                showToast("Add at least 2 items.", true);
-                return;
-            }
+          <button id="copy-btn" type="button" class="btn-chunky px-3 py-1.5 text-xs" style="background: var(--green); color: var(--on-green);" title="Copy list to clipboard">
+            <i data-lucide="copy" class="w-4 h-4"></i>
+            <span>Copy</span>
+          </button>
+        </div>
 
-            const count = Math.min(Math.max(parseInt(listCountInput.value) || 1, 1), 12);
-            let results = [];
+        <!-- Groups Actions -->
+        <div id="groups-toolbar" class="hidden flex flex-wrap items-center gap-1.5">
+          <button id="pick-group-btn" type="button" class="btn-chunky px-3 py-1.5 text-xs" style="background: var(--orange); color: var(--on-orange);" title="Highlight a random group">
+            <i data-lucide="dices" class="w-4 h-4"></i>
+            <span>Pick Group</span>
+          </button>
 
-            // Generate N randomized versions of the full list
-            for (let i = 0; i < count; i++) {
-                results.push(shuffle(words));
-            }
+          <button id="remix-groups-btn" type="button" class="btn-chunky px-3 py-1.5 text-xs bg-[var(--card)]" title="Mix all groups again">
+            <i data-lucide="shuffle" class="w-4 h-4"></i>
+            <span>Mix Again</span>
+          </button>
 
-            localStorage.setItem(LS_KEY_RESULTS, JSON.stringify(results));
-            renderLists(results);
-            showToast("Lists Generated!");
-        }
+          <button id="copy-groups-btn" type="button" class="btn-chunky px-3 py-1.5 text-xs" style="background: var(--green); color: var(--on-green);" title="Copy all groups to clipboard">
+            <i data-lucide="copy" class="w-4 h-4"></i>
+            <span>Copy All</span>
+          </button>
+        </div>
+      </div>
 
-        function renderLists(data) {
-            emptyState.classList.add('hidden');
-            listsGrid.classList.remove('hidden');
-            listsGrid.innerHTML = '';
+      <!-- Board Grid Output -->
+      <div id="list-container" class="grid gap-3 flex-1 content-start size-md"></div>
 
-            data.forEach((list, i) => {
-                const theme = themeCycle[i % themeCycle.length];
-                
-                const card = document.createElement('div');
-                card.className = `card-neo overflow-hidden flex flex-col animate-pop`;
-                card.style.animationDelay = `${i * 0.1}s`;
+      <!-- Groups Grid Output -->
+      <div id="groups-grid" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4 flex-1 content-start size-md"></div>
 
-                // Header
-                const header = `
-                    <div class="${theme.bg} p-4 border-b-3 border-brand-dark dark:border-slate-500 flex justify-between items-center">
-                        <h3 class="font-heading font-bold text-white text-xl uppercase tracking-wide">Group ${i + 1}</h3>
-                        <div class="bg-white dark:bg-slate-800/20 px-2 py-1 rounded text-white font-bold text-xs border-2 border-white/40">
-                            ${list.length}
-                        </div>
-                    </div>
-                `;
+      <!-- Quick Add Inline Bar -->
+      <form id="quick-add-form" class="no-print mt-5 pt-3 border-t-2 border-dashed border-[var(--line-muted)] flex gap-2">
+        <input id="quick-add-input" type="text" placeholder="Add an extra word, number, or student name..." class="kk-input flex-1 px-3 py-2 text-sm" />
+        <button type="submit" class="btn-chunky px-4 py-2 text-xs" style="background: var(--blue); color: var(--on-blue);">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Add</span>
+        </button>
+      </form>
+    </section>
+  </main>
 
-                // List
-                const listItems = list.map((item, idx) => `
-                    <li class="flex items-center gap-3 py-2 border-b-2 border-slate-100 dark:border-slate-700 last:border-0">
-                        ${currentFormat === 'ordered' 
-                            ? `<div class="w-6 h-6 shrink-0 rounded-full ${theme.bg} text-white flex items-center justify-center text-xs font-bold">${idx + 1}</div>`
-                            : `<div class="w-2 h-2 shrink-0 rounded-full ${theme.bg}"></div>`
-                        }
-                        <span class="font-bold text-brand-dark dark:text-white">${item}</span>
-                    </li>
-                `).join('');
+  <!-- PRINT FOOTER -->
+  <footer class="print-only mt-8 pt-2 border-t border-black text-center text-xs font-bold">
+    Made with KlassKit
+  </footer>
 
-                const body = `
-                    <div class="p-5 bg-white dark:bg-slate-800 flex-grow">
-                        <ul class="text-lg font-body">
-                            ${listItems}
-                        </ul>
-                    </div>
-                `;
-
-                card.innerHTML = header + body;
-                listsGrid.appendChild(card);
-            });
-
-            lucide.createIcons();
-            // Scroll to results on mobile
-            if(window.innerWidth < 1024) {
-                listsGrid.scrollIntoView({ behavior: 'smooth' });
-            }
-        }
-
-        function copyAllLists() {
-            if (listsGrid.children.length === 0) return;
-            
-            let output = "";
-            const cards = listsGrid.querySelectorAll('.card-neo');
-            
-            cards.forEach((card, idx) => {
-                output += `--- GROUP ${idx + 1} ---\n`;
-                card.querySelectorAll('li span').forEach((span, i) => {
-                    output += `${i + 1}. ${span.innerText}\n`;
-                });
-                output += "\n";
-            });
-
-            navigator.clipboard.writeText(output).then(() => {
-                showToast("Copied all lists!");
-            });
-        }
-
-        function showToast(msg, isError = false) {
-            const existing = document.querySelector('.toast');
-            if (existing) existing.remove();
-
-            const toast = document.createElement('div');
-            toast.className = `toast fixed bottom-6 left-1/2 -translate-x-1/2 px-6 py-3 rounded-xl font-heading font-bold text-sm shadow-neo z-50 animate-pop flex items-center gap-2 border-3 border-brand-dark dark:border-slate-500 ${isError ? 'bg-brand-pink text-white' : 'bg-brand-green text-white'}`;
-            toast.innerHTML = isError ? `<i data-lucide="alert-circle" class="w-5 h-5"></i> ${msg}` : `<i data-lucide="check" class="w-5 h-5"></i> ${msg}`;
-            
-            document.body.appendChild(toast);
-            lucide.createIcons();
-            
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                toast.style.transform = 'translate(-50%, 20px)';
-                setTimeout(() => toast.remove(), 300);
-            }, 3000);
-        }
-
-        // --- INIT ---
-        window.onload = async () => {
-            await requireAuth();
-            loadState();
-            await loadFromCloud();
-            lucide.createIcons();
-        };
-
-        function toggleTheme() {
-            const isDark = document.documentElement.classList.toggle('dark');
-            localStorage.setItem('theme_random-word-list', isDark ? 'dark' : 'light');
-        }
-
-        document.getElementById('generateButton').addEventListener('click', generateLists);
-        wordInput.addEventListener('input', (e) => saveWords(e.target.value));
-
-    </script>
+  <script src="./script.js"></script>
 </body>
 </html>
