@@ -492,7 +492,7 @@ const StorageManager = {
 
 // --- MOST USED APPS (GLOBAL KLASSKIT SNAPSHOT) ---
 const MostUsedApps = {
-  maxItems: 6,
+  maxItems: 10,
   _rows: [],
   _fallbackCaptured: false,
   _fallbackHtml: '',
@@ -583,7 +583,7 @@ const MostUsedApps = {
     if (typeof getGlobalMostUsedApps !== 'function') return;
 
     try {
-      const rows = await getGlobalMostUsedApps({ limit: 12, forceRefresh });
+      const rows = await getGlobalMostUsedApps({ limit: 20, forceRefresh });
       this.render(rows);
     } catch (err) {
       console.warn('[MostUsedApps] Failed to load:', err);

@@ -610,7 +610,7 @@ const ViewManager = {
             </button>
           </div>
         </div>
-        <div id="most-used-library-list" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div id="most-used-library-list" class="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-2">
           <!-- Most used items injected here -->
         </div>
       </section>

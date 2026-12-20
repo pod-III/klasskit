@@ -2609,6 +2609,46 @@ body.hub-reduce-motion .hub-card::before {
     min-width: 0;
 }
 
+#most-used-library-list .lp-used-tile {
+    position: relative;
+    align-items: center;
+    text-align: center;
+    gap: 0.55rem;
+    padding: 0.95rem 0.5rem 0.85rem;
+}
+
+#most-used-library-list .lp-used-top {
+    justify-content: center;
+    width: 100%;
+    gap: 0;
+}
+
+#most-used-library-list .lp-used-icon {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.7rem;
+}
+
+#most-used-library-list .lp-used-icon svg,
+#most-used-library-list .lp-used-icon img {
+    width: 1.5rem;
+    height: 1.5rem;
+}
+
+#most-used-library-list .lp-used-size {
+    position: absolute;
+    top: 0.35rem;
+    right: 0.35rem;
+    font-size: 0.58rem;
+    padding: 0.08rem 0.32rem;
+}
+
+#most-used-library-list .lp-used-name {
+    width: 100%;
+    text-align: center;
+    font-size: 0.75rem;
+}
+
 .lp-used-tile:hover {
     transform: translateY(-2px);
     border-color: var(--border-primary);
