@@ -1865,7 +1865,11 @@ const QuizBlock = (function() {
 
         els.modals.edit.classList.remove('hidden');
         safeCreateIcons(els.modals.edit);
-        setTimeout(() => els.inputs.q.focus(), 50);
+        setTimeout(() => {
+            if (!els.modals.edit.classList.contains('hidden') && !els.modals.edit.contains(document.activeElement)) {
+                els.inputs.q.focus();
+            }
+        }, 50);
     }
 
     function commitCurrentEditFields() {

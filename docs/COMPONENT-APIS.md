@@ -48,6 +48,12 @@ Compact reference for `components/*.js` so you do not need to read full componen
 - Theme-aware, container-query responsive Soft Brutalism card back using KlassKit's live `--logo-*` monogram tokens (auto-injects `#kk-card-back-styles`).
 - `render({ variant: 'default'|'question'|'missing', number, label, showPill, showCornerQuestion })` → HTML string, `ensureStyles()`.
 
+## `components/student-view.js` (`window.KlassKitStudentView`)
+- Universal single-window Student View controller backed by `student-view.html` and `BroadcastChannel('klasskit-student-view')`. Open once on a projector/second screen, then click **Broadcast** in any app/tool to switch the same window (preserving fullscreen). Automatically mutes all audio/media/Web Audio/TTS inside Student View windows to prevent double audio.
+- Auto-wires `[data-kk-student-view]` containers, `[data-kk-sv-open]`, `[data-kk-sv-broadcast]`, and `[data-kk-sv-stop]` buttons on host windows (skipped when `?player` or `?sv` is in URL).
+- `student-view.html` supports iframe app mode (`sv-load`), direct card mode (`sv-update`), and muted video-only YouTube mode (`sv-update` with `mode: 'youtube'`, `videoId`, `currentTime`, `playing`, `seek`).
+- API: `open(opts)`, `broadcast(opts)`, `sendLoad(payload)`, `sendUpdate(payload)`, `setBlank(bool)`, `toggleBlank()`, `standby()`, `stop()`, `isMuted()`, `setMuted(bool)`, `close()`, `ping(ms)`, `getStatus()`, `isConnected()`, `isPlayerWindow()`, `isEmbedded()`, `onStatusChange(cb)`, `onMessage(cb)`, `mount(target, opts)` → `{ el, sync(), open(), broadcast(), stop(), destroy() }`, `autoWire(root)`, `destroy()`.
+
 ## `components/worksheet-view.js`
 - Auto-wires `#view-switch[data-app]`, `#worksheet-view`, `#sheet-viewport`, `#sheet-scaled`, and `#print-area`.
 - Exposes `window.__kkWorksheetView.fit()` to re-fit after regenerating worksheet content.

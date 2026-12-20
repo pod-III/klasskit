@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student View — KlassKit</title>
+  <link rel="icon" type="image/x-icon" href="./media/icon.ico" />
+  <link rel="icon" type="image/webp" href="./media/icon.webp" />
+  <link rel="icon" type="image/svg+xml" href="./media/icon.svg" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+
+  <script src="https://unpkg.com/lucide@1.16.0" defer></script>
+  <link rel="stylesheet" href="css/tailwind.generated.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <script src="js/theme-init.js"></script>
+
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--surface-canvas, #f4f1ea);
+      color: var(--text-primary, #111827);
+      font-family: 'Nunito', sans-serif;
+    }
+
+    .sv-stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Standby Screen */
+    .sv-standby {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      text-align: center;
+      background:
+        radial-gradient(circle at 20% 20%, color-mix(in srgb, var(--color-blue, #3b82f6) 14%, transparent), transparent 42%),
+        radial-gradient(circle at 80% 80%, color-mix(in srgb, var(--color-green, #22c55e) 14%, transparent), transparent 42%),
+        var(--surface-canvas);
+      z-index: 10;
+    }
+
+    .sv-standby-card {
+      max-width: 34rem;
+      width: 100%;
+      padding: 2.5rem 2.25rem;
+      border-radius: 1.75rem;
+      background: var(--surface-card);
+      border: 4px solid var(--border-primary);
+      box-shadow: var(--shadow-lg, 8px 8px 0 var(--border-primary));
+    }
+
+    .sv-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.35rem 0.9rem;
+      border-radius: 9999px;
+      border: 2.5px solid var(--border-primary);
+      background: var(--color-green, #22c55e);
+      color: var(--on-green, #0f172a);
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 1.25rem;
+    }
+
+    .sv-pulse {
+      width: 9px;
+      height: 9px;
+      border-radius: 9999px;
+      background: currentColor;
+      animation: sv-pulse 1.8s ease-in-out infinite;
+    }
+
+    @keyframes sv-pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    .sv-title {
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(2rem, 4vw, 2.85rem);
+      font-weight: 700;
+      line-height: 1.1;
+      margin: 0 0 0.75rem;
+      color: var(--text-primary);
+    }
+
+    .sv-subtitle {
+      font-size: 1.05rem;
+      font-weight: 700;
+      line-height: 1.5;
+      color: var(--text-secondary);
+      margin: 0 0 1.75rem;
+    }
+
+    .sv-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .sv-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.65rem 1.15rem;
+      border-radius: 0.85rem;
+      border: 3px solid var(--border-primary);
+      box-shadow: var(--shadow-sm);
+      background: var(--surface-card);
+      color: var(--text-primary);
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    .sv-btn:hover { transform: translate(-1px, -1px); }
+    .sv-btn:active { transform: translate(2px, 2px); box-shadow: none; }
+
+    .sv-btn--primary {
+      background: var(--cta-bg, var(--color-blue));
+      color: var(--cta-ink, var(--on-blue, #ffffff));
+    }
+
+    /* Live Iframe */
+    .sv-frame {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: var(--surface-canvas);
+      z-index: 20;
+      display: none;
+    }
+
+    .sv-frame.is-visible { display: block; }
+
+    /* Direct Broadcast Card Mode */
+    .sv-direct {
+      position: absolute;
+      inset: 0;
+      z-index: 25;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 2.5rem;
+      background: var(--surface-canvas);
+      text-align: center;
+    }
+
+    .sv-direct.is-visible { display: flex; }
+
+    /* Video-Only YouTube Stage */
+    .sv-youtube {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      background: #000000;
+      z-index: 26;
+      display: none;
+    }
+
+    .sv-youtube.is-visible { display: block; }
+
+    .sv-youtube iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+
+    .sv-direct-card {
+      max-width: min(92vw, 68rem);
+      max-height: 88vh;
+      width: 100%;
+      overflow: auto;
+      padding: 2.75rem 3rem;
+      border-radius: 2rem;
+      border: 4px solid var(--border-primary);
+      background: var(--surface-card);
+      box-shadow: var(--shadow-lg, 8px 8px 0 var(--border-primary));
+    }
+
+    .sv-direct-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.35rem 1rem;
+      border-radius: 9999px;
+      border: 2.5px solid var(--border-primary);
+      background: var(--color-blue, #3b82f6);
+      color: var(--on-blue, #ffffff);
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 1.25rem;
+    }
+
+    .sv-direct-title {
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(2.4rem, 6vw, 4.75rem);
+      font-weight: 700;
+      line-height: 1.1;
+      margin: 0 0 1rem;
+      color: var(--text-primary);
+      word-break: break-word;
+    }
+
+    .sv-direct-subtitle {
+      font-size: clamp(1.3rem, 2.5vw, 2rem);
+      font-weight: 800;
+      color: var(--text-secondary);
+      margin: 0 0 1.25rem;
+    }
+
+    .sv-direct-body {
+      font-size: clamp(1.15rem, 2.1vw, 1.75rem);
+      font-weight: 700;
+      line-height: 1.45;
+      color: var(--text-primary);
+      margin: 0;
+    }
+
+    .sv-direct-image {
+      max-width: 100%;
+      max-height: 55vh;
+      object-fit: contain;
+      border-radius: 1.25rem;
+      border: 3px solid var(--border-primary);
+      margin: 1.25rem auto 0;
+      display: block;
+    }
+
+    /* Loading Pill */
+    .sv-loading {
+      position: fixed;
+      top: 1.25rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.5rem 1.05rem;
+      border-radius: 9999px;
+      border: 3px solid var(--border-primary);
+      box-shadow: var(--shadow-sm);
+      background: var(--surface-card);
+      color: var(--text-primary);
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .sv-loading.is-visible { display: inline-flex; }
+
+    /* Blank / Curtain Overlay */
+    .sv-curtain {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #0b1020;
+      color: #f8fafc;
+      text-align: center;
+      padding: 2rem;
+    }
+
+    .sv-curtain.is-visible { display: flex; }
+
+    /* Auto-Hiding Floating Toolbar */
+    .sv-toolbar {
+      position: fixed;
+      top: 0.85rem;
+      right: 0.85rem;
+      z-index: 70;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.35rem 0.45rem;
+      border-radius: 0.9rem;
+      border: 2.5px solid var(--border-primary);
+      background: color-mix(in srgb, var(--surface-card) 92%, transparent);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: var(--shadow-sm);
+      opacity: 0;
+      transform: translateY(-6px);
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    .sv-toolbar.is-visible,
+    .sv-toolbar:hover,
+    .sv-toolbar:focus-within {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .sv-toolbar-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0 0.45rem 0 0.3rem;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      max-width: 12rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sv-tb-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      background: var(--color-green, #22c55e);
+      border: 1.5px solid var(--border-primary);
+      flex-shrink: 0;
+    }
+
+    .sv-tb-btn {
+      width: 2rem;
+      height: 2rem;
+      padding: 0;
+      border-radius: 0.6rem;
+      border: 2px solid var(--border-primary);
+      background: var(--surface-card);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .sv-tb-btn:hover { background: var(--surface-muted, var(--surface-canvas)); }
+    .sv-tb-btn svg { width: 15px; height: 15px; }
+
+    .sv-tb-btn.is-active {
+      background: var(--cta-bg, var(--color-blue));
+      color: var(--cta-ink, var(--on-blue, #ffffff));
+    }
+
+    .sv-hint-kbd {
+      display: inline-block;
+      padding: 0.1rem 0.4rem;
+      border-radius: 0.35rem;
+      border: 1.5px solid var(--border-primary);
+      background: var(--surface-muted, var(--surface-canvas));
+      font-family: ui-monospace, monospace;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="sv-stage" id="sv-stage">
+    <!-- Standby Screen -->
+    <section class="sv-standby" id="sv-standby">
+      <div class="sv-standby-card">
+        <div class="sv-badge">
+          <span class="sv-pulse"></span>
+          <span>Student View Ready</span>
+        </div>
+        <h1 class="sv-title">Waiting for Broadcast</h1>
+        <p class="sv-subtitle">
+          Keep this window on your projector or second screen. Click <strong>Broadcast</strong> in any KlassKit app to display it right here.
+        </p>
+        <div class="sv-actions">
+          <button type="button" class="sv-btn sv-btn--primary" id="sv-btn-fullscreen-standby">
+            <i data-lucide="maximize"></i>
+            <span>Enter Fullscreen</span>
+          </button>
+          <button type="button" class="sv-btn" id="sv-btn-resume-last" style="display:none;">
+            <i data-lucide="rotate-ccw"></i>
+            <span>Resume Last</span>
+          </button>
+        </div>
+        <p style="margin: 1.25rem 0 0; font-size: 0.8rem; font-weight: 700; color: var(--text-secondary);">
+          Shortcuts: <span class="sv-hint-kbd">F</span> Fullscreen &nbsp;·&nbsp; <span class="sv-hint-kbd">B</span> Blank Screen
+        </p>
+      </div>
+    </section>
+
+    <!-- Live App Iframe -->
+    <iframe
+      id="sv-frame"
+      class="sv-frame"
+      title="KlassKit Student View Stage"
+      allow="autoplay; fullscreen; clipboard-read; clipboard-write"
+      allowfullscreen></iframe>
+
+    <!-- Direct Broadcast Card Stage (for tools sending lightweight updates without iframe) -->
+    <section class="sv-direct" id="sv-direct" aria-live="polite">
+      <div class="sv-direct-card" id="sv-direct-card"></div>
+    </section>
+
+    <!-- Video-Only Muted YouTube Stage -->
+    <section class="sv-youtube" id="sv-youtube" aria-label="YouTube Video Student View">
+      <iframe
+        id="sv-youtube-frame"
+        title="YouTube Student View"
+        allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+        allowfullscreen></iframe>
+    </section>
+
+    <!-- Loading Indicator -->
+    <div class="sv-loading" id="sv-loading">
+      <i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>
+      <span id="sv-loading-text">Switching app...</span>
+    </div>
+
+    <!-- Blackout / Attention Curtain -->
+    <section class="sv-curtain" id="sv-curtain" aria-hidden="true">
+      <div style="font-family:'Fredoka',sans-serif; font-size:clamp(2.2rem,5vw,3.5rem); font-weight:700; margin-bottom:0.75rem;">
+        Eyes on Teacher
+      </div>
+      <div style="font-size:1rem; font-weight:700; opacity:0.65;">
+        Press <span style="border:1.5px solid rgba(255,255,255,0.4); padding:0.1rem 0.45rem; border-radius:0.4rem;">B</span> to return to Student View
+      </div>
+    </section>
+
+    <!-- Minimal Auto-Hiding Toolbar -->
+    <nav class="sv-toolbar is-visible" id="sv-toolbar" aria-label="Student View controls">
+      <span class="sv-toolbar-label">
+        <span class="sv-tb-dot"></span>
+        <span id="sv-app-label">Standby</span>
+      </span>
+      <button type="button" class="sv-tb-btn" id="sv-btn-blank" title="Blank screen (B)">
+        <i data-lucide="eye-off"></i>
+      </button>
+      <button type="button" class="sv-tb-btn" id="sv-btn-reload" title="Reload current app">
+        <i data-lucide="refresh-cw"></i>
+      </button>
+      <button type="button" class="sv-tb-btn" id="sv-btn-standby" title="Return to Standby">
+        <i data-lucide="home"></i>
+      </button>
+      <button type="button" class="sv-tb-btn" id="sv-btn-fullscreen" title="Toggle Fullscreen (F)">
+        <i data-lucide="maximize-2"></i>
+      </button>
+    </nav>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var CHANNEL_NAME = 'klasskit-student-view';
+      var LAST_STATE_KEY = 'kk_sv_last_target';
+      var bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(CHANNEL_NAME) : null;
+
+      var state = {
+        mode: 'standby', // 'standby' | 'iframe' | 'direct'
+        appId: '',
+        appTitle: '',
+        url: '',
+        blanked: false
+      };
+
+      var standbyEl = document.getElementById('sv-standby');
+      var frameEl = document.getElementById('sv-frame');
+      var directEl = document.getElementById('sv-direct');
+      var directCardEl = document.getElementById('sv-direct-card');
+      var ytEl = document.getElementById('sv-youtube');
+      var ytFrameEl = document.getElementById('sv-youtube-frame');
+      var currentYtVideoId = '';
+      var loadingEl = document.getElementById('sv-loading');
+      var loadingTextEl = document.getElementById('sv-loading-text');
+      var curtainEl = document.getElementById('sv-curtain');
+      var toolbarEl = document.getElementById('sv-toolbar');
+      var appLabelEl = document.getElementById('sv-app-label');
+      var btnBlank = document.getElementById('sv-btn-blank');
+      var btnReload = document.getElementById('sv-btn-reload');
+      var btnStandby = document.getElementById('sv-btn-standby');
+      var btnFullscreen = document.getElementById('sv-btn-fullscreen');
+      var btnFullscreenStandby = document.getElementById('sv-btn-fullscreen-standby');
+      var btnResumeLast = document.getElementById('sv-btn-resume-last');
+
+      var hideToolbarTimer = null;
+      var loadingTimer = null;
+
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function refreshIcons() {
+        try {
+          if (window.lucide && typeof window.lucide.createIcons === 'function') {
+            window.lucide.createIcons();
+          }
+        } catch (_) {}
+      }
+
+      function isSafeSameOriginUrl(rawUrl) {
+        if (!rawUrl) return '';
+        try {
+          var parsed = new URL(rawUrl, window.location.href);
+          if (parsed.origin !== window.location.origin) return '';
+          return parsed.href;
+        } catch (_) {
+          return '';
+        }
+      }
+
+      function postStatus(type) {
+        if (!bc) return;
+        try {
+          bc.postMessage({
+            type: type || 'sv-pong',
+            connected: true,
+            appId: state.appId,
+            appTitle: state.appTitle,
+            url: state.url,
+            mode: state.mode,
+            blanked: state.blanked,
+            ts: Date.now()
+          });
+        } catch (_) {}
+      }
+
+      function showToolbarTemporarily() {
+        toolbarEl.classList.add('is-visible');
+        if (hideToolbarTimer) clearTimeout(hideToolbarTimer);
+        if (state.mode !== 'standby') {
+          hideToolbarTimer = setTimeout(function () {
+            toolbarEl.classList.remove('is-visible');
+          }, 2800);
+        }
+      }
+
+      function showLoading(label) {
+        loadingTextEl.textContent = label || 'Switching app...';
+        loadingEl.classList.add('is-visible');
+        if (loadingTimer) clearTimeout(loadingTimer);
+        loadingTimer = setTimeout(function () {
+          loadingEl.classList.remove('is-visible');
+        }, 8000);
+      }
+
+      function hideLoading() {
+        if (loadingTimer) clearTimeout(loadingTimer);
+        loadingEl.classList.remove('is-visible');
+      }
+
+      function updateMetaUi() {
+        var displayTitle = state.appTitle || (state.mode === 'standby' ? 'Standby' : 'Live App');
+        appLabelEl.textContent = displayTitle;
+        document.title = state.appTitle ? (state.appTitle + ' — Student View') : 'Student View — KlassKit';
+        curtainEl.classList.toggle('is-visible', !!state.blanked);
+        curtainEl.setAttribute('aria-hidden', state.blanked ? 'false' : 'true');
+        btnBlank.classList.toggle('is-active', !!state.blanked);
+        if (state.mode === 'standby') {
+          toolbarEl.classList.add('is-visible');
+        } else {
+          showToolbarTemporarily();
+        }
+      }
+
+      function stopYoutubeStage() {
+        currentYtVideoId = '';
+        ytEl.classList.remove('is-visible');
+        if (ytFrameEl.src && ytFrameEl.src !== 'about:blank') {
+          ytFrameEl.src = 'about:blank';
+        }
+      }
+
+      function sendYtCommand(func, args) {
+        try {
+          if (ytFrameEl && ytFrameEl.contentWindow) {
+            ytFrameEl.contentWindow.postMessage(JSON.stringify({
+              event: 'command',
+              func: func,
+              args: args || []
+            }), '*');
+          }
+        } catch (_) {}
+      }
+
+      function showYoutubeVideo(payload) {
+        var vid = String(payload.videoId || '').replace(/[^a-zA-Z0-9_-]/g, '');
+        if (!vid) return;
+
+        state.mode = 'youtube';
+        state.appId = 'youtube';
+        state.appTitle = payload.title || 'YouTube Video';
+        state.url = '';
+        state.blanked = false;
+
+        hideLoading();
+        standbyEl.style.display = 'none';
+        frameEl.classList.remove('is-visible');
+        directEl.classList.remove('is-visible');
+        ytEl.classList.add('is-visible');
+
+        var startSec = Math.max(0, Math.floor(Number(payload.currentTime) || 0));
+        if (currentYtVideoId !== vid) {
+          currentYtVideoId = vid;
+          var origin = encodeURIComponent(window.location.origin);
+          ytFrameEl.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(vid) +
+            '?enablejsapi=1&autoplay=' + (payload.playing === false ? '0' : '1') +
+            '&mute=1&controls=0&rel=0&modestbranding=1&playsinline=1&start=' + startSec +
+            '&origin=' + origin;
+        } else {
+          sendYtCommand('mute', []);
+          if (payload.seek && typeof payload.currentTime === 'number') {
+            sendYtCommand('seekTo', [Math.max(0, payload.currentTime), true]);
+          }
+          if (payload.playing === true) {
+            sendYtCommand('playVideo', []);
+          } else if (payload.playing === false) {
+            sendYtCommand('pauseVideo', []);
+          }
+        }
+
+        updateMetaUi();
+        postStatus('sv-pong');
+      }
+
+      function showStandby() {
+        state.mode = 'standby';
+        state.appId = '';
+        state.appTitle = '';
+        state.url = '';
+        state.blanked = false;
+        hideLoading();
+        stopYoutubeStage();
+        standbyEl.style.display = 'flex';
+        frameEl.classList.remove('is-visible');
+        directEl.classList.remove('is-visible');
+        updateMetaUi();
+        postStatus('sv-pong');
+      }
+
+      function loadIframeApp(payload) {
+        var safeUrl = isSafeSameOriginUrl(payload.url);
+        if (!safeUrl) return;
+
+        var isSameUrl = state.mode === 'iframe' && state.url === safeUrl && frameEl.src === safeUrl;
+        state.mode = 'iframe';
+        state.appId = payload.appId || '';
+        state.appTitle = payload.appTitle || 'KlassKit App';
+        state.url = safeUrl;
+        state.blanked = false;
+
+        standbyEl.style.display = 'none';
+        stopYoutubeStage();
+        directEl.classList.remove('is-visible');
+        frameEl.classList.add('is-visible');
+
+        if (!isSameUrl || payload.forceReload) {
+          showLoading('Loading ' + state.appTitle + '...');
+          frameEl.src = safeUrl;
+        } else {
+          hideLoading();
+        }
+
+        try {
+          localStorage.setItem(LAST_STATE_KEY, JSON.stringify({
+            appId: state.appId,
+            appTitle: state.appTitle,
+            url: state.url,
+            ts: Date.now()
+          }));
+        } catch (_) {}
+
+        updateMetaUi();
+        postStatus('sv-pong');
+      }
+
+      function showDirectContent(payload) {
+        if (payload && payload.mode === 'youtube' && payload.videoId) {
+          showYoutubeVideo(payload);
+          return;
+        }
+
+        state.mode = 'direct';
+        state.appId = payload.appId || '';
+        state.appTitle = payload.appTitle || payload.title || 'Broadcast';
+        state.blanked = false;
+
+        hideLoading();
+        stopYoutubeStage();
+        standbyEl.style.display = 'none';
+        frameEl.classList.remove('is-visible');
+        directEl.classList.add('is-visible');
+
+        var html = '';
+        if (payload.badge) {
+          html += '<div class="sv-direct-badge">' + escapeHtml(payload.badge) + '</div>';
+        }
+        if (payload.title) {
+          html += '<h2 class="sv-direct-title">' + escapeHtml(payload.title) + '</h2>';
+        }
+        if (payload.subtitle) {
+          html += '<p class="sv-direct-subtitle">' + escapeHtml(payload.subtitle) + '</p>';
+        }
+        if (payload.body) {
+          html += '<p class="sv-direct-body">' + escapeHtml(payload.body) + '</p>';
+        }
+        if (payload.image) {
+          html += '<img class="sv-direct-image" src="' + escapeHtml(payload.image) + '" alt="' + escapeHtml(payload.title || 'Broadcast image') + '">';
+        }
+        if (!html && payload.html) {
+          html = payload.html;
+        }
+        directCardEl.innerHTML = html;
+
+        updateMetaUi();
+        postStatus('sv-pong');
+      }
+
+      function toggleBlank(explicit) {
+        state.blanked = typeof explicit === 'boolean' ? explicit : !state.blanked;
+        updateMetaUi();
+        postStatus('sv-pong');
+      }
+
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(function () {});
+        } else {
+          document.exitFullscreen?.().catch(function () {});
+        }
+      }
+
+      frameEl.addEventListener('load', function () {
+        hideLoading();
+      });
+
+      btnBlank.addEventListener('click', function () { toggleBlank(); });
+      btnReload.addEventListener('click', function () {
+        if (state.mode === 'iframe' && state.url) {
+          showLoading('Reloading ' + (state.appTitle || 'app') + '...');
+          frameEl.src = state.url;
+        }
+      });
+      btnStandby.addEventListener('click', showStandby);
+      btnFullscreen.addEventListener('click', toggleFullscreen);
+      btnFullscreenStandby.addEventListener('click', toggleFullscreen);
+
+      // Show Resume Last button if a previous target was stored
+      try {
+        var lastRaw = localStorage.getItem(LAST_STATE_KEY);
+        if (lastRaw) {
+          var last = JSON.parse(lastRaw);
+          if (last && last.url && isSafeSameOriginUrl(last.url)) {
+            btnResumeLast.style.display = 'inline-flex';
+            btnResumeLast.addEventListener('click', function () {
+              loadIframeApp(last);
+            });
+          }
+        }
+      } catch (_) {}
+
+      window.addEventListener('mousemove', showToolbarTemporarily, { passive: true });
+      window.addEventListener('touchstart', showToolbarTemporarily, { passive: true });
+      window.addEventListener('keydown', function (e) {
+        if (e.key === 'b' || e.key === 'B') {
+          toggleBlank();
+        } else if (e.key === 'f' || e.key === 'F') {
+          toggleFullscreen();
+        } else if (e.key === 'Escape' && state.blanked) {
+          toggleBlank(false);
+        }
+      });
+
+      if (bc) {
+        bc.addEventListener('message', function (event) {
+          var data = event && event.data;
+          if (!data || typeof data !== 'object') return;
+          if (data.type === 'sv-ping') {
+            postStatus('sv-pong');
+          } else if (data.type === 'sv-load') {
+            loadIframeApp(data);
+          } else if (data.type === 'sv-update') {
+            showDirectContent(data);
+          } else if (data.type === 'sv-blank') {
+            toggleBlank(!!data.blanked);
+          } else if (data.type === 'sv-standby') {
+            showStandby();
+          } else if (data.type === 'sv-close') {
+            try { window.close(); } catch (_) {}
+          }
+        });
+      }
+
+      window.addEventListener('beforeunload', function () {
+        if (bc) {
+          try { bc.postMessage({ type: 'sv-closed', ts: Date.now() }); } catch (_) {}
+        }
+      });
+
+      window.addEventListener('load', function () {
+        refreshIcons();
+        var params = new URLSearchParams(window.location.search);
+        var initialTarget = params.get('target');
+        if (initialTarget) {
+          loadIframeApp({
+            url: initialTarget,
+            appId: params.get('app') || '',
+            appTitle: params.get('title') || 'KlassKit App'
+          });
+        } else {
+          updateMetaUi();
+        }
+        postStatus('sv-ready');
+      });
+    })();
+  </script>
+</body>
+
+</html>

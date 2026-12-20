@@ -67,6 +67,16 @@
     <script src="https://unpkg.com/lucide@1.16.0"></script>
     <script src="../../../components/bulk-import-modal.js"></script>
     <script src="../../../components/sets-library.js"></script>
+    <script defer src="../../../components/student-view.js"></script>
+    <style>
+        .sv-player-mode #present-notes-banner,
+        .sv-player-mode #hud-exit { display: none !important; }
+    </style>
+    <script>
+        if (new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv')) {
+            document.documentElement.classList.add('sv-player-mode');
+        }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -192,6 +202,14 @@
                         <span>Templates</span>
                     </button>
                 </div>
+
+                <!-- Broadcast to Universal Student View -->
+                <button type="button" id="btn-broadcast-sv" data-kk-sv-broadcast data-app-id="presentations" data-app-title="Presentations"
+                    title="Send slides to the shared Student View window"
+                    class="btn-chunky w-full py-2 px-3 bg-blue text-on-blue font-heading font-bold tracking-wider text-xs uppercase gap-2">
+                    <i data-lucide="cast" class="w-4 h-4"></i>
+                    <span>Broadcast</span>
+                </button>
 
                 <!-- Hero Start Button -->
                 <button type="button" id="btn-present" onclick="app.startPresentation()" title="Start Presentation (Ctrl+Enter / F5)"
@@ -713,6 +731,87 @@
     <script src="./js/render.js?v=8"></script>
     <script src="./js/present.js?v=8"></script>
     <script src="./script.js?v=8"></script>
+    <script>
+        (function () {
+            var IS_PLAYER = document.documentElement.classList.contains('sv-player-mode');
+            var bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('presentations-sync') : null;
+
+            function broadcastSlides() {
+                if (!bc || IS_PLAYER || !window.app) return;
+                try {
+                    var idx = window.app.isPresenting ? (window.app.presentIndex || 0) : (window.app.activeSlideIndex || 0);
+                    bc.postMessage({
+                        type: 'state-update',
+                        slides: window.app.slides || [],
+                        index: idx,
+                        deckTitle: window.app.currentDeckTitle || 'Presentations',
+                        blackout: !!window.app.isBlackout
+                    });
+                } catch (_) {}
+            }
+
+            window.addEventListener('load', function () {
+                if (!window.app) return;
+
+                if (IS_PLAYER) {
+                    if (bc) {
+                        bc.onmessage = function (evt) {
+                            var d = evt && evt.data;
+                            if (!d || d.type !== 'state-update') return;
+                            if (Array.isArray(d.slides)) window.app.slides = d.slides;
+                            window.app.currentDeckTitle = d.deckTitle || window.app.currentDeckTitle;
+                            window.app.presentIndex = Math.max(0, Math.min(Number(d.index) || 0, Math.max(0, window.app.slides.length - 1)));
+                            window.app.isBlackout = !!d.blackout;
+                            var overlay = document.getElementById('presentation-mode');
+                            if (overlay && window.app.slides.length) {
+                                overlay.classList.add('is-open');
+                                overlay.setAttribute('aria-hidden', 'false');
+                                window.app.isPresenting = true;
+                            }
+                            var blackoutEl = document.getElementById('present-blackout');
+                            if (blackoutEl) blackoutEl.classList.toggle('open', !!window.app.isBlackout);
+                            if (typeof window.app.renderShowSlide === 'function' && window.app.slides.length) {
+                                window.app.renderShowSlide(false);
+                            }
+                        };
+                        bc.postMessage({ type: 'player-ready' });
+                    }
+                    setTimeout(function () {
+                        if (window.app.slides && window.app.slides.length && !window.app.isPresenting) {
+                            window.app.startPresentation(window.app.activeSlideIndex || 0);
+                        }
+                    }, 200);
+                    return;
+                }
+
+                // HOST: wrap slide navigation & render hooks to push live updates
+                if (typeof window.app.renderShowSlide === 'function') {
+                    var origRenderShow = window.app.renderShowSlide.bind(window.app);
+                    window.app.renderShowSlide = function () {
+                        var res = origRenderShow.apply(this, arguments);
+                        broadcastSlides();
+                        return res;
+                    };
+                }
+                if (typeof window.app.render === 'function') {
+                    var origRender = window.app.render.bind(window.app);
+                    window.app.render = function () {
+                        var res = origRender.apply(this, arguments);
+                        broadcastSlides();
+                        return res;
+                    };
+                }
+                if (bc) {
+                    bc.onmessage = function (evt) {
+                        if (evt.data && evt.data.type === 'player-ready') broadcastSlides();
+                    };
+                }
+                document.getElementById('btn-broadcast-sv')?.addEventListener('click', function () {
+                    setTimeout(broadcastSlides, 250);
+                });
+            });
+        })();
+    </script>
 </body>
 
 </html>

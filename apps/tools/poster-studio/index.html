@@ -68,6 +68,18 @@
     <script src="../../../components/input-modal.js"></script>
     <script src="../../../components/bulk-import-modal.js"></script>
     <script src="../../../components/sets-library.js"></script>
+    <script defer src="../../../components/student-view.js"></script>
+    <style>
+        .sv-player-mode #top-bar,
+        .sv-player-mode #pro-studio-bar,
+        .sv-player-mode .poster-card-actions,
+        .sv-player-mode .drag-handle { display: none !important; }
+    </style>
+    <script>
+        if (new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv')) {
+            document.documentElement.classList.add('sv-player-mode');
+        }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;700;800&family=Patrick+Hand&display=swap" rel="stylesheet">
@@ -136,6 +148,13 @@
             <!-- Right Primary Actions -->
             <div class="flex items-center gap-1.5 flex-shrink-0">
                 <div id="sets-library-slot" class="shrink-0"></div>
+
+                <button type="button" data-kk-sv-broadcast data-app-id="poster-studio" data-app-title="Poster Studio"
+                    aria-label="Broadcast poster to Student View" title="Send poster to the shared Student View window"
+                    class="btn-chunky bg-green text-on-green px-2.5 sm:px-3 py-1.5 rounded-xl text-xs gap-1.5 flex-shrink-0">
+                    <i data-lucide="cast" class="w-4 h-4"></i>
+                    <span class="hidden md:inline">Broadcast</span>
+                </button>
 
                 <button onclick="window.print()" type="button" aria-label="Print poster" title="Print Poster"
                     class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white p-1.5 rounded-xl">
@@ -506,6 +525,57 @@
     <script src="./js/store.js?v=8"></script>
     <script src="./js/canvas.js?v=6"></script>
     <script src="./script.js?v=6"></script>
+    <script>
+        (function () {
+            var IS_PLAYER = document.documentElement.classList.contains('sv-player-mode');
+            var bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('poster-studio-sync') : null;
+
+            function broadcastPoster() {
+                if (!bc || IS_PLAYER || !window.Store || !window.Store.data) return;
+                try {
+                    bc.postMessage({
+                        type: 'state-update',
+                        data: JSON.parse(JSON.stringify(window.Store.data)),
+                        ts: Date.now()
+                    });
+                } catch (_) {}
+            }
+
+            window.addEventListener('load', function () {
+                if (!bc) return;
+
+                if (IS_PLAYER) {
+                    bc.onmessage = function (evt) {
+                        var d = evt && evt.data;
+                        if (!d || d.type !== 'state-update' || !d.data) return;
+                        if (window.Store) window.Store.data = d.data;
+                        if (window.Renderer && typeof window.Renderer.render === 'function') {
+                            window.Renderer.render();
+                        }
+                    };
+                    bc.postMessage({ type: 'player-ready' });
+                    return;
+                }
+
+                if (window.Renderer && typeof window.Renderer.render === 'function') {
+                    var origRender = window.Renderer.render.bind(window.Renderer);
+                    window.Renderer.render = function () {
+                        var res = origRender.apply(this, arguments);
+                        broadcastPoster();
+                        return res;
+                    };
+                }
+
+                bc.onmessage = function (evt) {
+                    if (evt.data && evt.data.type === 'player-ready') broadcastPoster();
+                };
+
+                document.querySelector('[data-kk-sv-broadcast]')?.addEventListener('click', function () {
+                    setTimeout(broadcastPoster, 250);
+                });
+            });
+        })();
+    </script>
 </body>
 
 </html>

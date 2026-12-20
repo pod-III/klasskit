@@ -27,6 +27,7 @@
     <script src="../../../components/input-modal.js"></script>
     <script src="../../../components/bulk-import-modal.js"></script>
     <script defer src="../../../components/theme-picker.js"></script>
+    <script defer src="../../../components/student-view.js"></script>
 
     <!-- Styles -->
     <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=3" />
@@ -273,6 +274,14 @@
             <div class="title-group flex-1 min-w-0">
                 <h2 id="current-title" class="font-heading text-lg sm:text-xl font-bold text-ink truncate uppercase tracking-tight">Video Title</h2>
             </div>
+            <button id="player-sv-broadcast-btn" type="button" onclick="window.__kkYoutubeBroadcast && window.__kkYoutubeBroadcast()" class="btn-chunky bg-green text-on-green px-2.5 py-2 rounded-xl gap-1.5 text-xs shrink-0" title="Broadcast video only (muted) to Student View" aria-label="Broadcast video to Student View">
+                <i data-lucide="cast" class="w-3.5 h-3.5"></i>
+                <span class="hidden md:inline">Broadcast</span>
+            </button>
+            <button id="player-sv-stop-btn" type="button" onclick="window.__kkYoutubeStopBroadcast && window.__kkYoutubeStopBroadcast()" class="btn-chunky bg-pink text-on-pink px-2.5 py-2 rounded-xl gap-1.5 text-xs shrink-0 hidden" title="Stop broadcasting to Student View" aria-label="Stop broadcasting">
+                <i data-lucide="square" class="w-3.5 h-3.5"></i>
+                <span class="hidden md:inline">Stop</span>
+            </button>
             <button id="minimize-player-btn" type="button" class="btn-chunky bg-card text-ink px-2.5 py-2 rounded-xl gap-1.5 text-xs shrink-0" title="Keep Playing in Background (I)" aria-label="Minimize to background player">
                 <i data-lucide="picture-in-picture-2" class="w-3.5 h-3.5 text-blue-ink"></i>
                 <span class="hidden md:inline">Background</span>

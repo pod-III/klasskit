@@ -66,6 +66,57 @@
     let currentQueueIndex = -1;
     let currentVideoId = null;
     let currentVideo = null;
+    let svBroadcasting = false;
+
+    function updateSvButtons() {
+        const castBtn = document.getElementById('player-sv-broadcast-btn');
+        const stopBtn = document.getElementById('player-sv-stop-btn');
+        if (stopBtn) stopBtn.classList.toggle('hidden', !svBroadcasting);
+        if (castBtn) castBtn.classList.toggle('is-active', svBroadcasting);
+    }
+
+    function broadcastToStudentView(overrides = {}) {
+        if (!window.KlassKitStudentView || !currentVideoId) return;
+        let cur = 0;
+        try {
+            if (player && typeof player.getCurrentTime === 'function') {
+                cur = player.getCurrentTime() || 0;
+            }
+        } catch (_) {}
+        const payload = {
+            mode: 'youtube',
+            appId: 'youtube',
+            videoId: currentVideoId,
+            title: (currentVideo && currentVideo.title) || 'YouTube Video',
+            currentTime: cur,
+            playing: typeof overrides.playing === 'boolean' ? overrides.playing : !!isCurrentlyPlaying,
+            seek: !!overrides.seek
+        };
+        window.KlassKitStudentView.broadcast({
+            appId: 'youtube',
+            appTitle: payload.title,
+            data: payload
+        });
+    }
+
+    window.__kkYoutubeBroadcast = function () {
+        if (!currentVideoId) {
+            if (typeof showToast === 'function') showToast('Play a video first to broadcast', 'warning');
+            return;
+        }
+        svBroadcasting = true;
+        updateSvButtons();
+        broadcastToStudentView({ seek: true });
+        if (typeof showToast === 'function') showToast('Broadcasting video (muted) to Student View', 'success');
+    };
+
+    window.__kkYoutubeStopBroadcast = function () {
+        svBroadcasting = false;
+        updateSvButtons();
+        if (window.KlassKitStudentView && typeof window.KlassKitStudentView.stop === 'function') {
+            window.KlassKitStudentView.stop();
+        }
+    };
     let isPlayingFromPlaylist = false;
     let isCurrentlyPlaying = false;
     let autoplayNext = readLS('youtube_autoplay_next', 'false') === 'true';
@@ -1800,6 +1851,7 @@
         }
 
         startSeekPoller();
+        if (svBroadcasting) broadcastToStudentView({ seek: true });
     }
 
     function playVideoFromQueue(idx) {
@@ -1841,6 +1893,7 @@
             syncDocumentTitle();
             syncMediaSessionState('playing');
             startSeekPoller();
+            if (svBroadcasting) broadcastToStudentView({ playing: true, seek: true });
         } else if (st === window.YT.PlayerState.PAUSED) {
             isCurrentlyPlaying = false;
             dom['persistent-player-host']?.classList.remove('is-playing');
@@ -1851,6 +1904,7 @@
             if (currentVideoId && player && typeof player.getCurrentTime === 'function' && typeof player.getDuration === 'function') {
                 try { saveResumePosition(currentVideoId, player.getCurrentTime(), player.getDuration(), { force: true }); } catch (e) {}
             }
+            if (svBroadcasting) broadcastToStudentView({ playing: false, seek: true });
         } else if (st === window.YT.PlayerState.ENDED) {
             isCurrentlyPlaying = false;
             dom['persistent-player-host']?.classList.remove('is-playing');
@@ -1859,6 +1913,7 @@
             updateNowPlayingCardHighlight();
             syncDocumentTitle();
             syncMediaSessionState('paused');
+            if (svBroadcasting) broadcastToStudentView({ playing: false });
             if (playerLoop && player) {
                 player.seekTo(loopA !== null ? loopA : 0, true);
                 player.playVideo();

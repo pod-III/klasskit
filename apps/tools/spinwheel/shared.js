@@ -1575,6 +1575,14 @@
     }
 
     function openPlayerWindow() {
+      if (global.KlassKitStudentView) {
+        global.KlassKitStudentView.broadcast({
+          appId: channelName,
+          appTitle: title,
+          url: global.location.href
+        });
+        return;
+      }
       const url = global.location.pathname + '?player=1';
       global.open(
         url,

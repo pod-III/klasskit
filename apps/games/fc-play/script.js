@@ -408,6 +408,14 @@ window.addEventListener('DOMContentLoaded', async () => {
   }
 
   document.getElementById('btn-open-player')?.addEventListener('click', () => {
+    if (window.KlassKitStudentView) {
+      window.KlassKitStudentView.broadcast({
+        appId: 'fc-play',
+        appTitle: 'Flashcard Play',
+        url: location.href
+      });
+      return;
+    }
     window.open(
       location.pathname + '?player=1',
       'fc-play-student-view',

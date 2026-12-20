@@ -73,6 +73,20 @@
     <link rel="stylesheet" href="../../../css/components.css?v=3" />
     <link rel="stylesheet" href="./style.css?v=4">
     <script defer src="/js/analytics.js"></script>
+    <script defer src="../../../components/student-view.js"></script>
+    <style>
+        .sv-player-mode #app-sidebar,
+        .sv-player-mode #mobile-header,
+        .sv-player-mode #sidebar-overlay,
+        .sv-player-mode #focus-exit-btn { display: none !important; }
+        .sv-player-mode main,
+        .sv-player-mode #app-main { padding-top: 0 !important; }
+    </style>
+    <script>
+        if (new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv')) {
+            document.documentElement.classList.add('sv-player-mode');
+        }
+    </script>
 </head>
 
 <body class="h-screen w-screen overflow-hidden flex flex-row font-body relative select-none">
@@ -129,6 +143,14 @@
                 <button type="button" id="btn-uimode-pro" onclick="setUiMode('pro')"
                     class="ui-mode-btn flex-1 py-2 rounded-lg text-xs uppercase">Pro</button>
             </div>
+        </div>
+        <div class="px-3 pt-1 pb-1 shrink-0 sidebar-mode-pill">
+            <button type="button" data-kk-sv-broadcast data-app-id="clockcalendar" data-app-title="Clock & Calendar"
+                class="btn-chunky w-full py-2 px-3 rounded-xl bg-green text-on-green text-xs font-heading font-bold uppercase tracking-wider flex items-center justify-center gap-1.5"
+                title="Send Clock & Calendar to the shared Student View window">
+                <i data-lucide="cast" class="w-4 h-4"></i>
+                <span class="sidebar-text">Broadcast</span>
+            </button>
         </div>
 
         <!-- Navigation Items -->
@@ -1347,6 +1369,60 @@
 
     <!-- Application Script (?v=3 cache-busting) -->
     <script src="./script.js?v=3"></script>
+    <script>
+        (function () {
+            var IS_PLAYER = document.documentElement.classList.contains('sv-player-mode');
+            var bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('clockcalendar-sync') : null;
+            var lastTool = '';
+
+            function detectActiveTool() {
+                var active = document.querySelector('.tool-section.active');
+                if (!active || !active.id) return 'clock';
+                return active.id.replace(/^tool-/, '');
+            }
+
+            function broadcastTool(force) {
+                if (!bc || IS_PLAYER) return;
+                var tool = detectActiveTool();
+                if (!force && tool === lastTool) return;
+                lastTool = tool;
+                try {
+                    bc.postMessage({ type: 'state-update', tool: tool, ts: Date.now() });
+                } catch (_) {}
+            }
+
+            window.addEventListener('load', function () {
+                if (!bc) return;
+                if (IS_PLAYER) {
+                    bc.onmessage = function (evt) {
+                        var d = evt && evt.data;
+                        if (!d || d.type !== 'state-update' || !d.tool) return;
+                        if (typeof window.switchTool === 'function') {
+                            window.switchTool(d.tool);
+                        }
+                    };
+                    bc.postMessage({ type: 'player-ready' });
+                    return;
+                }
+
+                bc.onmessage = function (evt) {
+                    if (evt.data && evt.data.type === 'player-ready') broadcastTool(true);
+                };
+
+                var sections = document.querySelectorAll('.tool-section');
+                if (typeof MutationObserver !== 'undefined' && sections.length) {
+                    var obs = new MutationObserver(function () { broadcastTool(false); });
+                    sections.forEach(function (sec) {
+                        obs.observe(sec, { attributes: true, attributeFilter: ['class'] });
+                    });
+                }
+
+                document.querySelector('[data-kk-sv-broadcast]')?.addEventListener('click', function () {
+                    setTimeout(function () { broadcastTool(true); }, 250);
+                });
+            });
+        })();
+    </script>
 </body>
 
 </html>
