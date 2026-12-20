@@ -923,6 +923,7 @@ const app = {
         this.loadSettings();
         this.updateSoundUI();
         this.updateThemeIcon();
+        window.addEventListener('klasskit:theme-change', () => this.updateThemeIcon());
         this.setupEventListeners();
         this.renderSettingsUI();
 
@@ -1270,12 +1271,13 @@ const app = {
     },
 
     toggleTheme: function () {
-        if (window.KlassKitTheme && typeof window.KlassKitTheme.toggleDark === 'function') {
-            window.KlassKitTheme.toggleDark();
+        const nextDark = !document.documentElement.classList.contains('dark');
+        if (window.KlassKitTheme && typeof window.KlassKitTheme.setDark === 'function') {
+            window.KlassKitTheme.setDark(nextDark);
         } else {
-            const isDark = document.documentElement.classList.toggle('dark');
-            localStorage.setItem('theme_card-match', isDark ? 'dark' : 'light');
+            document.documentElement.classList.toggle('dark', nextDark);
         }
+        try { localStorage.setItem('theme_card-match', nextDark ? 'dark' : 'light'); } catch (_) {}
         this.updateThemeIcon();
     },
 
@@ -2137,11 +2139,14 @@ const app = {
                 `;
             }
 
+            const cardBackHtml = window.KlassKitCardBack
+                ? window.KlassKitCardBack.render({ number: index + 1 })
+                : `<span class="font-heading font-bold text-ink">${index + 1}</span>`;
+
             el.innerHTML = `
                 <div class="card-inner">
                     <div class="card-front">
-                        <span class="card-number-badge">${index + 1}</span>
-                        <i data-lucide="sparkle" class="w-7 h-7 opacity-40"></i>
+                        ${cardBackHtml}
                     </div>
                     <div class="card-back">
                         ${innerContent}

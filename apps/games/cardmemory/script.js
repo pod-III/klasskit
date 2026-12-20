@@ -674,7 +674,9 @@
                             ${buildCardFaceMarkup(item)}
                         </div>
                         <div class="memory-card-face memory-card-back z-10">
-                            <span class="font-heading text-4xl sm:text-5xl text-ink-muted font-bold opacity-50">?</span>
+                            ${window.KlassKitCardBack
+                                ? window.KlassKitCardBack.render({ variant: 'question' })
+                                : '<span class="font-heading text-4xl sm:text-5xl text-ink-muted font-bold opacity-50">?</span>'}
                         </div>
                     </div>
                 `;
@@ -796,8 +798,9 @@
                             ${buildCardFaceMarkup(item)}
                         </div>
                         <div class="memory-card-face memory-card-back z-10">
-                            <span class="font-heading text-4xl sm:text-5xl text-orange font-bold">?</span>
-                            <span class="text-[10px] font-heading font-bold uppercase tracking-widest text-ink-muted mt-1">Missing!</span>
+                            ${window.KlassKitCardBack
+                                ? window.KlassKitCardBack.render({ variant: 'missing' })
+                                : '<span class="font-heading text-4xl sm:text-5xl text-orange font-bold">?</span><span class="text-[10px] font-heading font-bold uppercase tracking-widest text-ink-muted mt-1">Missing!</span>'}
                         </div>
                     </div>
                 `;
@@ -965,7 +968,9 @@
                             ${buildCardFaceMarkup(cardData)}
                         </div>
                         <div class="memory-card-face memory-card-back z-10">
-                            <span class="font-heading text-3xl sm:text-4xl text-ink-muted font-bold">${idx + 1}</span>
+                            ${window.KlassKitCardBack
+                                ? window.KlassKitCardBack.render({ number: idx + 1 })
+                                : `<span class="font-heading text-3xl sm:text-4xl text-ink-muted font-bold">${idx + 1}</span>`}
                         </div>
                     </div>
                 `;
@@ -1126,7 +1131,9 @@
 
         function toggleTheme() {
             const nextDark = !document.documentElement.classList.contains('dark');
-            if (window.KlassKitTheme && typeof window.KlassKitTheme.applyMode === 'function') {
+            if (window.KlassKitTheme && typeof window.KlassKitTheme.setDark === 'function') {
+                window.KlassKitTheme.setDark(nextDark);
+            } else if (window.KlassKitTheme && typeof window.KlassKitTheme.applyMode === 'function') {
                 window.KlassKitTheme.applyMode(nextDark);
             } else {
                 document.documentElement.classList.toggle('dark', nextDark);

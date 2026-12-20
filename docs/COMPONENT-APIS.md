@@ -39,6 +39,15 @@ Compact reference for `components/*.js` so you do not need to read full componen
 ## `components/app-bootstrap.js` (`window.KlassKitBootstrap`)
 - `BRAND_COLORS`, `readStoredTheme(key)`, `resolveIsDark(toolKey)`, `applyTheme(...)`, `syncTheme(...)`, `configureTailwind(...)`, `ensureAuth()`, `refreshIcons()`.
 
+## `components/theme-picker.js` (`window.KlassKitThemePicker`)
+- Reusable Soft Brutalism 10-theme color-palette dropdown backed by `window.KlassKitTheme` (auto-injects `#kk-theme-picker-styles`).
+- Auto-mounts elements with `[data-kk-theme-picker]` (optional `data-align="left|right"`, `data-close-on-select="true"`).
+- `mount(target, { id, align, closeOnSelect, triggerClass, onChange })` → `{ el, open(), close(), toggle(), sync(), destroy() }`, `autoMount()`, `ensureStyles()`.
+
+## `components/card-back.js` (`window.KlassKitCardBack`)
+- Theme-aware, container-query responsive Soft Brutalism card back using KlassKit's live `--logo-*` monogram tokens (auto-injects `#kk-card-back-styles`).
+- `render({ variant: 'default'|'question'|'missing', number, label, showPill, showCornerQuestion })` → HTML string, `ensureStyles()`.
+
 ## `components/worksheet-view.js`
 - Auto-wires `#view-switch[data-app]`, `#worksheet-view`, `#sheet-viewport`, `#sheet-scaled`, and `#print-area`.
 - Exposes `window.__kkWorksheetView.fit()` to re-fit after regenerating worksheet content.

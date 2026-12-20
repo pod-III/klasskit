@@ -394,6 +394,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     await requireAuth();
   }
   await initApp();
+  mountThemePicker();
   setupDragDrop();
 
   const savedMode = localStorage.getItem(MODE_STORAGE_KEY);
@@ -1473,6 +1474,10 @@ function buildCardElement(card) {
       </button>
     </div>`;
 
+  const cardBackHtml = window.KlassKitCardBack
+    ? window.KlassKitCardBack.render()
+    : '';
+
   if (isImg) {
     const showCaption = appState.data.showCaptions !== false && Boolean(card.label);
     el.innerHTML = `
@@ -1485,7 +1490,7 @@ function buildCardElement(card) {
           </div>
           ${showCaption ? `<div class="card-img-caption text-xs truncate">${safeLabel}</div>` : ''}
         </div>
-        <div class="card-face back"></div>
+        <div class="card-face back">${cardBackHtml}</div>
       </div>`;
   } else {
     el.innerHTML = `
@@ -1497,7 +1502,7 @@ function buildCardElement(card) {
           <span class="card-label font-heading font-bold text-center text-ink leading-tight break-words w-full" style="font-size:${Math.max(11, cardSize * 0.14)}px">${safeLabel}</span>
           <div class="w-full h-1.5 rounded-full" style="background:${accentColor}"></div>
         </div>
-        <div class="card-face back"></div>
+        <div class="card-face back">${cardBackHtml}</div>
       </div>`;
   }
 
@@ -1706,10 +1711,28 @@ function toggleRightPanel() {
 }
 
 function toggleTheme() {
-  const isDark = document.documentElement.classList.toggle('dark');
-  localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
-  localStorage.setItem('fcd_theme', isDark ? 'dark' : 'light');
+  const nextDark = !document.documentElement.classList.contains('dark');
+  if (window.KlassKitTheme && typeof window.KlassKitTheme.setDark === 'function') {
+    window.KlassKitTheme.setDark(nextDark);
+  } else {
+    document.documentElement.classList.toggle('dark', nextDark);
+  }
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, nextDark ? 'dark' : 'light');
+    localStorage.setItem('fcd_theme', nextDark ? 'dark' : 'light');
+  } catch (_) {}
   refreshIcons();
+}
+
+function mountThemePicker() {
+  if (IS_PLAYER_WINDOW || !window.KlassKitThemePicker) return;
+  const slot = document.getElementById('fc-theme-picker');
+  if (!slot || slot.dataset.mounted === '1') return;
+  slot.dataset.mounted = '1';
+  window.KlassKitThemePicker.mount(slot, {
+    id: 'fc-theme-picker-widget',
+    triggerClass: 'w-9 h-9 p-2 bg-card border-2 border-line rounded-xl text-ink-muted hover:text-ink shadow-hard-xs transition-colors cursor-pointer relative inline-flex items-center justify-center'
+  });
 }
 
 function toggleFullscreen() {

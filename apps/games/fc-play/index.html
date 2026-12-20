@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=3" />
   <link rel="stylesheet" href="../../../css/base.css?v=3" />
   <link rel="stylesheet" href="../../../css/components.css?v=3" />
-  <link rel="stylesheet" href="./style.css?v=1" />
+  <link rel="stylesheet" href="./style.css?v=2" />
 
   <!-- Deferred Runtime Scripts -->
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
@@ -32,7 +32,9 @@
   <script defer src="../../../components/sets-library.js"></script>
   <script defer src="../../../components/bulk-import-modal.js"></script>
   <script defer src="../../../components/media-input.js"></script>
-  <script defer src="./script.js?v=1"></script>
+  <script defer src="../../../components/theme-picker.js"></script>
+  <script defer src="../../../components/card-back.js"></script>
+  <script defer src="./script.js?v=2"></script>
   <script defer src="/js/analytics.js"></script>
 </head>
 <body class="h-screen w-screen overflow-hidden flex flex-col font-body text-ink bg-canvas stage-grid-bg antialiased">
@@ -127,6 +129,8 @@
           class="p-2 bg-card border-2 border-line rounded-xl text-ink-muted hover:text-ink shadow-hard-xs transition-colors cursor-pointer">
           <i data-lucide="volume-2" class="w-4 h-4" id="sfx-icon"></i>
         </button>
+
+        <div id="fc-theme-picker"></div>
 
         <button id="btn-theme" type="button" onclick="toggleTheme()" title="Toggle dark mode"
           class="p-2 bg-card border-2 border-line rounded-xl text-ink-muted hover:text-ink shadow-hard-xs transition-colors cursor-pointer">

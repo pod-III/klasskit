@@ -101,22 +101,13 @@ body.is-stage-fullscreen #stageMain {
 
 .memory-card-back {
   transform: rotateY(180deg);
-  background: var(--bg-tertiary);
+  background: var(--bg-primary);
   color: var(--text-primary);
-}
-
-.memory-card-back::before {
-  content: '';
-  position: absolute;
-  inset: 6px;
-  border-radius: calc(var(--radius-lg) - 8px);
-  border: 2px dashed var(--border-muted);
-  pointer-events: none;
+  padding: 0;
 }
 
 .memory-card-shell[data-missing-slot="true"] .memory-card-back {
-  background: rgb(var(--color-orange-rgb) / 0.18);
-  border: 2px dashed var(--color-orange);
+  background: var(--bg-primary);
 }
 
 .memory-card-shell.is-matched .memory-card-inner {
