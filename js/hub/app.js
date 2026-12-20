@@ -463,6 +463,11 @@ const App = {
         return;
       }
 
+      if (this.isModalVisible('user-review-modal')) {
+        UserReviewPrompt.dismiss();
+        return;
+      }
+
       if (this.isModalVisible('bug-report-modal')) {
         BugReport.close();
         return;
@@ -681,6 +686,8 @@ const App = {
       openFeedback: () => BugReport.open(),
       openBugReport: () => BugReport.open(),
       closeBugReport: () => BugReport.close(),
+      closeUserReview: () => UserReviewPrompt.dismiss(),
+      submitUserReview: () => UserReviewPrompt.submit(),
       toggleShortcuts: () => ShortcutsModal.toggle(),
       closeShortcuts: () => ShortcutsModal.close(),
       openHubSettings: (param) => SettingsModal.open(param || null),
@@ -1549,6 +1556,7 @@ window.SettingsModal = SettingsModal;
 window.ThemePicker = ThemePicker;
 window.HubSettings = HubSettings;
 window.HistoryManager = HistoryManager;
+window.UserReviewPrompt = UserReviewPrompt;
 window.Timer = Timer;
 window.LandingPage = LandingPage;
 window.MySpace = MySpace;

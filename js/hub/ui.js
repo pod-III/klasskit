@@ -430,6 +430,7 @@ const Hero = {
     StorageManager.init();
     HistoryManager.init();
     MostUsedApps.init();
+    UserReviewPrompt.init();
   }
 };
 
@@ -486,6 +487,325 @@ const StorageManager = {
         } else {
           barEl.classList.add('bg-green');
         }
+    }
+  }
+};
+
+// --- ONE-TIME USER REVIEW PROMPT (> 15 DISTINCT APPS) ---
+const UserReviewPrompt = {
+  STORAGE_KEY: 'kk_review_prompt_done',
+  MIN_APPS_EXCLUSIVE: 15, // triggers at 16+
+  OPEN_DELAY_MS: 2500,
+  RATING_LABELS: {
+    0: 'Tap a star to rate',
+    1: 'Needs work',
+    2: 'Fair',
+    3: 'Good',
+    4: 'Great',
+    5: 'Love it!'
+  },
+  BLOCKING_MODALS: [
+    'game-modal',
+    'hub-settings-modal',
+    'bug-report-modal',
+    'ann-detail-modal',
+    'display-name-modal',
+    'shortcuts-modal',
+    'media-manager-modal',
+    'confirm-modal',
+    'input-popup',
+    'universalInputModal'
+  ],
+
+  _initialized: false,
+  _bound: false,
+  _selectedRating: 0,
+  _hoveredRating: 0,
+  _appsUsedCount: 0,
+  _submitting: false,
+  _timerId: null,
+
+  _userId: null,
+
+  _storageKey() {
+    return this._userId ? `${this.STORAGE_KEY}_${this._userId}` : this.STORAGE_KEY;
+  },
+
+  _isDoneLocally() {
+    try {
+      return localStorage.getItem(this._storageKey()) === '1';
+    } catch (_) {
+      return false;
+    }
+  },
+
+  _markDoneLocally() {
+    try {
+      localStorage.setItem(this._storageKey(), '1');
+    } catch (_) { /* ignore storage quota */ }
+  },
+
+  _isAnyBlockingModalOpen() {
+    return this.BLOCKING_MODALS.some((id) => {
+      const el = document.getElementById(id);
+      if (!el) return false;
+      if (el.classList.contains('hidden')) return false;
+      if (el.style && el.style.display === 'none') return false;
+      return el.getAttribute('aria-hidden') !== 'true';
+    });
+  },
+
+  async init() {
+    if (this._initialized) return;
+    this._initialized = true;
+    this._bindEvents();
+
+    if (typeof isSandbox === 'function' && isSandbox()) return;
+    if (typeof getMyReviewStatus !== 'function') return;
+
+    try {
+      const user = await (typeof getUser === 'function' ? getUser() : null);
+      if (!user || user.is_sandbox) return;
+      this._userId = user.id || null;
+
+      if (this._isDoneLocally()) return;
+
+      const res = await getMyReviewStatus();
+      if (!res || res.status === 'unauthenticated') return;
+
+      if (res.status === 'submitted' || res.status === 'dismissed') {
+        this._markDoneLocally();
+        return;
+      }
+
+      const cloudCount = Math.max(0, Number(res.cloud_apps_count) || 0);
+      if (typeof HistoryManager !== 'undefined' && HistoryManager.historyMap.size === 0) {
+        HistoryManager.loadLocalHistory?.();
+      }
+      const localCount = (typeof HistoryManager !== 'undefined' && HistoryManager.historyMap)
+        ? HistoryManager.historyMap.size
+        : 0;
+
+      this._appsUsedCount = Math.max(cloudCount, localCount);
+      if (this._appsUsedCount <= this.MIN_APPS_EXCLUSIVE) return;
+
+      this._scheduleOpen();
+    } catch (err) {
+      console.warn('[UserReviewPrompt] Eligibility check failed:', err);
+    }
+  },
+
+  _scheduleOpen(delayMs = this.OPEN_DELAY_MS) {
+    if (this._timerId) clearTimeout(this._timerId);
+    this._timerId = setTimeout(() => {
+      this._timerId = null;
+      if (this._isDoneLocally()) return;
+      if (this._isAnyBlockingModalOpen()) {
+        // Retry once later in case the user quickly closed a modal on boot
+        return;
+      }
+      this.open();
+    }, delayMs);
+  },
+
+  _bindEvents() {
+    if (this._bound) return;
+    const modal = document.getElementById('user-review-modal');
+    if (!modal) return;
+    this._bound = true;
+
+    const starsWrap = document.getElementById('user-review-stars');
+    if (starsWrap) {
+      starsWrap.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-star]');
+        if (!btn) return;
+        this.setRating(Number(btn.dataset.star));
+      });
+
+      starsWrap.addEventListener('mouseover', (e) => {
+        const btn = e.target.closest('button[data-star]');
+        if (!btn) return;
+        this._hoveredRating = Number(btn.dataset.star);
+        this._renderStars();
+      });
+
+      starsWrap.addEventListener('mouseleave', () => {
+        this._hoveredRating = 0;
+        this._renderStars();
+      });
+
+      starsWrap.addEventListener('keydown', (e) => {
+        const keys = ['ArrowRight', 'ArrowUp', 'ArrowLeft', 'ArrowDown'];
+        if (!keys.includes(e.key)) return;
+        e.preventDefault();
+        const delta = (e.key === 'ArrowRight' || e.key === 'ArrowUp') ? 1 : -1;
+        const base = this._selectedRating || (delta > 0 ? 0 : 6);
+        const next = Math.min(5, Math.max(1, base + delta));
+        this.setRating(next);
+        starsWrap.querySelector(`button[data-star="${next}"]`)?.focus();
+      });
+    }
+
+    const commentEl = document.getElementById('user-review-comment');
+    const countEl = document.getElementById('user-review-char-count');
+    if (commentEl && countEl) {
+      commentEl.addEventListener('input', () => {
+        countEl.textContent = `${commentEl.value.length}/1000`;
+      });
+    }
+  },
+
+  setRating(stars) {
+    const val = Math.round(Number(stars));
+    if (!Number.isInteger(val) || val < 1 || val > 5) return;
+    this._selectedRating = val;
+    this._hoveredRating = 0;
+    this._setError('');
+    this._renderStars();
+    if (typeof AudioEngine !== 'undefined' && AudioEngine.click) {
+      AudioEngine.click();
+    }
+    const submitBtn = document.getElementById('user-review-submit');
+    if (submitBtn) submitBtn.disabled = false;
+  },
+
+  _renderStars() {
+    const active = this._hoveredRating || this._selectedRating;
+    const starsWrap = document.getElementById('user-review-stars');
+    if (starsWrap) {
+      starsWrap.querySelectorAll('button[data-star]').forEach((btn) => {
+        const val = Number(btn.dataset.star);
+        const lit = val <= active;
+        btn.setAttribute('aria-checked', String(val === this._selectedRating));
+        btn.classList.toggle('text-orange', lit);
+        btn.classList.toggle('text-ink-muted/40', !lit);
+        const svg = btn.querySelector('svg');
+        if (svg) {
+          svg.setAttribute('fill', lit ? 'currentColor' : 'none');
+        }
+      });
+    }
+    const labelEl = document.getElementById('user-review-rating-label');
+    if (labelEl) {
+      labelEl.textContent = this.RATING_LABELS[active] || this.RATING_LABELS[0];
+    }
+  },
+
+  _setError(msg) {
+    const errEl = document.getElementById('user-review-error');
+    if (!errEl) return;
+    errEl.textContent = msg || '';
+    errEl.classList.toggle('hidden', !msg);
+  },
+
+  open() {
+    const modal = document.getElementById('user-review-modal');
+    if (!modal || !modal.classList.contains('hidden')) return;
+
+    this._bindEvents();
+    this._selectedRating = 0;
+    this._hoveredRating = 0;
+    this._submitting = false;
+    this._setError('');
+
+    const subtitleEl = document.getElementById('user-review-subtitle');
+    if (subtitleEl && this._appsUsedCount > this.MIN_APPS_EXCLUSIVE) {
+      subtitleEl.textContent = `You've used ${this._appsUsedCount} apps — share a quick rating`;
+    }
+
+    const commentEl = document.getElementById('user-review-comment');
+    const countEl = document.getElementById('user-review-char-count');
+    if (commentEl) commentEl.value = '';
+    if (countEl) countEl.textContent = '0/1000';
+
+    const submitBtn = document.getElementById('user-review-submit');
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      const label = submitBtn.querySelector('span');
+      if (label) label.textContent = 'Submit Review';
+    }
+
+    UI.rememberFocus('user-review-modal');
+    modal.classList.remove('hidden');
+    modal.setAttribute('aria-hidden', 'false');
+    Utils.refreshIcons(modal);
+    this._renderStars();
+
+    requestAnimationFrame(() => {
+      modal.querySelector('button[data-star="1"]')?.focus();
+    });
+  },
+
+  async dismiss() {
+    if (this._submitting) return;
+    if (this._timerId) {
+      clearTimeout(this._timerId);
+      this._timerId = null;
+    }
+
+    const modal = document.getElementById('user-review-modal');
+    const wasVisible = !!modal && !modal.classList.contains('hidden');
+    if (modal) {
+      modal.classList.add('hidden');
+      modal.setAttribute('aria-hidden', 'true');
+    }
+    if (wasVisible) UI.restoreFocus('user-review-modal');
+
+    this._markDoneLocally();
+    if (typeof dismissUserReviewPrompt === 'function') {
+      try {
+        await dismissUserReviewPrompt(this._appsUsedCount);
+      } catch (err) {
+        console.warn('[UserReviewPrompt] Dismiss sync failed:', err);
+      }
+    }
+  },
+
+  async submit() {
+    if (this._submitting) return;
+    if (this._selectedRating < 1 || this._selectedRating > 5) {
+      this._setError('Please pick a star rating from 1 to 5.');
+      return;
+    }
+    if (typeof submitUserReview !== 'function') {
+      this._setError('Unable to submit right now. Please try again later.');
+      return;
+    }
+
+    const commentEl = document.getElementById('user-review-comment');
+    const submitBtn = document.getElementById('user-review-submit');
+    const labelEl = submitBtn?.querySelector('span');
+
+    this._submitting = true;
+    this._setError('');
+    if (submitBtn) submitBtn.disabled = true;
+    if (labelEl) labelEl.textContent = 'Submitting…';
+
+    try {
+      await submitUserReview({
+        rating: this._selectedRating,
+        comment: commentEl ? commentEl.value : '',
+        appsUsedCount: this._appsUsedCount
+      });
+
+      this._markDoneLocally();
+      const modal = document.getElementById('user-review-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.setAttribute('aria-hidden', 'true');
+      }
+      UI.restoreFocus('user-review-modal');
+      if (typeof AudioEngine !== 'undefined' && AudioEngine.click) {
+        AudioEngine.click();
+      }
+      UI.showToast('Thank you for reviewing KlassKit!', 'success');
+    } catch (err) {
+      console.warn('[UserReviewPrompt] Submit failed:', err);
+      this._setError(err?.message || 'Could not save your review. Please try again.');
+      if (submitBtn) submitBtn.disabled = false;
+      if (labelEl) labelEl.textContent = 'Submit Review';
+    } finally {
+      this._submitting = false;
     }
   }
 };

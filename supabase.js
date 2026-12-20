@@ -1551,6 +1551,70 @@ async function getGlobalMostUsedApps({ limit = 12, forceRefresh = false } = {}) 
   return rows;
 }
 
+/**
+ * Checks whether the signed-in user has already submitted/dismissed the
+ * one-time review pop-up, plus how many distinct cloud apps they have saved data in.
+ */
+async function getMyReviewStatus() {
+  if (!db || isSandbox()) return null;
+  const user = await getUser();
+  if (!user || user.is_sandbox) return null;
+
+  const { data, error } = await db.rpc('get_my_review_status');
+  if (error) throw error;
+  return data || { status: null, cloud_apps_count: 0 };
+}
+
+/**
+ * Submits a one-time 1-5 star review with optional comment for the signed-in user.
+ */
+async function submitUserReview({ rating, comment = '', appsUsedCount = 0 } = {}) {
+  if (isSandbox()) throw new Error('Please sign in to submit a review.');
+  if (!db) throw new Error('Database client is unavailable.');
+
+  const numericRating = Math.round(Number(rating));
+  if (!Number.isInteger(numericRating) || numericRating < 1 || numericRating > 5) {
+    throw new Error('Please select a rating from 1 to 5 stars.');
+  }
+
+  const trimmedComment = typeof comment === 'string' ? comment.trim().slice(0, 1000) : '';
+  const safeCount = Math.max(0, Math.floor(Number(appsUsedCount) || 0));
+
+  const { data, error } = await db.rpc('submit_user_review', {
+    p_rating: numericRating,
+    p_comment: trimmedComment || null,
+    p_apps_used_count: safeCount
+  });
+  if (error) throw error;
+  return data;
+}
+
+/**
+ * Permanently dismisses the one-time review pop-up for the signed-in user.
+ */
+async function dismissUserReviewPrompt(appsUsedCount = 0) {
+  if (!db || isSandbox()) return null;
+  const user = await getUser();
+  if (!user || user.is_sandbox) return null;
+
+  const safeCount = Math.max(0, Math.floor(Number(appsUsedCount) || 0));
+  const { data, error } = await db.rpc('dismiss_user_review_prompt', {
+    p_apps_used_count: safeCount
+  });
+  if (error) throw error;
+  return data;
+}
+
+/**
+ * Admin-only: lists all submitted reviews and prompt dismissals.
+ */
+async function adminListUserReviews() {
+  if (!db) throw new Error('Database client is unavailable.');
+  const { data, error } = await db.rpc('admin_list_user_reviews');
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
+
 async function _signSinglePath(filePath) {
   const cached = _getCachedSignedUrl(filePath);
   if (cached) return cached;
@@ -2777,6 +2841,10 @@ if (typeof window !== 'undefined') {
   window.getLoginUrlWithReturnTo = getLoginUrlWithReturnTo;
   window.promptSignInForCloud = promptSignInForCloud;
   window.renderStandaloneNavBar = renderStandaloneNavBar;
+  window.getMyReviewStatus = getMyReviewStatus;
+  window.submitUserReview = submitUserReview;
+  window.dismissUserReviewPrompt = dismissUserReviewPrompt;
+  window.adminListUserReviews = adminListUserReviews;
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', renderStandaloneNavBar, { once: true });

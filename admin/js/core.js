@@ -83,6 +83,7 @@ const ADMIN_VIEWS = [
     { id: 'cloud', title: 'Cloud Storage', key: '6' },
     { id: 'logs', title: 'Audit Logs', key: '7' },
     { id: 'announcements', title: 'Announcements', key: '8' },
+    { id: 'reviews', title: 'User Reviews', key: '0' },
     { id: 'settings', title: 'Settings', key: '9' }
 ]
 const VALID_ADMIN_VIEWS = new Set(ADMIN_VIEWS.map(v => v.id))
@@ -890,6 +891,8 @@ async function refreshCurrentView() {
         await renderLogsTable()
     } else if (currentView === 'announcements' && typeof loadAnnouncements === 'function') {
         await loadAnnouncements()
+    } else if (currentView === 'reviews' && typeof loadUserReviews === 'function') {
+        await loadUserReviews()
     } else if (currentView === 'settings' && typeof renderExcludedUserPicker === 'function') {
         await renderExcludedUserPicker()
     }

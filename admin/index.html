@@ -128,6 +128,11 @@
                 <i data-lucide="megaphone" class="w-4 h-4 flex-shrink-0"></i> Announcements
                 <span class="hidden xl:inline text-[10px] font-mono opacity-40 ml-auto">8</span>
             </button>
+            <button type="button" onclick="setView('reviews')" id="nav-reviews"
+                class="sidebar-link w-full text-ink-muted">
+                <i data-lucide="star" class="w-4 h-4 flex-shrink-0"></i> Reviews
+                <span class="hidden xl:inline text-[10px] font-mono opacity-40 ml-auto">0</span>
+            </button>
             <button type="button" onclick="setView('settings')" id="nav-settings" class="sidebar-link w-full text-ink-muted">
                 <i data-lucide="settings" class="w-4 h-4 flex-shrink-0"></i> Settings
                 <span class="hidden xl:inline text-[10px] font-mono opacity-40 ml-auto">9</span>
@@ -1619,6 +1624,89 @@
                 </div>
             </div>
 
+            <!-- REVIEWS VIEW -->
+            <div id="view-reviews" class="hidden animate-pop-in space-y-6">
+                <!-- Summary KPI Strip -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="neo bg-card p-5">
+                        <div class="text-[10px] font-black text-ink-muted uppercase tracking-widest mb-1">Average Rating</div>
+                        <div class="flex items-baseline gap-2">
+                            <span id="reviewsAvgRating" class="font-heading text-3xl text-ink">—</span>
+                            <span class="text-xs font-bold text-ink-muted">/ 5.0</span>
+                        </div>
+                    </div>
+                    <div class="neo bg-card p-5">
+                        <div class="text-[10px] font-black text-ink-muted uppercase tracking-widest mb-1">Submitted Reviews</div>
+                        <div id="reviewsTotalSubmitted" class="font-heading text-3xl text-ink">0</div>
+                    </div>
+                    <div class="neo bg-card p-5">
+                        <div class="text-[10px] font-black text-ink-muted uppercase tracking-widest mb-1">5-Star Share</div>
+                        <div id="reviewsFiveStarShare" class="font-heading text-3xl text-green-ink">—</div>
+                    </div>
+                    <div class="neo bg-card p-5">
+                        <div class="text-[10px] font-black text-ink-muted uppercase tracking-widest mb-1">Dismissed Prompts</div>
+                        <div id="reviewsTotalDismissed" class="font-heading text-3xl text-ink-muted">0</div>
+                    </div>
+                </div>
+
+                <!-- Distribution & Controls -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div class="lg:col-span-5 neo bg-card p-6 space-y-3">
+                        <h3 class="font-heading text-lg text-ink">Rating Distribution</h3>
+                        <div id="reviewsDistribution" class="space-y-2.5 text-xs">
+                            <p class="text-ink-muted">Loading ratings…</p>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-7 neo bg-card p-6 flex flex-col justify-between gap-4">
+                        <div>
+                            <h3 class="font-heading text-lg text-ink">Filter & Export</h3>
+                            <p class="text-xs text-ink-muted mt-1">Collected from signed-in users who have used more than 15 distinct apps.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex items-center gap-1.5 flex-wrap" role="group" aria-label="Filter reviews">
+                                <button type="button" onclick="setReviewsFilter('submitted')" id="revfilter-submitted" class="range-pill active">Submitted</button>
+                                <button type="button" onclick="setReviewsFilter('5')" id="revfilter-5" class="range-pill">5★</button>
+                                <button type="button" onclick="setReviewsFilter('4')" id="revfilter-4" class="range-pill">4★</button>
+                                <button type="button" onclick="setReviewsFilter('3')" id="revfilter-3" class="range-pill">3★</button>
+                                <button type="button" onclick="setReviewsFilter('low')" id="revfilter-low" class="range-pill">1–2★</button>
+                                <button type="button" onclick="setReviewsFilter('all')" id="revfilter-all" class="range-pill">All</button>
+                            </div>
+                            <button type="button" onclick="exportUserReviewsCsv()"
+                                class="neo-btn px-3.5 py-2 bg-surface-muted text-green-ink rounded-xl text-xs">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reviews Table -->
+                <div class="neo bg-card overflow-hidden">
+                    <div class="p-5 border-b-2 border-line-muted flex items-center justify-between gap-3">
+                        <h3 class="font-heading text-lg text-ink">Responses</h3>
+                        <span id="reviewsVisibleCount" class="text-xs font-mono text-ink-muted">0 shown</span>
+                    </div>
+                    <div class="overflow-x-auto scrollbar">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-surface-muted/70 text-[10px] font-black uppercase tracking-widest text-ink-muted border-b-2 border-line-muted">
+                                    <th class="p-4">User</th>
+                                    <th class="p-4">Rating</th>
+                                    <th class="p-4">Comment</th>
+                                    <th class="p-4">Apps Used</th>
+                                    <th class="p-4">Date</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reviewsTableBody" class="divide-y divide-line-muted text-sm">
+                                <tr>
+                                    <td colspan="5" class="p-8 text-center text-ink-muted">Loading reviews…</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
             <!-- SETTINGS VIEW -->
             <div id="view-settings" class="hidden animate-pop-in">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -1856,6 +1944,7 @@
     <script src="js/settings.js" defer></script>
     <script src="js/apps.js" defer></script>
     <script src="js/cloud.js" defer></script>
+    <script src="js/reviews.js" defer></script>
 </body>
 
 </html>

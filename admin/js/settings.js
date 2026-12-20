@@ -587,5 +587,6 @@ function setView(view, { skipHash = false } = {}) {
     if (view === 'cloud' && typeof renderCloudTable === 'function') renderCloudTable()
     if (view === 'logs' && typeof renderLogsTable === 'function') renderLogsTable()
     if (view === 'announcements' && typeof loadAnnouncements === 'function') loadAnnouncements()
+    if (view === 'reviews' && typeof loadUserReviews === 'function') loadUserReviews()
     if (view === 'settings') loadSettings({ fetchExclusions: true })
 }

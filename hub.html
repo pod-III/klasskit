@@ -1306,6 +1306,92 @@
     </div>
   </div>
 
+  <!-- ONE-TIME USER REVIEW MODAL -->
+  <div id="user-review-modal" role="dialog" aria-modal="true" aria-labelledby="user-review-title" aria-hidden="true"
+    class="hidden fixed inset-0 z-[105] flex items-center justify-center p-4 sm:p-6">
+    <div class="absolute inset-0 hub-backdrop backdrop-blur-md" data-action="closeUserReview"></div>
+    <div class="relative w-full max-w-md hub-modal-shell overflow-hidden flex flex-col animate-pop-in">
+      <!-- Modal Header -->
+      <div class="p-5 sm:p-6 hub-modal-header flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-11 h-11 hub-modal-header-icon rounded-xl flex items-center justify-center shrink-0">
+            <i data-lucide="star" class="w-5 h-5" aria-hidden="true"></i>
+          </div>
+          <div class="min-w-0">
+            <h3 id="user-review-title" class="font-heading font-black text-xl sm:text-2xl uppercase tracking-tight leading-tight">
+              Enjoying KlassKit?
+            </h3>
+            <p id="user-review-subtitle" class="text-[11px] font-bold opacity-80 uppercase tracking-wider truncate">
+              You've used 15+ apps — share a quick rating
+            </p>
+          </div>
+        </div>
+        <button type="button" data-action="closeUserReview" aria-label="Close review pop-up"
+          class="stick-btn hub-modal-close !shadow-none shrink-0">
+          <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-5 sm:p-6 bg-card space-y-5">
+        <div class="text-center">
+          <div id="user-review-stars" role="radiogroup" aria-label="Rate KlassKit from 1 to 5 stars"
+            class="inline-flex items-center justify-center gap-2 sm:gap-3">
+            <button type="button" role="radio" aria-checked="false" aria-label="1 star — Needs work" data-star="1"
+              class="review-star-btn focus-ring p-1.5 rounded-xl border-2 border-transparent hover:border-line-muted hover:bg-surface-muted transition-all text-ink-muted/40">
+              <i data-lucide="star" class="w-8 h-8 sm:w-9 sm:h-9 pointer-events-none" aria-hidden="true"></i>
+            </button>
+            <button type="button" role="radio" aria-checked="false" aria-label="2 stars — Fair" data-star="2"
+              class="review-star-btn focus-ring p-1.5 rounded-xl border-2 border-transparent hover:border-line-muted hover:bg-surface-muted transition-all text-ink-muted/40">
+              <i data-lucide="star" class="w-8 h-8 sm:w-9 sm:h-9 pointer-events-none" aria-hidden="true"></i>
+            </button>
+            <button type="button" role="radio" aria-checked="false" aria-label="3 stars — Good" data-star="3"
+              class="review-star-btn focus-ring p-1.5 rounded-xl border-2 border-transparent hover:border-line-muted hover:bg-surface-muted transition-all text-ink-muted/40">
+              <i data-lucide="star" class="w-8 h-8 sm:w-9 sm:h-9 pointer-events-none" aria-hidden="true"></i>
+            </button>
+            <button type="button" role="radio" aria-checked="false" aria-label="4 stars — Great" data-star="4"
+              class="review-star-btn focus-ring p-1.5 rounded-xl border-2 border-transparent hover:border-line-muted hover:bg-surface-muted transition-all text-ink-muted/40">
+              <i data-lucide="star" class="w-8 h-8 sm:w-9 sm:h-9 pointer-events-none" aria-hidden="true"></i>
+            </button>
+            <button type="button" role="radio" aria-checked="false" aria-label="5 stars — Love it!" data-star="5"
+              class="review-star-btn focus-ring p-1.5 rounded-xl border-2 border-transparent hover:border-line-muted hover:bg-surface-muted transition-all text-ink-muted/40">
+              <i data-lucide="star" class="w-8 h-8 sm:w-9 sm:h-9 pointer-events-none" aria-hidden="true"></i>
+            </button>
+          </div>
+          <p id="user-review-rating-label" class="mt-2 text-xs font-heading font-bold uppercase tracking-widest text-ink-muted">
+            Tap a star to rate
+          </p>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="user-review-comment" class="text-xs font-bold uppercase tracking-wider text-ink-muted">
+              Comment <span class="font-medium normal-case opacity-75">(optional)</span>
+            </label>
+            <span id="user-review-char-count" class="text-[11px] font-mono text-ink-muted">0/1000</span>
+          </div>
+          <textarea id="user-review-comment" maxlength="1000" rows="3"
+            placeholder="What do you love, or what could we improve?"
+            class="w-full bg-surface-muted outline-none border-2 border-line-muted focus:border-line px-3.5 py-2.5 rounded-xl text-sm font-medium text-ink placeholder:text-ink-muted/70 transition-colors resize-none"></textarea>
+        </div>
+
+        <p id="user-review-error" class="hidden text-xs font-bold text-pink-ink" role="alert"></p>
+
+        <div class="flex gap-3 pt-1">
+          <button type="button" data-action="closeUserReview"
+            class="btn-chunky bg-surface-muted text-ink border-2 border-line flex-1 py-2.5 rounded-xl font-heading font-bold text-sm hover:brightness-95 transition-all">
+            No thanks
+          </button>
+          <button type="button" id="user-review-submit" data-action="submitUserReview" disabled
+            class="btn-chunky hub-cta-btn flex-1 py-2.5 rounded-xl font-heading font-bold text-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+            <i data-lucide="send" class="w-4 h-4" aria-hidden="true"></i>
+            <span>Submit Review</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Bug Report Modal -->
   <div id="bug-report-modal" role="dialog" aria-modal="true" aria-labelledby="bug-report-title" aria-hidden="true"
     class="hidden fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4">
