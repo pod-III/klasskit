@@ -20,6 +20,9 @@ test.beforeEach(async ({ page }) => {
         failDetail: false,
         gates: {},
         details: {},
+        savedLogs: [
+          { id: 1, event_ts: '2026-12-20T11:00:00Z', level: 'info', source: 'progress', action: 'Progress_Saved', user_id: '${alice}', display_name: 'Alice', tool_key: 'quiz', canonical_tool: 'quiz', label: 'Saved unit quiz', metadata: { ref_id: 'quiz' } }
+        ],
         block(key) {
           let resolve;
           const promise = new Promise((r) => { resolve = r; });
@@ -67,6 +70,20 @@ test.beforeEach(async ({ page }) => {
             (name === 'admin_search_profiles' && adminMock.failSearch) ||
             (name === 'admin_get_user_detail' && adminMock.failDetail)) {
           return { data: null, error: { message: 'Test failure' } };
+        }
+        if (name === 'admin_list_logs') return { data: {
+          total: adminMock.savedLogs.length,
+          table_bytes: 65536,
+          summary: { total_all: adminMock.savedLogs.length, audit_count: adminMock.savedLogs.filter(l => l.level === 'audit').length, info_count: adminMock.savedLogs.filter(l => l.level === 'info').length, warn_count: 0, error_count: 0, debug_count: 0, last_synced_at: '2026-12-20T12:00:00Z' },
+          items: adminMock.savedLogs
+        }, error: null };
+        if (name === 'admin_sync_logs') {
+          adminMock.savedLogs.unshift({ id: 2, event_ts: '2026-12-20T12:05:00Z', level: 'audit', source: 'sync', action: 'Logs_Synced', user_id: null, display_name: null, tool_key: null, canonical_tool: null, label: 'Archived 1 activity + 0 session events', metadata: { inserted_activity: 1, inserted_sessions: 0 } });
+          return { data: { inserted_activity: 1, inserted_sessions: 0, total_logs: adminMock.savedLogs.length, table_bytes: 65536, last_synced_at: '2026-12-20T12:05:00Z' }, error: null };
+        }
+        if (name === 'admin_write_log') {
+          adminMock.savedLogs.unshift({ id: 3, event_ts: '2026-12-20T12:06:00Z', level: params.p_level, source: params.p_source, action: params.p_action, user_id: params.p_user_id, display_name: null, tool_key: params.p_tool_key, canonical_tool: params.p_tool_key, label: params.p_label, metadata: params.p_metadata || {} });
+          return { data: { ok: true, deduped: false, id: 3 }, error: null };
         }
         if (name === 'admin_dashboard_summary') return { data: {
           community: { total_users: 3 }, engagement: {}, storage: {}, ecosystem: {},
@@ -338,4 +355,27 @@ test('supports active filter banner, theme switching, structured modal view, ann
   await page.locator('#setting-range-90').click();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('kk_admin_settings')).defaultChartDays)).toBe(90);
   await expect(page.locator('#systemDiagnosticsGrid')).toContainText('Database Sync');
+});
+
+test('supports persistent admin_logs view, sync, manual entry, and live stream toggle', async ({ page }) => {
+  await page.locator('#nav-logs').click();
+  await expect(page.locator('#logsTableSizeChip')).toHaveText('64.0 KB DB');
+  await expect(page.locator('#logsTableBody')).toContainText('Saved unit quiz');
+
+  // Sync new events into public.admin_logs
+  await page.locator('#syncLogsBtn').click();
+  await expect(page.locator('#toast-container')).toContainText('Synced 1 new event');
+  await expect(page.locator('#logsTableBody')).toContainText('Archived 1 activity + 0 session events');
+
+  // Add manual log entry
+  await page.getByRole('button', { name: 'Add Log' }).click();
+  await page.locator('#manualLogAction').fill('Checked_Bug');
+  await page.locator('#manualLogLabel').fill('Verified quiz timer fix');
+  await page.locator('#manualLogSubmitBtn').click();
+  await expect(page.locator('#logsTableBody')).toContainText('Verified quiz timer fix');
+
+  // Switch to Live Stream mode and verify saved-only controls hide
+  await page.locator('#logsmode-live').click();
+  await expect(page.locator('#logsSavedControls')).toBeHidden();
+  await expect(page.locator('#logsTableSizeChip')).toBeHidden();
 });

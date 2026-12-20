@@ -274,6 +274,16 @@ async function deleteUserCloudStorage(userId) {
         if (currentView === 'users' && typeof loadUsersView === 'function') await loadUsersView()
         await loadDashboardSummary()
 
+        if (typeof logAdminEvent === 'function') {
+            logAdminEvent({
+                level: 'audit',
+                source: 'admin_action',
+                action: 'Storage_Cleared',
+                userId,
+                label: `Deleted ${result.deletedCount} cloud media files`,
+                metadata: { deleted_count: result.deletedCount, remaining_bytes: nextUsage }
+            })
+        }
         showToast(`Cleared cloud storage (${result.deletedCount} files deleted)`)
     } catch (err) {
         console.error('[ClearStorage] Error:', err)
@@ -301,6 +311,15 @@ async function syncUserStorage(userId) {
         if (currentView === 'cloud') await renderCloudTable()
         if (currentView === 'users' && typeof loadUsersView === 'function') await loadUsersView()
         await loadDashboardSummary()
+        if (typeof logAdminEvent === 'function') {
+            logAdminEvent({
+                level: 'audit',
+                source: 'admin_action',
+                action: 'Storage_Reconciled',
+                userId,
+                label: `Reconciled storage usage (${Number(data?.storage_usage) || 0} bytes)`
+            })
+        }
         showToast('User storage reconciled')
     } catch (err) {
         console.error('[Sync] Error:', err)
@@ -323,6 +342,15 @@ async function syncAllStorage() {
 
         if (currentView === 'cloud') await renderCloudTable()
         await loadDashboardSummary()
+        if (typeof logAdminEvent === 'function') {
+            logAdminEvent({
+                level: 'audit',
+                source: 'admin_action',
+                action: 'Storage_Reconciled_All',
+                label: `Checked ${data?.total_users || 0} users (${data?.updated_users || 0} updated)`,
+                metadata: { total_users: data?.total_users || 0, updated_users: data?.updated_users || 0 }
+            })
+        }
         showToast(`Sync complete! Checked ${data?.total_users || 0} users (${data?.updated_users || 0} updated).`)
     } catch (err) {
         console.error('[SyncAll] Error:', err)

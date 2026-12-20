@@ -1520,6 +1520,37 @@ async function getUserStorageUsage() {
   return { used, limit, percent };
 }
 
+/**
+ * Fetches KlassKit's global top apps snapshot ranked by total DB save size.
+ * Returns [] if the RPC is unavailable or the snapshot table is empty.
+ * Uses a short sessionStorage cache (15 min) since rankings update periodically.
+ */
+async function getGlobalMostUsedApps({ limit = 12, forceRefresh = false } = {}) {
+  if (!db) return [];
+
+  const cacheKey = 'kk_global_most_used_apps';
+  if (!forceRefresh) {
+    try {
+      const cached = JSON.parse(sessionStorage.getItem(cacheKey) || 'null');
+      if (cached && (Date.now() - cached.ts) < 15 * 60 * 1000 && Array.isArray(cached.rows)) {
+        return cached.rows.slice(0, limit);
+      }
+    } catch (_) { /* ignore malformed cache */ }
+  }
+
+  const { data, error } = await db.rpc('get_global_most_used_apps', { p_limit: limit });
+  if (error) {
+    console.warn('[MostUsedApps] Global RPC lookup failed:', error);
+    return [];
+  }
+
+  const rows = Array.isArray(data) ? data : [];
+  try {
+    sessionStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), rows }));
+  } catch (_) { /* ignore sessionStorage quota */ }
+  return rows;
+}
+
 async function _signSinglePath(filePath) {
   const cached = _getCachedSignedUrl(filePath);
   if (cached) return cached;

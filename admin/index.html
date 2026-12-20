@@ -561,7 +561,7 @@
                             </div>
                             <button type="button" onclick="setView('logs')" class="text-xs font-heading text-green-ink hover:underline">Audit Stream →</button>
                         </div>
-                        <div id="recentActivityFeed" class="space-y-2.5 flex-1"></div>
+                        <div id="recentActivityFeed" class="space-y-2.5 flex-1 max-h-[640px] overflow-y-auto scrollbar pr-1"></div>
                     </div>
 
                     <!-- Catalog Coverage & Dormant Tools -->
@@ -1367,24 +1367,29 @@
             </div>
 
             <!-- LOGS VIEW -->
-            <div id="view-logs" class="hidden animate-pop-in">
+            <div id="view-logs" class="hidden animate-pop-in space-y-4">
                 <div
                     class="neo bg-card border-line rounded-[2rem] overflow-hidden flex flex-col h-[calc(100vh-200px)]">
-                    <div class="p-5 md:p-6 border-b-[3px] border-line-muted flex flex-wrap items-center justify-between gap-3 bg-surface-muted/40">
-                        <div class="flex items-center gap-3">
-                            <div class="w-3 h-3 rounded-full bg-green animate-pulse"></div>
-                            <h2 class="font-heading text-xl text-ink tracking-tight">System Audit Stream</h2>
+                    <div class="p-4 md:p-5 border-b-[3px] border-line-muted flex flex-wrap items-center justify-between gap-3 bg-surface-muted/40">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-3 h-3 rounded-full bg-green animate-pulse"></div>
+                                <h2 class="font-heading text-xl text-ink tracking-tight">System Logs</h2>
+                            </div>
+                            <div class="flex items-center gap-1 p-1 rounded-xl bg-canvas border-2 border-line-muted" role="tablist" aria-label="Log source mode">
+                                <button type="button" onclick="setLogsViewMode('saved')" id="logsmode-saved" role="tab" aria-selected="true" class="range-pill active !py-1 !px-2.5">Saved Logs</button>
+                                <button type="button" onclick="setLogsViewMode('live')" id="logsmode-live" role="tab" aria-selected="false" class="range-pill !py-1 !px-2.5">Live Stream</button>
+                            </div>
+                            <span id="logsTableSizeChip" class="hidden chip bg-blue/10 text-blue-ink border-blue/30 tabular-nums">0 B DB</span>
+                            <span id="logsLastSyncText" class="hidden xl:inline text-[11px] font-mono text-ink-muted"></span>
                         </div>
-                        <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter audit events by source">
-                            <button type="button" onclick="setAuditSourceFilter('all')" id="logsfilter-all" class="range-pill active">All</button>
-                            <button type="button" onclick="setAuditSourceFilter('saves')" id="logsfilter-saves" class="range-pill">Cloud Saves</button>
-                            <button type="button" onclick="setAuditSourceFilter('logs')" id="logsfilter-logs" class="range-pill">Telemetry Logs</button>
-                            <button type="button" onclick="setAuditSourceFilter('session')" id="logsfilter-session" class="range-pill">Sessions</button>
-                            <button type="button" onclick="setAuditSourceFilter('tab_open')" id="logsfilter-tab_open" class="range-pill">Tab Opens</button>
-                        </div>
-                        <div class="flex items-center gap-2.5">
-                            <div id="logsCountChip" class="chip bg-surface-muted text-ink-muted border-line-muted">Live Feed</div>
-                            <button type="button" onclick="exportLogsCsv()" title="Export visible audit events to CSV"
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div id="logsCountChip" class="chip bg-surface-muted text-ink-muted border-line-muted tabular-nums">Saved Logs</div>
+                            <button type="button" onclick="exportLogsJson()" title="Export visible logs to JSON"
+                                class="neo-btn px-3 py-1.5 bg-surface-muted text-ink rounded-xl text-xs">
+                                <i data-lucide="file-json" class="w-3.5 h-3.5"></i> JSON
+                            </button>
+                            <button type="button" onclick="exportLogsCsv()" title="Export visible logs to CSV"
                                 class="neo-btn px-3 py-1.5 bg-surface-muted text-ink rounded-xl text-xs">
                                 <i data-lucide="download" class="w-3.5 h-3.5"></i> CSV
                             </button>
@@ -1394,6 +1399,99 @@
                             </button>
                         </div>
                     </div>
+
+                    <!-- Saved Logs Controls (Sync, Add, Prune, Levels) -->
+                    <div id="logsSavedControls" class="px-4 md:px-5 py-3 border-b-2 border-line-muted bg-card flex flex-wrap items-center justify-between gap-2.5">
+                        <div id="logsLevelFilterBar" class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter saved logs by level">
+                            <button type="button" onclick="setLogsLevelFilter('all')" id="logslevel-all" class="range-pill active flex items-center gap-1">All <span id="logslevel-count-all" class="font-mono opacity-80">0</span></button>
+                            <button type="button" onclick="setLogsLevelFilter('audit')" id="logslevel-audit" class="range-pill flex items-center gap-1">Audit <span id="logslevel-count-audit" class="font-mono opacity-80">0</span></button>
+                            <button type="button" onclick="setLogsLevelFilter('info')" id="logslevel-info" class="range-pill flex items-center gap-1">Info <span id="logslevel-count-info" class="font-mono opacity-80">0</span></button>
+                            <button type="button" onclick="setLogsLevelFilter('warn')" id="logslevel-warn" class="range-pill flex items-center gap-1">Warn <span id="logslevel-count-warn" class="font-mono opacity-80">0</span></button>
+                            <button type="button" onclick="setLogsLevelFilter('error')" id="logslevel-error" class="range-pill flex items-center gap-1">Error <span id="logslevel-count-error" class="font-mono opacity-80">0</span></button>
+                            <button type="button" onclick="setLogsLevelFilter('debug')" id="logslevel-debug" class="range-pill flex items-center gap-1">Debug <span id="logslevel-count-debug" class="font-mono opacity-80">0</span></button>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" id="syncLogsBtn" onclick="syncLogsToSupabase()" class="neo-btn px-3 py-1.5 bg-blue text-on-blue rounded-xl text-xs">
+                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sync Now
+                            </button>
+                            <button type="button" onclick="toggleManualLogPanel()" class="neo-btn px-3 py-1.5 bg-surface-muted text-ink rounded-xl text-xs">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Log
+                            </button>
+                            <div class="inline-flex items-center gap-1">
+                                <select id="pruneLogsDays" aria-label="Retention window for pruning logs"
+                                    class="px-2 py-1.5 bg-surface-muted/70 border-2 border-line-muted rounded-xl text-xs font-bold text-ink">
+                                    <option value="30">&gt; 30d</option>
+                                    <option value="60">&gt; 60d</option>
+                                    <option value="90" selected>&gt; 90d</option>
+                                    <option value="180">&gt; 180d</option>
+                                </select>
+                                <button type="button" onclick="pruneOldLogs()" title="Delete archived logs older than the selected window"
+                                    class="neo-btn px-2.5 py-1.5 bg-surface-muted text-pink-ink rounded-xl text-xs">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Prune
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Source Filter Strip -->
+                    <div class="px-4 md:px-5 py-2.5 border-b-2 border-line-muted bg-surface-muted/30 flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter audit events by source">
+                        <span class="text-[10px] font-black uppercase tracking-widest text-ink-muted mr-1">Source:</span>
+                        <button type="button" onclick="setAuditSourceFilter('all')" id="logsfilter-all" class="range-pill active">All</button>
+                        <button type="button" onclick="setAuditSourceFilter('saves')" id="logsfilter-saves" class="range-pill">Cloud Saves</button>
+                        <button type="button" onclick="setAuditSourceFilter('logs')" id="logsfilter-logs" class="range-pill">Telemetry Logs</button>
+                        <button type="button" onclick="setAuditSourceFilter('session')" id="logsfilter-session" class="range-pill">Sessions</button>
+                        <button type="button" onclick="setAuditSourceFilter('tab_open')" id="logsfilter-tab_open" class="range-pill">Tab Opens</button>
+                    </div>
+
+                    <!-- Setup Banner (hidden unless admin_logs RPC is missing) -->
+                    <div id="logsSetupBanner" class="hidden px-5 py-3 bg-orange/10 border-b-2 border-orange/40 flex flex-wrap items-center justify-between gap-2 text-xs text-ink">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="alert-triangle" class="w-4 h-4 text-orange-ink shrink-0"></i>
+                            <span>Run <code class="font-mono font-bold">supabase/sql/phase14_admin_logs.sql</code> in Supabase SQL Editor to enable the admin-only <code class="font-mono font-bold">public.admin_logs</code> table.</span>
+                        </div>
+                        <button type="button" onclick="setLogsViewMode('live')" class="font-heading text-orange-ink hover:underline">Switch to Live Stream →</button>
+                    </div>
+
+                    <!-- Manual Log Composer -->
+                    <div id="logsManualPanel" class="hidden px-4 md:px-5 py-4 border-b-2 border-line-muted bg-surface-muted/50">
+                        <form id="manualLogForm" onsubmit="submitManualLogEntry(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-end">
+                            <div class="lg:col-span-2">
+                                <label for="manualLogLevel" class="block text-[10px] font-black uppercase tracking-wider text-ink-muted mb-1">Level</label>
+                                <select id="manualLogLevel" class="w-full px-2.5 py-2 text-xs">
+                                    <option value="info">Info</option>
+                                    <option value="audit" selected>Audit</option>
+                                    <option value="warn">Warning</option>
+                                    <option value="error">Error</option>
+                                    <option value="debug">Debug</option>
+                                </select>
+                            </div>
+                            <div class="lg:col-span-2">
+                                <label for="manualLogSource" class="block text-[10px] font-black uppercase tracking-wider text-ink-muted mb-1">Source</label>
+                                <select id="manualLogSource" class="w-full px-2.5 py-2 text-xs">
+                                    <option value="manual" selected>Manual Note</option>
+                                    <option value="admin_action">Admin Action</option>
+                                    <option value="error">Error</option>
+                                </select>
+                            </div>
+                            <div class="lg:col-span-2">
+                                <label for="manualLogAction" class="block text-[10px] font-black uppercase tracking-wider text-ink-muted mb-1">Action *</label>
+                                <input id="manualLogAction" type="text" required placeholder="e.g. Bug_Investigated" class="w-full px-2.5 py-2 text-xs">
+                            </div>
+                            <div class="lg:col-span-3">
+                                <label for="manualLogLabel" class="block text-[10px] font-black uppercase tracking-wider text-ink-muted mb-1">Message / Details</label>
+                                <input id="manualLogLabel" type="text" placeholder="Short summary..." class="w-full px-2.5 py-2 text-xs">
+                            </div>
+                            <div class="lg:col-span-1">
+                                <label for="manualLogTool" class="block text-[10px] font-black uppercase tracking-wider text-ink-muted mb-1">Tool</label>
+                                <input id="manualLogTool" type="text" placeholder="quiz" class="w-full px-2.5 py-2 text-xs">
+                            </div>
+                            <div class="lg:col-span-2 flex gap-1.5">
+                                <button type="button" onclick="toggleManualLogPanel()" class="neo-btn flex-1 justify-center px-2 py-2 bg-surface-muted text-ink rounded-xl text-xs">Cancel</button>
+                                <button type="submit" id="manualLogSubmitBtn" class="neo-btn flex-1 justify-center px-2 py-2 bg-blue text-on-blue rounded-xl text-xs">Save</button>
+                            </div>
+                        </form>
+                    </div>
+
                     <div class="flex-1 overflow-auto scrollbar bg-canvas/70 p-2 md:p-3">
                         <table class="w-full text-sm border-separate border-spacing-y-2 admin-table-sticky">
                             <thead>

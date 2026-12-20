@@ -285,11 +285,13 @@ function clearFilters() {
     tasksStatusFilter = 'all'
     studioTypeFilter = 'all'
     auditSourceFilter = 'all'
+    logsLevelFilter = 'all'
     cloudQuotaFilter = 'all'
     setPillGroupActive('userfilter', 'all', ['all', 'user', 'pro', 'admin', 'active7d', 'logs_only'])
     setPillGroupActive('notesfilter', 'all', ['all', 'active', 'trashed'])
     setPillGroupActive('tasksfilter', 'all', ['all', 'pending', 'completed'])
     setPillGroupActive('logsfilter', 'all', ['all', 'saves', 'logs', 'session', 'tab_open'])
+    setPillGroupActive('logslevel', 'all', ['all', 'audit', 'info', 'warn', 'error', 'debug'])
     setPillGroupActive('cloudfilter', 'all', ['all', 'active', 'high'])
     const studioSel = document.getElementById('studioTypeFilter')
     if (studioSel) studioSel.value = 'all'

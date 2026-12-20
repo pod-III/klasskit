@@ -277,7 +277,18 @@ async function updateRole(userId, newRole) {
         showToast('Error updating role: ' + error.message, 'error')
         if (typeof loadUsersView === 'function') loadUsersView()
     } else {
+        const previousRole = allProfiles[userId]?.role || 'user'
         allProfiles[userId] = { ...(allProfiles[userId] || {}), role: newRole }
+        if (typeof logAdminEvent === 'function') {
+            logAdminEvent({
+                level: 'audit',
+                source: 'admin_action',
+                action: 'Role_Changed',
+                userId,
+                label: `Role changed from ${previousRole} to ${newRole}`,
+                metadata: { from: previousRole, to: newRole }
+            })
+        }
         showToast('User role updated')
         await loadDashboardSummary()
         if (currentView === 'users' && typeof loadUsersView === 'function') {

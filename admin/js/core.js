@@ -16,6 +16,8 @@ let notesStatusFilter = 'all'
 let tasksStatusFilter = 'all'
 let studioTypeFilter = 'all'
 let auditSourceFilter = 'all'
+let logsViewMode = 'saved' // 'saved' (public.admin_logs) | 'live' (admin_list_audit_events)
+let logsLevelFilter = 'all'
 let cloudQuotaFilter = 'all'
 let annStatusFilter = 'all'
 let lastViewModalCopyText = ''
@@ -213,7 +215,8 @@ function resolveToolFilterOption(toolId) {
 const adminRpcCapabilities = {
     dashboardTz: true,
     auditSourceFilter: true,
-    userDetailTz: true
+    userDetailTz: true,
+    adminLogs: true
 }
 let _lastRenderedSummaryRef = null
 let _chartsThemeDirty = false
@@ -681,6 +684,36 @@ async function callAuditEventsRpc(baseParams, { silent = false } = {}) {
     }
     const { p_source_filter: _ignored, ...legacyParams } = baseParams
     return callAdminRpc('admin_list_audit_events', legacyParams, { silent })
+}
+
+async function logAdminEvent({
+    level = 'audit',
+    source = 'admin_action',
+    action = 'Admin_Action',
+    userId = null,
+    toolKey = null,
+    label = '',
+    metadata = {},
+    dedupeKey = null
+} = {}) {
+    if (!adminRpcCapabilities.adminLogs || typeof db === 'undefined') return null
+    const { data, error } = await callAdminRpc('admin_write_log', {
+        p_level: level,
+        p_source: source,
+        p_action: action,
+        p_user_id: userId || null,
+        p_tool_key: toolKey || null,
+        p_label: label || null,
+        p_metadata: metadata && typeof metadata === 'object' ? metadata : {},
+        p_dedupe_key: dedupeKey || null
+    }, { silent: true })
+    if (error) {
+        if (error.code === 'PGRST202' || error.code === '42P01') {
+            adminRpcCapabilities.adminLogs = false
+        }
+        return null
+    }
+    return data
 }
 
 function loadGamesCatalog() {

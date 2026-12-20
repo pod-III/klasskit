@@ -458,6 +458,15 @@ async function executeDelete() {
             const { error } = await db.from('announcements').delete().eq('id', pendingDelete.id)
             if (error) showToast('Error: ' + error.message, 'error')
             else {
+                if (typeof logAdminEvent === 'function') {
+                    logAdminEvent({
+                        level: 'audit',
+                        source: 'admin_action',
+                        action: 'Announcement_Deleted',
+                        label: `Deleted announcement ${pendingDelete.id}`,
+                        metadata: { announcement_id: pendingDelete.id }
+                    })
+                }
                 showToast('Announcement deleted')
                 if (typeof loadAnnouncements === 'function') await loadAnnouncements()
             }
@@ -467,6 +476,17 @@ async function executeDelete() {
             const { error } = await query
             if (error) showToast('Error: ' + error.message, 'error')
             else {
+                if (typeof logAdminEvent === 'function') {
+                    logAdminEvent({
+                        level: 'audit',
+                        source: 'admin_action',
+                        action: 'Note_Deleted',
+                        userId: pendingDelete.userId || null,
+                        toolKey: 'lesson-note',
+                        label: `Deleted note ${pendingDelete.id}`,
+                        metadata: { note_id: pendingDelete.id }
+                    })
+                }
                 showToast('Note deleted')
                 await loadDashboardSummary()
                 if (currentView === 'data-details') await loadDataDetailsTab(true)
@@ -486,6 +506,16 @@ async function executeDelete() {
 
             if (error) showToast('Error: ' + error.message, 'error')
             else {
+                if (typeof logAdminEvent === 'function') {
+                    logAdminEvent({
+                        level: 'audit',
+                        source: 'admin_action',
+                        action: 'Progress_Deleted',
+                        userId,
+                        toolKey,
+                        label: `Deleted progress row for ${toolKey}`
+                    })
+                }
                 showToast('Progress data deleted')
                 await loadDashboardSummary()
                 if (currentView === 'data-details') await loadDataDetailsTab(true)
