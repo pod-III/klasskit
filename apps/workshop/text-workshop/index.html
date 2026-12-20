@@ -1,2089 +1,1090 @@
 <!DOCTYPE html>
-<html lang="en">
-
+<html lang="en" class="kk-app">
 <head>
-    <!-- Supabase Auth -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
-    <script src="/supabase.js"></script>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Text Workshop — Free Teacher Prep Tool | KlassKit</title>
-    <meta name="description" content="Handy tools for cleaning, sorting, formatting, and checking classroom word lists or reading texts. Free ESL prep tool on KlassKit.">
-    <link rel="canonical" href="https://klasskit.fun/apps/workshop/text-workshop/index.html">
-    <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
-    <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Text Studio — Free Teacher Prep Tool | KlassKit</title>
+  <meta name="description" content="All-in-one browser-local text and OCR studio for teachers: Quick mode for one-click cleaning/sorting/case/warm-ups. Free on KlassKit.">
+  <link rel="canonical" href="https://klasskit.fun/apps/workshop/text-workshop/index.html">
+  <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
+  <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
 
-    <script src="https://unpkg.com/lucide@1.16.0"></script>
-    <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
-    <link rel="stylesheet" href="../../../css/base.css" />
-    <link rel="stylesheet" href="../../../css/components.css" />
-    <script src="../../../components/input-modal.js"></script>
-    <script src="../../../components/modal-toast.js"></script>
+  <!-- Pre-paint dark mode, 10-theme palette, favicon & iframe sync -->
+  <script src="../../../js/theme-init.js" data-migrate-theme="theme_text-workshop"></script>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;700;800;900&display=swap"
-        rel="stylesheet">
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
 
-    <script>
-        (function () {
-            const st = localStorage.getItem('theme_text-workshop');
-            if (st === 'dark' || (!st && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-                document.documentElement.classList.add('dark');
-            } else {
-                document.documentElement.classList.remove('dark');
-            }
-        })();
-    </script>
+  <!-- Precompiled Tailwind & Shared Styles -->
+  <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
+  <link rel="stylesheet" href="../../../css/base.css" />
+  <link rel="stylesheet" href="../../../css/components.css" />
+  <link rel="stylesheet" href="./style.css" />
 
-    <style>
-        *:focus-visible {
-            outline: 3px solid var(--color-blue);
-            outline-offset: 2px;
-        }
-
-        .tool-panel-card {
-            border-radius: 2rem;
-        }
-
-        .tab-btn {
-            transition: transform var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast);
-        }
-
-        .tab-btn:hover:not(.tab-active) {
-            transform: translateY(-2px);
-        }
-
-        .tab-btn.tab-active {
-            transform: translateY(2px);
-            box-shadow: 0 0 0 var(--border-primary);
-        }
-
-        .letter-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
-            gap: 8px;
-        }
-
-        .stat-card {
-            transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        .stat-card:hover {
-            transform: scale(1.03);
-        }
-
-        @keyframes inputFlash {
-            0% {
-                box-shadow: 0 0 0 0 rgba(30, 167, 253, 0.5);
-            }
-            50% {
-                box-shadow: 0 0 0 6px rgba(30, 167, 253, 0.45);
-            }
-            100% {
-                box-shadow: 0 0 0 0 rgba(30, 167, 253, 0);
-            }
-        }
-
-        .flash-ring {
-            animation: inputFlash 0.45s ease-out;
-        }
-    </style>
+  <!-- Auth, Icons, Shared Components & App Logic -->
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+  <script defer src="/supabase.js"></script>
+  <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+  <script defer src="../../../components/input-modal.js"></script>
+  <script defer src="../../../components/modal-toast.js"></script>
+  <script defer src="../../../components/theme-picker.js"></script>
+  <script defer src="./script.js"></script>
   <script defer src="/js/analytics.js"></script>
 </head>
+<body class="font-body text-ink">
+  <!-- Global Drag & Drop Overlay -->
+  <div id="globalDropOverlay" aria-hidden="true">
+    <div class="ts-card p-8 text-center max-w-md w-full">
+      <div class="w-16 h-16 mx-auto mb-3 rounded-2xl flex items-center justify-center border-2 border-line bg-green text-on-green shadow-hard-sm">
+        <i data-lucide="scan-text" class="w-8 h-8"></i>
+      </div>
+      <h2 class="font-heading text-2xl font-bold text-ink mb-1">Drop Images or Text Files</h2>
+      <p class="text-sm font-semibold text-ink-muted">PNG, JPG, and WebP open straight in OCR Lab. TXT, MD, CSV, and SRT load into the active editor.</p>
+    </div>
+  </div>
 
-<body class="font-body text-dark dark:text-white min-h-screen p-4 md:p-6 lg:p-8">
+  <!-- Hidden File Inputs -->
+  <input id="ocrFileInput" type="file" accept="image/*" multiple class="hidden" />
+  <input id="txtFileInput" type="file" accept=".txt,.md,.csv,.srt,.vtt,.json,text/*" class="hidden" />
 
-    <main class="w-full max-w-7xl mx-auto flex flex-col gap-6">
+  <div class="ts-shell">
+    <!-- ================= TOP HEADER ================= -->
+    <header class="ts-header">
+      <div class="ts-header-left">
+        <div id="brandLogo" class="ts-logo-tile" aria-hidden="true"></div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="font-heading font-bold text-base sm:text-lg leading-none tracking-tight text-ink truncate">
+              TEXT <span class="text-blue-ink">STUDIO</span>
+            </h1>
+            <span class="ts-badge ts-hide-md bg-green text-on-green">LOCAL</span>
+          </div>
+          <div class="flex items-center gap-2 mt-0.5 text-[11px] font-bold text-ink-muted">
+            <span id="hdrStats" class="font-mono">0 words • 0 chars</span>
+          </div>
+        </div>
+      </div>
 
-        <!-- Floating Glassmorphic Header -->
-        <header
-            class="bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-[2rem] p-4 md:p-6 shadow-hard flex flex-col lg:flex-row justify-between items-center gap-4 animate-slide-down">
+      <!-- Center Quick / Custom Pill -->
+      <div class="ts-header-center">
+        <div id="tw-qc-pill" class="ts-qc-pill" role="tablist" aria-label="App Mode">
+          <button type="button" id="btn-mode-quick" data-app-mode="quick" class="ts-qc-btn is-active" role="tab" aria-selected="true">Quick</button>
+          <button type="button" id="btn-mode-custom" data-app-mode="custom" class="ts-qc-btn" role="tab" aria-selected="false">Custom</button>
+        </div>
+      </div>
 
-            <!-- Brand & Badges -->
-            <div class="flex flex-wrap items-center justify-center lg:justify-start gap-4">
-                <div
-                    class="w-14 h-14 bg-blue text-white border-3 border-dark dark:border-slate-500 rounded-2xl flex items-center justify-center shadow-hard -rotate-2 shrink-0">
-                    <i data-lucide="file-text" class="w-7 h-7"></i>
-                </div>
-                <div class="text-center sm:text-left">
-                    <p
-                        class="font-heading font-bold text-slate-500 dark:text-slate-400 tracking-widest uppercase text-xs leading-none mb-1">
-                        Text Prep Studio
-                    </p>
-                    <h1
-                        class="font-heading font-bold text-3xl md:text-4xl text-dark dark:text-white uppercase tracking-tight leading-none">
-                        TEXT <span class="text-blue">WORKSHOP</span>
-                    </h1>
-                </div>
-                <div class="hidden sm:flex items-center gap-2 ml-1">
-                    <span
-                        class="px-3 py-1 bg-blue text-white font-heading font-bold text-xs uppercase border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm -rotate-2">
-                        Workshop
-                    </span>
-                    <span
-                        class="px-3 py-1 bg-orange text-white font-heading font-bold text-xs uppercase border-2 border-dark dark:border-slate-500 rounded-xl shadow-hard-sm rotate-2">
-                        Teacher
-                    </span>
-                </div>
+      <div class="ts-header-right">
+        <button type="button" id="undoBtn" class="ts-btn ts-btn-xs ts-hide-md" disabled title="Undo (Ctrl+Z)" aria-label="Undo">
+          <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+        </button>
+        <button type="button" id="redoBtn" class="ts-btn ts-btn-xs ts-hide-md" disabled title="Redo (Ctrl+Y)" aria-label="Redo">
+          <i data-lucide="redo-2" class="w-3.5 h-3.5"></i>
+        </button>
+        <button type="button" id="btnOpenTxt" class="ts-btn ts-btn-xs ts-hide-md" title="Import TXT / MD / CSV / SRT">
+          <i data-lucide="folder-open" class="w-3.5 h-3.5"></i><span>Open</span>
+        </button>
+        <div class="relative">
+          <button type="button" id="btnSamplesMenu" class="ts-btn ts-btn-blue ts-btn-xs" title="Load classroom sample">
+            <i data-lucide="book-open" class="w-3.5 h-3.5"></i><span class="ts-hide-md">Samples</span>
+          </button>
+          <div id="samplesDropdown" class="hidden ts-dropdown p-2 absolute right-0 top-9 w-64 z-50">
+            <div class="ts-label-mini px-1 mb-1">Load Classroom Sample</div>
+            <div id="samplesList" class="flex flex-col gap-1"></div>
+          </div>
+        </div>
+        <div data-kk-theme-picker data-align="right" data-close-on-select="true"></div>
+        <button type="button" id="themeToggle" class="ts-btn ts-btn-xs" title="Toggle Light / Dark Mode" aria-label="Toggle Light / Dark Mode">
+          <i data-lucide="sun" class="w-3.5 h-3.5 hidden dark:block text-orange-ink"></i>
+          <i data-lucide="moon" class="w-3.5 h-3.5 block dark:hidden text-blue-ink"></i>
+        </button>
+        <button type="button" id="btnSfxToggle" class="ts-btn ts-btn-xs" title="Toggle UI sound effects" aria-label="Toggle UI sound effects">
+          <i id="sfxIcon" data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+        </button>
+        <button type="button" id="btnShortcuts" class="ts-btn ts-btn-xs" title="Shortcuts &amp; privacy" aria-label="Shortcuts and privacy">
+          <i data-lucide="help-circle" class="w-3.5 h-3.5"></i>
+        </button>
+        <button type="button" id="btnDownloadTxt" class="ts-btn ts-btn-green ts-btn-sm ts-hide-md" title="Save active text as .TXT (Ctrl+S)">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i><span>Save .TXT</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ================================================================
+         QUICK MODE (Default — Side-by-Side, 1366×768 Projector Friendly)
+         ================================================================ -->
+    <section id="quick-panel" class="ts-mode-panel p-3 md:p-4">
+      <div class="w-full max-w-[1380px] mx-auto flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[430px_1fr] gap-4 items-stretch">
+        <!-- Left Card: Forgiving Source Input + 2 Controls + 1 Primary CTA -->
+        <div class="ts-card p-4 flex flex-col gap-3 min-h-0">
+          <div class="flex items-center justify-between gap-2 pb-2 border-b-2 border-line-muted shrink-0">
+            <div class="min-w-0">
+              <h2 class="font-heading text-lg font-bold text-ink leading-tight">Quick Text Studio</h2>
+              <p class="text-[11px] font-semibold text-ink-muted">Paste text, drop a photo for OCR, or pick a task.</p>
             </div>
-
-            <!-- Global Actions -->
-            <div class="flex flex-wrap items-center justify-center gap-2.5">
-                <button id="undoBtn" onclick="undoText()" disabled title="Undo (Ctrl+Z)"
-                    class="btn-chunky px-3.5 py-2.5 bg-white dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center gap-1.5">
-                    <i data-lucide="undo-2" class="w-4 h-4"></i>
-                    <span class="hidden sm:inline">Undo</span>
-                </button>
-                <button id="redoBtn" onclick="redoText()" disabled title="Redo (Ctrl+Y)"
-                    class="btn-chunky px-3.5 py-2.5 bg-white dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center gap-1.5">
-                    <i data-lucide="redo-2" class="w-4 h-4"></i>
-                    <span class="hidden sm:inline">Redo</span>
-                </button>
-                <button id="sampleBtn" onclick="loadSampleText()" title="Load Sample Classroom Text"
-                    class="btn-chunky px-3.5 py-2.5 bg-orange text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center gap-1.5">
-                    <i data-lucide="sparkles" class="w-4 h-4"></i>
-                    <span>Sample Text</span>
-                </button>
-                <button id="themeToggle" onclick="toggleTheme()" title="Toggle Light/Dark Mode"
-                    aria-label="Toggle Light/Dark Mode"
-                    class="btn-chunky p-2.5 bg-white dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 rounded-xl">
-                    <i data-lucide="sun" class="w-5 h-5 text-orange hidden dark:block"></i>
-                    <i data-lucide="moon" class="w-5 h-5 text-blue block dark:hidden"></i>
-                </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" id="quickImportListBtn" class="ts-btn ts-btn-xs ts-btn-orange" title="Import from Instant List">
+                <i data-lucide="list-plus" class="w-3.5 h-3.5"></i><span>Import</span>
+              </button>
+              <button type="button" id="sampleBtn" class="ts-btn ts-btn-xs" title="Load sample classroom text">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-ink"></i><span>Sample</span>
+              </button>
+              <button type="button" id="quickClearBtn" class="ts-btn ts-btn-xs ts-btn-danger" title="Clear source text" aria-label="Clear source text">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
             </div>
-        </header>
+          </div>
 
-        <!-- 4-Tab Tool Navigation -->
-        <nav aria-label="Text Workshop Tools" role="tablist"
-            class="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-2xl p-2 shadow-hard grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-            <button id="tab-formatter" role="tab" aria-selected="true" onclick="switchTab('formatter')"
-                class="tab-btn btn-chunky rounded-xl py-3 px-4 text-sm flex items-center justify-center gap-2 border-3 border-dark dark:border-slate-500 bg-pink text-white tab-active">
-                <i data-lucide="list-ordered" class="w-5 h-5 shrink-0"></i>
-                <span>List Formatter</span>
+          <div class="flex-1 min-h-[150px] flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-2 shrink-0">
+              <label for="quickInput" class="ts-label-mini !mb-0">Source Text or Word List</label>
+              <button type="button" id="quickPasteBtn" class="text-[11px] font-bold text-blue-ink hover:underline inline-flex items-center gap-1">
+                <i data-lucide="clipboard-paste" class="w-3 h-3"></i>Paste
+              </button>
+            </div>
+            <textarea id="quickInput" class="ts-textarea ts-textarea-clean flex-1 min-h-[140px] !text-sm !leading-relaxed" placeholder="Paste a word list, messy PDF paragraph, reading passage, or student draft..."></textarea>
+          </div>
+
+          <!-- Strictly ≤2 core controls -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 shrink-0">
+            <div>
+              <label for="quickTaskSelect" class="ts-label-mini">Task</label>
+              <select id="quickTaskSelect" class="ts-select">
+                <option value="clean">Clean &amp; Fix Paste</option>
+                <option value="list">Format / Sort List</option>
+                <option value="case">Convert Case</option>
+                <option value="readability">Readability &amp; CEFR</option>
+                <option value="warmup">ELT Warm-Up</option>
+              </select>
+            </div>
+            <div>
+              <label for="quickActionSelect" class="ts-label-mini">Action</label>
+              <select id="quickActionSelect" class="ts-select"></select>
+            </div>
+          </div>
+
+          <!-- Single Primary CTA -->
+          <button type="button" id="quickRunBtn" class="btn-chunky w-full py-3 px-4 rounded-xl bg-green text-on-green text-base tracking-wider shrink-0 gap-2">
+            <i data-lucide="play" class="w-4 h-4"></i>
+            <span>Run Action</span>
+          </button>
+
+          <div class="flex items-center justify-between gap-2 text-[11px] font-semibold text-ink-muted shrink-0">
+            <span>Drop an image anytime for OCR.</span>
+            <button type="button" id="quickOcrBtn" class="font-bold text-pink-ink hover:underline inline-flex items-center gap-1">
+              <i data-lucide="scan-text" class="w-3.5 h-3.5"></i>Open OCR Lab
             </button>
-            <button id="tab-cleaner" role="tab" aria-selected="false" onclick="switchTab('cleaner')"
-                class="tab-btn btn-chunky rounded-xl py-3 px-4 text-sm flex items-center justify-center gap-2 border-3 border-dark dark:border-slate-500 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white">
-                <i data-lucide="wand-2" class="w-5 h-5 shrink-0"></i>
-                <span>Text Cleaner</span>
+          </div>
+        </div>
+
+        <!-- Right Card: Live Result / Summary Stage -->
+        <div class="ts-card p-4 flex flex-col gap-3 min-h-0 overflow-hidden">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b-2 border-line-muted shrink-0">
+            <div class="flex items-center gap-2">
+              <h3 class="font-heading text-lg font-bold text-ink leading-none">Result</h3>
+              <span id="quickResultBadge" class="ts-badge">Ready</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 font-mono text-[11px] font-bold">
+              <span id="quickStatWords" class="ts-badge">0 Words</span>
+              <span id="quickStatChars" class="ts-badge ts-hide-md">0 Chars</span>
+              <span id="quickStatLines" class="ts-badge ts-hide-md">0 Lines</span>
+              <span id="quickStatSent" class="ts-badge ts-hide-md">0 Sent.</span>
+              <span id="quickCefrBadge" class="ts-badge bg-orange text-on-orange">CEFR —</span>
+            </div>
+          </div>
+
+          <div id="quickOutputWrap" class="flex-1 min-h-[180px] flex flex-col min-w-0">
+            <textarea id="quickOutput" class="ts-textarea ts-textarea-clean flex-1 !text-base !leading-relaxed" placeholder="Your cleaned list, converted text, reading check, or classroom warm-up appears here..."></textarea>
+          </div>
+          <div id="quickSummaryView" class="hidden flex-1 min-h-[180px] ts-scroll ts-panel-muted p-4"></div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 shrink-0 pt-1">
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" id="quickUseAsInputBtn" class="ts-btn ts-btn-orange ts-btn-sm" disabled>
+                <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i><span>Use as Input</span>
+              </button>
+              <button type="button" id="quickCopyBtn" class="ts-btn ts-btn-blue ts-btn-sm" disabled>
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i><span>Copy</span>
+              </button>
+              <button type="button" id="quickSaveTxtBtn" class="ts-btn ts-btn-sm" disabled>
+                <i data-lucide="download" class="w-3.5 h-3.5"></i><span>.TXT</span>
+              </button>
+              <button type="button" id="quickSendInstantListBtn" class="ts-btn ts-btn-pink ts-btn-sm" disabled>
+                <i data-lucide="send" class="w-3.5 h-3.5"></i><span>Instant List</span>
+              </button>
+            </div>
+            <button type="button" id="quickOpenCustomBtn" class="text-xs font-bold text-blue-ink hover:underline inline-flex items-center gap-1">
+              <span>Full 7-Tool Studio</span>
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
             </button>
-            <button id="tab-case" role="tab" aria-selected="false" onclick="switchTab('case')"
-                class="tab-btn btn-chunky rounded-xl py-3 px-4 text-sm flex items-center justify-center gap-2 border-3 border-dark dark:border-slate-500 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white">
-                <i data-lucide="type" class="w-5 h-5 shrink-0"></i>
-                <span>Case Converter</span>
-            </button>
-            <button id="tab-analyzer" role="tab" aria-selected="false" onclick="switchTab('analyzer')"
-                class="tab-btn btn-chunky rounded-xl py-3 px-4 text-sm flex items-center justify-center gap-2 border-3 border-dark dark:border-slate-500 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white">
-                <i data-lucide="bar-chart-3" class="w-5 h-5 shrink-0"></i>
-                <span>Vocab Analyzer</span>
-            </button>
-        </nav>
+          </div>
+        </div>
+      </div>
+    </section>
 
-        <!-- Main 12-Column Workspace -->
-        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- ================================================================
+         CUSTOM MODE (Full 7-Workspace Classroom Text & OCR Studio)
+         ================================================================ -->
+    <div id="custom-panel" class="ts-mode-panel hidden">
+      <!-- 7-Workspace Tab Bar -->
+      <nav class="ts-tab-bar" role="tablist" aria-label="Text Studio Workspaces">
+        <button type="button" class="ts-tab-pill active" data-tab="ocr" id="tab-ocr" role="tab" aria-selected="true">
+          <i data-lucide="scan-text" class="w-4 h-4"></i><span>1. OCR Lab</span>
+        </button>
+        <button type="button" class="ts-tab-pill" data-tab="analyze" id="tab-analyzer" role="tab" aria-selected="false">
+          <i data-lucide="gauge" class="w-4 h-4"></i><span>2. Readability &amp; CEFR</span>
+        </button>
+        <button type="button" class="ts-tab-pill" data-tab="diff" id="tab-diff" role="tab" aria-selected="false">
+          <i data-lucide="split" class="w-4 h-4"></i><span>3. Feedback Diff</span>
+        </button>
+        <button type="button" class="ts-tab-pill" data-tab="clean" id="tab-clean" role="tab" aria-selected="false">
+          <i data-lucide="wand-2" class="w-4 h-4"></i><span>4. Clean &amp; Format</span>
+        </button>
+        <button type="button" class="ts-tab-pill" data-tab="elt" id="tab-elt" role="tab" aria-selected="false">
+          <i data-lucide="graduation-cap" class="w-4 h-4"></i><span>5. ELT Warm-Ups</span>
+        </button>
+        <button type="button" class="ts-tab-pill" data-tab="speech" id="tab-speech" role="tab" aria-selected="false">
+          <i data-lucide="mic" class="w-4 h-4"></i><span>6. Speech Pacer</span>
+        </button>
+        <button type="button" class="ts-tab-pill" data-tab="utils" id="tab-utils" role="tab" aria-selected="false">
+          <i data-lucide="wrench" class="w-4 h-4"></i><span>7. Toolkit</span>
+        </button>
+      </nav>
 
-            <!-- LEFT COLUMN: Shared Source Text -->
-            <div class="lg:col-span-4 flex flex-col gap-3">
-                <div class="flex justify-between items-center px-2">
-                    <label for="inputText"
-                        class="font-heading font-bold text-xl uppercase tracking-tight flex items-center gap-2 text-dark dark:text-white">
-                        <i data-lucide="text-quote" class="w-5 h-5 text-blue"></i>
-                        Source Text
-                    </label>
-                    <div class="flex items-center gap-2">
-                        <button id="importInstantListBtn" onclick="openInstantListImportModal()"
-                            title="Import a saved or active list from Instant List"
-                            class="px-3 py-1 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-xs font-extrabold uppercase tracking-wide text-orange hover:bg-orange/10 dark:hover:bg-slate-700 transition-colors flex items-center gap-1 shadow-hard-sm">
-                            <i data-lucide="list-plus" class="w-3.5 h-3.5 text-orange"></i>
-                            Import List
-                        </button>
-                        <button onclick="pasteFromClipboard()"
-                            class="px-3 py-1 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-xs font-extrabold uppercase tracking-wide hover:bg-blue/10 dark:hover:bg-slate-700 transition-colors flex items-center gap-1 shadow-hard-sm">
-                            <i data-lucide="clipboard-paste" class="w-3.5 h-3.5 text-blue"></i>
-                            Paste
-                        </button>
-                        <button onclick="clearAll()"
-                            class="px-3 py-1 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl text-xs font-extrabold uppercase tracking-wide text-slate-600 dark:text-slate-300 hover:text-pink hover:bg-pink/10 dark:hover:bg-slate-700 transition-colors flex items-center gap-1 shadow-hard-sm">
-                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                            Clear
-                        </button>
-                    </div>
-                </div>
-
-                <div id="inputCard"
-                    class="bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-[2rem] shadow-hard flex flex-col overflow-hidden min-h-[420px] lg:h-[620px]">
-                    <textarea id="inputText"
-                        class="w-full flex-grow p-5 font-body font-semibold text-base md:text-lg outline-none resize-none bg-transparent text-dark dark:text-white placeholder-slate-400 dark:placeholder-slate-500 leading-relaxed"
-                        placeholder="Paste your vocabulary list, student draft, messy notes, or paragraph here..."></textarea>
-
-                    <div
-                        class="bg-slate-100/90 dark:bg-slate-800/90 border-t-4 border-dark dark:border-slate-600 px-4 py-3 grid grid-cols-4 gap-2 text-center text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                        <span id="statChars">0 Chars</span>
-                        <span id="statWords">0 Words</span>
-                        <span id="statLines">0 Lines</span>
-                        <span id="statSentences">0 Sent.</span>
-                    </div>
-                </div>
+      <main class="ts-workspace-area">
+        <!-- ============ WORKSPACE 1: IMAGE -> TEXT (OCR LAB) ============ -->
+        <section id="pane-ocr" class="ts-workspace-pane active ts-responsive-stack">
+          <aside class="ts-side-rail ts-responsive-rail w-64 border-r-2 border-line p-2 ts-scroll flex flex-col gap-1.5">
+            <div class="ts-panel-muted p-2 flex flex-col gap-1.5">
+              <div class="ts-label-mini !mb-0">Input Images</div>
+              <div class="grid grid-cols-2 gap-1">
+                <button type="button" id="btnOcrUpload" class="ts-btn ts-btn-blue ts-btn-xs"><i data-lucide="upload" class="w-3.5 h-3.5"></i>Add Photo</button>
+                <button type="button" id="btnOcrPaste" class="ts-btn ts-btn-xs"><i data-lucide="clipboard" class="w-3.5 h-3.5"></i>Paste</button>
+                <button type="button" id="btnOcrCam" class="ts-btn ts-btn-xs col-span-2"><i data-lucide="camera" class="w-3.5 h-3.5"></i>Capture from Camera</button>
+              </div>
+              <div class="flex gap-1">
+                <button type="button" id="btnOcrSamplePage" class="ts-btn ts-btn-xs flex-1 !text-[10.5px]">Sample Page</button>
+                <button type="button" id="btnOcrSampleBoard" class="ts-btn ts-btn-xs flex-1 !text-[10.5px]">Dark Board</button>
+              </div>
             </div>
 
-            <!-- MIDDLE COLUMN: Tool Controls (Formatter / Cleaner / Case) -->
-            <div id="middlePanel" class="lg:col-span-4 flex flex-col gap-5">
-
-                <!-- PANEL 1: LIST FORMATTER -->
-                <div id="panel-formatter" class="flex flex-col gap-5 animate-pop-in">
-
-                    <!-- Card A: Delimiters & Affixes -->
-                    <div
-                        class="bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-[2rem] p-5 shadow-hard">
-                        <h2
-                            class="font-heading font-bold text-lg uppercase tracking-tight mb-4 flex items-center gap-2 text-dark dark:text-white">
-                            <i data-lucide="sliders-horizontal" class="w-5 h-5 text-pink"></i>
-                            Separators &amp; Word Edits
-                        </h2>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
-                            <div>
-                                <label for="splitMode"
-                                    class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                                    Split Input By
-                                </label>
-                                <select id="splitMode" onchange="onFormatterOptionChange()"
-                                    class="w-full bg-slate-50 dark:bg-slate-800 border-3 border-dark dark:border-slate-500 rounded-xl px-3 py-2 font-bold text-sm text-dark dark:text-white cursor-pointer">
-                                    <option value="auto">Auto (Lines / Commas)</option>
-                                    <option value="newline">New Line</option>
-                                    <option value="comma">Comma (,)</option>
-                                    <option value="semicolon">Semicolon (;)</option>
-                                    <option value="pipe">Pipe (|)</option>
-                                    <option value="space">Spaces</option>
-                                    <option value="custom">Custom...</option>
-                                </select>
-                            </div>
-
-                            <div>
-                                <label for="joinMode"
-                                    class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                                    Join Output With
-                                </label>
-                                <select id="joinMode" onchange="onFormatterOptionChange()"
-                                    class="w-full bg-slate-50 dark:bg-slate-800 border-3 border-dark dark:border-slate-500 rounded-xl px-3 py-2 font-bold text-sm text-dark dark:text-white cursor-pointer">
-                                    <option value="newline">New Line</option>
-                                    <option value="comma">Comma (, )</option>
-                                    <option value="semicolon">Semicolon (; )</option>
-                                    <option value="pipe">Pipe ( | )</option>
-                                    <option value="space">Single Space</option>
-                                    <option value="custom">Custom...</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div id="customSplitWrap" class="hidden mb-3 animate-slide-down">
-                            <label for="customSplitInput"
-                                class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                                Custom Split Separator
-                            </label>
-                            <input id="customSplitInput" type="text" oninput="persistState()"
-                                placeholder="e.g. :: or /"
-                                class="w-full bg-slate-50 dark:bg-slate-800 border-3 border-dark dark:border-slate-500 rounded-xl px-3 py-2 font-bold text-sm text-dark dark:text-white placeholder-slate-400" />
-                        </div>
-
-                        <div id="customJoinWrap" class="hidden mb-3 animate-slide-down">
-                            <label for="customJoinInput"
-                                class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                                Custom Join Separator (use \n for newline)
-                            </label>
-                            <input id="customJoinInput" type="text" oninput="persistState()"
-                                placeholder="e.g.  -  or \n"
-                                class="w-full bg-slate-50 dark:bg-slate-800 border-3 border-dark dark:border-slate-500 rounded-xl px-3 py-2 font-bold text-sm text-dark dark:text-white placeholder-slate-400" />
-                        </div>
-
-                        <div class="grid grid-cols-2 gap-3 mb-3">
-                            <div>
-                                <label for="itemPrefix"
-                                    class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                                    Item Prefix
-                                </label>
-                                <input id="itemPrefix" type="text" oninput="persistState()"
-                                    placeholder="Prefix (e.g. - )"
-                                    class="w-full bg-slate-50 dark:bg-slate-800 border-3 border-dark dark:border-slate-500 rounded-xl px-3 py-2 font-bold text-sm text-dark dark:text-white placeholder-slate-400" />
-                            </div>
-                            <div>
-                                <label for="itemSuffix"
-                                    class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                                    Item Suffix
-                                </label>
-                                <input id="itemSuffix" type="text" oninput="persistState()"
-                                    placeholder="Suffix (e.g. ;)"
-                                    class="w-full bg-slate-50 dark:bg-slate-800 border-3 border-dark dark:border-slate-500 rounded-xl px-3 py-2 font-bold text-sm text-dark dark:text-white placeholder-slate-400" />
-                            </div>
-                        </div>
-
-                        <label class="flex items-center gap-2 text-xs font-extrabold text-slate-600 dark:text-slate-300 mb-4 cursor-pointer select-none">
-                            <input id="trimItems" type="checkbox" checked onchange="persistState()"
-                                class="w-4 h-4 rounded accent-pink cursor-pointer" />
-                            <span>Trim items &amp; skip empty entries</span>
-                        </label>
-
-                        <button onclick="processFormatter('customFormat')"
-                            class="btn-chunky w-full py-3 px-4 bg-pink text-white border-3 border-dark dark:border-slate-500 rounded-xl text-sm flex items-center justify-center gap-2">
-                            <i data-lucide="wand-2" class="w-4 h-4"></i>
-                            <span>Apply Separators &amp; Edits</span>
-                        </button>
-                    </div>
-
-                    <!-- Card B: Sort & Remove Duplicates -->
-                    <div
-                        class="bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-[2rem] p-5 shadow-hard">
-                        <div class="flex items-center justify-between gap-2 mb-4">
-                            <h2
-                                class="font-heading font-bold text-lg uppercase tracking-tight flex items-center gap-2 text-dark dark:text-white">
-                                <i data-lucide="arrow-up-down" class="w-5 h-5 text-blue"></i>
-                                Sort &amp; Remove Duplicates
-                            </h2>
-                            <label
-                                class="flex items-center gap-1.5 text-[11px] font-extrabold uppercase text-slate-500 dark:text-slate-400 cursor-pointer select-none">
-                                <input id="dedupeCaseInsensitive" type="checkbox" checked onchange="persistState()"
-                                    class="w-3.5 h-3.5 rounded accent-blue cursor-pointer" />
-                                <span>Ignore Case</span>
-                            </label>
-                        </div>
-
-                        <div class="grid grid-cols-2 gap-2.5">
-                            <button onclick="processFormatter('sortAZ')"
-                                class="btn-chunky py-2.5 px-3 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center justify-center gap-1.5 hover:bg-blue/10 dark:hover:bg-slate-700">
-                                <i data-lucide="arrow-down-a-z" class="w-4 h-4 text-blue"></i>
-                                <span>Sort A &rarr; Z</span>
-                            </button>
-                            <button onclick="processFormatter('sortZA')"
-                                class="btn-chunky py-2.5 px-3 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center justify-center gap-1.5 hover:bg-blue/10 dark:hover:bg-slate-700">
-                                <i data-lucide="arrow-up-z-a" class="w-4 h-4 text-blue"></i>
-                                <span>Sort Z &rarr; A</span>
-                            </button>
-                            <button onclick="processFormatter('sortLenAsc')"
-                                class="btn-chunky py-2.5 px-3 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center justify-center gap-1.5 hover:bg-green/10 dark:hover:bg-slate-700">
-                                <i data-lucide="arrow-up-down" class="w-4 h-4 text-green"></i>
-                                <span>Short &rarr; Long</span>
-                            </button>
-                            <button onclick="processFormatter('sortLenDesc')"
-                                class="btn-chunky py-2.5 px-3 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center justify-center gap-1.5 hover:bg-green/10 dark:hover:bg-slate-700">
-                                <i data-lucide="arrow-up-down" class="w-4 h-4 text-orange"></i>
-                                <span>Long &rarr; Short</span>
-                            </button>
-                            <button onclick="processFormatter('dedupe')"
-                                class="btn-chunky col-span-2 py-2.5 px-3 bg-blue text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center justify-center gap-2">
-                                <i data-lucide="filter" class="w-4 h-4"></i>
-                                <span>Remove Duplicates</span>
-                            </button>
-                            <button onclick="processFormatter('shuffle')"
-                                class="btn-chunky py-2.5 px-3 bg-orange text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center justify-center gap-1.5">
-                                <i data-lucide="shuffle" class="w-4 h-4"></i>
-                                <span>Shuffle</span>
-                            </button>
-                            <button onclick="processFormatter('reverse')"
-                                class="btn-chunky py-2.5 px-3 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center justify-center gap-1.5 hover:bg-pink/10 dark:hover:bg-slate-700">
-                                <i data-lucide="rotate-ccw" class="w-4 h-4 text-pink"></i>
-                                <span>Reverse Order</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Card C: List & Data Conversion -->
-                    <div
-                        class="bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-[2rem] p-5 shadow-hard">
-                        <h2
-                            class="font-heading font-bold text-lg uppercase tracking-tight mb-4 flex items-center gap-2 text-dark dark:text-white">
-                            <i data-lucide="list-checks" class="w-5 h-5 text-green"></i>
-                            List &amp; Data Conversion
-                        </h2>
-
-                        <div class="flex flex-col gap-2.5">
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                <button onclick="processFormatter('paragraphToCsv')"
-                                    class="btn-chunky py-2.5 px-2.5 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 rounded-xl text-[11px] flex items-center justify-center gap-1 hover:bg-orange/10 dark:hover:bg-slate-700">
-                                    <i data-lucide="braces" class="w-3.5 h-3.5 text-orange shrink-0"></i>
-                                    <span>Para &rarr; Commas</span>
-                                </button>
-                                <button onclick="processFormatter('linesToComma')"
-                                    class="btn-chunky py-2.5 px-2.5 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 rounded-xl text-[11px] flex items-center justify-center gap-1 hover:bg-blue/10 dark:hover:bg-slate-700">
-                                    <i data-lucide="arrow-down-to-line" class="w-3.5 h-3.5 text-blue shrink-0"></i>
-                                    <span>Lines &rarr; Commas</span>
-                                </button>
-                                <button onclick="processFormatter('commaToLines')"
-                                    class="btn-chunky py-2.5 px-2.5 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 rounded-xl text-[11px] flex items-center justify-center gap-1 hover:bg-pink/10 dark:hover:bg-slate-700">
-                                    <i data-lucide="wrap-text" class="w-3.5 h-3.5 text-pink shrink-0"></i>
-                                    <span>Commas &rarr; Lines</span>
-                                </button>
-                            </div>
-
-                            <!-- Bullet List + Style Selector -->
-                            <div class="flex gap-2 items-stretch">
-                                <button onclick="processFormatter('bulletList')"
-                                    class="btn-chunky flex-grow py-2.5 px-3 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center justify-center gap-2 hover:bg-green/10 dark:hover:bg-slate-700">
-                                    <i data-lucide="list" class="w-4 h-4 text-green"></i>
-                                    <span>Bullet List</span>
-                                </button>
-                                <select id="bulletOpt" onchange="persistState()" aria-label="Bullet Symbol"
-                                    class="w-20 bg-white dark:bg-slate-800 border-3 border-dark dark:border-slate-500 rounded-xl px-2 font-heading font-bold text-base text-center text-dark dark:text-white cursor-pointer shadow-hard-sm">
-                                    <option value="•">•</option>
-                                    <option value="-">-</option>
-                                    <option value="★">★</option>
-                                    <option value="→">→</option>
-                                    <option value="☐">☐</option>
-                                </select>
-                            </div>
-
-                            <!-- Numbered List + Style Selector -->
-                            <div class="flex gap-2 items-stretch">
-                                <button onclick="processFormatter('numberedList')"
-                                    class="btn-chunky flex-grow py-2.5 px-3 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center justify-center gap-2 hover:bg-green/10 dark:hover:bg-slate-700">
-                                    <i data-lucide="list-ordered" class="w-4 h-4 text-pink"></i>
-                                    <span>Numbered List</span>
-                                </button>
-                                <select id="numOpt" onchange="persistState()" aria-label="Numbering Style"
-                                    class="w-20 bg-white dark:bg-slate-800 border-3 border-dark dark:border-slate-500 rounded-xl px-2 font-heading font-bold text-sm text-center text-dark dark:text-white cursor-pointer shadow-hard-sm">
-                                    <option value="dot">1.</option>
-                                    <option value="paren">1)</option>
-                                    <option value="alpha">a.</option>
-                                    <option value="ALPHA">A.</option>
-                                    <option value="roman">I.</option>
-                                </select>
-                            </div>
-
-                            <button onclick="processFormatter('stripMarkers')"
-                                class="btn-chunky w-full py-2.5 px-3 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center justify-center gap-2 hover:bg-orange/10 dark:hover:bg-slate-700">
-                                <i data-lucide="eraser" class="w-4 h-4 text-orange"></i>
-                                <span>Strip List Markers</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- PANEL 2: TEXT CLEANER -->
-                <div id="panel-cleaner" class="hidden flex-col gap-5 animate-pop-in">
-
-                    <!-- Smart Clean All Card -->
-                    <div
-                        class="bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-[2rem] p-5 shadow-hard">
-                        <h2
-                            class="font-heading font-bold text-lg uppercase tracking-tight mb-2 flex items-center gap-2 text-dark dark:text-white">
-                            <i data-lucide="wand-2" class="w-5 h-5 text-blue"></i>
-                            One-Click Sanitizer
-                        </h2>
-                        <p class="text-xs font-bold text-slate-500 dark:text-slate-400 mb-4">
-                            Normalizes smart quotes, removes invisible spaces, trims every line, and cleans up blank gaps.
-                        </p>
-                        <button onclick="processCleaner('smartClean')"
-                            class="btn-chunky w-full py-4 px-4 bg-blue text-white border-3 border-dark dark:border-slate-500 rounded-2xl text-base flex items-center justify-center gap-2">
-                            <i data-lucide="sparkles" class="w-5 h-5"></i>
-                            <span>Smart Clean All</span>
-                        </button>
-                    </div>
-
-                    <!-- Quick Cleanup Grid -->
-                    <div
-                        class="bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-[2rem] p-5 shadow-hard">
-                        <h2
-                            class="font-heading font-bold text-lg uppercase tracking-tight mb-4 flex items-center gap-2 text-dark dark:text-white">
-                            <i data-lucide="eraser" class="w-5 h-5 text-pink"></i>
-                            Quick Cleanup
-                        </h2>
-
-                        <div class="grid grid-cols-2 gap-2.5">
-                            <button onclick="processCleaner('extraSpaces')"
-                                class="btn-chunky py-3 px-3 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center justify-center gap-1.5 hover:bg-blue/10 dark:hover:bg-slate-700">
-                                <i data-lucide="scissors" class="w-4 h-4 text-blue"></i>
-                                <span>Extra Spaces</span>
-                            </button>
-                            <button onclick="processCleaner('emptyLines')"
-                                class="btn-chunky py-3 px-3 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center justify-center gap-1.5 hover:bg-pink/10 dark:hover:bg-slate-700">
-                                <i data-lucide="list" class="w-4 h-4 text-pink"></i>
-                                <span>Empty Lines</span>
-                            </button>
-                            <button onclick="processCleaner('lineBreaks')"
-                                class="btn-chunky py-3 px-3 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center justify-center gap-1.5 hover:bg-green/10 dark:hover:bg-slate-700">
-                                <i data-lucide="wrap-text" class="w-4 h-4 text-green"></i>
-                                <span>Line Breaks</span>
-                            </button>
-                            <button onclick="processCleaner('duplicateLines')"
-                                class="btn-chunky py-3 px-3 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center justify-center gap-1.5 hover:bg-orange/10 dark:hover:bg-slate-700">
-                                <i data-lucide="filter" class="w-4 h-4 text-orange"></i>
-                                <span>Duplicate Lines</span>
-                            </button>
-                            <button onclick="processCleaner('stripMarkup')"
-                                class="btn-chunky py-3 px-3 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center justify-center gap-1.5 hover:bg-blue/10 dark:hover:bg-slate-700">
-                                <i data-lucide="code" class="w-4 h-4 text-blue"></i>
-                                <span>Remove Web Formatting</span>
-                            </button>
-                            <button onclick="processCleaner('stripPunctuation')"
-                                class="btn-chunky py-3 px-3 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center justify-center gap-1.5 hover:bg-pink/10 dark:hover:bg-slate-700">
-                                <i data-lucide="text" class="w-4 h-4 text-pink"></i>
-                                <span>Strip Punctuation</span>
-                            </button>
-                            <button onclick="processCleaner('stripNumbers')"
-                                class="btn-chunky py-3 px-3 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center justify-center gap-1.5 hover:bg-orange/10 dark:hover:bg-slate-700">
-                                <i data-lucide="hash" class="w-4 h-4 text-orange"></i>
-                                <span>Strip Numbers</span>
-                            </button>
-                            <button onclick="processCleaner('trimLines')"
-                                class="btn-chunky py-3 px-3 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center justify-center gap-1.5 hover:bg-green/10 dark:hover:bg-slate-700">
-                                <i data-lucide="align-left" class="w-4 h-4 text-green"></i>
-                                <span>Trim Lines</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Find & Replace Card -->
-                    <div
-                        class="bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-[2rem] p-5 shadow-hard">
-                        <h2
-                            class="font-heading font-bold text-lg uppercase tracking-tight mb-4 flex items-center gap-2 text-dark dark:text-white">
-                            <i data-lucide="search" class="w-5 h-5 text-orange"></i>
-                            Find &amp; Replace
-                        </h2>
-
-                        <div class="flex flex-col gap-3">
-                            <div>
-                                <label for="findInput"
-                                    class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                                    Find
-                                </label>
-                                <input id="findInput" type="text" oninput="persistState()"
-                                    placeholder="Text to search for..."
-                                    class="w-full bg-slate-50 dark:bg-slate-800 border-3 border-dark dark:border-slate-500 rounded-xl px-3 py-2 font-bold text-sm text-dark dark:text-white placeholder-slate-400" />
-                            </div>
-
-                            <div>
-                                <label for="replaceInput"
-                                    class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                                    Replace With
-                                </label>
-                                <input id="replaceInput" type="text" oninput="persistState()"
-                                    placeholder="Replacement text (leave blank to remove)"
-                                    class="w-full bg-slate-50 dark:bg-slate-800 border-3 border-dark dark:border-slate-500 rounded-xl px-3 py-2 font-bold text-sm text-dark dark:text-white placeholder-slate-400" />
-                            </div>
-
-                            <label
-                                class="flex items-center gap-2 text-xs font-extrabold text-slate-600 dark:text-slate-300 cursor-pointer select-none">
-                                <input id="findCaseSensitive" type="checkbox" onchange="persistState()"
-                                    class="w-4 h-4 rounded accent-orange cursor-pointer" />
-                                <span>Match exact case</span>
-                            </label>
-
-                            <button onclick="processCleaner('findReplace')"
-                                class="btn-chunky w-full py-3 px-4 bg-orange text-white border-3 border-dark dark:border-slate-500 rounded-xl text-sm flex items-center justify-center gap-2">
-                                <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
-                                <span>Replace All</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- PANEL 3: CASE CONVERTER -->
-                <div id="panel-case" class="hidden flex-col gap-5 animate-pop-in">
-                    <div
-                        class="bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-[2rem] p-5 shadow-hard">
-                        <h2
-                            class="font-heading font-bold text-lg uppercase tracking-tight mb-2 flex items-center gap-2 text-dark dark:text-white">
-                            <i data-lucide="zap" class="w-5 h-5 text-green"></i>
-                            Case Styles
-                        </h2>
-                        <p class="text-xs font-bold text-slate-500 dark:text-slate-400 mb-4">
-                            Transform capitalization without altering your source text.
-                        </p>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <button onclick="processCase('sentence')"
-                                class="btn-chunky py-3.5 px-4 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 rounded-xl text-sm normal-case tracking-normal hover:bg-pink/10 dark:hover:bg-slate-700">
-                                Sentence case.
-                            </button>
-                            <button onclick="processCase('lower')"
-                                class="btn-chunky py-3.5 px-4 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 rounded-xl text-sm normal-case tracking-normal hover:bg-blue/10 dark:hover:bg-slate-700">
-                                lower case
-                            </button>
-                            <button onclick="processCase('upper')"
-                                class="btn-chunky py-3.5 px-4 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 rounded-xl text-sm hover:bg-orange/10 dark:hover:bg-slate-700">
-                                UPPER CASE
-                            </button>
-                            <button onclick="processCase('title')"
-                                class="btn-chunky py-3.5 px-4 bg-green text-dark border-3 border-dark dark:border-slate-500 rounded-xl text-sm normal-case tracking-normal">
-                                Smart Title Case
-                            </button>
-                            <button onclick="processCase('capitalize')"
-                                class="btn-chunky py-3.5 px-4 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 rounded-xl text-sm normal-case tracking-normal hover:bg-green/10 dark:hover:bg-slate-700">
-                                Capitalize Words
-                            </button>
-                            <button onclick="processCase('alternating')"
-                                class="btn-chunky py-3.5 px-4 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 rounded-xl text-sm normal-case tracking-normal hover:bg-pink/10 dark:hover:bg-slate-700">
-                                aLtErNaTiNg
-                            </button>
-                            <button onclick="processCase('inverse')"
-                                class="btn-chunky sm:col-span-2 py-3.5 px-4 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 rounded-xl text-sm normal-case tracking-normal hover:bg-blue/10 dark:hover:bg-slate-700">
-                                iNVERSE cASE
-                            </button>
-                            <button onclick="processCase('snake')"
-                                class="btn-chunky py-3.5 px-4 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 rounded-xl text-sm normal-case tracking-normal hover:bg-orange/10 dark:hover:bg-slate-700">
-                                snake_case
-                            </button>
-                            <button onclick="processCase('kebab')"
-                                class="btn-chunky py-3.5 px-4 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 rounded-xl text-sm normal-case tracking-normal hover:bg-orange/10 dark:hover:bg-slate-700">
-                                kebab-case
-                            </button>
-                        </div>
-                    </div>
-                </div>
+            <div class="ts-panel-muted p-2 flex flex-col gap-1.5">
+              <div class="ts-label-mini !mb-0">Pre-Process</div>
+              <div class="grid grid-cols-4 gap-1">
+                <button type="button" id="ocrRotL" class="ts-btn ts-btn-xs !p-1" title="Rotate -90°" aria-label="Rotate left"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
+                <button type="button" id="ocrRotR" class="ts-btn ts-btn-xs !p-1" title="Rotate +90°" aria-label="Rotate right"><i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i></button>
+                <button type="button" id="ocrCropBtn" class="ts-btn ts-btn-xs !p-1" title="Drag crop box to OCR one area" aria-label="Crop region"><i data-lucide="crop" class="w-3.5 h-3.5"></i></button>
+                <button type="button" id="ocrClearCrop" class="ts-btn ts-btn-xs !p-1" title="Clear crop" aria-label="Clear crop"><i data-lucide="maximize-2" class="w-3.5 h-3.5"></i></button>
+              </div>
+              <div class="grid grid-cols-2 gap-1 text-[11px] font-bold">
+                <label class="ts-toggle-row"><span>Grayscale</span><input id="ocrGray" type="checkbox" checked /></label>
+                <label class="ts-toggle-row"><span>Invert</span><input id="ocrInvert" type="checkbox" /></label>
+                <label class="ts-toggle-row"><span>Sharpen</span><input id="ocrSharpen" type="checkbox" /></label>
+                <label class="ts-toggle-row"><span>Binarize</span><input id="ocrBinarize" type="checkbox" /></label>
+              </div>
+              <div>
+                <div class="flex justify-between text-[10.5px] font-bold"><span>Contrast</span><span id="ocrContrastVal" class="font-mono">25</span></div>
+                <input id="ocrContrast" type="range" min="-30" max="100" value="25" class="ts-range w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[10.5px] font-bold"><span>Threshold</span><span id="ocrThreshVal" class="font-mono">155</span></div>
+                <input id="ocrThresh" type="range" min="40" max="230" value="155" class="ts-range w-full" />
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10.5px] font-bold shrink-0">Scale</span>
+                <select id="ocrScale" class="ts-select !py-0.5 !text-[11px]">
+                  <option value="1">1x Original</option>
+                  <option value="1.5" selected>1.5x Crisp</option>
+                  <option value="2">2x Tiny Print</option>
+                </select>
+              </div>
             </div>
 
-            <!-- RIGHT COLUMN: Shared Output & Export (Hidden when Analyzer is active) -->
-            <div id="outputPanel" class="lg:col-span-4 flex flex-col gap-3">
-                <div class="flex justify-between items-center px-2">
-                    <label for="outputText"
-                        class="font-heading font-bold text-xl uppercase tracking-tight flex items-center gap-2 text-dark dark:text-white">
-                        <i data-lucide="sparkles" class="w-5 h-5 text-green"></i>
-                        Result
-                    </label>
-                    <span id="outputState"
-                        class="px-2.5 py-0.5 bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-full text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-300 shadow-hard-sm">
-                        Ready
-                    </span>
-                </div>
+            <div class="ts-panel-muted p-2 flex flex-col gap-1.5">
+              <div class="ts-label-mini !mb-0">OCR Engine (Tesseract.js)</div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10.5px] font-bold shrink-0">Lang</span>
+                <select id="ocrLang" class="ts-select !py-0.5 !text-[11px]">
+                  <option value="eng" selected>English (eng)</option>
+                  <option value="ind">Indonesian (ind)</option>
+                  <option value="eng+ind">English + Indonesian</option>
+                  <option value="jpn">Japanese (jpn)</option>
+                  <option value="spa">Spanish (spa)</option>
+                  <option value="fra">French (fra)</option>
+                  <option value="deu">German (deu)</option>
+                  <option value="chi_sim">Chinese Simplified</option>
+                  <option value="kor">Korean (kor)</option>
+                  <option value="ara">Arabic (ara)</option>
+                </select>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10.5px] font-bold shrink-0">Layout</span>
+                <select id="ocrPsm" class="ts-select !py-0.5 !text-[11px]">
+                  <option value="3" selected>Auto Page Layout</option>
+                  <option value="6">Single Uniform Block</option>
+                  <option value="7">Single Text Line</option>
+                  <option value="11">Sparse / Whiteboard</option>
+                </select>
+              </div>
+              <label class="ts-toggle-row text-[11px]"><span>Auto-clean line breaks</span><input id="ocrAutoClean" type="checkbox" checked /></label>
+              <button type="button" id="btnRunOcr" class="btn-chunky w-full py-2 px-3 rounded-xl bg-green text-on-green text-xs gap-1.5">
+                <i data-lucide="scan-text" class="w-4 h-4"></i><span>Extract Text</span>
+              </button>
+              <button type="button" id="btnRunOcrBatch" class="ts-btn ts-btn-orange ts-btn-xs w-full">Run All in Queue</button>
+              <p class="text-[9.5px] font-semibold leading-tight text-ink-muted">Local Web Worker. Language data (~4–15 MB) caches after first run.</p>
+            </div>
+          </aside>
 
-                <div
-                    class="bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-[2rem] shadow-hard flex flex-col overflow-hidden min-h-[420px] lg:h-[620px]">
-                    <textarea id="outputText"
-                        class="w-full flex-grow p-5 font-body font-semibold text-base md:text-lg outline-none resize-none bg-slate-50/40 dark:bg-slate-800/20 text-dark dark:text-white placeholder-slate-400 dark:placeholder-slate-500 leading-relaxed"
-                        placeholder="Formatted output will appear here. You can also edit it directly before copying or downloading..."></textarea>
-
-                    <div
-                        class="bg-slate-100/90 dark:bg-slate-800/90 border-t-3 border-dark dark:border-slate-600 px-4 py-2 flex justify-between items-center text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                        <span id="outputLines">0 Lines</span>
-                        <span id="outputWords">0 Words</span>
-                    </div>
-
-                    <div
-                        class="bg-white dark:bg-slate-900 border-t-4 border-dark dark:border-slate-600 p-4 flex flex-col gap-2.5">
-                        <div class="grid grid-cols-2 gap-2.5">
-                            <button id="swapBtn" onclick="swapInputOutput()" disabled
-                                title="Send Result into Source Text to chain another tool"
-                                class="btn-chunky py-3 px-3 bg-orange text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center justify-center gap-1.5">
-                                <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
-                                <span>Use as Input</span>
-                            </button>
-                            <button id="copyBtn" onclick="copyOutput()" disabled
-                                class="btn-chunky py-3 px-3 bg-blue text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center justify-center gap-1.5">
-                                <i data-lucide="copy" class="w-4 h-4"></i>
-                                <span>Copy Result</span>
-                            </button>
-                        </div>
-
-                        <div class="grid grid-cols-2 gap-2.5">
-                            <button id="downloadTxtBtn" onclick="downloadOutput('txt')" disabled
-                                class="btn-chunky py-2.5 px-3 bg-green text-dark border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center justify-center gap-1.5">
-                                <i data-lucide="download" class="w-4 h-4"></i>
-                                <span>Save .TXT</span>
-                            </button>
-                            <button id="downloadCsvBtn" onclick="downloadOutput('csv')" disabled
-                                class="btn-chunky py-2.5 px-3 bg-slate-50 dark:bg-slate-800 text-dark dark:text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center justify-center gap-1.5">
-                                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-green"></i>
-                                <span>Save .CSV</span>
-                            </button>
-                        </div>
-
-                        <button id="sendInstantListBtn" onclick="sendOutputToInstantList()" disabled
-                            title="Open Result in Instant List (Custom Mode)"
-                            class="btn-chunky w-full py-2.5 px-3 bg-pink text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center justify-center gap-1.5">
-                            <i data-lucide="send" class="w-4 h-4"></i>
-                            <span>Send to Instant List</span>
-                        </button>
-                    </div>
-                </div>
+          <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+            <div class="px-3 py-1.5 border-b-2 border-line flex items-center gap-2 overflow-x-auto bg-card shrink-0">
+              <span class="ts-label-mini !mb-0 shrink-0">Queue:</span>
+              <div id="ocrQueueStrip" class="flex items-center gap-2"></div>
+              <div class="ml-auto flex items-center gap-2 shrink-0">
+                <span id="ocrConfBadge" class="ts-badge">Ready</span>
+              </div>
             </div>
 
-            <!-- ANALYZER PANEL (Spans 8 columns when Vocab Analyzer tab is active) -->
-            <div id="panel-analyzer" class="hidden lg:col-span-8 flex-col gap-6 animate-pop-in">
-
-                <!-- 6 Top Metric Cards -->
-                <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3.5">
-                    <div
-                        class="stat-card bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-2xl p-4 shadow-hard">
-                        <span
-                            class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                            Sentences
-                        </span>
-                        <span id="sentenceCount" class="text-3xl font-heading font-bold text-blue">0</span>
-                    </div>
-
-                    <div
-                        class="stat-card bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-2xl p-4 shadow-hard">
-                        <span
-                            class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                            Paragraphs
-                        </span>
-                        <span id="paragraphCount" class="text-3xl font-heading font-bold text-pink">0</span>
-                    </div>
-
-                    <div
-                        class="stat-card bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-2xl p-4 shadow-hard">
-                        <span
-                            class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                            Unique Words
-                        </span>
-                        <span id="uniqueWordCount" class="text-3xl font-heading font-bold text-green">0</span>
-                    </div>
-
-                    <div
-                        class="stat-card bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-2xl p-4 shadow-hard">
-                        <span
-                            class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                            Avg Length
-                        </span>
-                        <span id="avgWordLength" class="text-3xl font-heading font-bold text-pink">0</span>
-                    </div>
-
-                    <div
-                        class="stat-card bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-2xl p-4 shadow-hard">
-                        <span
-                            class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                            Read Time
-                        </span>
-                        <span id="readTime" class="text-3xl font-heading font-bold text-green">0m</span>
-                    </div>
-
-                    <div
-                        class="stat-card bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-2xl p-4 shadow-hard">
-                        <span
-                            class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                            Difficulty
-                        </span>
-                        <span id="difficulty" class="text-2xl font-heading font-bold text-orange">N/A</span>
-                    </div>
-                </div>
-
-                <!-- Top Vocabulary Frequency Card -->
-                <div
-                    class="bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-[2rem] p-6 shadow-hard flex flex-col min-h-[240px]">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-                        <h2
-                            class="font-heading font-bold text-xl uppercase tracking-tight flex items-center gap-2 text-dark dark:text-white">
-                            <i data-lucide="trending-up" class="w-5 h-5 text-pink"></i>
-                            Top Vocabulary
-                        </h2>
-
-                        <div class="flex flex-wrap items-center gap-3">
-                            <label
-                                class="flex items-center gap-2 text-xs font-extrabold text-slate-600 dark:text-slate-300 cursor-pointer select-none">
-                                <input id="excludeStopWords" type="checkbox" checked onchange="onAnalyzerOptionChange()"
-                                    class="w-4 h-4 rounded accent-orange cursor-pointer" />
-                                <span>Exclude Stop Words</span>
-                            </label>
-                            <button id="sendVocabBtn" onclick="sendVocabToFormatter()" disabled
-                                class="btn-chunky py-2 px-3.5 bg-orange text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center gap-1.5">
-                                <i data-lucide="list-ordered" class="w-4 h-4"></i>
-                                <span>Send Vocab to Formatter</span>
-                            </button>
-                            <button id="sendVocabInstantListBtn" onclick="sendVocabToInstantList()" disabled
-                                class="btn-chunky py-2 px-3.5 bg-pink text-white border-3 border-dark dark:border-slate-500 rounded-xl text-xs flex items-center gap-1.5">
-                                <i data-lucide="send" class="w-4 h-4"></i>
-                                <span>Send to Instant List</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div id="wordFrequency" class="flex flex-wrap gap-2.5">
-                        <p class="text-slate-500 dark:text-slate-400 italic text-sm font-semibold">
-                            Analysis results will appear as you type...
-                        </p>
-                    </div>
-                </div>
-
-                <!-- Letter Distribution Card -->
-                <div
-                    class="bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-[2rem] p-6 shadow-hard">
-                    <h2
-                        class="font-heading font-bold text-xl uppercase tracking-tight mb-4 flex items-center gap-2 text-dark dark:text-white">
-                        <i data-lucide="bar-chart-horizontal" class="w-5 h-5 text-green"></i>
-                        Letter Distribution
-                    </h2>
-                    <div id="letterFrequency" class="letter-grid"></div>
-                </div>
+            <div id="ocrProgressWrap" class="hidden px-3 py-2 border-b-2 border-line flex items-center gap-3 bg-surface-muted shrink-0">
+              <span id="ocrStatusText" class="font-mono text-xs font-bold whitespace-nowrap text-ink">Initializing...</span>
+              <div class="flex-1 h-3 rounded-full border-2 border-line overflow-hidden bg-card">
+                <div id="ocrProgBar" class="h-full bg-blue transition-all duration-150" style="width: 5%;"></div>
+              </div>
+              <span id="ocrProgPct" class="font-mono text-xs font-bold w-10 text-right text-ink">0%</span>
             </div>
 
+            <div class="flex-1 grid grid-cols-1 lg:grid-cols-2 min-h-0 overflow-hidden">
+              <div class="flex flex-col border-b-2 lg:border-b-0 lg:border-r-2 border-line min-h-0">
+                <div class="px-3 py-1 border-b border-line-muted flex justify-between items-center text-[11px] font-bold bg-card shrink-0">
+                  <span class="text-ink">Pre-Processed Preview <span id="ocrCropLabel" class="font-mono text-pink-ink"></span></span>
+                  <span id="ocrImgDim" class="font-mono text-ink-muted">—</span>
+                </div>
+                <div class="ts-ocr-stage flex-1">
+                  <div class="ts-ocr-frame" id="ocrFrame">
+                    <canvas id="ocrPreviewCanvas"></canvas>
+                    <div id="ocrCropOverlay"><div id="ocrCropBox"></div></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex flex-col min-h-0 p-3 gap-2 bg-card">
+                <div class="flex flex-wrap items-center justify-between gap-1.5 shrink-0">
+                  <div class="flex gap-1">
+                    <button type="button" class="ts-subtab-pill active ocr-view-btn" data-oview="edit">Editable Text</button>
+                    <button type="button" class="ts-subtab-pill ocr-view-btn" data-oview="conf">Confidence Check</button>
+                  </div>
+                  <div class="flex items-center gap-1.5 text-[10.5px] font-bold text-ink">
+                    <span>Flag &lt;</span>
+                    <input id="ocrFlagCutoff" type="number" min="20" max="95" value="72" class="ts-input !w-14 !py-0.5 font-mono !text-[11px]" />
+                    <span>%</span>
+                  </div>
+                </div>
+
+                <textarea id="ocrOutput" class="ts-textarea font-mono !text-xs flex-1 min-h-[180px]" placeholder="Extracted text appears here. Drop a photo, paste a screenshot (Ctrl+V), or click Extract Text on a sample image."></textarea>
+                <div id="ocrConfView" class="hidden ts-panel-muted p-3 flex-1 ts-scroll text-sm leading-relaxed whitespace-pre-wrap bg-card"></div>
+
+                <div class="flex flex-wrap gap-1.5 shrink-0">
+                  <button type="button" id="ocrCopyBtn" class="ts-btn ts-btn-xs"><i data-lucide="copy" class="w-3 h-3"></i>Copy</button>
+                  <button type="button" id="ocrSendAnalyze" class="ts-btn ts-btn-blue ts-btn-xs"><i data-lucide="gauge" class="w-3 h-3"></i>Readability</button>
+                  <button type="button" id="ocrSendDiff" class="ts-btn ts-btn-xs"><i data-lucide="split" class="w-3 h-3"></i>Diff (Draft 2)</button>
+                  <button type="button" id="ocrSendClean" class="ts-btn ts-btn-xs"><i data-lucide="wand-2" class="w-3 h-3"></i>Clean &amp; Format</button>
+                  <button type="button" id="ocrSendElt" class="ts-btn ts-btn-pink ts-btn-xs"><i data-lucide="graduation-cap" class="w-3 h-3"></i>ELT Warm-Up</button>
+                  <button type="button" id="ocrSendSpeech" class="ts-btn ts-btn-orange ts-btn-xs"><i data-lucide="mic" class="w-3 h-3"></i>Speech Pacer</button>
+                </div>
+              </div>
+            </div>
+          </div>
         </section>
 
-        <footer class="mt-2 pb-4 text-center">
-            <p class="font-heading text-slate-500 dark:text-slate-400 font-bold text-xs uppercase tracking-widest">
-                KlassKit Workshop &bull; Unified Text Studio
-            </p>
-        </footer>
-    </main>
-
-    <!-- Toast Notification -->
-    <div id="workshopToast" class="toast" role="status" aria-live="polite"></div>
-
-    <script>
-        const TOOL_ID = 'text-workshop';
-        const VALID_TABS = ['formatter', 'cleaner', 'case', 'analyzer'];
-        const TAB_THEME_CLASSES = {
-            formatter: ['bg-pink', 'text-white'],
-            cleaner: ['bg-blue', 'text-white'],
-            case: ['bg-green', 'text-dark'],
-            analyzer: ['bg-orange', 'text-white']
-        };
-        const TITLE_MINOR_WORDS = new Set([
-            'a', 'an', 'and', 'as', 'at', 'but', 'by', 'en', 'for', 'if',
-            'in', 'nor', 'of', 'on', 'or', 'per', 'the', 'to', 'v', 'vs', 'via'
-        ]);
-        const STOP_WORDS = new Set([
-            'the', 'a', 'an', 'and', 'or', 'but', 'is', 'are', 'was', 'were',
-            'be', 'been', 'being', 'have', 'has', 'had', 'do', 'does', 'did',
-            'to', 'in', 'of', 'for', 'with', 'on', 'at', 'by', 'from', 'as',
-            'into', 'through', 'during', 'before', 'after', 'about', 'it', 'its',
-            'this', 'that', 'these', 'those', 'i', 'you', 'he', 'she', 'we', 'they',
-            'my', 'your', 'his', 'her', 'our', 'their', 'not', 'no', 'so', 'if', 'can'
-        ]);
-
-        let activeTab = 'formatter';
-        let currentOutputState = 'Ready';
-        let latestTopWords = [];
-        let undoStack = [];
-        let redoStack = [];
-        let lastCommittedInput = '';
-        let saveCloudTimeout = null;
-        let toastTimeout = null;
-
-        // DOM Elements
-        const inputEl = document.getElementById('inputText');
-        const outputEl = document.getElementById('outputText');
-        const inputCardEl = document.getElementById('inputCard');
-        const outputStateEl = document.getElementById('outputState');
-        const undoBtn = document.getElementById('undoBtn');
-        const redoBtn = document.getElementById('redoBtn');
-        const swapBtn = document.getElementById('swapBtn');
-        const copyBtn = document.getElementById('copyBtn');
-        const downloadTxtBtn = document.getElementById('downloadTxtBtn');
-        const downloadCsvBtn = document.getElementById('downloadCsvBtn');
-        const sendInstantListBtn = document.getElementById('sendInstantListBtn');
-        const sendVocabBtn = document.getElementById('sendVocabBtn');
-        const sendVocabInstantListBtn = document.getElementById('sendVocabInstantListBtn');
-
-        // --- THEME ---
-        function toggleTheme() {
-            const isDark = document.documentElement.classList.toggle('dark');
-            localStorage.setItem('theme_text-workshop', isDark ? 'dark' : 'light');
-            lucide.createIcons();
-        }
-
-        // --- TOAST ---
-        function showToast(message, type = 'info') {
-            const toast = document.getElementById('workshopToast');
-            toast.textContent = message;
-            toast.className = `toast ${type} show`;
-            clearTimeout(toastTimeout);
-            toastTimeout = setTimeout(() => {
-                toast.classList.remove('show');
-            }, 2400);
-        }
-
-        // --- UNDO / REDO ---
-        function recordHistory(prevText) {
-            if (prevText === inputEl.value) return;
-            undoStack.push(prevText);
-            if (undoStack.length > 50) undoStack.shift();
-            redoStack = [];
-            lastCommittedInput = inputEl.value;
-            updateHistoryButtons();
-        }
-
-        function updateHistoryButtons() {
-            undoBtn.disabled = undoStack.length === 0;
-            redoBtn.disabled = redoStack.length === 0;
-        }
-
-        function setInputWithHistory(newText) {
-            const prev = inputEl.value;
-            if (prev === newText) return;
-            recordHistory(prev);
-            inputEl.value = newText;
-            lastCommittedInput = newText;
-            flashInputCard();
-            handleInputChange(false);
-        }
-
-        function undoText() {
-            if (undoStack.length === 0) return;
-            redoStack.push(inputEl.value);
-            const prev = undoStack.pop();
-            inputEl.value = prev;
-            lastCommittedInput = prev;
-            updateHistoryButtons();
-            handleInputChange(false);
-            showToast('Undid last source change', 'info');
-        }
-
-        function redoText() {
-            if (redoStack.length === 0) return;
-            undoStack.push(inputEl.value);
-            const next = redoStack.pop();
-            inputEl.value = next;
-            lastCommittedInput = next;
-            updateHistoryButtons();
-            handleInputChange(false);
-            showToast('Redid source change', 'info');
-        }
-
-        function flashInputCard() {
-            inputCardEl.classList.remove('flash-ring');
-            void inputCardEl.offsetWidth;
-            inputCardEl.classList.add('flash-ring');
-        }
-
-        // --- TAB SWITCHING ---
-        function switchTab(tabId, skipSave = false) {
-            if (!VALID_TABS.includes(tabId)) tabId = 'formatter';
-            activeTab = tabId;
-
-            VALID_TABS.forEach(id => {
-                const btn = document.getElementById(`tab-${id}`);
-                const activeClasses = TAB_THEME_CLASSES[id];
-                const isActive = id === tabId;
-
-                btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
-                if (isActive) {
-                    btn.classList.remove('bg-slate-50', 'dark:bg-slate-800', 'text-dark', 'dark:text-white');
-                    btn.classList.add(...activeClasses, 'tab-active');
-                } else {
-                    btn.classList.remove(...activeClasses, 'tab-active');
-                    btn.classList.add('bg-slate-50', 'dark:bg-slate-800', 'text-dark', 'dark:text-white');
-                }
-            });
-
-            const middlePanel = document.getElementById('middlePanel');
-            const outputPanel = document.getElementById('outputPanel');
-            const analyzerPanel = document.getElementById('panel-analyzer');
-
-            if (tabId === 'analyzer') {
-                middlePanel.classList.add('hidden');
-                outputPanel.classList.add('hidden');
-                analyzerPanel.classList.remove('hidden');
-                analyzerPanel.classList.add('flex');
-                runAnalyzer();
-            } else {
-                analyzerPanel.classList.add('hidden');
-                analyzerPanel.classList.remove('flex');
-                middlePanel.classList.remove('hidden');
-                outputPanel.classList.remove('hidden');
-
-                ['formatter', 'cleaner', 'case'].forEach(panelId => {
-                    const panel = document.getElementById(`panel-${panelId}`);
-                    if (panelId === tabId) {
-                        panel.classList.remove('hidden');
-                        panel.classList.add('flex');
-                    } else {
-                        panel.classList.add('hidden');
-                        panel.classList.remove('flex');
-                    }
-                });
-            }
-
-            if (window.location.hash !== `#${tabId}`) {
-                history.replaceState(null, '', `#${tabId}`);
-            }
-
-            if (!skipSave) persistState();
-        }
-
-        // --- SAMPLE, PASTE, CLEAR ---
-        function loadSampleText() {
-            const sample = [
-                '  1. photosynthesis - plants converting sunlight into energy  ',
-                '2.   chlorophyll   ',
-                '3. evaporation',
-                '2. chlorophyll',
-                '• condensation',
-                '• precipitation',
-                '',
-                'The   water cycle   moves continuously   above and below the earth’s surface.  '
-            ].join('\n');
-            setInputWithHistory(sample);
-            showToast('Loaded classroom sample text', 'success');
-        }
-
-        async function pasteFromClipboard() {
-            try {
-                if (navigator.clipboard && navigator.clipboard.readText) {
-                    const clip = await navigator.clipboard.readText();
-                    if (!clip) {
-                        showToast('Clipboard is empty', 'warning');
-                        return;
-                    }
-                    setInputWithHistory(clip);
-                    showToast('Pasted from clipboard', 'success');
-                } else {
-                    inputEl.focus();
-                    showToast('Press Ctrl+V / Cmd+V to paste into Source Text', 'info');
-                }
-            } catch (err) {
-                inputEl.focus();
-                showToast('Clipboard permission blocked — paste with Ctrl+V', 'warning');
-            }
-        }
-
-        function clearAll() {
-            if (inputEl.value) {
-                recordHistory(inputEl.value);
-            }
-            inputEl.value = '';
-            outputEl.value = '';
-            lastCommittedInput = '';
-            setOutputState('Ready', false);
-            updateInputStats();
-            updateOutputStats();
-            runAnalyzer();
-            persistState();
-            inputEl.focus();
-        }
-
-        // --- OUTPUT HELPERS ---
-        function setOutput(text, label) {
-            outputEl.value = text;
-            setOutputState(label || 'Done', text.length > 0);
-            updateOutputStats();
-            persistState();
-        }
-
-        function setOutputState(label, hasContent) {
-            currentOutputState = label || 'Ready';
-            outputStateEl.textContent = currentOutputState;
-
-            if (hasContent) {
-                outputStateEl.classList.remove('text-slate-500', 'dark:text-slate-300');
-                outputStateEl.classList.add('text-green', 'dark:text-green');
-            } else {
-                outputStateEl.classList.remove('text-green', 'dark:text-green');
-                outputStateEl.classList.add('text-slate-500', 'dark:text-slate-300');
-            }
-
-            const disabled = !hasContent;
-            swapBtn.disabled = disabled;
-            copyBtn.disabled = disabled;
-            downloadTxtBtn.disabled = disabled;
-            downloadCsvBtn.disabled = disabled;
-            if (sendInstantListBtn) sendInstantListBtn.disabled = disabled;
-        }
-
-        function updateOutputStats() {
-            const text = outputEl.value;
-            const lines = text ? text.split(/\r?\n/).length : 0;
-            const words = text.trim() ? text.trim().split(/\s+/).length : 0;
-            document.getElementById('outputLines').textContent = `${lines} ${lines === 1 ? 'Line' : 'Lines'}`;
-            document.getElementById('outputWords').textContent = `${words} ${words === 1 ? 'Word' : 'Words'}`;
-            const hasContent = text.length > 0;
-            swapBtn.disabled = !hasContent;
-            copyBtn.disabled = !hasContent;
-            downloadTxtBtn.disabled = !hasContent;
-            downloadCsvBtn.disabled = !hasContent;
-            if (sendInstantListBtn) sendInstantListBtn.disabled = !hasContent;
-        }
-
-        function swapInputOutput() {
-            if (!outputEl.value) return;
-            setInputWithHistory(outputEl.value);
-            showToast('Output sent to Source Text!', 'success');
-        }
-
-        async function copyOutput() {
-            const text = outputEl.value;
-            if (!text) return;
-
-            let copied = false;
-            try {
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    await navigator.clipboard.writeText(text);
-                    copied = true;
-                }
-            } catch (e) {
-                copied = false;
-            }
-
-            if (!copied) {
-                outputEl.select();
-                copied = document.execCommand('copy');
-            }
-
-            if (copied) {
-                copyBtn.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i><span>Copied!</span>';
-                copyBtn.classList.replace('bg-blue', 'bg-green');
-                copyBtn.classList.replace('text-white', 'text-dark');
-                lucide.createIcons();
-
-                setTimeout(() => {
-                    copyBtn.innerHTML = '<i data-lucide="copy" class="w-4 h-4"></i><span>Copy Result</span>';
-                    copyBtn.classList.replace('bg-green', 'bg-blue');
-                    copyBtn.classList.replace('text-dark', 'text-white');
-                    lucide.createIcons();
-                }, 1800);
-            }
-        }
-
-        function downloadOutput(ext) {
-            const text = outputEl.value;
-            if (!text) return;
-
-            const isCsv = ext === 'csv';
-            const payload = isCsv ? `\uFEFF${text}` : text;
-            const mime = isCsv ? 'text/csv;charset=utf-8;' : 'text/plain;charset=utf-8;';
-            const blob = new Blob([payload], { type: mime });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `klasskit-text-workshop.${ext}`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            showToast(`Saved klasskit-text-workshop.${ext}`, 'success');
-        }
-
-        // --- INPUT COUNTERS & LIVE ANALYSIS ---
-        function updateInputStats() {
-            const text = inputEl.value;
-            const chars = text.length;
-            const words = text.trim() ? text.trim().split(/\s+/) : [];
-            const lines = text ? text.split(/\r?\n/).length : 0;
-            const sentences = text.trim() ? text.split(/[.!?]+/).filter(s => s.trim().length > 0) : [];
-
-            document.getElementById('statChars').textContent = `${chars} Chars`;
-            document.getElementById('statWords').textContent = `${words.length} Words`;
-            document.getElementById('statLines').textContent = `${lines} Lines`;
-            document.getElementById('statSentences').textContent = `${sentences.length} Sent.`;
-        }
-
-        function handleInputChange(trackHistory = true) {
-            if (trackHistory) {
-                // Group rapid typing; commit history only if a pause or big jump occurred
-                if (Math.abs(inputEl.value.length - lastCommittedInput.length) > 12) {
-                    recordHistory(lastCommittedInput);
-                }
-            }
-            updateInputStats();
-            runAnalyzer();
-            persistState();
-        }
-
-        // --- TAB 1: LIST FORMATTER ---
-        function onFormatterOptionChange() {
-            const splitMode = document.getElementById('splitMode').value;
-            const joinMode = document.getElementById('joinMode').value;
-            document.getElementById('customSplitWrap').classList.toggle('hidden', splitMode !== 'custom');
-            document.getElementById('customJoinWrap').classList.toggle('hidden', joinMode !== 'custom');
-            persistState();
-        }
-
-        function getSplitItems(rawText) {
-            const mode = document.getElementById('splitMode').value;
-            const trimItems = document.getElementById('trimItems').checked;
-            let rawItems = [];
-
-            if (mode === 'auto') {
-                rawItems = rawText.includes('\n') ? rawText.split(/\r?\n/) : rawText.split(',');
-            } else if (mode === 'newline') {
-                rawItems = rawText.split(/\r?\n/);
-            } else if (mode === 'comma') {
-                rawItems = rawText.split(',');
-            } else if (mode === 'semicolon') {
-                rawItems = rawText.split(';');
-            } else if (mode === 'pipe') {
-                rawItems = rawText.split('|');
-            } else if (mode === 'space') {
-                rawItems = rawText.trim().split(/\s+/);
-            } else if (mode === 'custom') {
-                const sep = document.getElementById('customSplitInput').value.replace(/\\n/g, '\n');
-                rawItems = sep ? rawText.split(sep) : rawText.split(/\r?\n/);
-            }
-
-            if (trimItems) {
-                return rawItems.map(item => item.trim()).filter(item => item !== '');
-            }
-            return rawItems.filter(item => item !== '');
-        }
-
-        function getJoinSeparator() {
-            const mode = document.getElementById('joinMode').value;
-            if (mode === 'newline') return '\n';
-            if (mode === 'comma') return ', ';
-            if (mode === 'semicolon') return '; ';
-            if (mode === 'pipe') return ' | ';
-            if (mode === 'space') return ' ';
-            if (mode === 'custom') {
-                const raw = document.getElementById('customJoinInput').value;
-                return raw.replace(/\\n/g, '\n').replace(/\\t/g, '\t');
-            }
-            return '\n';
-        }
-
-        function applyAffixes(items) {
-            const prefix = document.getElementById('itemPrefix').value;
-            const suffix = document.getElementById('itemSuffix').value;
-            if (!prefix && !suffix) return items;
-            return items.map(item => `${prefix}${item}${suffix}`);
-        }
-
-        function toAlpha(num, uppercase = false) {
-            let result = '';
-            let n = num;
-            while (n > 0) {
-                n--;
-                result = String.fromCharCode((uppercase ? 65 : 97) + (n % 26)) + result;
-                n = Math.floor(n / 26);
-            }
-            return result;
-        }
-
-        function toRoman(num) {
-            const lookup = [
-                ['M', 1000], ['CM', 900], ['D', 500], ['CD', 400],
-                ['C', 100], ['XC', 90], ['L', 50], ['XL', 40],
-                ['X', 10], ['IX', 9], ['V', 5], ['IV', 4], ['I', 1]
-            ];
-            let roman = '';
-            let n = num;
-            for (const [sym, val] of lookup) {
-                while (n >= val) {
-                    roman += sym;
-                    n -= val;
-                }
-            }
-            return roman || String(num);
-        }
-
-        function requireInputText() {
-            if (!inputEl.value.trim()) {
-                flashInputCard();
-                showToast('Add some Source Text first!', 'warning');
-                inputEl.focus();
-                return false;
-            }
-            return true;
-        }
-
-        function processFormatter(action) {
-            if (!requireInputText()) return;
-            const rawText = inputEl.value.trim();
-
-            if (action === 'paragraphToCsv') {
-                const sentences = rawText.split(/[.;!?]+/);
-                const csvLines = sentences
-                    .map(sentence => {
-                        const clean = sentence.replace(/[,/#!$%\^&\*:{}=\-_`~()\"\'?]/g, '');
-                        const words = clean.trim().split(/\s+/).filter(Boolean);
-                        return applyAffixes(words).join(', ');
-                    })
-                    .filter(Boolean);
-                setOutput(csvLines.join('\n'), 'Paragraph → CSV');
-                return;
-            }
-
-            if (action === 'linesToComma') {
-                const trimItems = document.getElementById('trimItems').checked;
-                let items = rawText.split(/\r?\n/);
-                items = trimItems ? items.map(i => i.trim()).filter(Boolean) : items.filter(Boolean);
-                setOutput(applyAffixes(items).join(', '), 'Lines → CSV');
-                return;
-            }
-
-            if (action === 'commaToLines') {
-                const trimItems = document.getElementById('trimItems').checked;
-                let items = rawText.split(',');
-                items = trimItems ? items.map(i => i.trim()).filter(Boolean) : items.filter(Boolean);
-                setOutput(applyAffixes(items).join('\n'), 'CSV → Lines');
-                return;
-            }
-
-            let items = getSplitItems(rawText);
-            if (items.length === 0) {
-                showToast('No list items found with the current separator', 'warning');
-                return;
-            }
-
-            const joinSep = getJoinSeparator();
-
-            if (action === 'customFormat') {
-                setOutput(applyAffixes(items).join(joinSep), `Formatted (${items.length})`);
-                return;
-            }
-
-            if (action === 'sortAZ') {
-                const sorted = [...items].sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
-                setOutput(applyAffixes(sorted).join(joinSep), 'Sorted A → Z');
-                return;
-            }
-
-            if (action === 'sortZA') {
-                const sorted = [...items].sort((a, b) => b.localeCompare(a, undefined, { numeric: true, sensitivity: 'base' }));
-                setOutput(applyAffixes(sorted).join(joinSep), 'Sorted Z → A');
-                return;
-            }
-
-            if (action === 'sortLenAsc') {
-                const sorted = [...items].sort((a, b) => a.length - b.length || a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
-                setOutput(applyAffixes(sorted).join(joinSep), 'Short → Long');
-                return;
-            }
-
-            if (action === 'sortLenDesc') {
-                const sorted = [...items].sort((a, b) => b.length - a.length || a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
-                setOutput(applyAffixes(sorted).join(joinSep), 'Long → Short');
-                return;
-            }
-
-            if (action === 'dedupe') {
-                const ignoreCase = document.getElementById('dedupeCaseInsensitive').checked;
-                const seen = new Set();
-                const unique = [];
-                items.forEach(item => {
-                    const key = ignoreCase ? item.toLowerCase() : item;
-                    if (!seen.has(key)) {
-                        seen.add(key);
-                        unique.push(item);
-                    }
-                });
-                const removed = items.length - unique.length;
-                const label = removed > 0
-                    ? `Removed ${removed} Duplicate${removed === 1 ? '' : 's'}`
-                    : 'No Duplicates Found';
-                setOutput(applyAffixes(unique).join(joinSep), label);
-                return;
-            }
-
-            if (action === 'shuffle') {
-                const shuffled = [...items];
-                for (let i = shuffled.length - 1; i > 0; i--) {
-                    const j = Math.floor(Math.random() * (i + 1));
-                    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-                }
-                setOutput(applyAffixes(shuffled).join(joinSep), 'Shuffled');
-                return;
-            }
-
-            if (action === 'reverse') {
-                const reversed = [...items].reverse();
-                setOutput(applyAffixes(reversed).join(joinSep), 'Reversed');
-                return;
-            }
-
-            if (action === 'bulletList') {
-                const bullet = document.getElementById('bulletOpt').value;
-                const formatted = applyAffixes(items).map(item => `${bullet} ${item}`).join('\n');
-                setOutput(formatted, 'Bullet List');
-                return;
-            }
-
-            if (action === 'numberedList') {
-                const style = document.getElementById('numOpt').value;
-                const formatted = applyAffixes(items).map((item, idx) => {
-                    const n = idx + 1;
-                    let marker = `${n}.`;
-                    if (style === 'paren') marker = `${n})`;
-                    else if (style === 'alpha') marker = `${toAlpha(n, false)}.`;
-                    else if (style === 'ALPHA') marker = `${toAlpha(n, true)}.`;
-                    else if (style === 'roman') marker = `${toRoman(n)}.`;
-                    return `${marker} ${item}`;
-                }).join('\n');
-                setOutput(formatted, 'Numbered List');
-                return;
-            }
-
-            if (action === 'stripMarkers') {
-                const stripped = items
-                    .map(item => item.replace(/^\s*(?:\[[ xX]\]\s+|(?:\d+|[a-zA-Z]|[ivxlcdmIVXLCDM]+)[.)]\s+|[•\-*★→☐☑✓]+\s+)/, '').trim())
-                    .filter(Boolean);
-                setOutput(applyAffixes(stripped).join(joinSep), 'Markers Stripped');
-            }
-        }
-
-        // --- TAB 2: TEXT CLEANER ---
-        function escapeRegExp(str) {
-            return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        }
-
-        function processCleaner(action) {
-            if (!requireInputText()) return;
-            const raw = inputEl.value;
-            let result = raw;
-            let stateLabel = 'Cleaned';
-
-            if (action === 'smartClean') {
-                result = raw
-                    .replace(/\r\n?/g, '\n')
-                    .replace(/[\u200B-\u200D\uFEFF]/g, '')
-                    .replace(/\u00A0/g, ' ')
-                    .replace(/[\u2018\u2019]/g, "'")
-                    .replace(/[\u201C\u201D]/g, '"')
-                    .split('\n')
-                    .map(line => line.replace(/[ \t]+/g, ' ').trim())
-                    .join('\n')
-                    .replace(/\n{3,}/g, '\n\n')
-                    .trim();
-                stateLabel = 'Smart Cleaned';
-            } else if (action === 'extraSpaces') {
-                result = raw
-                    .replace(/\r\n?/g, '\n')
-                    .split('\n')
-                    .map(line => line.replace(/[ \t]+/g, ' ').trim())
-                    .join('\n');
-                stateLabel = 'Spaces Normalized';
-            } else if (action === 'emptyLines') {
-                result = raw
-                    .replace(/\r\n?/g, '\n')
-                    .split('\n')
-                    .filter(line => line.trim() !== '')
-                    .join('\n');
-                stateLabel = 'Empty Lines Removed';
-            } else if (action === 'lineBreaks') {
-                result = raw
-                    .replace(/\r\n?/g, '\n')
-                    .replace(/\n{2,}/g, '\u0000')
-                    .replace(/\n/g, ' ')
-                    .replace(/\u0000/g, '\n\n')
-                    .replace(/[ \t]{2,}/g, ' ')
-                    .trim();
-                stateLabel = 'Breaks Joined';
-            } else if (action === 'duplicateLines') {
-                const lines = raw.replace(/\r\n?/g, '\n').split('\n');
-                const seen = new Set();
-                const unique = [];
-                lines.forEach(line => {
-                    if (!seen.has(line)) {
-                        seen.add(line);
-                        unique.push(line);
-                    }
-                });
-                const removed = lines.length - unique.length;
-                result = unique.join('\n');
-                stateLabel = removed > 0 ? `Removed ${removed} Dup. Lines` : 'No Duplicate Lines';
-            } else if (action === 'stripMarkup') {
-                result = raw
-                    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-                    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-                    .replace(/<[^>]+>/g, '')
-                    .replace(/&nbsp;/gi, ' ')
-                    .replace(/&amp;/gi, '&')
-                    .replace(/&lt;/gi, '<')
-                    .replace(/&gt;/gi, '>')
-                    .replace(/&quot;/gi, '"')
-                    .replace(/&#39;/gi, "'")
-                    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
-                    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-                    .replace(/^\s{0,3}#{1,6}\s+/gm, '')
-                    .replace(/^\s*>\s?/gm, '')
-                    .replace(/(\*\*|__|\*|_|~~|`)/g, '');
-                stateLabel = 'Markup Stripped';
-            } else if (action === 'stripPunctuation') {
-                result = raw
-                    .replace(/[!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~\u201C\u201D\u2018\u2019\u2014\u2013\u2026]/g, '')
-                    .split('\n')
-                    .map(l => l.replace(/[ \t]{2,}/g, ' ').trim())
-                    .join('\n');
-                stateLabel = 'Punctuation Stripped';
-            } else if (action === 'stripNumbers') {
-                result = raw
-                    .replace(/\d+/g, '')
-                    .split('\n')
-                    .map(l => l.replace(/[ \t]{2,}/g, ' ').trim())
-                    .join('\n');
-                stateLabel = 'Numbers Stripped';
-            } else if (action === 'trimLines') {
-                result = raw
-                    .replace(/\r\n?/g, '\n')
-                    .split('\n')
-                    .map(l => l.trim())
-                    .join('\n');
-                stateLabel = 'Lines Trimmed';
-            } else if (action === 'findReplace') {
-                const findVal = document.getElementById('findInput').value;
-                const replaceVal = document.getElementById('replaceInput').value;
-                if (!findVal) {
-                    showToast('Enter text to find first', 'warning');
-                    document.getElementById('findInput').focus();
-                    return;
-                }
-                const caseSensitive = document.getElementById('findCaseSensitive').checked;
-                const regex = new RegExp(escapeRegExp(findVal), caseSensitive ? 'g' : 'gi');
-                const matches = raw.match(regex);
-                const count = matches ? matches.length : 0;
-                result = raw.replace(regex, replaceVal);
-                stateLabel = count > 0 ? `Replaced ${count} Match${count === 1 ? '' : 'es'}` : '0 Matches Found';
-            }
-
-            setOutput(result, stateLabel);
-        }
-
-        // --- TAB 3: CASE CONVERTER ---
-        function toSmartTitleCase(text) {
-            return text.split('\n').map(line => {
-                const tokens = line.split(/(\s+)/);
-                const wordIndices = [];
-                tokens.forEach((tok, idx) => {
-                    if (tok.trim() !== '') wordIndices.push(idx);
-                });
-                const lastWordIdx = wordIndices[wordIndices.length - 1];
-
-                return tokens.map((tok, idx) => {
-                    if (tok.trim() === '') return tok;
-                    const isFirst = idx === wordIndices[0];
-                    const isLast = idx === lastWordIdx;
-                    const prevToken = idx >= 2 ? tokens[idx - 2] : '';
-                    const afterBoundary = /[:.!?—\-]$/.test(prevToken);
-                    const bareLower = tok.toLowerCase().replace(/^[^a-z0-9]+|[^a-z0-9]+$/gi, '');
-
-                    if (!isFirst && !isLast && !afterBoundary && TITLE_MINOR_WORDS.has(bareLower)) {
-                        return tok.toLowerCase();
-                    }
-                    return tok.toLowerCase().replace(/[a-z\u00C0-\u024F]/i, ch => ch.toUpperCase());
-                }).join('');
-            }).join('\n');
-        }
-
-        function toSlugCase(text, sep) {
-            return text
-                .replace(/\r\n?/g, '\n')
-                .split('\n')
-                .map(line => {
-                    return line
-                        .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
-                        .toLowerCase()
-                        .replace(/[^a-z0-9]+/g, sep)
-                        .replace(new RegExp(`^${escapeRegExp(sep)}+|${escapeRegExp(sep)}+$`, 'g'), '');
-                })
-                .join('\n');
-        }
-
-        function processCase(type) {
-            if (!requireInputText()) return;
-            const raw = inputEl.value;
-            let result = raw;
-            let label = 'Converted';
-
-            if (type === 'sentence') {
-                result = raw
-                    .toLowerCase()
-                    .replace(/(^\s*["'(“‘]*[a-z\u00C0-\u024F]|[.!?]\s+["'(“‘]*[a-z\u00C0-\u024F]|\n\s*["'(“‘]*[a-z\u00C0-\u024F])/g,
-                        c => c.toUpperCase());
-                label = 'Sentence Case';
-            } else if (type === 'lower') {
-                result = raw.toLowerCase();
-                label = 'lower case';
-            } else if (type === 'upper') {
-                result = raw.toUpperCase();
-                label = 'UPPER CASE';
-            } else if (type === 'title') {
-                result = toSmartTitleCase(raw);
-                label = 'Smart Title Case';
-            } else if (type === 'capitalize') {
-                result = raw.toLowerCase().replace(/(^|[\s\-_/('"“‘])([a-z\u00C0-\u024F])/g, (_, sep, ch) => sep + ch.toUpperCase());
-                label = 'Capitalized Words';
-            } else if (type === 'alternating') {
-                let upperNext = false;
-                result = raw.split('').map(ch => {
-                    if (/[a-z]/i.test(ch)) {
-                        const out = upperNext ? ch.toUpperCase() : ch.toLowerCase();
-                        upperNext = !upperNext;
-                        return out;
-                    }
-                    return ch;
-                }).join('');
-                label = 'aLtErNaTiNg';
-            } else if (type === 'inverse') {
-                result = raw.split('').map(ch => {
-                    if (ch === ch.toUpperCase() && ch !== ch.toLowerCase()) return ch.toLowerCase();
-                    if (ch === ch.toLowerCase() && ch !== ch.toUpperCase()) return ch.toUpperCase();
-                    return ch;
-                }).join('');
-                label = 'iNVERSE cASE';
-            } else if (type === 'snake') {
-                result = toSlugCase(raw, '_');
-                label = 'snake_case';
-            } else if (type === 'kebab') {
-                result = toSlugCase(raw, '-');
-                label = 'kebab-case';
-            }
-
-            setOutput(result, label);
-        }
-
-        // --- TAB 4: VOCAB ANALYZER ---
-        function initLetterGrid() {
-            const letterFreqEl = document.getElementById('letterFrequency');
-            letterFreqEl.innerHTML = '';
-            'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(letter => {
-                const card = document.createElement('div');
-                card.id = `letter-${letter.toLowerCase()}`;
-                card.className = 'bg-slate-50 dark:bg-slate-800 border-3 border-dark dark:border-slate-600 rounded-xl p-2 text-center transition-all';
-                card.innerHTML = `
-                    <div class="text-[10px] font-black text-slate-500 dark:text-slate-400 leading-none mb-1">${letter}</div>
-                    <div class="font-heading font-bold text-lg text-dark dark:text-white count">0</div>
-                `;
-                letterFreqEl.appendChild(card);
-            });
-        }
-
-        function onAnalyzerOptionChange() {
-            runAnalyzer();
-            persistState();
-        }
-
-        function runAnalyzer() {
-            const text = inputEl.value;
-            const trimmed = text.trim();
-            const words = trimmed ? trimmed.split(/\s+/) : [];
-            const sentences = trimmed ? text.split(/[.!?]+/).filter(s => s.trim().length > 0) : [];
-            const paragraphs = trimmed ? trimmed.split(/\n\s*\n/).filter(p => p.trim().length > 0) : [];
-
-            document.getElementById('sentenceCount').textContent = sentences.length;
-            document.getElementById('paragraphCount').textContent = paragraphs.length;
-
-            // Normalized words for unique count & avg length
-            const cleanWords = words
-                .map(w => w.toLowerCase().replace(/[^a-z\u00C0-\u024F']/g, '').replace(/^'+|'+$/g, ''))
-                .filter(Boolean);
-
-            const uniqueSet = new Set(cleanWords);
-            document.getElementById('uniqueWordCount').textContent = uniqueSet.size;
-
-            if (words.length > 0) {
-                const totalAlpha = words.reduce((acc, w) => acc + w.replace(/[^a-zA-Z]/g, '').length, 0);
-                document.getElementById('avgWordLength').textContent = (totalAlpha / words.length).toFixed(1);
-            } else {
-                document.getElementById('avgWordLength').textContent = '0';
-            }
-
-            const minutes = Math.ceil(words.length / 200);
-            document.getElementById('readTime').textContent = words.length > 0 ? `${minutes}m` : '0m';
-
-            const difficultyEl = document.getElementById('difficulty');
-            if (words.length > 5 && sentences.length > 0) {
-                const charNoSpace = text.replace(/\s/g, '').length;
-                const score = 4.71 * (charNoSpace / words.length) + 0.5 * (words.length / sentences.length) - 21.43;
-                let level = 'Easy';
-                if (score > 14) level = 'Expert';
-                else if (score > 10) level = 'Hard';
-                else if (score > 6) level = 'Medium';
-                difficultyEl.textContent = level;
-            } else {
-                difficultyEl.textContent = 'N/A';
-            }
-
-            updateWordFrequency(cleanWords);
-            updateLetterFrequency(text);
-        }
-
-        function updateWordFrequency(cleanWords) {
-            const wordFreqEl = document.getElementById('wordFrequency');
-            const excludeStop = document.getElementById('excludeStopWords').checked;
-
-            if (cleanWords.length === 0) {
-                latestTopWords = [];
-                sendVocabBtn.disabled = true;
-                if (sendVocabInstantListBtn) sendVocabInstantListBtn.disabled = true;
-                wordFreqEl.innerHTML = '<p class="text-slate-500 dark:text-slate-400 italic text-sm font-semibold">Analysis results will appear as you type...</p>';
-                return;
-            }
-
-            const freq = {};
-            cleanWords.forEach(word => {
-                if (excludeStop && STOP_WORDS.has(word)) return;
-                freq[word] = (freq[word] || 0) + 1;
-            });
-
-            const sorted = Object.entries(freq).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 20);
-            latestTopWords = sorted.map(([word]) => word);
-            sendVocabBtn.disabled = latestTopWords.length === 0;
-            if (sendVocabInstantListBtn) sendVocabInstantListBtn.disabled = latestTopWords.length === 0;
-
-            wordFreqEl.innerHTML = '';
-            if (sorted.length === 0) {
-                wordFreqEl.innerHTML = '<p class="text-slate-500 dark:text-slate-400 italic text-sm font-semibold">Only stop words found. Uncheck "Exclude Stop Words" to view them.</p>';
-                return;
-            }
-
-            sorted.forEach(([word, count]) => {
-                const badge = document.createElement('div');
-                badge.className = 'bg-slate-50 dark:bg-slate-800 border-3 border-dark dark:border-slate-500 rounded-full px-3.5 py-1.5 flex items-center gap-2 shadow-hard-sm animate-pop-in hover:scale-105 transition-transform';
-
-                const wordSpan = document.createElement('span');
-                wordSpan.className = 'font-extrabold text-sm text-dark dark:text-white';
-                wordSpan.textContent = word;
-
-                const countSpan = document.createElement('span');
-                countSpan.className = 'bg-orange text-white text-[11px] px-2 py-0.5 rounded-full font-black border border-dark';
-                countSpan.textContent = String(count);
-
-                badge.appendChild(wordSpan);
-                badge.appendChild(countSpan);
-                wordFreqEl.appendChild(badge);
-            });
-        }
-
-        function updateLetterFrequency(text) {
-            const counts = {};
-            const cleanText = text.toLowerCase().replace(/[^a-z]/g, '');
-            for (const char of cleanText) {
-                counts[char] = (counts[char] || 0) + 1;
-            }
-
-            'abcdefghijklmnopqrstuvwxyz'.split('').forEach(letter => {
-                const el = document.getElementById(`letter-${letter}`);
-                if (!el) return;
-                const countEl = el.querySelector('.count');
-                const count = counts[letter] || 0;
-                countEl.textContent = count;
-
-                if (count > 0) {
-                    el.classList.add('bg-orange/15', 'border-orange');
-                    el.classList.remove('bg-slate-50', 'dark:bg-slate-800', 'border-dark', 'dark:border-slate-600');
-                } else {
-                    el.classList.remove('bg-orange/15', 'border-orange');
-                    el.classList.add('bg-slate-50', 'dark:bg-slate-800', 'border-dark', 'dark:border-slate-600');
-                }
-            });
-        }
-
-        function sendVocabToFormatter() {
-            if (latestTopWords.length === 0) return;
-            const vocabText = latestTopWords.join('\n');
-            switchTab('formatter');
-            setOutput(vocabText, `Extracted Vocab (${latestTopWords.length})`);
-            showToast(`Sent ${latestTopWords.length} vocab words to Result — click "Use as Input" to format!`, 'success');
-        }
-
-        // --- CROSS-APP SUPPORT: INSTANT LIST ---
-        const INSTANT_LIST_HANDOFF_KEY = 'klasskit_instant_list_handoff_v1';
-        const INSTANT_LIST_SETS_KEY = 'klasskit_instant_list_sets_v1';
-        const INSTANT_LIST_STATE_KEY = 'klasskit_wordlist_v1';
-        const INSTANT_LIST_LEGACY_STATE_KEY = 'klasskit_instant-list_v1';
-
-        function handoffToInstantList(text, title = 'From Text Workshop') {
-            const cleanText = String(text || '').trim();
-            if (!cleanText) {
-                showToast('Nothing to send to Instant List', 'warning');
-                return;
-            }
-            try {
-                localStorage.setItem(INSTANT_LIST_HANDOFF_KEY, JSON.stringify({
-                    text: cleanText,
-                    title,
-                    source: 'text-workshop',
-                    ts: Date.now()
-                }));
-            } catch (e) {
-                showToast('Could not prepare Instant List handoff', 'error');
-                return;
-            }
-            const targetUrl = '../../tools/wordlist/index.html?import=handoff';
-            const opened = window.open(targetUrl, '_blank');
-            if (!opened) {
-                window.location.href = targetUrl;
-            } else {
-                showToast('Opened in Instant List!', 'success');
-            }
-        }
-
-        function sendOutputToInstantList() {
-            handoffToInstantList(outputEl.value, currentOutputState || 'From Text Workshop');
-        }
-
-        function sendVocabToInstantList() {
-            if (latestTopWords.length === 0) return;
-            handoffToInstantList(latestTopWords.join('\n'), `Extracted Vocab (${latestTopWords.length})`);
-        }
-
-        function getAvailableInstantLists() {
-            const lists = [];
-            try {
-                const rawSets = localStorage.getItem(INSTANT_LIST_SETS_KEY);
-                const parsedSets = rawSets ? JSON.parse(rawSets) : [];
-                if (Array.isArray(parsedSets)) {
-                    parsedSets.forEach((s, idx) => {
-                        const items = Array.isArray(s.items) && s.items.length
-                            ? s.items.map(it => typeof it === 'string' ? it : it.text).filter(Boolean)
-                            : (typeof s.customText === 'string' ? s.customText.split(/[\n,]+/).map(x => x.trim()).filter(Boolean) : []);
-                        if (items.length > 0) {
-                            lists.push({
-                                id: s.id || `set_${idx}`,
-                                title: s.title || s.name || 'Saved List',
-                                badge: 'Saved Set',
-                                text: items.join('\n'),
-                                count: items.length
-                            });
-                        }
-                    });
-                }
-            } catch (_) {}
-
-            try {
-                const rawActive = localStorage.getItem(INSTANT_LIST_STATE_KEY) || localStorage.getItem(INSTANT_LIST_LEGACY_STATE_KEY);
-                if (rawActive) {
-                    const active = JSON.parse(rawActive);
-                    const items = Array.isArray(active.items) && active.items.length
-                        ? active.items.map(it => typeof it === 'string' ? it : it.text).filter(Boolean)
-                        : (typeof active.customText === 'string' ? active.customText.split(/[\n,]+/).map(x => x.trim()).filter(Boolean) : []);
-                    if (items.length > 0) {
-                        lists.unshift({
-                            id: '__active__',
-                            title: active.listTitle || 'Current Instant List',
-                            badge: 'Active Board',
-                            text: items.join('\n'),
-                            count: items.length
-                        });
-                    }
-                }
-            } catch (_) {}
-
-            return lists;
-        }
-
-        function openInstantListImportModal() {
-            const lists = getAvailableInstantLists();
-            if (lists.length === 0) {
-                showToast('No saved or active Instant Lists found yet', 'info');
-                return;
-            }
-            if (lists.length === 1) {
-                recordHistory(inputEl.value);
-                inputEl.value = lists[0].text;
-                handleInputChange(false);
-                showToast(`Imported "${lists[0].title}" (${lists[0].count} items)`, 'success');
-                return;
-            }
-
-            const escapeHtml = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-            const body = document.createElement('div');
-            body.className = 'flex flex-col gap-2 max-h-[55vh] overflow-y-auto pr-1';
-            lists.forEach((item) => {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'w-full text-left p-3 rounded-xl border-3 border-dark dark:border-slate-500 bg-white dark:bg-slate-800 hover:bg-orange/10 transition-colors flex items-center justify-between gap-3 cursor-pointer';
-                btn.innerHTML = `
-                    <div class="min-w-0">
-                        <div class="font-heading font-bold text-sm text-dark dark:text-white truncate">${escapeHtml(item.title)}</div>
-                        <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400">${escapeHtml(item.badge)} · ${item.count} items</div>
-                    </div>
-                    <span class="px-2.5 py-1 rounded-lg bg-orange text-white text-[11px] font-extrabold uppercase shrink-0">Import</span>
-                `;
-                btn.onclick = () => {
-                    recordHistory(inputEl.value);
-                    inputEl.value = item.text;
-                    handleInputChange(false);
-                    if (window.KlassKitModalToast) {
-                        window.KlassKitModalToast.closeModal('kk-import-instant-list-modal');
-                    }
-                    showToast(`Imported "${item.title}" (${item.count} items)`, 'success');
-                };
-                body.appendChild(btn);
-            });
-
-            if (window.KlassKitModalToast && typeof window.KlassKitModalToast.createModal === 'function') {
-                const existing = document.getElementById('kk-import-instant-list-modal');
-                if (existing) existing.remove();
-                const modal = window.KlassKitModalToast.createModal({
-                    id: 'kk-import-instant-list-modal',
-                    title: 'Import from Instant List',
-                    subtitle: 'Choose a saved set or active board',
-                    icon: 'list-plus',
-                    accent: 'orange',
-                    maxWidth: 'max-w-lg',
-                    body
-                });
-                window.KlassKitModalToast.openModal(modal);
-            } else {
-                recordHistory(inputEl.value);
-                inputEl.value = lists[0].text;
-                handleInputChange(false);
-                showToast(`Imported "${lists[0].title}"`, 'success');
-            }
-        }
-
-        // --- PERSISTENCE (LocalStorage + Cloud Sync) ---
-        function gatherState() {
-            return {
-                activeTab,
-                inputText: inputEl.value,
-                outputText: outputEl.value,
-                outputState: currentOutputState,
-                formatter: {
-                    splitMode: document.getElementById('splitMode').value,
-                    customSplit: document.getElementById('customSplitInput').value,
-                    joinMode: document.getElementById('joinMode').value,
-                    customJoin: document.getElementById('customJoinInput').value,
-                    itemPrefix: document.getElementById('itemPrefix').value,
-                    itemSuffix: document.getElementById('itemSuffix').value,
-                    trimItems: document.getElementById('trimItems').checked,
-                    dedupeCaseInsensitive: document.getElementById('dedupeCaseInsensitive').checked,
-                    bulletOpt: document.getElementById('bulletOpt').value,
-                    numOpt: document.getElementById('numOpt').value
-                },
-                cleaner: {
-                    findText: document.getElementById('findInput').value,
-                    replaceText: document.getElementById('replaceInput').value,
-                    findCaseSensitive: document.getElementById('findCaseSensitive').checked
-                },
-                analyzer: {
-                    excludeStopWords: document.getElementById('excludeStopWords').checked
-                }
-            };
-        }
-
-        function persistState() {
-            const state = gatherState();
-            try {
-                localStorage.setItem(`prog_${TOOL_ID}`, JSON.stringify(state));
-            } catch (e) {
-                console.warn('[TextWorkshop] LocalStorage write failed:', e);
-            }
-
-            clearTimeout(saveCloudTimeout);
-            saveCloudTimeout = setTimeout(() => {
-                if (typeof saveProgress === 'function') {
-                    saveProgress(TOOL_ID, state);
-                }
-            }, 800);
-        }
-
-        function applyState(state) {
-            if (!state || typeof state !== 'object') return;
-
-            if (typeof state.inputText === 'string') {
-                inputEl.value = state.inputText;
-                lastCommittedInput = state.inputText;
-            }
-            if (typeof state.outputText === 'string') {
-                outputEl.value = state.outputText;
-            }
-            if (state.formatter) {
-                const f = state.formatter;
-                if (f.splitMode) document.getElementById('splitMode').value = f.splitMode;
-                if (typeof f.customSplit === 'string') document.getElementById('customSplitInput').value = f.customSplit;
-                if (f.joinMode) document.getElementById('joinMode').value = f.joinMode;
-                if (typeof f.customJoin === 'string') document.getElementById('customJoinInput').value = f.customJoin;
-                if (typeof f.itemPrefix === 'string') document.getElementById('itemPrefix').value = f.itemPrefix;
-                if (typeof f.itemSuffix === 'string') document.getElementById('itemSuffix').value = f.itemSuffix;
-                if (typeof f.trimItems === 'boolean') document.getElementById('trimItems').checked = f.trimItems;
-                if (typeof f.dedupeCaseInsensitive === 'boolean') document.getElementById('dedupeCaseInsensitive').checked = f.dedupeCaseInsensitive;
-                if (f.bulletOpt) document.getElementById('bulletOpt').value = f.bulletOpt;
-                if (f.numOpt) document.getElementById('numOpt').value = f.numOpt;
-            }
-            if (state.cleaner) {
-                const c = state.cleaner;
-                if (typeof c.findText === 'string') document.getElementById('findInput').value = c.findText;
-                if (typeof c.replaceText === 'string') document.getElementById('replaceInput').value = c.replaceText;
-                if (typeof c.findCaseSensitive === 'boolean') document.getElementById('findCaseSensitive').checked = c.findCaseSensitive;
-            }
-            if (state.analyzer && typeof state.analyzer.excludeStopWords === 'boolean') {
-                document.getElementById('excludeStopWords').checked = state.analyzer.excludeStopWords;
-            }
-
-            onFormatterOptionChange();
-            setOutputState(state.outputState || (outputEl.value ? 'Restored' : 'Ready'), outputEl.value.length > 0);
-            updateInputStats();
-            updateOutputStats();
-            runAnalyzer();
-        }
-
-        async function initPersistence() {
-            let saved = null;
-
-            const localRaw = localStorage.getItem(`prog_${TOOL_ID}`);
-            if (localRaw) {
-                try {
-                    saved = JSON.parse(localRaw);
-                } catch (e) {
-                    saved = null;
-                }
-            }
-
-            if (!saved && typeof loadProgress === 'function') {
-                try {
-                    const remote = await loadProgress(TOOL_ID);
-                    if (remote) {
-                        saved = remote;
-                    }
-                } catch (e) {
-                    console.warn('[TextWorkshop] Cloud load skipped:', e);
-                }
-            }
-
-            // Backwards-compatible migration from legacy separate pages
-            if (!saved || !saved.inputText) {
-                const legacyKeys = ['prog_workshop_formatter', 'prog_workshop_case', 'prog_workshop_analyzer'];
-                for (const key of legacyKeys) {
-                    try {
-                        const rawLegacy = localStorage.getItem(key);
-                        if (rawLegacy) {
-                            const parsed = JSON.parse(rawLegacy);
-                            if (parsed && parsed.text) {
-                                saved = Object.assign({}, saved || {}, { inputText: parsed.text });
-                                break;
-                            }
-                        }
-                    } catch (e) {
-                        // ignore malformed legacy entry
-                    }
-                }
-            }
-
-            if (saved) {
-                applyState(saved);
-            } else {
-                updateInputStats();
-                updateOutputStats();
-                runAnalyzer();
-            }
-
-            const hashTab = window.location.hash.replace('#', '');
-            const initialTab = VALID_TABS.includes(hashTab)
-                ? hashTab
-                : (saved && VALID_TABS.includes(saved.activeTab) ? saved.activeTab : 'formatter');
-            switchTab(initialTab, true);
-        }
-
-        // --- EVENTS & BOOTSTRAP ---
-        inputEl.addEventListener('input', () => handleInputChange(true));
-        outputEl.addEventListener('input', () => {
-            setOutputState(outputEl.value ? 'Edited' : 'Ready', outputEl.value.length > 0);
-            updateOutputStats();
-            persistState();
-        });
-
-        window.addEventListener('hashchange', () => {
-            const hashTab = window.location.hash.replace('#', '');
-            if (VALID_TABS.includes(hashTab) && hashTab !== activeTab) {
-                switchTab(hashTab);
-            }
-        });
-
-        // Keyboard shortcuts for Undo / Redo inside workspace
-        document.addEventListener('keydown', (e) => {
-            if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && document.activeElement !== inputEl && document.activeElement !== outputEl) {
-                if (undoStack.length > 0) {
-                    e.preventDefault();
-                    undoText();
-                }
-            } else if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') || ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'z')) {
-                if (document.activeElement !== inputEl && document.activeElement !== outputEl && redoStack.length > 0) {
-                    e.preventDefault();
-                    redoText();
-                }
-            }
-        });
-
-        initLetterGrid();
-        updateHistoryButtons();
-
-        window.onload = async () => {
-            if (typeof requireAuth === 'function') await requireAuth();
-            await initPersistence();
-            lucide.createIcons();
-        };
-    </script>
+        <!-- ============ WORKSPACE 2: READABILITY & CEFR ANALYZER ============ -->
+        <section id="pane-analyze" class="ts-workspace-pane ts-responsive-stack">
+          <div class="flex-1 flex flex-col min-w-0 p-3 gap-2.5 overflow-hidden">
+            <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 shrink-0" id="anKpiStrip"></div>
+
+            <div class="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-3 min-h-0 overflow-hidden">
+              <div class="ts-card p-3 flex flex-col gap-2 min-h-0">
+                <div class="flex items-center justify-between gap-2 shrink-0">
+                  <h3 class="font-heading text-sm font-bold text-ink">Source Text</h3>
+                  <div class="flex gap-1">
+                    <button type="button" id="anPullActive" class="ts-btn ts-btn-xs">Pull Active</button>
+                    <button type="button" id="anPullOcr" class="ts-btn ts-btn-xs">Pull OCR</button>
+                    <button type="button" id="anClearBtn" class="ts-btn ts-btn-xs ts-btn-danger">Clear</button>
+                  </div>
+                </div>
+                <textarea id="anInput" class="ts-textarea ts-textarea-clean flex-1 min-h-[160px] !text-sm" placeholder="Paste any reading passage, student essay, or lesson text to analyze..."></textarea>
+                <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-ink-muted shrink-0">
+                  <span class="inline-flex items-center gap-1.5">
+                    Learner WPM:
+                    <input id="anWpm" type="number" min="60" max="350" value="150" class="ts-input !w-16 !py-0.5 font-mono !text-[11px]" />
+                  </span>
+                  <span id="anLongestSent" class="truncate max-w-[260px]">—</span>
+                </div>
+              </div>
+
+              <div class="ts-card p-3 flex flex-col gap-2 min-h-0">
+                <div class="flex flex-wrap items-center justify-between gap-1.5 shrink-0">
+                  <h3 class="font-heading text-sm font-bold text-ink">Diagnostic Heatmap</h3>
+                  <select id="anHeatMode" class="ts-select !w-48 !py-1">
+                    <option value="sentence">Sentence Length</option>
+                    <option value="syllables">Complex Words (3+ Syll.)</option>
+                    <option value="passive">Passive Voice &amp; -ly Adverbs</option>
+                    <option value="fillers">Weak Words &amp; Fillers</option>
+                  </select>
+                </div>
+                <div id="anHeatLegend" class="flex flex-wrap gap-1.5 text-[10.5px] font-bold shrink-0"></div>
+                <div id="anHeatView" class="ts-panel-muted p-3 flex-1 ts-scroll text-sm leading-relaxed whitespace-pre-wrap bg-card"></div>
+              </div>
+            </div>
+
+            <!-- Collapsible A–Z Letter Distribution (preserved from legacy Text Workshop) -->
+            <details class="ts-card-sm px-3 py-2 shrink-0">
+              <summary class="cursor-pointer font-heading text-xs font-bold text-ink uppercase tracking-wider select-none flex items-center justify-between">
+                <span class="inline-flex items-center gap-1.5"><i data-lucide="bar-chart-horizontal" class="w-3.5 h-3.5 text-green-ink"></i>Letter Distribution (A–Z)</span>
+                <span class="text-[10px] font-mono text-ink-muted">Click to expand</span>
+              </summary>
+              <div id="letterFrequency" class="ts-letter-grid mt-2 pb-1"></div>
+            </details>
+          </div>
+
+          <aside class="ts-side-rail ts-responsive-rail w-72 lg:w-80 border-l-2 border-line p-3 ts-scroll flex flex-col gap-2.5">
+            <div class="ts-panel-muted p-2.5 flex flex-col gap-2">
+              <div class="ts-label-mini flex justify-between items-center">
+                <span>Est. CEFR Band</span>
+                <span id="anCefrBadge" class="ts-badge bg-orange text-on-orange">—</span>
+              </div>
+              <div class="ts-cefr-track" id="anCefrTrack">
+                <div class="ts-cefr-step" data-cefr="A1">A1</div>
+                <div class="ts-cefr-step" data-cefr="A2">A2</div>
+                <div class="ts-cefr-step" data-cefr="B1">B1</div>
+                <div class="ts-cefr-step" data-cefr="B2">B2</div>
+                <div class="ts-cefr-step" data-cefr="C1">C1</div>
+                <div class="ts-cefr-step" data-cefr="C2">C2</div>
+              </div>
+              <p class="text-[10px] font-semibold leading-tight text-ink-muted">Heuristic estimate derived from Flesch-Kincaid grade, sentence length, and syllable density — useful for rough classroom leveling, not an official test score.</p>
+            </div>
+
+            <div class="ts-panel-muted p-2.5 flex flex-col gap-1.5">
+              <div class="ts-label-mini">Readability Formulas</div>
+              <div id="anScoresBox" class="flex flex-col gap-1.5 text-xs font-mono text-ink"></div>
+            </div>
+
+            <div class="ts-panel-muted p-2.5 flex-1 min-h-0 flex flex-col gap-2">
+              <div class="flex items-center justify-between gap-1">
+                <span class="ts-label-mini !mb-0">Top Vocabulary</span>
+                <div class="flex gap-1">
+                  <button type="button" id="btnAnExportCsv" class="ts-btn ts-btn-xs" title="Export vocab CSV">CSV</button>
+                  <button type="button" id="sendVocabBtn" class="ts-btn ts-btn-orange ts-btn-xs" disabled title="Send vocab words to List Formatter">List</button>
+                  <button type="button" id="sendVocabInstantListBtn" class="ts-btn ts-btn-pink ts-btn-xs" disabled title="Send vocab to Instant List">IL</button>
+                  <button type="button" id="btnAnSendElt" class="ts-btn ts-btn-blue ts-btn-xs" title="Send passage &amp; top 10 words to Cloze">Cloze</button>
+                </div>
+              </div>
+              <label class="ts-toggle-row text-[11px]"><span>Hide common stopwords</span><input id="anHideStop" type="checkbox" checked /></label>
+              <div id="anVocabTable" class="flex flex-col gap-1 ts-scroll max-h-56 text-[11px] font-mono"></div>
+            </div>
+          </aside>
+        </section>
+
+        <!-- ============ WORKSPACE 3: DRAFT 1 vs DRAFT 2 FEEDBACK DIFF ============ -->
+        <section id="pane-diff" class="ts-workspace-pane ts-responsive-stack">
+          <div class="flex-1 flex flex-col min-w-0 p-3 gap-2.5 overflow-hidden print-scroll-host">
+            <div class="ts-card p-2.5 flex flex-wrap items-center justify-between gap-2 no-print shrink-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" class="ts-subtab-pill active diff-mode-btn" data-dmode="inline">Inline Track Changes</button>
+                <button type="button" class="ts-subtab-pill diff-mode-btn" data-dmode="side">Side-by-Side</button>
+                <button type="button" class="ts-subtab-pill diff-mode-btn" data-dmode="changes">Changes Only</button>
+                <label class="ts-toggle-row text-[11.5px] ml-2"><span>Ignore case</span><input id="diffIgnoreCase" type="checkbox" /></label>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" id="btnDiffSwap" class="ts-btn ts-btn-xs"><i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>Swap</button>
+                <button type="button" id="btnDiffSample" class="ts-btn ts-btn-orange ts-btn-xs">Sample Essay</button>
+                <button type="button" id="btnDiffPrint" class="ts-btn ts-btn-xs"><i data-lucide="printer" class="w-3.5 h-3.5"></i>Print Sheet</button>
+                <button type="button" id="btnDiffPdf" class="ts-btn ts-btn-green ts-btn-xs"><i data-lucide="download" class="w-3.5 h-3.5"></i>Feedback PDF</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 no-print shrink-0">
+              <div class="ts-card-sm p-2.5 flex flex-col gap-1">
+                <div class="flex justify-between items-center">
+                  <span class="ts-label-mini !mb-0">Draft 1 (Original / Student)</span>
+                  <button type="button" id="diffLoadActive1" class="ts-btn ts-btn-xs !py-0.5 !px-2">Use Active</button>
+                </div>
+                <textarea id="diffA" rows="4" class="ts-textarea !text-xs" placeholder="Paste original student draft..."></textarea>
+              </div>
+              <div class="ts-card-sm p-2.5 flex flex-col gap-1">
+                <div class="flex justify-between items-center">
+                  <span class="ts-label-mini !mb-0">Draft 2 (Revised / Corrected)</span>
+                  <button type="button" id="diffLoadOcr2" class="ts-btn ts-btn-xs !py-0.5 !px-2">Pull OCR</button>
+                </div>
+                <textarea id="diffB" rows="4" class="ts-textarea !text-xs" placeholder="Paste revised version or teacher corrections..."></textarea>
+              </div>
+            </div>
+
+            <div id="diffStatsBar" class="flex flex-wrap items-center gap-2 no-print shrink-0"></div>
+
+            <div class="flex-1 ts-scroll min-h-0" id="diffOutputWrap">
+              <div class="print-sheet" id="diffSheet">
+                <div>
+                  <div class="ws-head">
+                    <span>Student: <span id="dfStudentLbl">___________________</span></span>
+                    <span>Class: <span id="dfClassLbl">________</span></span>
+                    <span>Date: <span id="dfDateLbl">________</span></span>
+                    <span>Score: <span id="dfScoreLbl">___/___</span></span>
+                  </div>
+                  <h2 class="font-heading text-xl font-bold mb-1">Writing Feedback &amp; Revision Sheet</h2>
+                  <div id="diffRenderArea" class="text-sm leading-relaxed whitespace-pre-wrap mt-3"></div>
+                  <div id="diffTagsArea" class="mt-5 pt-3 border-t-2 border-dashed border-black/25 text-xs font-bold"></div>
+                </div>
+                <div class="ws-foot"><span>Made with KlassKit</span><span>Text Studio • Feedback Diff</span></div>
+              </div>
+            </div>
+          </div>
+
+          <aside class="ts-side-rail ts-responsive-rail w-64 border-l-2 border-line p-3 ts-scroll flex flex-col gap-2.5 no-print">
+            <div class="ts-panel-muted p-2.5 flex flex-col gap-1.5">
+              <div class="ts-label-mini">Sheet Header Info</div>
+              <input id="dfStudent" class="ts-input" placeholder="Student name" />
+              <input id="dfClass" class="ts-input" placeholder="Class / Level" />
+              <input id="dfScore" class="ts-input font-mono" placeholder="Score e.g. 18/20" />
+            </div>
+            <div class="ts-panel-muted p-2.5 flex flex-col gap-1.5">
+              <div class="ts-label-mini">Quick Focus Tags</div>
+              <div id="diffTagChecks" class="flex flex-col gap-1 text-xs font-bold">
+                <label class="ts-toggle-row"><span>Verb Tense</span><input type="checkbox" value="Verb Tense" /></label>
+                <label class="ts-toggle-row"><span>Articles (a/an/the)</span><input type="checkbox" value="Articles" /></label>
+                <label class="ts-toggle-row"><span>Word Choice</span><input type="checkbox" value="Word Choice" /></label>
+                <label class="ts-toggle-row"><span>Punctuation / Caps</span><input type="checkbox" value="Punctuation &amp; Caps" /></label>
+                <label class="ts-toggle-row"><span>Sentence Variety</span><input type="checkbox" value="Sentence Variety" /></label>
+                <label class="ts-toggle-row"><span>Idea Organization</span><input type="checkbox" value="Organization" /></label>
+              </div>
+            </div>
+            <div class="ts-panel-muted p-2.5 flex flex-col gap-1.5">
+              <div class="ts-label-mini">Teacher Note</div>
+              <textarea id="dfComment" rows="4" class="ts-textarea !text-xs" placeholder="Great improvement in linking words! Next time check past-tense verbs."></textarea>
+            </div>
+          </aside>
+        </section>
+
+        <!-- ============ WORKSPACE 4: CLEAN, FORMAT & CASE (3 SUB-TABS) ============ -->
+        <section id="pane-clean" class="ts-workspace-pane flex-col">
+          <!-- Sub-tab Bar + Regex Find & Replace -->
+          <div class="px-3 py-1.5 border-b-2 border-line flex flex-wrap items-center gap-2 bg-card shrink-0">
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="tab-formatter" class="ts-subtab-pill active" data-ctab="formatter">
+                <i data-lucide="list-ordered" class="w-3.5 h-3.5"></i><span>List Formatter</span>
+              </button>
+              <button type="button" id="tab-cleaner" class="ts-subtab-pill" data-ctab="cleaner">
+                <i data-lucide="wand-2" class="w-3.5 h-3.5"></i><span>Clean &amp; Transform</span>
+              </button>
+              <button type="button" id="tab-case" class="ts-subtab-pill" data-ctab="case">
+                <i data-lucide="type" class="w-3.5 h-3.5"></i><span>Case Styles</span>
+              </button>
+            </div>
+            <div class="ml-auto flex flex-wrap items-center gap-1.5">
+              <input id="frFind" class="ts-input !w-36 !py-1 !text-xs" placeholder="Find..." aria-label="Find text" />
+              <input id="frReplace" class="ts-input !w-36 !py-1 !text-xs" placeholder="Replace..." aria-label="Replace text" />
+              <label class="ts-toggle-row text-[11px]"><span>Regex</span><input id="frRegex" type="checkbox" /></label>
+              <label class="ts-toggle-row text-[11px]"><span>Case</span><input id="frCase" type="checkbox" /></label>
+              <button type="button" id="btnFrRun" class="ts-btn ts-btn-blue ts-btn-xs">Replace All</button>
+              <span id="frStatus" class="ts-badge">Ready</span>
+            </div>
+          </div>
+
+          <!-- 3-Column Studio: Source | Active Tool Controls | Result -->
+          <div class="flex-1 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_370px_minmax(0,1fr)] gap-3 p-3 min-h-0 overflow-hidden">
+            <!-- Left: Shared Source Text -->
+            <div id="inputCard" class="ts-card p-3 flex flex-col gap-2 min-h-0">
+              <div class="flex items-center justify-between gap-2 shrink-0">
+                <label for="inputText" class="font-heading text-sm font-bold text-ink inline-flex items-center gap-1.5">
+                  <i data-lucide="text-quote" class="w-4 h-4 text-blue-ink"></i>Source Text
+                </label>
+                <div class="flex gap-1">
+                  <button type="button" id="importInstantListBtn" class="ts-btn ts-btn-orange ts-btn-xs" title="Import a saved or active list from Instant List">
+                    <i data-lucide="list-plus" class="w-3 h-3"></i><span>Import List</span>
+                  </button>
+                  <button type="button" id="clnPullOcr" class="ts-btn ts-btn-xs">OCR</button>
+                  <button type="button" id="clnPasteBtn" class="ts-btn ts-btn-xs">Paste</button>
+                  <button type="button" id="clnClearIn" class="ts-btn ts-btn-xs ts-btn-danger" aria-label="Clear source"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
+                </div>
+              </div>
+              <textarea id="inputText" class="ts-textarea ts-textarea-clean font-mono !text-xs flex-1 min-h-[180px]" placeholder="Paste your vocabulary list, messy PDF text, SRT subtitles, or reading paragraph here..."></textarea>
+              <div class="grid grid-cols-4 gap-1.5 text-center font-mono text-[10.5px] font-bold text-ink-muted bg-surface-muted border-2 border-line-muted rounded-lg py-1.5 px-2 shrink-0">
+                <span id="statChars">0 Chars</span>
+                <span id="statWords">0 Words</span>
+                <span id="statLines">0 Lines</span>
+                <span id="statSentences">0 Sent.</span>
+              </div>
+            </div>
+
+            <!-- Middle: Sub-tab Controls -->
+            <div class="ts-card p-2.5 ts-scroll min-h-0 flex flex-col gap-2">
+              <!-- Sub-Panel A: Full List Formatter -->
+              <div id="panel-formatter" class="flex flex-col gap-2">
+                <div class="ts-panel-muted p-2 flex flex-col gap-1.5">
+                  <div class="ts-label-mini !mb-0">Separators &amp; Affixes</div>
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <select id="splitMode" class="ts-select !py-1 !text-[11px]" aria-label="Split input by">
+                      <option value="auto">Split: Auto</option>
+                      <option value="newline">Split: New Line</option>
+                      <option value="comma">Split: Comma (,)</option>
+                      <option value="semicolon">Split: Semicolon (;)</option>
+                      <option value="pipe">Split: Pipe (|)</option>
+                      <option value="space">Split: Spaces</option>
+                      <option value="custom">Split: Custom...</option>
+                    </select>
+                    <select id="joinMode" class="ts-select !py-1 !text-[11px]" aria-label="Join output with">
+                      <option value="newline">Join: New Line</option>
+                      <option value="comma">Join: Comma (, )</option>
+                      <option value="semicolon">Join: Semicolon (; )</option>
+                      <option value="pipe">Join: Pipe ( | )</option>
+                      <option value="space">Join: Space</option>
+                      <option value="custom">Join: Custom...</option>
+                    </select>
+                  </div>
+                  <div id="customSplitWrap" class="hidden">
+                    <input id="customSplitInput" class="ts-input !py-1 !text-xs" placeholder="Custom split separator (e.g. :: or /)" />
+                  </div>
+                  <div id="customJoinWrap" class="hidden">
+                    <input id="customJoinInput" class="ts-input !py-1 !text-xs" placeholder="Custom join separator (use \n for newline)" />
+                  </div>
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <input id="itemPrefix" class="ts-input !py-1 !text-[11px]" placeholder="Prefix (e.g. - )" />
+                    <input id="itemSuffix" class="ts-input !py-1 !text-[11px]" placeholder="Suffix (e.g. ;)" />
+                  </div>
+                  <label class="ts-toggle-row text-[11px]"><span>Trim items &amp; skip empty</span><input id="trimItems" type="checkbox" checked /></label>
+                  <button type="button" class="ts-btn ts-btn-pink ts-btn-xs w-full py-1.5 fmt-act" data-fmt="customFormat">
+                    <i data-lucide="wand-2" class="w-3.5 h-3.5"></i><span>Apply Separators &amp; Edits</span>
+                  </button>
+                </div>
+
+                <div class="ts-panel-muted p-2 flex flex-col gap-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="ts-label-mini !mb-0">Sort &amp; Deduplicate</span>
+                    <label class="ts-toggle-row text-[10.5px]"><span>Ignore case</span><input id="dedupeCaseInsensitive" type="checkbox" checked /></label>
+                  </div>
+                  <div class="grid grid-cols-2 gap-1">
+                    <button type="button" class="ts-btn ts-btn-xs fmt-act" data-fmt="sortAZ">Sort A &rarr; Z</button>
+                    <button type="button" class="ts-btn ts-btn-xs fmt-act" data-fmt="sortZA">Sort Z &rarr; A</button>
+                    <button type="button" class="ts-btn ts-btn-xs fmt-act" data-fmt="sortLenAsc">Short &rarr; Long</button>
+                    <button type="button" class="ts-btn ts-btn-xs fmt-act" data-fmt="sortLenDesc">Long &rarr; Short</button>
+                    <button type="button" class="ts-btn ts-btn-blue ts-btn-xs fmt-act" data-fmt="dedupe">Remove Dupes</button>
+                    <button type="button" class="ts-btn ts-btn-xs cln-act" data-act="onlyDupes">Keep Dupes</button>
+                    <button type="button" class="ts-btn ts-btn-orange ts-btn-xs fmt-act" data-fmt="shuffle">Shuffle</button>
+                    <button type="button" class="ts-btn ts-btn-xs fmt-act" data-fmt="reverse">Reverse</button>
+                  </div>
+                </div>
+
+                <div class="ts-panel-muted p-2 flex flex-col gap-1">
+                  <div class="ts-label-mini !mb-0">Convert, Bullets &amp; Numbering</div>
+                  <div class="grid grid-cols-3 gap-1">
+                    <button type="button" class="ts-btn ts-btn-xs !text-[10.5px] fmt-act" data-fmt="paragraphToCsv">Para &rarr; CSV</button>
+                    <button type="button" class="ts-btn ts-btn-xs !text-[10.5px] fmt-act" data-fmt="linesToComma">Lines &rarr; CSV</button>
+                    <button type="button" class="ts-btn ts-btn-xs !text-[10.5px] fmt-act" data-fmt="commaToLines">CSV &rarr; Lines</button>
+                  </div>
+                  <div class="flex gap-1.5">
+                    <button type="button" class="ts-btn ts-btn-xs flex-1 fmt-act" data-fmt="bulletList">Bullet List</button>
+                    <select id="bulletOpt" class="ts-select !w-14 !py-0.5 text-center font-bold" aria-label="Bullet Symbol">
+                      <option value="•">•</option>
+                      <option value="-">-</option>
+                      <option value="★">★</option>
+                      <option value="→">→</option>
+                      <option value="☐">☐</option>
+                    </select>
+                  </div>
+                  <div class="flex gap-1.5">
+                    <button type="button" class="ts-btn ts-btn-xs flex-1 fmt-act" data-fmt="numberedList">Numbered List</button>
+                    <select id="numOpt" class="ts-select !w-14 !py-0.5 text-center font-bold" aria-label="Numbering Style">
+                      <option value="dot">1.</option>
+                      <option value="paren">1)</option>
+                      <option value="alpha">a.</option>
+                      <option value="ALPHA">A.</option>
+                      <option value="roman">I.</option>
+                    </select>
+                  </div>
+                  <button type="button" class="ts-btn ts-btn-xs w-full fmt-act" data-fmt="stripMarkers">Strip List Markers</button>
+                </div>
+              </div>
+
+              <!-- Sub-Panel B: Clean & Transform (Merged PDF/SRT/ELT/Extract) -->
+              <div id="panel-cleaner" class="hidden flex-col gap-2.5">
+                <button type="button" class="ts-btn ts-btn-blue w-full py-2.5 cln-act" data-act="smartClean">
+                  <i data-lucide="sparkles" class="w-4 h-4"></i><span>Smart Clean All</span>
+                </button>
+
+                <div class="ts-panel-muted p-2.5">
+                  <div class="ts-label-mini">Messy-Paste &amp; PDF Cleaner</div>
+                  <div class="grid grid-cols-2 gap-1.5 mt-1">
+                    <button type="button" class="ts-btn ts-btn-xs justify-start cln-act" data-act="fixPdf">Fix PDF Wraps</button>
+                    <button type="button" class="ts-btn ts-btn-xs justify-start cln-act" data-act="spaces">Trim &amp; Spaces</button>
+                    <button type="button" class="ts-btn ts-btn-xs justify-start cln-act" data-act="collapseBlank">Collapse Blanks</button>
+                    <button type="button" class="ts-btn ts-btn-xs justify-start cln-act" data-act="stripBlank">Drop Empty Lines</button>
+                    <button type="button" class="ts-btn ts-btn-xs justify-start cln-act" data-act="stripMarkup">Strip HTML &amp; MD</button>
+                    <button type="button" class="ts-btn ts-btn-xs justify-start cln-act" data-act="stripTime">Strip SRT / VTT</button>
+                    <button type="button" class="ts-btn ts-btn-xs justify-start cln-act" data-act="stripBullets">Strip Bullets / #</button>
+                    <button type="button" class="ts-btn ts-btn-xs justify-start cln-act" data-act="straightQuotes">Straight Quotes</button>
+                    <button type="button" class="ts-btn ts-btn-xs justify-start cln-act" data-act="asciiOnly">ASCII Clean</button>
+                    <button type="button" class="ts-btn ts-btn-xs justify-start cln-act" data-act="stripPunct">No Punctuation</button>
+                    <button type="button" class="ts-btn ts-btn-xs justify-start cln-act" data-act="stripNumbers">Strip Numbers</button>
+                    <button type="button" class="ts-btn ts-btn-xs justify-start cln-act" data-act="trimLines">Trim Lines</button>
+                  </div>
+                </div>
+
+                <div class="ts-panel-muted p-2.5">
+                  <div class="ts-label-mini">ELT Dialect &amp; Contractions</div>
+                  <div class="grid grid-cols-2 gap-1.5 mt-1">
+                    <button type="button" class="ts-btn ts-btn-xs cln-act" data-act="uk2us">UK &rarr; US Spell</button>
+                    <button type="button" class="ts-btn ts-btn-xs cln-act" data-act="us2uk">US &rarr; UK Spell</button>
+                    <button type="button" class="ts-btn ts-btn-xs cln-act" data-act="expandContr">Expand n't / 're</button>
+                    <button type="button" class="ts-btn ts-btn-xs cln-act" data-act="contract">Contract Basics</button>
+                  </div>
+                </div>
+
+                <div class="ts-panel-muted p-2.5">
+                  <div class="ts-label-mini">Extract Into Result</div>
+                  <div class="grid grid-cols-2 gap-1.5 mt-1">
+                    <button type="button" class="ts-btn ts-btn-xs cln-act" data-act="extEmails">Emails</button>
+                    <button type="button" class="ts-btn ts-btn-xs cln-act" data-act="extUrls">URLs</button>
+                    <button type="button" class="ts-btn ts-btn-xs cln-act" data-act="extNums">Numbers</button>
+                    <button type="button" class="ts-btn ts-btn-xs cln-act" data-act="extQuotes">Quotes "..."</button>
+                    <button type="button" class="ts-btn ts-btn-xs cln-act" data-act="extWords">Unique Words</button>
+                    <button type="button" class="ts-btn ts-btn-xs cln-act" data-act="extSents">Sentences List</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Sub-Panel C: Case Styles (Exact casing preserved!) -->
+              <div id="panel-case" class="hidden flex-col gap-2.5">
+                <div class="ts-panel-muted p-2.5">
+                  <div class="ts-label-mini">Prose &amp; Classroom Casing</div>
+                  <div class="grid grid-cols-2 gap-2 mt-1.5">
+                    <button type="button" class="ts-btn case-act" data-case="sentence">Sentence case.</button>
+                    <button type="button" class="ts-btn case-act" data-case="lower">lower case</button>
+                    <button type="button" class="ts-btn case-act" data-case="upper">UPPER CASE</button>
+                    <button type="button" class="ts-btn ts-btn-green case-act" data-case="title">Smart Title Case</button>
+                    <button type="button" class="ts-btn case-act" data-case="capitalize">Capitalize Words</button>
+                    <button type="button" class="ts-btn case-act" data-case="alt">aLtErNaTiNg</button>
+                    <button type="button" class="ts-btn col-span-2 case-act" data-case="inverse">iNVERSE cASE</button>
+                  </div>
+                </div>
+                <div class="ts-panel-muted p-2.5">
+                  <div class="ts-label-mini">Code &amp; Slug Casing</div>
+                  <div class="grid grid-cols-2 gap-2 mt-1.5">
+                    <button type="button" class="ts-btn case-act" data-case="camel">camelCase</button>
+                    <button type="button" class="ts-btn case-act" data-case="snake">snake_case</button>
+                    <button type="button" class="ts-btn case-act" data-case="kebab">kebab-case</button>
+                    <button type="button" class="ts-btn case-act" data-case="const">CONSTANT_CASE</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Shared Result & Export -->
+            <div class="ts-card p-3 flex flex-col gap-2 min-h-0">
+              <div class="flex items-center justify-between gap-2 shrink-0">
+                <label for="outputText" class="font-heading text-sm font-bold text-ink inline-flex items-center gap-1.5">
+                  <i data-lucide="sparkles" class="w-4 h-4 text-green-ink"></i>Result
+                </label>
+                <span id="outputState" class="ts-badge">Ready</span>
+              </div>
+              <textarea id="outputText" class="ts-textarea ts-textarea-clean font-mono !text-xs flex-1 min-h-[180px]" placeholder="Formatted or cleaned output appears here..."></textarea>
+              <div class="flex justify-between items-center font-mono text-[10.5px] font-bold text-ink-muted bg-surface-muted border-2 border-line-muted rounded-lg py-1 px-2.5 shrink-0">
+                <span id="outputLines">0 Lines</span>
+                <span id="outputWords">0 Words</span>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 shrink-0">
+                <button type="button" id="swapBtn" class="ts-btn ts-btn-orange ts-btn-xs" disabled title="Send Result into Source Text to chain another tool">
+                  <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i><span>Use as Input</span>
+                </button>
+                <button type="button" id="copyBtn" class="ts-btn ts-btn-blue ts-btn-xs" disabled>
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i><span>Copy Result</span>
+                </button>
+                <button type="button" id="downloadTxtBtn" class="ts-btn ts-btn-green ts-btn-xs" disabled>
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i><span>Save .TXT</span>
+                </button>
+                <button type="button" id="downloadCsvBtn" class="ts-btn ts-btn-xs" disabled>
+                  <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-green-ink"></i><span>Save .CSV</span>
+                </button>
+                <button type="button" id="clnToAnalyze" class="ts-btn ts-btn-xs">
+                  <i data-lucide="gauge" class="w-3.5 h-3.5 text-blue-ink"></i><span>Analyze</span>
+                </button>
+                <button type="button" id="sendInstantListBtn" class="ts-btn ts-btn-pink ts-btn-xs" disabled title="Open Result in Instant List (Custom Mode)">
+                  <i data-lucide="send" class="w-3.5 h-3.5"></i><span>Send to Instant List</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ WORKSPACE 5: ELT WARM-UP & EDITING SCRAMBLER ============ -->
+        <section id="pane-elt" class="ts-workspace-pane ts-responsive-stack">
+          <aside class="ts-side-rail ts-responsive-rail w-80 border-r-2 border-line p-3 ts-scroll flex flex-col gap-2.5 no-print">
+            <div class="ts-panel-muted p-2.5 flex flex-col gap-2">
+              <div class="ts-label-mini">Instant Classroom Task (7 Modes)</div>
+              <select id="eltMode" class="ts-select">
+                <option value="punct">1. Punctuation &amp; Caps Stripper (Edit)</option>
+                <option value="sentScram">2. Sentence Order Scrambler</option>
+                <option value="wordJumble">3. Word-Order Jumble (Per Sentence)</option>
+                <option value="paraScram">4. Paragraph Re-Order</option>
+                <option value="cloze">5. Cloze / Gap-Fill Builder</option>
+                <option value="snake">6. No-Spaces Word-Snake</option>
+                <option value="vowels">7. Vowel-Stripper / Dictogloss</option>
+              </select>
+              <div class="grid grid-cols-2 gap-1.5">
+                <div><span class="text-[10px] font-bold block mb-0.5">Title</span><input id="eltTitle" class="ts-input" value="Editing &amp; Fluency Warm-Up" /></div>
+                <div><span class="text-[10px] font-bold block mb-0.5">Level / Class</span><input id="eltLevel" class="ts-input font-mono" value="CEFR A2-B1" /></div>
+              </div>
+              <div id="eltModeOpts" class="grid grid-cols-2 gap-1.5"></div>
+            </div>
+
+            <div class="ts-panel-muted p-2.5 flex flex-col gap-1.5">
+              <div class="flex justify-between items-center">
+                <span class="ts-label-mini !mb-0">Source Passage</span>
+                <button type="button" id="eltPullActive" class="ts-btn ts-btn-xs">Pull Active / OCR</button>
+              </div>
+              <textarea id="eltInput" rows="7" class="ts-textarea !text-xs"></textarea>
+              <div id="eltVocabWrap" class="hidden">
+                <span class="text-[10px] font-bold block mb-0.5">Custom Words to Blank (comma/line)</span>
+                <textarea id="eltVocab" rows="2" class="ts-textarea font-mono !text-[11px]" placeholder="reservation, appetizer, dessert"></textarea>
+              </div>
+            </div>
+
+            <div class="ts-panel-muted p-2.5 flex flex-col gap-1.5 text-xs font-bold">
+              <label class="ts-toggle-row"><span>Include Name / Class / Date Bar</span><input id="eltHeader" type="checkbox" checked /></label>
+              <label class="ts-toggle-row"><span>Include Answer Key Page</span><input id="eltKey" type="checkbox" checked /></label>
+              <label class="ts-toggle-row"><span>Made with KlassKit Footer</span><input id="eltFooter" type="checkbox" checked /></label>
+            </div>
+
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" id="btnEltRebuild" class="ts-btn ts-btn-blue ts-btn-xs"><i data-lucide="shuffle" class="w-3.5 h-3.5"></i>Reshuffle</button>
+              <button type="button" id="btnEltCopy" class="ts-btn ts-btn-xs"><i data-lucide="copy" class="w-3.5 h-3.5"></i>Copy Text</button>
+              <button type="button" id="btnEltPrint" class="ts-btn ts-btn-xs"><i data-lucide="printer" class="w-3.5 h-3.5"></i>Print A4</button>
+              <button type="button" id="btnEltPdf" class="ts-btn ts-btn-green ts-btn-xs"><i data-lucide="download" class="w-3.5 h-3.5"></i>Download PDF</button>
+            </div>
+          </aside>
+
+          <div class="flex-1 ts-scroll p-4 print-scroll-host bg-surface-muted">
+            <div id="eltPreviewHost"></div>
+          </div>
+        </section>
+
+        <!-- ============ WORKSPACE 6: SPEECH, DEBATE & READING PACER ============ -->
+        <section id="pane-speech" class="ts-workspace-pane ts-responsive-stack">
+          <aside class="ts-side-rail ts-responsive-rail w-72 border-r-2 border-line p-3 ts-scroll flex flex-col gap-2.5 no-print">
+            <div class="ts-panel-muted p-2.5 flex flex-col gap-2">
+              <div class="ts-label-mini">Speaking &amp; Teleprompter Pacer</div>
+              <div>
+                <div class="flex justify-between text-[11px] font-bold"><span>Target Pace (WPM)</span><span id="spWpmVal" class="font-mono">135 WPM</span></div>
+                <input id="spWpm" type="range" min="80" max="220" step="5" value="135" class="ts-range w-full" />
+              </div>
+              <div class="grid grid-cols-4 gap-1">
+                <button type="button" class="ts-btn ts-btn-xs !px-1 sp-preset" data-wpm="100">ESL</button>
+                <button type="button" class="ts-btn ts-btn-xs !px-1 sp-preset" data-wpm="135">Speech</button>
+                <button type="button" class="ts-btn ts-btn-xs !px-1 sp-preset" data-wpm="155">Debate</button>
+                <button type="button" class="ts-btn ts-btn-xs !px-1 sp-preset" data-wpm="185">Fast</button>
+              </div>
+              <div class="ts-panel-muted p-2 text-center bg-card">
+                <div class="ts-label-mini !mb-0">Estimated Duration</div>
+                <div id="spDuration" class="font-mono text-2xl font-bold text-blue-ink">0:00</div>
+                <div id="spWordsMeta" class="text-[10.5px] font-mono font-bold text-ink-muted">0 words • 0 Qs</div>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button type="button" id="btnSpPlay" class="ts-btn ts-btn-green ts-btn-xs"><i data-lucide="play" class="w-3.5 h-3.5"></i><span>Start</span></button>
+                <button type="button" id="btnSpReset" class="ts-btn ts-btn-xs"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i><span>Top</span></button>
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px] font-bold"><span>Font Size</span><span id="spFontVal" class="font-mono">28px</span></div>
+                <input id="spFontSize" type="range" min="16" max="54" value="28" class="ts-range w-full" />
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 text-[11px] font-bold">
+                <label class="ts-toggle-row"><span>Light bg</span><input id="spLight" type="checkbox" /></label>
+                <label class="ts-toggle-row"><span>Mirror</span><input id="spMirror" type="checkbox" /></label>
+              </div>
+            </div>
+
+            <div class="ts-panel-muted p-2.5 flex flex-col gap-1.5">
+              <div class="ts-label-mini">Script Coaching View</div>
+              <select id="spViewMode" class="ts-select">
+                <option value="prompt">Teleprompter Scroll View</option>
+                <option value="markers">Discourse &amp; Filler Highlights</option>
+                <option value="pauses">Breath-Group Pause Cues (/ //)</option>
+                <option value="timed">Timestamped Script ([0:30])</option>
+                <option value="cuecards">Printable Cue Cards</option>
+              </select>
+              <div id="spCoachStats" class="text-[11px] font-mono font-bold flex flex-col gap-1 mt-1"></div>
+              <button type="button" id="btnSpPrint" class="ts-btn ts-btn-xs w-full mt-1"><i data-lucide="printer" class="w-3.5 h-3.5"></i>Print Cue Cards / Script</button>
+              <button type="button" id="btnSpPull" class="ts-btn ts-btn-orange ts-btn-xs w-full">Pull Active / OCR Text</button>
+            </div>
+          </aside>
+
+          <div class="flex-1 flex flex-col min-w-0 p-3 gap-2.5 overflow-hidden print-scroll-host">
+            <div class="ts-card p-2.5 no-print shrink-0">
+              <div class="ts-label-mini">Edit Script / Speech</div>
+              <textarea id="spInput" rows="4" class="ts-textarea !text-xs" placeholder="Paste a speech, IELTS Part 2 answer, debate constructive, or reading fluency passage..."></textarea>
+            </div>
+            <div id="spPrompterBox" class="ts-prompter-box flex-1 min-h-[220px]">
+              <div class="ts-prompter-focus-line"></div>
+              <div id="spPrompterContent"></div>
+            </div>
+            <div id="spCoachView" class="hidden flex-1 ts-scroll min-h-0"></div>
+          </div>
+        </section>
+
+        <!-- ============ WORKSPACE 7: LISTS, CHARTS, MARKDOWN & UTILITY KIT ============ -->
+        <section id="pane-utils" class="ts-workspace-pane flex-col">
+          <div class="px-3 py-1.5 border-b-2 border-line flex items-center gap-1.5 overflow-x-auto bg-card shrink-0">
+            <button type="button" class="ts-subtab-pill active" data-utab="charts"><i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i><span>Frequency Charts</span></button>
+            <button type="button" class="ts-subtab-pill" data-utab="sets"><i data-lucide="layers" class="w-3.5 h-3.5"></i><span>List Compare (A vs B)</span></button>
+            <button type="button" class="ts-subtab-pill" data-utab="md"><i data-lucide="file-code-2" class="w-3.5 h-3.5"></i><span>Markdown Preview</span></button>
+            <button type="button" class="ts-subtab-pill" data-utab="encode"><i data-lucide="lock" class="w-3.5 h-3.5"></i><span>Encode &amp; Ciphers</span></button>
+            <button type="button" class="ts-subtab-pill" data-utab="vault"><i data-lucide="bookmark" class="w-3.5 h-3.5"></i><span>Snippets Vault</span></button>
+          </div>
+
+          <div class="flex-1 ts-scroll p-4">
+            <!-- 7A: Frequency Charts -->
+            <div id="util-charts" class="util-sub max-w-5xl mx-auto flex flex-col gap-3">
+              <div class="ts-card p-3 flex flex-wrap justify-between items-center gap-2">
+                <div>
+                  <h3 class="font-heading text-base font-bold text-ink">Visual Text Frequency &amp; Distribution Charts</h3>
+                  <p class="text-xs font-semibold text-ink-muted">Reads from your Readability text and adapts to your active KlassKit theme.</p>
+                </div>
+                <div class="flex gap-1.5">
+                  <button type="button" id="btnUtRefreshCharts" class="ts-btn ts-btn-blue ts-btn-xs">Refresh Charts</button>
+                  <button type="button" id="btnUtDlChartPng" class="ts-btn ts-btn-green ts-btn-xs">Save PNG</button>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                <div class="ts-card p-3">
+                  <div class="ts-label-mini mb-1">Top 10 Content Words</div>
+                  <canvas id="chartWordsCanvas" width="480" height="300" class="w-full h-auto rounded border border-line-muted bg-card"></canvas>
+                </div>
+                <div class="ts-card p-3">
+                  <div class="ts-label-mini mb-1">Sentence Length Distribution</div>
+                  <canvas id="chartSentsCanvas" width="480" height="300" class="w-full h-auto rounded border border-line-muted bg-card"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <!-- 7B: List Compare (A vs B) -->
+            <div id="util-sets" class="util-sub hidden max-w-5xl mx-auto flex flex-col gap-3">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div class="ts-card p-3">
+                  <span class="ts-label-mini">List A (one item per line — e.g. Class Roster)</span>
+                  <textarea id="setListA" rows="7" class="ts-textarea font-mono !text-xs"></textarea>
+                </div>
+                <div class="ts-card p-3">
+                  <span class="ts-label-mini">List B (one item per line — e.g. Submitted Work)</span>
+                  <textarea id="setListB" rows="7" class="ts-textarea font-mono !text-xs"></textarea>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-2 items-center">
+                <label class="ts-toggle-row text-xs"><input id="setIgnoreCase" type="checkbox" checked /><span>Ignore case</span></label>
+                <button type="button" id="btnSetRun" class="ts-btn ts-btn-blue ts-btn-sm">Compare Lists</button>
+                <button type="button" id="btnSetSample" class="ts-btn ts-btn-xs">Load Sample Roster</button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5" id="setResultsGrid"></div>
+            </div>
+
+            <!-- 7C: Markdown Preview -->
+            <div id="util-md" class="util-sub hidden max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-3">
+              <div class="ts-card p-3 flex flex-col gap-2">
+                <div class="flex justify-between items-center">
+                  <h3 class="font-heading text-sm font-bold text-ink">Markdown Input</h3>
+                  <div class="flex gap-1">
+                    <button type="button" id="btnMdCopyHtml" class="ts-btn ts-btn-xs">Copy HTML</button>
+                    <button type="button" id="btnMdStrip" class="ts-btn ts-btn-xs">Plain Text</button>
+                  </div>
+                </div>
+                <textarea id="utMdIn" rows="16" class="ts-textarea font-mono !text-xs flex-1"></textarea>
+              </div>
+              <div class="ts-card p-4 bg-card text-ink ts-scroll max-h-[540px]" id="utMdOut"></div>
+            </div>
+
+            <!-- 7D: Encode & Ciphers -->
+            <div id="util-encode" class="util-sub hidden max-w-5xl mx-auto flex flex-col gap-3">
+              <div class="ts-card p-3 flex flex-col gap-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h3 class="font-heading text-base font-bold text-ink">Encoders, Escape-Room Ciphers &amp; Phonetics</h3>
+                  <div class="flex items-center gap-2 text-xs font-bold text-ink">
+                    <span>Caesar Shift:</span>
+                    <input id="cipShift" type="number" min="-25" max="25" value="3" class="ts-input !w-16 !py-1 font-mono" />
+                  </div>
+                </div>
+                <textarea id="encIn" rows="4" class="ts-textarea font-mono !text-xs" placeholder="Type secret clue, URL, or phrase..."></textarea>
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" class="ts-btn ts-btn-xs enc-btn" data-enc="b64e">Base64 Encode</button>
+                  <button type="button" class="ts-btn ts-btn-xs enc-btn" data-enc="b64d">Base64 Decode</button>
+                  <button type="button" class="ts-btn ts-btn-xs enc-btn" data-enc="urle">URL Encode</button>
+                  <button type="button" class="ts-btn ts-btn-xs enc-btn" data-enc="urld">URL Decode</button>
+                  <button type="button" class="ts-btn ts-btn-xs enc-btn" data-enc="htme">HTML Escape</button>
+                  <button type="button" class="ts-btn ts-btn-xs enc-btn" data-enc="htmd">HTML Unescape</button>
+                  <button type="button" class="ts-btn ts-btn-orange ts-btn-xs enc-btn" data-enc="caesar">Caesar Shift</button>
+                  <button type="button" class="ts-btn ts-btn-orange ts-btn-xs enc-btn" data-enc="rot13">ROT13</button>
+                  <button type="button" class="ts-btn ts-btn-pink ts-btn-xs enc-btn" data-enc="morseE">To Morse</button>
+                  <button type="button" class="ts-btn ts-btn-pink ts-btn-xs enc-btn" data-enc="morseD">From Morse</button>
+                  <button type="button" class="ts-btn ts-btn-blue ts-btn-xs enc-btn" data-enc="nato">NATO Phonetic</button>
+                  <button type="button" class="ts-btn ts-btn-xs enc-btn" data-enc="reverse">Reverse Chars</button>
+                </div>
+                <textarea id="encOut" rows="5" class="ts-textarea font-mono !text-xs" readonly placeholder="Output appears here..."></textarea>
+                <div class="flex justify-end">
+                  <button type="button" id="btnEncCopy" class="ts-btn ts-btn-green ts-btn-xs"><i data-lucide="copy" class="w-3 h-3"></i>Copy Output</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 7E: Saved Snippets Vault -->
+            <div id="util-vault" class="util-sub hidden max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-3">
+              <div class="ts-card p-3 flex flex-col gap-2">
+                <h3 class="font-heading text-sm font-bold text-ink">Save New Snippet</h3>
+                <input id="snTitle" class="ts-input" placeholder="Snippet title (e.g. Tense Praise)" />
+                <textarea id="snBody" rows="7" class="ts-textarea !text-xs" placeholder="Reusable feedback comment, rubric block, or reading passage..."></textarea>
+                <button type="button" id="btnSnSave" class="ts-btn ts-btn-green ts-btn-sm w-full"><i data-lucide="save" class="w-4 h-4"></i>Save to Vault</button>
+              </div>
+              <div class="ts-card p-3 lg:col-span-2 flex flex-col gap-2">
+                <div class="flex justify-between items-center">
+                  <h3 class="font-heading text-sm font-bold text-ink">Saved Snippets (LocalStorage)</h3>
+                  <span id="snCount" class="ts-badge">0</span>
+                </div>
+                <div id="snList" class="flex flex-col gap-2"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Camera Snapshot Modal -->
+  <div id="camModal" class="ts-modal-backdrop" role="dialog" aria-modal="true" aria-label="Capture document photo">
+    <div class="ts-card p-4 max-w-lg w-full flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <h3 class="font-heading text-lg font-bold text-ink">Capture Document Photo</h3>
+        <button type="button" class="ts-btn ts-btn-xs" id="btnCamClose" aria-label="Close camera"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <video id="camVideo" autoplay playsinline class="w-full rounded-xl border-2 border-line bg-black aspect-video object-cover"></video>
+      <div class="flex justify-end gap-2">
+        <button type="button" id="btnCamCancel" class="ts-btn ts-btn-xs">Cancel</button>
+        <button type="button" id="btnCamSnap" class="ts-btn ts-btn-green ts-btn-sm"><i data-lucide="camera" class="w-4 h-4"></i>Snap &amp; Queue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help Modal -->
+  <div id="helpModal" class="ts-modal-backdrop" role="dialog" aria-modal="true" aria-label="Shortcuts and OCR privacy">
+    <div class="ts-card p-4 max-w-md w-full flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <h3 class="font-heading text-lg font-bold text-ink">Shortcuts &amp; Privacy</h3>
+        <button type="button" class="ts-btn ts-btn-xs" data-close="helpModal" aria-label="Close help"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="ts-panel-muted p-3 text-xs font-bold flex flex-col gap-1.5 text-ink">
+        <div class="flex justify-between"><span>Paste Image into OCR</span><span class="font-mono">Ctrl+V</span></div>
+        <div class="flex justify-between"><span>Undo / Redo Source Text</span><span class="font-mono">Ctrl+Z / Ctrl+Y</span></div>
+        <div class="flex justify-between"><span>Save Active Text (.TXT)</span><span class="font-mono">Ctrl+S</span></div>
+        <div class="flex justify-between"><span>Drop Image / TXT / MD Anywhere</span><span class="font-mono">Drag &amp; Drop</span></div>
+      </div>
+      <p class="text-[11.5px] font-semibold text-ink-muted leading-relaxed">
+        All readability checks, diffs, list formatting, cleanup transforms, warm-ups, charts, and PDF exports run locally in your browser.
+        OCR uses Tesseract.js v5 (lazy-loaded on first use) inside a local Web Worker; images stay on your device, and language files cache in your browser after download.
+      </p>
+    </div>
+  </div>
 </body>
-
 </html>
