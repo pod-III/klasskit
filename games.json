@@ -121,8 +121,8 @@
       "title": "Tracer Whiteboard",
       "category": "game",
       "path": "./apps/games/tracer-whiteboard/index.html",
-      "icon": "edit-3",
-      "color": "text-blue",
+      "icon": "pen-tool",
+      "color": "text-green",
       "description": "Interactive Handwriting & Shape Tracing",
       "tags": [
         "vocabulary",
@@ -144,7 +144,7 @@
           "Save finished tracing results to your Library for later review or export them as a crisp PNG image."
         ]
       },
-      "iconImage": "./media/app-icons/tracer-whiteboard.webp"
+      "iconImage": "./media/app-icons/tracing-maker.webp"
     },
     {
       "id": "tasks",
@@ -335,12 +335,12 @@
       "featured": false,
       "active": true,
       "guide": {
-        "short": "Create clear, ready-to-print flashcards with customizable page layouts.",
+        "short": "Create ready-to-print A4 flashcards fast in Quick mode or customize every detail.",
         "steps": [
-          "Choose how many cards fit on each page to save paper.",
-          "Personalize with clear pictures or crisp vocabulary words.",
-          "Match your classroom style with custom colors and fonts.",
-          "Print to A4 with helpful cutting guides for fast prep."
+          "Paste a list or load an example deck in Quick mode for instant A4 flashcards.",
+          "Choose Portrait or Landscape and pick how many cards fit on each page.",
+          "Switch to Custom mode to add pictures, writing lines, and card styles.",
+          "Print to A4 with cutting guides or export high-resolution PNG sheets."
         ]
       },
       "iconImage": "./media/app-icons/card-maker.webp"
@@ -2423,7 +2423,7 @@
       "title": "Tracing Maker",
       "category": "printable",
       "path": "./apps/printables/tracing-maker/index.html",
-      "icon": "pen-tool",
+      "icon": "edit-3",
       "color": "text-orange",
       "description": "Handwriting & Path Tracing Sheet Maker",
       "tags": [
@@ -2446,7 +2446,7 @@
           "Use the Smartboard Pen to demonstrate letter strokes live on screen, or print crisp A4 handouts and save sharp print-ready files."
         ]
       },
-      "iconImage": "./media/app-icons/tracing-maker.webp"
+      "iconImage": "./media/app-icons/tracer-whiteboard.webp"
     },
     {
       "id": "dice-maker",
