@@ -1428,19 +1428,20 @@
       "path": "./apps/games/tictactoe/index.html",
       "icon": "grid-3x3",
       "color": "text-green",
-      "description": "Classic Grid Strategy",
+      "description": "Grid Strategy, AI & Vanishing Mode",
       "tags": [
         "interactive",
-        "strategy"
+        "strategy",
+        "warm-up"
       ],
       "difficulty": "medium",
       "ageRange": "6+",
       "guide": {
-        "short": "A clean, digital version of the classic strategic alignment game.",
+        "short": "A classroom-ready Tic-Tac-Toe game with 3×3 to 7×7 boards, vs Computer AI, Vanishing mode, turn timers, undo, and numbered squares.",
         "steps": [
-          "Select your preferred grid size for a short or extended match.",
-          "Players take turns placing their unique marks on the digital board.",
-          "Achieve a straight line of marks to claim victory in this logic battle."
+          "Open Settings to pick Two Teams or vs Computer, board size (3×3 to 7×7), Classic or Vanishing rules, and optional turn timer.",
+          "Students call out square numbers or tap the board to place their marks, with Undo ready for misclicks.",
+          "Line up the required marks to win the round, or switch to Vanishing mode so matches never end in a draw."
         ]
       },
       "featured": false,

@@ -286,7 +286,7 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 | **Guess the Emoji** | `guessemoji` · [`apps/games/guessemoji/`](./apps/games/guessemoji/index.html) | Guess the Phrase from Emojis |
 | **Hangman** `?player` | `hangman` · [`apps/games/hangman/`](./apps/games/hangman/index.html) | The Ultimate Word Rescue |
 | **Hot Seat** | `hotseat` · [`apps/games/hotseat/`](./apps/games/hotseat/index.html) | The Pressure Guessing Game |
-| **Magic Cups** `?player` | `findball` · [`apps/games/findball/`](./apps/games/findball/index.html) | The Great Cup Shuffle |
+| **Magic Cups** `?player` | `findball` · [`apps/games/findball/`](./apps/games/findball/index.html) | Illustrated cup shuffle game with Challenge Cards, teams & projector Student View |
 | **Memory Block** | `simon-memory` · [`apps/games/simon-memory/`](./apps/games/simon-memory/index.html) | Sensory Pattern Challenge |
 | **Memory Card** | `cardmemory` · [`apps/games/cardmemory/`](./apps/games/cardmemory/index.html) | The Memory Blitz |
 | **Mystery Tiles** `?player` | `mystery-tiles` · [`apps/games/mystery-tiles/`](./apps/games/mystery-tiles/index.html) | Surprise Tile Quiz & Power-Up Team Battle |
@@ -301,7 +301,7 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 | **Story Dice** | `storydice` · [`apps/games/storydice/`](./apps/games/storydice/index.html) | Creative Story Catalyst |
 | **Story Order** | `story-ordering` · [`apps/games/story-ordering/`](./apps/games/story-ordering/index.html) | Story Sequencing Game |
 | **This or That** | `this-or-that` · [`apps/games/this-or-that/`](./apps/games/this-or-that/index.html) | Classroom Choice & Opinion Game |
-| **Tic-Tac-Toe** | `tictactoe` · [`apps/games/tictactoe/`](./apps/games/tictactoe/index.html) | Classic Grid Strategy |
+| **Tic-Tac-Toe** | `tictactoe` · [`apps/games/tictactoe/`](./apps/games/tictactoe/index.html) | Grid Strategy, AI & Vanishing Mode |
 | **Undercover** | `undercover` · [`apps/games/undercover/`](./apps/games/undercover/index.html) | Social Deduction Mystery |
 | **Unscramble Sentence** | `sentence-unscrambler` · [`apps/games/sentence-unscrambler/`](./apps/games/sentence-unscrambler/index.html) | Sentence Order Practice |
 | **Unscramble Word** `?player` | `unscramble` · [`apps/games/unscramble/`](./apps/games/unscramble/index.html) | Word Spelling Challenge |
