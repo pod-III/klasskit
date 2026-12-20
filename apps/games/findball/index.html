@@ -5,7 +5,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Magic Cups — Free Classroom Game | KlassKit</title>
-    <meta name="description" content="A classic test of focus and visual tracking. Free, ad-free interactive classroom game — projector-ready with no sign-in.">
+    <meta name="description" content="A classic test of focus and visual tracking with Challenge Cards. Free, ad-free interactive classroom game — projector-ready with no sign-in.">
     <link rel="canonical" href="https://klasskit.fun/apps/games/findball/index.html">
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
@@ -19,10 +19,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
 
     <!-- Stylesheets -->
-    <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=4" />
-    <link rel="stylesheet" href="../../../css/base.css?v=4" />
-    <link rel="stylesheet" href="../../../css/components.css?v=4" />
-    <link rel="stylesheet" href="./style.css?v=4" />
+    <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=5" />
+    <link rel="stylesheet" href="../../../css/base.css?v=5" />
+    <link rel="stylesheet" href="../../../css/components.css?v=5" />
+    <link rel="stylesheet" href="./style.css?v=5" />
 
     <!-- Deferred Runtime Scripts -->
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
@@ -32,62 +32,62 @@
     <script defer src="../../../components/input-modal.js"></script>
     <script defer src="../../../components/sets-library.js"></script>
     <script defer src="../../../components/bulk-import-modal.js"></script>
-    <script defer src="./script.js?v=4"></script>
+    <script defer src="./script.js?v=5"></script>
     <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="h-screen w-screen flex flex-col items-center justify-center p-2 md:p-5 font-body text-ink">
+<body class="app-shell w-screen flex flex-col items-center justify-center p-1.5 sm:p-2.5 md:p-3 font-body text-ink">
 
     <!-- MAIN CONSOLE -->
     <div id="main-console" class="game-console w-full h-full relative flex-col md:flex-row">
 
-        <!-- COLLAPSIBLE SETUP & PROMPTS DRAWER (Collapsed on boot for clean stage) -->
-        <aside id="controls" class="is-collapsed w-full md:w-96 border-b-4 md:border-b-0 md:border-r-4 border-line flex flex-col z-50 h-[56%] md:h-full relative shrink-0">
+        <!-- COLLAPSIBLE SETUP & CHALLENGE CARDS DRAWER (Collapsed on boot for clean stage) -->
+        <aside id="controls" class="is-collapsed w-full md:w-[376px] lg:w-[392px] border-b-4 md:border-b-0 md:border-r-4 border-line flex flex-col z-50 h-[58%] md:h-full relative shrink-0">
 
             <!-- Drawer Header -->
-            <div class="p-4 border-b-3 border-line bg-surface-muted flex items-center justify-between gap-2 shrink-0">
+            <div class="p-3.5 border-b-3 border-line bg-surface-muted flex items-center justify-between gap-2 shrink-0">
                 <div class="flex items-center gap-2.5 min-w-0">
                     <div class="w-9 h-9 rounded-xl bg-pink text-on-pink border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0 -rotate-2">
                         <i data-lucide="sparkles" class="w-4 h-4"></i>
                     </div>
                     <div class="min-w-0">
                         <h1 class="font-heading text-xl font-bold uppercase tracking-tight leading-none text-ink truncate">Magic Cups</h1>
-                        <p class="text-[10px] font-extrabold uppercase tracking-widest text-ink-muted mt-0.5">Shell &amp; Prompt Game</p>
+                        <p class="text-[10px] font-extrabold uppercase tracking-widest text-ink-muted mt-0.5">Cup Shuffle &amp; Challenge Cards</p>
                     </div>
                 </div>
-                <button type="button" onclick="toggleControlPanel(true)" aria-label="Collapse Setup Drawer"
-                    class="md:hidden btn-chunky bg-card text-ink w-8 h-8 rounded-xl p-0">
+                <button type="button" onclick="toggleControlPanel(true)" aria-label="Close Setup" title="Close Setup"
+                    class="btn-chunky bg-card text-ink w-8 h-8 rounded-xl p-0 shrink-0">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
 
             <!-- Student View + Drawer Tabs -->
-            <div class="px-4 pt-3 pb-2.5 space-y-2.5 border-b-2 border-line-muted shrink-0 bg-card">
-                <button id="btn-open-player" type="button" title="Open Student View"
-                    class="w-full btn-chunky bg-green text-on-green py-2.5 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2">
+            <div class="px-3.5 pt-3 pb-2.5 space-y-2 border-b-2 border-line-muted shrink-0 bg-card">
+                <button id="btn-open-player" type="button" title="Open a clean Student View window for your projector"
+                    class="w-full btn-chunky bg-green text-on-green py-2 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2">
                     <i data-lucide="monitor" class="w-4 h-4"></i>
                     <span>Open Student View</span>
                 </button>
 
-                <div class="flex gap-2" role="tablist" aria-label="Drawer sections">
-                    <button type="button" class="drawer-tab-btn is-active" data-drawer-tab="stage" onclick="switchDrawerTab('stage')">
+                <div class="flex gap-2" role="tablist" aria-label="Setup sections">
+                    <button type="button" role="tab" aria-selected="true" class="drawer-tab-btn is-active" data-drawer-tab="stage" onclick="switchDrawerTab('stage')">
                         <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
-                        <span>Stage &amp; Rules</span>
+                        <span>Game Setup</span>
                     </button>
-                    <button type="button" class="drawer-tab-btn" data-drawer-tab="prompts" onclick="switchDrawerTab('prompts')">
+                    <button type="button" role="tab" aria-selected="false" class="drawer-tab-btn" data-drawer-tab="prompts" onclick="switchDrawerTab('prompts')">
                         <i data-lucide="message-square-quote" class="w-3.5 h-3.5"></i>
-                        <span>ELT Prompts</span>
+                        <span>Challenge Cards</span>
                     </button>
                 </div>
             </div>
 
-            <!-- Tab 1: Stage & Rules -->
-            <div id="tab-stage" class="flex-1 p-4 overflow-y-auto custom-scrollbar space-y-5 bg-card">
+            <!-- Tab 1: Game Setup -->
+            <div id="tab-stage" class="flex-1 p-3.5 overflow-y-auto custom-scrollbar space-y-4 bg-card">
 
                 <!-- Cups & Balls Steppers -->
                 <div class="grid grid-cols-2 gap-2.5">
-                    <div class="bg-surface-muted p-3 rounded-2xl border-2 border-line flex flex-col items-center gap-2">
-                        <span class="font-heading font-bold text-xs uppercase text-ink-muted">Total Cups</span>
+                    <div class="bg-surface-muted p-2.5 rounded-2xl border-2 border-line flex flex-col items-center gap-1.5">
+                        <span class="font-heading font-bold text-[11px] uppercase tracking-wider text-ink-muted">Total Cups</span>
                         <div class="flex items-center gap-2">
                             <button type="button" onclick="changeCups(-1)" id="btn-cup-minus" class="btn-stepper" aria-label="Decrease cups">
                                 <i data-lucide="minus" class="w-4 h-4"></i>
@@ -99,8 +99,8 @@
                         </div>
                     </div>
 
-                    <div class="bg-surface-muted p-3 rounded-2xl border-2 border-line flex flex-col items-center gap-2">
-                        <span class="font-heading font-bold text-xs uppercase text-ink-muted">Hidden Balls</span>
+                    <div class="bg-surface-muted p-2.5 rounded-2xl border-2 border-line flex flex-col items-center gap-1.5">
+                        <span class="font-heading font-bold text-[11px] uppercase tracking-wider text-ink-muted">Hidden Balls</span>
                         <div class="flex items-center gap-2">
                             <button type="button" onclick="changeBalls(-1)" id="btn-ball-minus" class="btn-stepper" aria-label="Decrease balls">
                                 <i data-lucide="minus" class="w-4 h-4"></i>
@@ -113,11 +113,11 @@
                     </div>
                 </div>
 
-                <!-- Shuffle Difficulty Presets & Fine Speed -->
-                <div class="space-y-2.5 bg-surface-muted/80 p-3 rounded-2xl border-2 border-line-muted">
+                <!-- Shuffle Speed Levels & Fine Control -->
+                <div class="space-y-2 bg-surface-muted/80 p-3 rounded-2xl border-2 border-line-muted">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-heading font-bold uppercase tracking-wider text-ink-muted">Shuffle Speed</span>
-                        <span id="swaps-badge" class="sticker bg-card text-ink px-2 py-0.5 rounded-lg text-[11px]">10 swaps</span>
+                        <span id="swaps-badge" class="sticker bg-card text-ink px-2 py-0.5 rounded-lg text-[11px]">10 moves</span>
                     </div>
                     <div class="grid grid-cols-4 gap-1.5">
                         <button type="button" class="seg-pill-btn" data-shuffle-preset="chill" onclick="applyShufflePreset('chill')">Chill</button>
@@ -126,65 +126,89 @@
                         <button type="button" class="seg-pill-btn" data-shuffle-preset="chaos" onclick="applyShufflePreset('chaos')">Chaos</button>
                     </div>
                     <div class="flex items-center gap-2.5 pt-1">
-                        <input type="range" id="speed-slider" min="5" max="25" step="1" value="11" oninput="updateSpeedSetting()" aria-label="Shuffle speed" />
+                        <input type="range" id="speed-slider" min="5" max="25" step="1" value="11" aria-label="Shuffle speed slider" />
                         <span id="speed-display" class="text-xs font-mono font-bold text-ink w-10 text-right">1.1x</span>
                     </div>
                 </div>
 
                 <!-- Team Scoreboard Setting -->
-                <div class="flex items-center justify-between gap-2 bg-surface-muted p-3 rounded-2xl border-2 border-line">
+                <div class="flex items-center justify-between gap-2 bg-surface-muted p-2.5 px-3 rounded-2xl border-2 border-line">
                     <span class="font-heading font-bold text-xs uppercase text-ink">Teams</span>
-                    <select id="team-mode-select" onchange="setTeamCount(this.value)" aria-label="Number of teams"
-                        class="px-3 py-1.5 rounded-xl border-2 border-line bg-canvas text-ink font-heading font-bold text-xs cursor-pointer">
-                        <option value="1">1 (Solo)</option>
-                        <option value="2">2 Teams</option>
-                        <option value="3">3 Teams</option>
-                        <option value="4">4 Teams</option>
-                    </select>
+                    <div class="flex items-center gap-1.5">
+                        <select id="team-mode-select" aria-label="Number of teams"
+                            class="px-3 py-1.5 rounded-xl border-2 border-line bg-canvas text-ink font-heading font-bold text-xs cursor-pointer">
+                            <option value="1">1 (Solo)</option>
+                            <option value="2">2 Teams</option>
+                            <option value="3">3 Teams</option>
+                            <option value="4">4 Teams</option>
+                        </select>
+                        <button type="button" id="btn-reset-scores" onclick="resetScores()" title="Reset scores and win counter" aria-label="Reset scores"
+                            class="btn-chunky bg-card text-ink w-8 h-8 rounded-xl p-0">
+                            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
                 </div>
 
-                <!-- Design Picker (All 10 WebP Cups) -->
-                <div class="space-y-2">
-                    <span class="text-xs font-heading font-bold uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
-                        <i data-lucide="palette" class="w-3.5 h-3.5 text-pink"></i>
-                        <span>Cup Style (10)</span>
-                    </span>
-                    <div id="cup-design-selector" class="grid grid-cols-5 gap-2"></div>
+                <!-- Design Picker (All 10 Illustrated Cups) -->
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-heading font-bold uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
+                            <i data-lucide="palette" class="w-3.5 h-3.5 text-pink"></i>
+                            <span>Cup Style (10)</span>
+                        </span>
+                        <span id="cup-style-name" class="text-[11px] font-bold text-ink-muted">Star Cup</span>
+                    </div>
+                    <div id="cup-design-selector" class="grid grid-cols-5 gap-1.5"></div>
                 </div>
 
-                <!-- Background Picker (All 6 WebP Backgrounds) -->
-                <div class="space-y-2">
-                    <span class="text-xs font-heading font-bold uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
-                        <i data-lucide="image" class="w-3.5 h-3.5 text-blue-ink"></i>
-                        <span>Stage Theme (6)</span>
-                    </span>
-                    <div id="bg-selector" class="grid grid-cols-3 gap-2"></div>
+                <!-- Background Picker (All 6 Illustrated Scenes) -->
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-heading font-bold uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
+                            <i data-lucide="image" class="w-3.5 h-3.5 text-blue-ink"></i>
+                            <span>Scene (6)</span>
+                        </span>
+                        <span id="bg-theme-name" class="text-[11px] font-bold text-ink-muted">Classroom</span>
+                    </div>
+                    <div id="bg-selector" class="grid grid-cols-3 gap-1.5"></div>
                 </div>
 
                 <!-- Ball Color Picker -->
-                <div class="space-y-2 pb-4">
-                    <span class="text-xs font-heading font-bold uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
-                        <i data-lucide="circle" class="w-3.5 h-3.5 text-orange"></i>
-                        <span>Ball Color</span>
-                    </span>
+                <div class="space-y-1.5 pb-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-heading font-bold uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
+                            <i data-lucide="circle" class="w-3.5 h-3.5 text-orange"></i>
+                            <span>Ball Color</span>
+                        </span>
+                        <span id="ball-color-name" class="text-[11px] font-bold text-ink-muted">Orange</span>
+                    </div>
                     <div id="ball-color-selector" class="flex flex-wrap items-center gap-1.5"></div>
+                </div>
+
+                <!-- Shortcuts Legend -->
+                <div class="p-2.5 rounded-xl bg-surface-muted/70 border-2 border-line-muted text-[11px] font-bold text-ink-muted flex flex-wrap gap-x-3 gap-y-1">
+                    <span><kbd class="kk-kbd">Space</kbd> Start / Next</span>
+                    <span><kbd class="kk-kbd">1–8</kbd> Pick Cup</span>
+                    <span><kbd class="kk-kbd">P</kbd> Reveal All</span>
+                    <span><kbd class="kk-kbd">R</kbd> Reset</span>
+                    <span><kbd class="kk-kbd">F</kbd> Fullscreen</span>
                 </div>
             </div>
 
-            <!-- Tab 2: ELT Prompts Under Cup -->
-            <div id="tab-prompts" class="is-hidden flex-1 p-4 overflow-y-auto custom-scrollbar space-y-4 bg-card">
+            <!-- Tab 2: Challenge Cards Under Cup -->
+            <div id="tab-prompts" class="is-hidden flex-1 p-3.5 overflow-y-auto custom-scrollbar space-y-3.5 bg-card">
                 <div class="p-3 rounded-2xl bg-surface-muted border-2 border-line space-y-2.5">
                     <label class="flex items-center justify-between gap-2 cursor-pointer">
                         <div>
-                            <span class="block font-heading font-bold text-sm text-ink">Prompt-Under-Cup Mode</span>
-                            <span class="block text-[11px] font-bold text-ink-muted">Reveal a speaking or grammar card on cup lift</span>
+                            <span class="block font-heading font-bold text-sm text-ink">Question Under Cup</span>
+                            <span class="block text-[11px] font-bold text-ink-muted">Show a speaking or grammar card on cup lift</span>
                         </div>
-                        <input type="checkbox" id="prompt-mode-toggle" class="w-5 h-5 accent-blue cursor-pointer" />
+                        <input type="checkbox" id="prompt-mode-toggle" class="w-5 h-5 accent-blue cursor-pointer shrink-0" />
                     </label>
 
-                    <div class="flex items-center justify-between gap-2 pt-1 border-t border-line-muted">
-                        <span class="text-[11px] font-heading font-bold uppercase text-ink-muted">Show On</span>
-                        <select id="prompt-trigger-select" aria-label="When to show prompt"
+                    <div class="flex items-center justify-between gap-2 pt-2 border-t border-line-muted">
+                        <span class="text-[11px] font-heading font-bold uppercase text-ink-muted">Show When</span>
+                        <select id="prompt-trigger-select" aria-label="When to show challenge card"
                             class="px-2.5 py-1 rounded-xl border-2 border-line bg-canvas text-ink font-bold text-xs cursor-pointer">
                             <option value="ball">Ball Found Only</option>
                             <option value="every">Every Cup Lifted</option>
@@ -195,7 +219,7 @@
                 <div class="space-y-2">
                     <div class="flex items-center justify-between gap-2">
                         <label for="prompts-input" class="font-heading font-bold text-xs uppercase tracking-wider text-ink-muted">
-                            Prompt Deck (1 per line)
+                            Question List (1 per line)
                         </label>
                         <button type="button" id="bulk-import-btn" onclick="openBulkImport()"
                             class="btn-chunky bg-orange text-on-orange px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1">
@@ -205,9 +229,13 @@
                     </div>
 
                     <textarea id="prompts-input" rows="5"
-                        class="w-full bg-canvas border-2 border-line rounded-xl p-3 text-sm font-bold text-ink focus:outline-none focus:border-blue resize-y"
+                        class="w-full bg-canvas border-2 border-line rounded-xl p-2.5 text-sm font-bold text-ink focus:outline-none focus:border-blue resize-y"
                         placeholder="Describe your favorite food in 2 sentences.&#10;Act out your favorite hobby!&#10;Use 'yesterday' in a past tense sentence."></textarea>
 
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[10px] font-heading font-bold uppercase tracking-wider text-ink-muted">Starter Ideas</span>
+                        <span id="prompt-count-label" class="text-[11px] font-mono font-bold text-ink-muted">5 cards</span>
+                    </div>
                     <div class="flex flex-wrap gap-1.5">
                         <button type="button" class="seg-pill-btn" onclick="applyPromptPreset('speaking')">Speaking</button>
                         <button type="button" class="seg-pill-btn" onclick="applyPromptPreset('actions')">Actions</button>
@@ -216,9 +244,9 @@
                     </div>
                 </div>
 
-                <!-- Saved Prompt Decks -->
-                <div class="space-y-1.5 pb-4">
-                    <span class="block text-[11px] font-heading font-bold uppercase tracking-wider text-ink-muted">Saved Prompt Decks</span>
+                <!-- Saved Question Sets -->
+                <div class="space-y-1.5 pb-3">
+                    <span class="block text-[11px] font-heading font-bold uppercase tracking-wider text-ink-muted">Saved Question Sets</span>
                     <div id="sets-library-slot" class="min-h-0"></div>
                 </div>
             </div>
@@ -227,9 +255,9 @@
         <!-- STAGE WORKSPACE -->
         <main id="game-area" class="flex-1 relative overflow-hidden flex flex-col">
 
-            <!-- Top Quick Controls (Minimal: Settings, Sound, Fullscreen, Dark Mode) -->
-            <div id="quick-tools" class="absolute top-3 left-3 z-30 flex flex-wrap items-center gap-1.5">
-                <button type="button" id="toggle-panel-btn" onclick="toggleControlPanel()" title="Game Settings &amp; Prompts" aria-label="Open Settings"
+            <!-- Top Quick Controls -->
+            <div id="quick-tools" class="absolute top-2.5 left-2.5 sm:top-3 sm:left-3 z-30 flex items-center gap-1.5">
+                <button type="button" id="toggle-panel-btn" onclick="toggleControlPanel()" title="Open Game Setup &amp; Challenge Cards" aria-label="Open Settings"
                     class="btn-chunky bg-card text-ink rounded-xl px-3 h-9 flex items-center gap-1.5 text-xs">
                     <i data-lucide="sliders-horizontal" class="w-4 h-4 text-orange"></i>
                     <span class="hidden sm:inline">Setup</span>
@@ -249,70 +277,90 @@
             </div>
 
             <!-- Top-Right Live HUD & Teams -->
-            <div id="stage-hud" class="absolute top-3 right-3 z-30 flex flex-col items-end gap-2 max-w-[60%]">
-                <div class="glass-pill rounded-xl px-3 py-1 text-xs font-heading font-bold text-ink flex items-center gap-2">
-                    <span>Wins: <strong id="wins-display" class="text-green-ink">0</strong></span>
-                    <span class="opacity-40">|</span>
-                    <span>Streak: <strong id="streak-display" class="text-orange">0</strong></span>
+            <div id="stage-hud" class="absolute top-2.5 right-2.5 sm:top-3 sm:right-3 z-30 flex flex-col items-end gap-1.5 max-w-[66%]">
+                <div class="flex flex-wrap items-center justify-end gap-1.5">
+                    <button type="button" id="stage-prompt-pill" onclick="togglePromptQuick()" title="Toggle Challenge Cards on cup lift"
+                        class="btn-chunky bg-card text-ink rounded-xl px-2.5 h-9 flex items-center gap-1.5 text-xs">
+                        <i data-lucide="message-square-quote" class="w-3.5 h-3.5"></i>
+                        <span id="prompt-pill-label" class="hidden sm:inline">Cards: OFF</span>
+                    </button>
+                    <div class="glass-pill rounded-xl px-3 h-9 text-xs font-heading font-bold text-ink flex items-center gap-2">
+                        <span>Wins: <strong id="wins-display" class="text-green-ink">0</strong></span>
+                        <span class="opacity-35">|</span>
+                        <span>Streak: <strong id="streak-display" class="text-orange">0</strong></span>
+                        <span class="hidden sm:inline opacity-35">|</span>
+                        <span class="hidden sm:inline text-ink-muted">Best: <strong id="best-streak-display" class="text-blue-ink">0</strong></span>
+                    </div>
                 </div>
                 <div id="team-scoreboard" class="is-hidden flex flex-wrap justify-end gap-1.5"></div>
             </div>
 
-            <!-- CUPS STAGE -->
-            <div id="game-stage" class="flex-1 w-full relative flex items-center justify-center"></div>
-
-            <!-- ELT PROMPT REVEAL CARD -->
-            <div id="prompt-banner" class="is-hidden absolute bottom-32 left-4 right-4 flex justify-center z-40 pointer-events-none">
-                <div class="glass-pill rounded-2xl px-5 py-3.5 max-w-xl w-full pointer-events-auto flex items-center justify-between gap-3">
-                    <div class="flex items-start gap-3 min-w-0">
-                        <span class="w-9 h-9 rounded-xl bg-orange text-on-orange border-2 border-line flex items-center justify-center shrink-0">
+            <!-- CHALLENGE CARD REVEAL (Centered cleanly between HUD controls on desktop to keep lifted cups clear) -->
+            <div id="prompt-banner" class="is-hidden absolute top-14 lg:top-3 left-3 right-3 flex justify-center z-40 pointer-events-none">
+                <div class="glass-pill prompt-card rounded-2xl px-4 py-2 sm:px-4 sm:py-2.5 max-w-lg w-full pointer-events-auto flex items-center justify-between gap-2.5">
+                    <div class="flex items-start gap-2.5 min-w-0">
+                        <span class="w-8 h-8 rounded-xl bg-orange text-on-orange border-2 border-line flex items-center justify-center shrink-0">
                             <i data-lucide="message-circle" class="w-4 h-4"></i>
                         </span>
                         <div class="min-w-0">
-                            <span class="block text-[10px] font-heading font-bold uppercase tracking-widest text-ink-muted">Cup Challenge</span>
-                            <p id="prompt-banner-text" class="font-heading font-bold text-base sm:text-lg text-ink leading-snug"></p>
+                            <span class="block text-[10px] font-heading font-bold uppercase tracking-widest text-ink-muted">Challenge Card</span>
+                            <p id="prompt-banner-text" class="font-heading font-bold text-sm sm:text-base text-ink leading-snug"></p>
                         </div>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0">
-                        <button type="button" id="speak-prompt-btn" onclick="speakActivePrompt()" title="Read Prompt Aloud" aria-label="Read Prompt Aloud"
-                            class="btn-chunky bg-card text-ink w-9 h-9 rounded-xl p-0">
+                        <button type="button" id="speak-prompt-btn" onclick="speakActivePrompt()" title="Read aloud" aria-label="Read aloud"
+                            class="btn-chunky bg-card text-ink w-8 h-8 rounded-xl p-0">
                             <i data-lucide="volume-2" class="w-4 h-4 text-blue-ink"></i>
                         </button>
-                        <button type="button" id="dismiss-prompt-btn" onclick="dismissPromptBanner()" title="Dismiss Prompt" aria-label="Dismiss Prompt"
-                            class="btn-chunky bg-card text-ink w-9 h-9 rounded-xl p-0">
+                        <button type="button" id="dismiss-prompt-btn" onclick="dismissPromptBanner()" title="Dismiss card" aria-label="Dismiss card"
+                            class="btn-chunky bg-card text-ink w-8 h-8 rounded-xl p-0">
                             <i data-lucide="x" class="w-4 h-4"></i>
                         </button>
                     </div>
                 </div>
             </div>
 
-            <!-- COMMAND CENTER (Clean: Status Pill + Start/Reset) -->
-            <div id="command-center" class="absolute bottom-4 left-0 right-0 px-3 sm:px-6 flex justify-center z-40 pointer-events-none">
-                <div class="w-full max-w-md glass-pill rounded-3xl p-3 pointer-events-auto flex flex-col gap-2.5">
-                    <div class="flex items-center justify-center px-1">
-                        <div id="status-badge" class="px-4 py-1 rounded-full border-2 border-line bg-surface-muted text-ink text-xs font-heading font-bold uppercase tracking-wider flex items-center gap-2">
-                            <span class="w-2.5 h-2.5 rounded-full bg-blue" id="status-dot"></span>
-                            <span id="status-text">READY</span>
-                        </div>
+            <!-- CUPS STAGE -->
+            <div id="game-stage" class="flex-1 w-full relative overflow-hidden"></div>
+
+            <!-- COMPACT BOTTOM COMMAND DOCK -->
+            <div id="command-center" class="absolute bottom-2.5 sm:bottom-3.5 left-0 right-0 px-2.5 sm:px-5 flex justify-center z-40 pointer-events-none">
+                <div class="command-dock glass-pill rounded-2xl sm:rounded-3xl p-2 sm:px-3.5 sm:py-2 pointer-events-auto flex flex-wrap sm:flex-nowrap items-center justify-center gap-2 sm:gap-3">
+                    <div id="status-badge" class="px-3 py-1 rounded-full border-2 border-line bg-surface-muted text-ink text-[11px] sm:text-xs font-heading font-bold uppercase tracking-wider flex items-center gap-2 shrink-0">
+                        <span class="w-2.5 h-2.5 rounded-full bg-blue shrink-0" id="status-dot"></span>
+                        <span id="status-text">READY</span>
                     </div>
 
-                    <button id="start-btn" type="button" onclick="startGame()"
-                        class="w-full btn-chunky bg-green text-on-green py-3 rounded-2xl text-lg tracking-wider flex items-center justify-center gap-2">
-                        <i data-lucide="play" class="w-5 h-5"></i>
-                        <span>Start Game</span>
+                    <button type="button" id="quick-summary-chip" onclick="toggleControlPanel(false)" title="Adjust cups, balls, or speed"
+                        class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border-2 border-line-muted bg-card text-ink-muted text-[11px] font-heading font-bold hover:text-ink transition-colors cursor-pointer shrink-0">
+                        <span id="summary-chip-text">3 Cups • 1 Ball • Classic</span>
                     </button>
+
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button id="peek-btn" type="button" onclick="revealAllCups()" title="Reveal all cups (P)" aria-label="Reveal all cups"
+                            class="is-hidden btn-chunky bg-orange text-on-orange px-3 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm tracking-wide flex items-center justify-center gap-1.5">
+                            <i data-lucide="eye" class="w-4 h-4"></i>
+                            <span class="hidden sm:inline">Reveal</span>
+                        </button>
+
+                        <button id="start-btn" type="button"
+                            class="btn-chunky bg-green text-on-green px-5 sm:px-7 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl text-sm sm:text-base tracking-wider flex items-center justify-center gap-2 min-w-[156px] sm:min-w-[180px]">
+                            <i data-lucide="play" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                            <span>Start Game</span>
+                        </button>
+                    </div>
                 </div>
             </div>
         </main>
     </div>
 
     <!-- STUDENT VIEW OVERLAYS (?player=1) -->
-    <div id="student-prompt-banner" class="is-hidden fixed top-5 left-1/2 -translate-x-1/2 z-50 max-w-xl w-[92vw] glass-pill rounded-2xl px-5 py-3 text-center">
-        <span class="block text-[10px] font-heading font-bold uppercase tracking-widest text-orange">Cup Challenge</span>
+    <div id="student-prompt-banner" class="is-hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-xl w-[92vw] glass-pill rounded-2xl px-5 py-3 text-center">
+        <span class="block text-[10px] font-heading font-bold uppercase tracking-widest text-orange">Challenge Card</span>
         <p id="student-prompt-text" class="font-heading font-bold text-lg sm:text-xl text-ink mt-0.5"></p>
     </div>
 
-    <div id="player-toolbar" class="is-hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-2.5 glass-pill rounded-2xl">
+    <div id="player-toolbar" class="is-hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-2 glass-pill rounded-2xl">
         <span class="font-heading font-bold text-xs uppercase tracking-widest text-ink-muted">Student View</span>
         <div class="w-px h-5 bg-line-muted"></div>
         <span id="student-round-display" class="font-mono text-sm font-bold text-ink">READY</span>
