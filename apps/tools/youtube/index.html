@@ -4,58 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="referrer" content="strict-origin-when-cross-origin">
-    <title>Video Library — Free Classroom Teaching Tool | KlassKit</title>
-    <meta name="description" content="Build and host a professional library of classroom video resources for your lessons. Free classroom tool for teachers — ad-free, offline-friendly, no sign-in.">
+    <title>Video Library — Free English Teaching Tool | KlassKit</title>
+    <meta name="description" content="Organize, cue, and play distraction-free classroom videos with background mini-player and audio-only modes. Free English teaching tool on KlassKit.">
     <link rel="canonical" href="https://klasskit.fun/apps/tools/youtube/index.html">
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
 
-    <!-- Early Synchronous Theme & Hub Color-Theme Sync -->
-    <script>
-        (function () {
-            function readStored(key) {
-                try {
-                    var raw = localStorage.getItem(key);
-                    if (raw == null) return null;
-                    try { return JSON.parse(raw); } catch (e) { return raw; }
-                } catch (e) { return null; }
-            }
-            function syncTheme(changedKey) {
-                var isDark;
-                if (changedKey === 'theme_hub') {
-                    var hubVal = readStored('theme_hub');
-                    isDark = hubVal ? hubVal === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-                } else {
-                    var toolTheme = readStored('theme_youtube') || readStored('klasskit-theme');
-                    var hubTheme = readStored('theme_hub');
-                    isDark = toolTheme
-                        ? toolTheme === 'dark'
-                        : hubTheme
-                            ? hubTheme === 'dark'
-                            : window.matchMedia('(prefers-color-scheme: dark)').matches;
-                }
-                document.documentElement.classList.toggle('dark', isDark);
-
-                var colorTheme = readStored('klasskit_colorTheme');
-                if (colorTheme && colorTheme !== 'classic') {
-                    document.documentElement.setAttribute('data-theme', colorTheme);
-                } else {
-                    document.documentElement.removeAttribute('data-theme');
-                }
-            }
-            syncTheme();
-            window.addEventListener('storage', function (e) {
-                if (
-                    e.key === 'theme_hub' ||
-                    e.key === 'theme_youtube' ||
-                    e.key === 'klasskit-theme' ||
-                    e.key === 'klasskit_colorTheme'
-                ) {
-                    syncTheme(e.key);
-                }
-            });
-        })();
-    </script>
+    <!-- Early Synchronous Dark Mode & Hub Color-Theme Sync -->
+    <script src="../../../js/theme-init.js" data-theme-key="theme_youtube"></script>
 
     <!-- Supabase Auth -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
@@ -64,94 +20,96 @@
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
 
     <!-- Libraries -->
     <script src="https://unpkg.com/lucide@1.16.0"></script>
     <script src="../../../components/input-modal.js"></script>
     <script src="../../../components/bulk-import-modal.js"></script>
+    <script defer src="../../../components/theme-picker.js"></script>
 
     <!-- Styles -->
-    <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=2" />
-    <link rel="stylesheet" href="../../../css/base.css">
-    <link rel="stylesheet" href="../../../css/components.css">
-    <link rel="stylesheet" href="./style.css?v=2">
+    <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=3" />
+    <link rel="stylesheet" href="../../../css/base.css?v=3">
+    <link rel="stylesheet" href="../../../css/components.css?v=3">
+    <link rel="stylesheet" href="./style.css?v=3">
     <script defer src="/js/analytics.js"></script>
 </head>
-<body class="min-h-screen text-dark dark:text-white relative font-body pb-10 overflow-x-hidden">
+<body class="min-h-screen bg-canvas text-ink relative font-body pb-10 overflow-x-hidden">
 
     <!-- Sticky Header -->
-    <header class="glass-panel sticky top-0 z-30 h-14 flex items-center justify-between px-4 md:px-6 border-b-[3px] border-[#1e293b] dark:border-slate-600" style="border-radius: 0; border-top: 0; border-left: 0; border-right: 0; box-shadow: none;">
-        <div class="flex items-center gap-3">
-            <div class="w-9 h-9 bg-pink rounded-xl border-2 border-[#1e293b] dark:border-slate-400 flex items-center justify-center text-white shadow-[2px_2px_0px_0px_#1e293b] dark:shadow-[2px_2px_0px_0px_#000] -rotate-3 hover:rotate-0 transition-transform">
+    <header class="glass-panel sticky top-0 z-30 h-14 flex items-center justify-between px-4 md:px-6 border-b-[3px] border-line" style="border-radius: 0; border-top: 0; border-left: 0; border-right: 0; box-shadow: none;">
+        <div class="flex items-center gap-3 min-w-0">
+            <div class="w-9 h-9 bg-pink rounded-xl border-2 border-line flex items-center justify-center text-on-pink shadow-hard-sm -rotate-3 hover:rotate-0 transition-transform shrink-0">
                 <i data-lucide="clapperboard" class="w-5 h-5 stroke-[2.5px]"></i>
             </div>
-            <div>
-                <h1 class="font-heading font-bold text-lg md:text-xl tracking-tight leading-none text-dark dark:text-white uppercase">Video Library</h1>
-                <p class="text-[9px] font-heading font-bold text-slate-400 dark:text-slate-500 uppercase tracking-[0.2em] leading-none mt-0.5">KlassKit Classroom Media</p>
+            <div class="min-w-0">
+                <h1 class="font-heading font-bold text-lg md:text-xl tracking-tight leading-none text-ink uppercase truncate">Video Library</h1>
+                <p class="text-[9px] font-heading font-bold text-ink-muted uppercase tracking-[0.2em] leading-none mt-0.5 truncate">KlassKit Classroom Media</p>
             </div>
         </div>
 
-        <div class="flex items-center gap-2">
-            <div id="auth-status" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-xl border-2 border-[#1e293b] dark:border-slate-500 bg-slate-100 dark:bg-slate-800 text-[10px] font-heading font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 shadow-[2px_2px_0px_0px_#1e293b] dark:shadow-[2px_2px_0px_0px_#000]">
-                <i data-lucide="cloud" class="w-3.5 h-3.5 text-blue"></i>
+        <div class="flex items-center gap-2 shrink-0">
+            <div id="auth-status" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-xl border-2 border-line bg-surface-muted text-[10px] font-heading font-bold uppercase tracking-wider text-ink-muted shadow-hard-sm">
+                <i data-lucide="cloud" class="w-3.5 h-3.5 text-blue-ink"></i>
                 <span id="sync-text">Checking...</span>
             </div>
-            <button id="export-backup-btn" type="button" class="btn-chunky w-9 h-9 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white" title="Export Library Backup (.json)" aria-label="Export library backup">
-                <i data-lucide="download" class="w-4 h-4 text-green"></i>
+            <button id="export-backup-btn" type="button" class="btn-chunky w-9 h-9 rounded-xl bg-card text-ink" title="Save Backup (.json)" aria-label="Save library backup">
+                <i data-lucide="download" class="w-4 h-4 text-green-ink"></i>
             </button>
-            <button id="shortcuts-btn" type="button" class="btn-chunky w-9 h-9 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white" title="Keyboard Shortcuts (?)" aria-label="Keyboard shortcuts">
-                <i data-lucide="keyboard" class="w-4 h-4 text-blue"></i>
+            <button id="shortcuts-btn" type="button" class="btn-chunky w-9 h-9 rounded-xl bg-card text-ink" title="Keyboard Shortcuts (?)" aria-label="Keyboard shortcuts">
+                <i data-lucide="keyboard" class="w-4 h-4 text-blue-ink"></i>
             </button>
-            <button id="theme-btn" type="button" class="btn-chunky w-9 h-9 rounded-xl bg-white dark:bg-slate-800 text-dark dark:text-white" title="Toggle Theme" aria-label="Toggle dark or light theme">
-                <i data-lucide="sun" class="w-4 h-4 dark:hidden text-orange"></i>
-                <i data-lucide="moon" class="w-4 h-4 hidden dark:block text-yellow-400"></i>
+            <div data-kk-theme-picker data-align="right" data-close-on-select="true"></div>
+            <button id="theme-btn" type="button" class="btn-chunky w-9 h-9 rounded-xl bg-card text-ink" title="Toggle Light / Dark" aria-label="Toggle dark or light theme">
+                <i data-lucide="sun" class="w-4 h-4 dark:hidden text-orange-ink"></i>
+                <i data-lucide="moon" class="w-4 h-4 hidden dark:block text-green-ink"></i>
             </button>
         </div>
     </header>
 
     <!-- 1. LIBRARY VIEW -->
-    <div id="view-library" class="view active">
+    <main id="view-library" class="view active">
         <div class="header-section">
             <div class="flex flex-wrap items-center gap-3">
                 <div class="title-group">
                     <h1>Video Library</h1>
-                    <p>Curate, cue, and teach with distraction-free classroom videos</p>
+                    <p>Organize, cue, and play classroom videos — even in the background</p>
                 </div>
                 <div id="library-stats" class="flex flex-wrap items-center gap-2 ml-0 sm:ml-2">
-                    <div class="sticker px-3 py-1 rounded-full bg-white dark:bg-slate-800 text-xs text-dark dark:text-white flex items-center gap-1.5">
-                        <i data-lucide="video" class="w-3.5 h-3.5 text-blue"></i>
-                        <span id="total-videos" class="font-bold">0</span>
-                        <span class="text-slate-500 dark:text-slate-400 font-semibold">Videos</span>
+                    <div class="sticker px-3 py-1 rounded-full bg-card text-xs text-ink border-2 border-line shadow-hard-xs flex items-center gap-1.5">
+                        <i data-lucide="video" class="w-3.5 h-3.5 text-blue-ink"></i>
+                        <span id="total-videos" class="font-bold tabular-nums">0</span>
+                        <span class="text-ink-muted font-semibold">Videos</span>
                     </div>
-                    <div class="sticker px-3 py-1 rounded-full bg-white dark:bg-slate-800 text-xs text-dark dark:text-white flex items-center gap-1.5">
-                        <i data-lucide="star" class="w-3.5 h-3.5 text-amber-500 fill-amber-400"></i>
-                        <span id="total-favorites" class="font-bold">0</span>
-                        <span class="text-slate-500 dark:text-slate-400 font-semibold">Favs</span>
+                    <div class="sticker px-3 py-1 rounded-full bg-card text-xs text-ink border-2 border-line shadow-hard-xs flex items-center gap-1.5">
+                        <i data-lucide="star" class="w-3.5 h-3.5 text-orange-ink fill-current"></i>
+                        <span id="total-favorites" class="font-bold tabular-nums">0</span>
+                        <span class="text-ink-muted font-semibold">Favorites</span>
                     </div>
-                    <div class="sticker px-3 py-1 rounded-full bg-white dark:bg-slate-800 text-xs text-dark dark:text-white flex items-center gap-1.5">
-                        <i data-lucide="folder" class="w-3.5 h-3.5 text-pink"></i>
-                        <span id="total-categories" class="font-bold">0</span>
-                        <span class="text-slate-500 dark:text-slate-400 font-semibold">Cats</span>
+                    <div class="sticker px-3 py-1 rounded-full bg-card text-xs text-ink border-2 border-line shadow-hard-xs flex items-center gap-1.5">
+                        <i data-lucide="folder" class="w-3.5 h-3.5 text-pink-ink"></i>
+                        <span id="total-categories" class="font-bold tabular-nums">0</span>
+                        <span class="text-ink-muted font-semibold">Categories</span>
                     </div>
-                    <div class="sticker px-3 py-1 rounded-full bg-white dark:bg-slate-800 text-xs text-dark dark:text-white flex items-center gap-1.5">
-                        <i data-lucide="bookmark" class="w-3.5 h-3.5 text-green"></i>
-                        <span id="total-bookmarks" class="font-bold">0</span>
-                        <span class="text-slate-500 dark:text-slate-400 font-semibold">Cues</span>
+                    <div class="sticker px-3 py-1 rounded-full bg-card text-xs text-ink border-2 border-line shadow-hard-xs flex items-center gap-1.5">
+                        <i data-lucide="bookmark" class="w-3.5 h-3.5 text-green-ink"></i>
+                        <span id="total-bookmarks" class="font-bold tabular-nums">0</span>
+                        <span class="text-ink-muted font-semibold">Cues</span>
                     </div>
                 </div>
             </div>
 
             <div class="flex items-center gap-2.5 flex-wrap">
-                <div id="auth-status-mobile" class="sm:hidden flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border-2 border-[#1e293b] dark:border-slate-500 bg-slate-100 dark:bg-slate-800 text-[10px] font-heading font-bold uppercase">
-                    <i data-lucide="cloud" class="w-3.5 h-3.5 text-blue"></i>
+                <div id="auth-status-mobile" class="sm:hidden flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border-2 border-line bg-surface-muted text-[10px] font-heading font-bold uppercase text-ink-muted">
+                    <i data-lucide="cloud" class="w-3.5 h-3.5 text-blue-ink"></i>
                     <span id="sync-text-mobile">Checking...</span>
                 </div>
-                <button id="bulk-import-btn" type="button" class="btn-chunky bg-orange text-dark px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 text-xs sm:text-sm">
+                <button id="bulk-import-btn" type="button" class="btn-chunky bg-orange text-on-orange px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 text-xs sm:text-sm">
                     <i data-lucide="file-up" class="w-4 h-4"></i>
                     <span>Paste List</span>
                 </button>
-                <button id="add-video-btn" type="button" class="btn-chunky bg-green text-dark px-4 py-2.5 rounded-xl flex items-center gap-1.5 text-xs sm:text-sm">
+                <button id="add-video-btn" type="button" class="btn-chunky bg-green text-on-green px-4 py-2.5 rounded-xl flex items-center gap-1.5 text-xs sm:text-sm">
                     <i data-lucide="plus" class="w-4 h-4"></i>
                     <span>Add Video</span>
                 </button>
@@ -160,17 +118,17 @@
 
         <!-- Sidebar + Content Wrapper -->
         <div class="flex flex-col lg:flex-row gap-5 items-start w-full relative">
-            <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-30 hidden opacity-0 transition-opacity duration-300 lg:hidden"></div>
+            <div id="sidebar-backdrop" class="fixed inset-0 bg-oled/60 backdrop-blur-sm z-30 hidden opacity-0 transition-opacity duration-300 lg:hidden"></div>
 
             <!-- Playlists Sidebar -->
             <aside id="playlists-sidebar" class="w-full lg:w-64 flex-shrink-0 flex flex-col gap-4 lg:sticky lg:top-16 z-40 transition-all duration-300">
-                <div class="glass-panel border-[3px] border-[#1e293b] dark:border-slate-500 rounded-2xl p-4 shadow-[4px_4px_0px_0px_#1e293b] dark:shadow-[4px_4px_0px_0px_#000] bg-white/85 dark:bg-slate-900/85 w-full">
-                    <div class="flex justify-between items-center mb-3 pb-2 border-b-2 border-[#1e293b]/15 dark:border-slate-700">
-                        <h3 class="font-heading text-base font-bold text-pink uppercase tracking-wider flex items-center gap-2">
-                            <i data-lucide="list-video" class="w-4 h-4 text-pink"></i>
+                <div class="glass-panel border-[3px] border-line rounded-2xl p-4 shadow-hard bg-card/90 w-full">
+                    <div class="flex justify-between items-center mb-3 pb-2 border-b-2 border-line-muted">
+                        <h3 class="font-heading text-base font-bold text-pink-ink uppercase tracking-wider flex items-center gap-2">
+                            <i data-lucide="list-video" class="w-4 h-4 text-pink-ink"></i>
                             Playlists
                         </h3>
-                        <button id="new-playlist-btn" type="button" class="btn-chunky bg-green text-dark p-1.5 rounded-lg text-xs" title="Create Playlist" aria-label="Create playlist">
+                        <button id="new-playlist-btn" type="button" class="btn-chunky bg-green text-on-green p-1.5 rounded-lg text-xs" title="Create Playlist" aria-label="Create playlist">
                             <i data-lucide="plus" class="w-4 h-4"></i>
                         </button>
                     </div>
@@ -181,45 +139,45 @@
             <!-- Main Library Content -->
             <div class="flex-1 w-full min-w-0">
                 <!-- Controls Toolbar -->
-                <div class="glass-panel border-[3px] border-[#1e293b] dark:border-slate-500 rounded-2xl p-3 mb-4 shadow-[4px_4px_0px_0px_#1e293b] dark:shadow-[4px_4px_0px_0px_#000] bg-white/85 dark:bg-slate-900/85">
+                <div class="glass-panel border-[3px] border-line rounded-2xl p-3 mb-4 shadow-hard bg-card/90">
                     <div class="flex flex-col xl:flex-row gap-3 items-stretch xl:items-center justify-between">
                         <!-- Search -->
                         <div class="relative flex-1 min-w-[180px]">
-                            <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4 pointer-events-none"></i>
+                            <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted w-4 h-4 pointer-events-none"></i>
                             <input type="text" id="search-input" placeholder="Search titles, notes, or cues... (press /)"
-                                class="w-full pl-9 pr-8 py-2 border-2 border-[#1e293b] dark:border-slate-500 rounded-xl bg-white dark:bg-slate-800 text-sm font-semibold focus:outline-none focus:border-blue text-dark dark:text-white">
+                                class="w-full pl-9 pr-8 py-2 border-2 border-line rounded-xl bg-canvas text-sm font-semibold focus:outline-none focus:border-blue text-ink placeholder:text-ink-muted/70">
                             <button id="clear-search-btn" type="button" title="Clear search" aria-label="Clear search"
-                                class="hidden absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-pink transition-colors">
+                                class="hidden absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-lg text-ink-muted hover:text-pink-ink transition-colors">
                                 <i data-lucide="x" class="w-4 h-4"></i>
                             </button>
                         </div>
 
                         <div class="flex flex-wrap gap-2 items-center">
-                            <button id="mobile-playlists-btn" type="button" class="lg:hidden btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white px-3 py-2 rounded-xl flex items-center gap-1.5 text-xs">
+                            <button id="mobile-playlists-btn" type="button" class="lg:hidden btn-chunky bg-card text-ink px-3 py-2 rounded-xl flex items-center gap-1.5 text-xs">
                                 <i data-lucide="list-video" class="w-3.5 h-3.5"></i>
                                 <span>Playlists</span>
                             </button>
 
                             <div class="relative">
-                                <select id="category-filter" aria-label="Filter by category" class="appearance-none pl-8 pr-7 py-2 border-2 border-[#1e293b] dark:border-slate-500 rounded-xl bg-white dark:bg-slate-800 text-xs font-heading font-bold text-dark dark:text-slate-200 cursor-pointer focus:outline-none focus:border-blue">
+                                <select id="category-filter" aria-label="Filter by category" class="appearance-none pl-8 pr-7 py-2 border-2 border-line rounded-xl bg-canvas text-xs font-heading font-bold text-ink cursor-pointer focus:outline-none focus:border-blue">
                                     <option value="all">All Categories</option>
                                 </select>
-                                <i data-lucide="filter" class="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 w-3.5 h-3.5 pointer-events-none"></i>
-                                <i data-lucide="chevron-down" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 w-3.5 h-3.5 pointer-events-none"></i>
+                                <i data-lucide="filter" class="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-muted w-3.5 h-3.5 pointer-events-none"></i>
+                                <i data-lucide="chevron-down" class="absolute right-2 top-1/2 -translate-y-1/2 text-ink-muted w-3.5 h-3.5 pointer-events-none"></i>
                             </div>
 
-                            <button id="favorites-filter-btn" type="button" class="btn-chunky bg-slate-200 dark:bg-slate-700 text-dark dark:text-white px-3 py-2 rounded-xl gap-1.5 text-xs" title="Filter Favorites">
+                            <button id="favorites-filter-btn" type="button" class="btn-chunky bg-surface-muted text-ink px-3 py-2 rounded-xl gap-1.5 text-xs" title="Show Favorites Only" aria-pressed="false">
                                 <i data-lucide="star" class="w-3.5 h-3.5"></i>
                                 <span class="hidden sm:inline">Favorites</span>
                             </button>
 
-                            <button id="manage-categories-btn" type="button" class="btn-chunky bg-slate-200 dark:bg-slate-700 text-dark dark:text-white px-3 py-2 rounded-xl gap-1.5 text-xs" title="Manage Categories">
+                            <button id="manage-categories-btn" type="button" class="btn-chunky bg-surface-muted text-ink px-3 py-2 rounded-xl gap-1.5 text-xs" title="Manage Categories">
                                 <i data-lucide="settings" class="w-3.5 h-3.5"></i>
                                 <span class="hidden sm:inline">Categories</span>
                             </button>
 
                             <div class="relative">
-                                <select id="sort-select" aria-label="Sort videos" class="appearance-none pl-8 pr-7 py-2 border-2 border-[#1e293b] dark:border-slate-500 rounded-xl bg-white dark:bg-slate-800 text-xs font-heading font-bold text-dark dark:text-slate-200 cursor-pointer focus:outline-none focus:border-blue">
+                                <select id="sort-select" aria-label="Sort videos" class="appearance-none pl-8 pr-7 py-2 border-2 border-line rounded-xl bg-canvas text-xs font-heading font-bold text-ink cursor-pointer focus:outline-none focus:border-blue">
                                     <option value="date-desc">Newest</option>
                                     <option value="date-asc">Oldest</option>
                                     <option value="title-asc">A-Z</option>
@@ -228,70 +186,70 @@
                                     <option value="most-played">Most Played</option>
                                     <option value="recently-watched">Recently Played</option>
                                 </select>
-                                <i data-lucide="arrow-up-down" class="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 w-3.5 h-3.5 pointer-events-none"></i>
-                                <i data-lucide="chevron-down" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 w-3.5 h-3.5 pointer-events-none"></i>
+                                <i data-lucide="arrow-up-down" class="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-muted w-3.5 h-3.5 pointer-events-none"></i>
+                                <i data-lucide="chevron-down" class="absolute right-2 top-1/2 -translate-y-1/2 text-ink-muted w-3.5 h-3.5 pointer-events-none"></i>
                             </div>
 
-                            <div class="flex border-2 border-[#1e293b] dark:border-slate-500 rounded-xl overflow-hidden shadow-[2px_2px_0px_0px_#1e293b] dark:shadow-[2px_2px_0px_0px_#000]">
-                                <button id="view-grid-btn" type="button" class="p-2 bg-blue text-white transition-colors" title="Grid View" aria-label="Grid view">
+                            <div class="flex border-2 border-line rounded-xl overflow-hidden shadow-hard-sm">
+                                <button id="view-grid-btn" type="button" class="p-2 bg-blue text-on-blue transition-colors" title="Grid View" aria-label="Grid view" aria-pressed="true">
                                     <i data-lucide="layout-grid" class="w-4 h-4"></i>
                                 </button>
-                                <button id="view-list-btn" type="button" class="p-2 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 transition-colors" title="List View" aria-label="List view">
+                                <button id="view-list-btn" type="button" class="p-2 bg-card text-ink-muted transition-colors" title="List View" aria-label="List view" aria-pressed="false">
                                     <i data-lucide="list" class="w-4 h-4"></i>
                                 </button>
                             </div>
 
-                            <button id="bulk-mode-btn" type="button" class="btn-chunky bg-slate-200 dark:bg-slate-700 text-dark dark:text-white px-3 py-2 rounded-xl gap-1.5 text-xs" title="Select Multiple Videos">
+                            <button id="bulk-mode-btn" type="button" class="btn-chunky bg-surface-muted text-ink px-3 py-2 rounded-xl gap-1.5 text-xs" title="Select Multiple Videos" aria-pressed="false">
                                 <i data-lucide="check-square" class="w-3.5 h-3.5"></i>
                                 <span class="hidden sm:inline">Select</span>
                             </button>
 
-                            <button id="random-video-btn" type="button" class="btn-chunky bg-orange text-dark px-3 py-2 rounded-xl gap-1.5 text-xs" title="Play Random Video">
+                            <button id="random-video-btn" type="button" class="btn-chunky bg-orange text-on-orange px-3 py-2 rounded-xl gap-1.5 text-xs" title="Play Random Video">
                                 <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
                                 <span class="hidden sm:inline">Random</span>
                             </button>
                         </div>
                     </div>
 
-                    <!-- Upgraded Bulk Actions Bar -->
-                    <div id="bulk-actions-bar" class="hidden mt-3 pt-3 border-t-2 border-[#1e293b]/20 dark:border-slate-700 items-center justify-between flex-wrap gap-2">
-                        <span class="text-xs font-heading font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                            <span id="selected-count" class="text-blue">0</span> selected
+                    <!-- Bulk Actions Bar -->
+                    <div id="bulk-actions-bar" class="hidden mt-3 pt-3 border-t-2 border-line-muted items-center justify-between flex-wrap gap-2">
+                        <span class="text-xs font-heading font-bold uppercase tracking-wider text-ink-muted">
+                            <span id="selected-count" class="text-blue-ink">0</span> selected
                         </span>
                         <div class="flex flex-wrap items-center gap-2">
-                            <button id="bulk-select-all-btn" type="button" class="btn-chunky bg-blue text-white px-2.5 py-1.5 rounded-xl text-[11px]">Select All</button>
-                            <button id="bulk-clear-btn" type="button" class="btn-chunky bg-slate-200 dark:bg-slate-700 text-dark dark:text-white px-2.5 py-1.5 rounded-xl text-[11px]">Clear</button>
+                            <button id="bulk-select-all-btn" type="button" class="btn-chunky bg-blue text-on-blue px-2.5 py-1.5 rounded-xl text-[11px]">Select All</button>
+                            <button id="bulk-clear-btn" type="button" class="btn-chunky bg-surface-muted text-ink px-2.5 py-1.5 rounded-xl text-[11px]">Clear</button>
                             <div class="flex items-center gap-1">
-                                <select id="bulk-move-cat-select" aria-label="Move selected to category" class="py-1 px-2 border-2 border-[#1e293b] dark:border-slate-500 rounded-xl bg-white dark:bg-slate-800 text-[11px] font-bold text-dark dark:text-white"></select>
-                                <button id="bulk-move-cat-btn" type="button" class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white px-2.5 py-1.5 rounded-xl text-[11px]">Move Cat</button>
+                                <select id="bulk-move-cat-select" aria-label="Move selected to category" class="py-1 px-2 border-2 border-line rounded-xl bg-canvas text-[11px] font-bold text-ink"></select>
+                                <button id="bulk-move-cat-btn" type="button" class="btn-chunky bg-card text-ink px-2.5 py-1.5 rounded-xl text-[11px]">Move</button>
                             </div>
                             <div class="flex items-center gap-1">
-                                <select id="bulk-add-pl-select" aria-label="Add selected to playlist" class="py-1 px-2 border-2 border-[#1e293b] dark:border-slate-500 rounded-xl bg-white dark:bg-slate-800 text-[11px] font-bold text-dark dark:text-white"></select>
-                                <button id="bulk-add-pl-btn" type="button" class="btn-chunky bg-green text-dark px-2.5 py-1.5 rounded-xl text-[11px]">+ Playlist</button>
+                                <select id="bulk-add-pl-select" aria-label="Add selected to playlist" class="py-1 px-2 border-2 border-line rounded-xl bg-canvas text-[11px] font-bold text-ink"></select>
+                                <button id="bulk-add-pl-btn" type="button" class="btn-chunky bg-green text-on-green px-2.5 py-1.5 rounded-xl text-[11px]">+ Playlist</button>
                             </div>
-                            <button id="bulk-delete-btn" type="button" class="btn-chunky bg-pink text-white px-2.5 py-1.5 rounded-xl text-[11px]">Delete</button>
+                            <button id="bulk-delete-btn" type="button" class="btn-chunky bg-pink text-on-pink px-2.5 py-1.5 rounded-xl text-[11px]">Delete</button>
                         </div>
                     </div>
                 </div>
 
                 <!-- Playlist Active Banner -->
-                <div id="playlist-banner" class="hidden glass-panel border-[3px] border-[#1e293b] dark:border-slate-500 rounded-2xl p-4 mb-4 shadow-[4px_4px_0px_0px_#1e293b] dark:shadow-[4px_4px_0px_0px_#000] bg-white/85 dark:bg-slate-900/85">
+                <div id="playlist-banner" class="hidden glass-panel border-[3px] border-line rounded-2xl p-4 mb-4 shadow-hard bg-card/90">
                     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                         <div class="flex items-center gap-3">
-                            <div id="playlist-banner-color" class="w-10 h-10 rounded-xl border-2 border-[#1e293b] flex items-center justify-center text-white shadow-[2px_2px_0px_0px_#1e293b] bg-pink">
+                            <div id="playlist-banner-color" class="w-10 h-10 rounded-xl border-2 border-line flex items-center justify-center text-white shadow-hard-sm bg-pink shrink-0">
                                 <i data-lucide="list-video" class="w-5 h-5"></i>
                             </div>
                             <div>
-                                <h2 id="playlist-banner-title" class="font-heading text-xl font-bold text-dark dark:text-white uppercase tracking-wide leading-tight">Playlist Name</h2>
-                                <p id="playlist-banner-desc" class="text-xs font-bold text-slate-500 dark:text-slate-400">0 videos</p>
+                                <h2 id="playlist-banner-title" class="font-heading text-xl font-bold text-ink uppercase tracking-wide leading-tight">Playlist Name</h2>
+                                <p id="playlist-banner-desc" class="text-xs font-bold text-ink-muted">0 videos</p>
                             </div>
                         </div>
                         <div class="flex items-center gap-2">
-                            <button id="playlist-play-all-btn" type="button" class="btn-chunky bg-blue text-white px-4 py-2 rounded-xl gap-1.5 text-xs">
+                            <button id="playlist-play-all-btn" type="button" class="btn-chunky bg-blue text-on-blue px-4 py-2 rounded-xl gap-1.5 text-xs">
                                 <i data-lucide="play" class="fill-current w-3.5 h-3.5"></i>
                                 <span>Play All</span>
                             </button>
-                            <button id="playlist-shuffle-btn" type="button" class="btn-chunky bg-orange text-dark px-4 py-2 rounded-xl gap-1.5 text-xs">
+                            <button id="playlist-shuffle-btn" type="button" class="btn-chunky bg-orange text-on-orange px-4 py-2 rounded-xl gap-1.5 text-xs">
                                 <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
                                 <span>Shuffle</span>
                             </button>
@@ -303,99 +261,56 @@
                 <div id="video-grid" class="video-grid"></div>
             </div>
         </div>
-    </div>
+    </main>
 
     <!-- 2. PLAYER VIEW -->
-    <div id="view-player" class="view">
+    <section id="view-player" class="view" aria-label="Full video player">
         <div class="player-header">
-            <button id="back-to-library-btn" type="button" class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white px-3 py-2 rounded-xl gap-1.5 text-xs shrink-0" title="Back to Library">
+            <button id="back-to-library-btn" type="button" class="btn-chunky bg-card text-ink px-3 py-2 rounded-xl gap-1.5 text-xs shrink-0" title="Back to Library (keeps playing if enabled)">
                 <i data-lucide="arrow-left" class="w-4 h-4"></i>
                 <span class="hidden sm:inline">Library</span>
             </button>
             <div class="title-group flex-1 min-w-0">
-                <h2 id="current-title" class="font-heading text-lg sm:text-xl font-bold text-dark dark:text-white truncate uppercase tracking-tight">Video Title</h2>
+                <h2 id="current-title" class="font-heading text-lg sm:text-xl font-bold text-ink truncate uppercase tracking-tight">Video Title</h2>
             </div>
-            <button id="player-copy-link-btn" type="button" class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white px-2.5 py-2 rounded-xl gap-1.5 text-xs shrink-0" title="Copy YouTube Link">
-                <i data-lucide="link" class="w-3.5 h-3.5 text-blue"></i>
-                <span class="hidden sm:inline">Copy Link</span>
+            <button id="minimize-player-btn" type="button" class="btn-chunky bg-card text-ink px-2.5 py-2 rounded-xl gap-1.5 text-xs shrink-0" title="Keep Playing in Background (I)" aria-label="Minimize to background player">
+                <i data-lucide="picture-in-picture-2" class="w-3.5 h-3.5 text-blue-ink"></i>
+                <span class="hidden md:inline">Background</span>
             </button>
-            <button id="player-edit-video-btn" type="button" class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white px-2.5 py-2 rounded-xl gap-1.5 text-xs shrink-0" title="Edit Video Info">
-                <i data-lucide="pencil" class="w-3.5 h-3.5 text-pink"></i>
-                <span class="hidden sm:inline">Edit</span>
+            <button id="player-copy-link-btn" type="button" class="btn-chunky bg-card text-ink px-2.5 py-2 rounded-xl gap-1.5 text-xs shrink-0" title="Copy YouTube Link" aria-label="Copy YouTube link">
+                <i data-lucide="link" class="w-3.5 h-3.5 text-blue-ink"></i>
+                <span class="hidden lg:inline">Copy Link</span>
+            </button>
+            <button id="player-edit-video-btn" type="button" class="btn-chunky bg-card text-ink px-2.5 py-2 rounded-xl gap-1.5 text-xs shrink-0" title="Edit Video Details" aria-label="Edit video details">
+                <i data-lucide="pencil" class="w-3.5 h-3.5 text-pink-ink"></i>
+                <span class="hidden lg:inline">Edit</span>
+            </button>
+            <button id="close-player-btn" type="button" class="btn-chunky bg-pink text-on-pink px-2.5 py-2 rounded-xl gap-1.5 text-xs shrink-0" title="Stop &amp; Exit Player" aria-label="Stop and exit player">
+                <i data-lucide="x" class="w-4 h-4"></i>
+                <span class="hidden sm:inline">Exit</span>
             </button>
         </div>
 
         <div class="player-layout-grid grid grid-cols-1 lg:grid-cols-3 gap-4 max-w-[1380px] mx-auto w-full items-start">
-            <!-- Left Column: Video Stage & Classroom Controls -->
+            <!-- Left Column: Persistent Stage Placeholder & Classroom Controls -->
             <div class="player-stage-col lg:col-span-2 flex flex-col gap-3 min-w-0">
-                <div id="playerWrap" class="w-full aspect-video bg-black border-[3px] border-[#1e293b] dark:border-slate-500 rounded-2xl shadow-[4px_4px_0px_0px_#1e293b] dark:shadow-[4px_4px_0px_0px_#000] overflow-hidden relative">
-                    <div id="player"></div>
-
-                    <!-- YT API Initializing Overlay -->
-                    <div id="player-loading-overlay" class="hidden absolute inset-0 bg-slate-950/90 z-10 flex-col items-center justify-center gap-3 text-white">
-                        <i data-lucide="loader-2" class="w-8 h-8 text-blue sync-spinner"></i>
-                        <p class="font-heading text-sm uppercase tracking-wider">Loading YouTube Player...</p>
-                    </div>
-
-                    <!-- Blind Listening Curtain (Audio-Only Mode) -->
-                    <div id="listening-curtain" class="hidden absolute inset-0 bg-slate-950/95 backdrop-blur-xl z-20 flex-col items-center justify-center p-6 text-center text-white gap-4">
-                        <div class="w-16 h-16 rounded-2xl bg-blue/20 border-[3px] border-blue flex items-center justify-center shadow-[4px_4px_0px_0px_#000]">
-                            <i data-lucide="headphones" class="w-8 h-8 text-blue"></i>
-                        </div>
-                        <div class="flex items-center justify-center gap-1.5 h-9" aria-hidden="true">
-                            <span class="wave-bar"></span>
-                            <span class="wave-bar"></span>
-                            <span class="wave-bar"></span>
-                            <span class="wave-bar"></span>
-                            <span class="wave-bar"></span>
-                        </div>
-                        <div class="max-w-md">
-                            <p class="text-[11px] font-heading font-bold uppercase tracking-widest text-blue">Listening Focus Mode</p>
-                            <h4 id="curtain-title" class="font-heading text-xl font-bold mt-0.5 line-clamp-1">Video Title</h4>
-                            <p id="curtain-time" class="font-mono text-sm font-bold text-slate-300 mt-1">0:00 / 0:00</p>
-                        </div>
-                        <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-                            <button id="curtain-back5-btn" type="button" class="btn-chunky bg-slate-800 text-white px-3.5 py-2 rounded-xl text-xs gap-1.5 border-slate-500">
-                                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> -5s
-                            </button>
-                            <button id="curtain-play-btn" type="button" class="btn-chunky bg-blue text-white px-4 py-2 rounded-xl text-xs gap-1.5">
-                                <i data-lucide="play" class="w-4 h-4"></i> Play / Pause
-                            </button>
-                            <button id="curtain-reveal-btn" type="button" class="btn-chunky bg-green text-dark px-4 py-2 rounded-xl text-xs gap-1.5">
-                                <i data-lucide="eye" class="w-4 h-4"></i> Reveal Video
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Cue Auto-Pause Spotlight Banner -->
-                    <div id="cue-pause-banner" class="hidden absolute bottom-4 left-4 right-4 z-30 p-3.5 rounded-2xl bg-slate-900/95 backdrop-blur-md border-[3px] border-orange text-white shadow-[4px_4px_0px_0px_#000] items-center justify-between gap-3 flex-wrap animate-pop-in">
-                        <div class="flex items-center gap-3 min-w-0 flex-1">
-                            <span id="cue-banner-time" class="px-2.5 py-1 rounded-xl bg-orange text-dark font-heading font-bold text-xs shrink-0 border-2 border-dark">0:00</span>
-                            <div class="min-w-0">
-                                <p class="text-[10px] font-heading font-bold uppercase tracking-wider text-orange">Cue Checkpoint</p>
-                                <p id="cue-banner-text" class="text-sm font-bold truncate">Discussion pause</p>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-2 shrink-0">
-                            <button id="cue-replay5-btn" type="button" class="btn-chunky bg-slate-800 text-white px-3 py-1.5 rounded-xl text-xs gap-1 border-slate-500">
-                                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> -5s
-                            </button>
-                            <button id="cue-continue-btn" type="button" class="btn-chunky bg-green text-dark px-3.5 py-1.5 rounded-xl text-xs gap-1">
-                                <i data-lucide="play" class="w-3.5 h-3.5"></i> Resume
-                            </button>
-                        </div>
-                    </div>
-                </div>
+                <!-- Placeholder matching #persistent-player-host in full mode (zero iframe reload!) -->
+                <div id="player-stage-placeholder" class="w-full aspect-video rounded-2xl relative" aria-hidden="true"></div>
 
                 <!-- Classroom Control Deck -->
-                <div class="glass-panel border-[3px] border-[#1e293b] dark:border-slate-500 rounded-2xl p-3.5 shadow-[4px_4px_0px_0px_#1e293b] dark:shadow-[4px_4px_0px_0px_#000] bg-white/85 dark:bg-slate-900/85 space-y-2.5">
+                <div class="glass-panel border-[3px] border-line rounded-2xl p-3.5 shadow-hard bg-card/90 space-y-2.5">
                     <!-- Metadata Row -->
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <h3 id="player-video-title" class="font-heading text-base sm:text-lg font-bold text-dark dark:text-white truncate max-w-full sm:max-w-[55%]">Video Title</h3>
+                        <div class="flex items-center gap-2 min-w-0 max-w-full sm:max-w-[58%]">
+                            <h3 id="player-video-title" class="font-heading text-base sm:text-lg font-bold text-ink truncate">Video Title</h3>
+                            <button id="resume-position-btn" type="button" class="hidden shrink-0 px-2 py-0.5 rounded-full bg-green text-on-green border-2 border-line shadow-hard-xs font-heading font-bold text-[10px] hover:-translate-y-0.5 transition-transform">
+                                Resume 0:00
+                            </button>
+                        </div>
                         <div class="flex items-center gap-2 flex-wrap">
                             <span id="player-video-category" class="category-badge">Category</span>
-                            <span id="player-queue-pos" class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 border border-[#1e293b]/30 text-[10px] font-heading font-bold text-slate-600 dark:text-slate-300">1 / 1</span>
-                            <span id="player-video-date" class="text-[11px] font-bold text-slate-400">Added</span>
+                            <span id="player-queue-pos" class="px-2 py-0.5 rounded-full bg-surface-muted border border-line/40 text-[10px] font-heading font-bold text-ink-muted tabular-nums">1 / 1</span>
+                            <span id="player-video-date" class="text-[11px] font-bold text-ink-muted">Added</span>
                         </div>
                     </div>
 
@@ -414,63 +329,66 @@
                     <!-- Controls Row -->
                     <div class="ctrl-btn-row">
                         <div class="ctrl-group">
-                            <button id="player-prev-btn" type="button" class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white p-2 rounded-xl text-xs" title="Previous Video" aria-label="Previous video">
+                            <button id="player-prev-btn" type="button" class="btn-chunky bg-card text-ink p-2 rounded-xl text-xs" title="Previous Video" aria-label="Previous video">
                                 <i data-lucide="skip-back" class="w-4 h-4"></i>
                             </button>
-                            <button id="player-back5-btn" type="button" class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white px-2 py-2 rounded-xl text-[11px]" title="Rewind 5s (J / Left)" aria-label="Rewind 5 seconds">
+                            <button id="player-back5-btn" type="button" class="btn-chunky bg-card text-ink px-2 py-2 rounded-xl text-[11px]" title="Rewind 5s (J / Left)" aria-label="Rewind 5 seconds">
                                 -5s
                             </button>
-                            <button id="player-play-btn" type="button" class="btn-chunky bg-blue text-white p-2 rounded-xl text-xs" title="Play / Pause (Space)" aria-label="Play or pause">
+                            <button id="player-play-btn" type="button" class="btn-chunky bg-blue text-on-blue p-2 rounded-xl text-xs" title="Play / Pause (Space)" aria-label="Play or pause">
                                 <i data-lucide="play" class="w-4 h-4"></i>
                             </button>
-                            <button id="player-fwd5-btn" type="button" class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white px-2 py-2 rounded-xl text-[11px]" title="Forward 5s (L / Right)" aria-label="Forward 5 seconds">
+                            <button id="player-fwd5-btn" type="button" class="btn-chunky bg-card text-ink px-2 py-2 rounded-xl text-[11px]" title="Forward 5s (L / Right)" aria-label="Forward 5 seconds">
                                 +5s
                             </button>
-                            <button id="player-next-btn" type="button" class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white p-2 rounded-xl text-xs" title="Next Video" aria-label="Next video">
+                            <button id="player-next-btn" type="button" class="btn-chunky bg-card text-ink p-2 rounded-xl text-xs" title="Next Video" aria-label="Next video">
                                 <i data-lucide="skip-forward" class="w-4 h-4"></i>
                             </button>
                         </div>
 
                         <div class="ctrl-group">
-                            <button id="player-mute-btn" type="button" class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white p-2 rounded-xl text-xs" title="Mute (M)" aria-label="Toggle mute">
+                            <button id="player-mute-btn" type="button" class="btn-chunky bg-card text-ink p-2 rounded-xl text-xs" title="Mute (M)" aria-label="Toggle mute">
                                 <i data-lucide="volume-2" class="w-4 h-4"></i>
                             </button>
                             <input type="range" id="volSlider" class="vol-slider" min="0" max="100" value="100" aria-label="Volume">
                             <div class="flex items-center gap-1">
-                                <button type="button" data-speed="0.5" class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white rounded-xl speed-btn">0.5&times;</button>
-                                <button type="button" data-speed="0.75" class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white rounded-xl speed-btn">0.75&times;</button>
-                                <button type="button" data-speed="1" class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white rounded-xl speed-btn active">1&times;</button>
-                                <button type="button" data-speed="1.25" class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white rounded-xl speed-btn">1.25&times;</button>
-                                <button type="button" data-speed="1.5" class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white rounded-xl speed-btn">1.5&times;</button>
-                                <button type="button" data-speed="2" class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white rounded-xl speed-btn">2&times;</button>
+                                <button type="button" data-speed="0.5" class="btn-chunky bg-card text-ink rounded-xl speed-btn">0.5&times;</button>
+                                <button type="button" data-speed="0.75" class="btn-chunky bg-card text-ink rounded-xl speed-btn">0.75&times;</button>
+                                <button type="button" data-speed="1" class="btn-chunky bg-card text-ink rounded-xl speed-btn active">1&times;</button>
+                                <button type="button" data-speed="1.25" class="btn-chunky bg-card text-ink rounded-xl speed-btn">1.25&times;</button>
+                                <button type="button" data-speed="1.5" class="btn-chunky bg-card text-ink rounded-xl speed-btn">1.5&times;</button>
+                                <button type="button" data-speed="2" class="btn-chunky bg-card text-ink rounded-xl speed-btn">2&times;</button>
                             </div>
                         </div>
 
                         <div class="ctrl-group">
                             <!-- A-B Segment Loop -->
                             <div class="flex items-center gap-1">
-                                <button id="ab-set-a-btn" type="button" class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white px-2 py-1.5 rounded-xl text-[11px]" title="Set A-B Loop Start ([)">A</button>
-                                <button id="ab-set-b-btn" type="button" class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white px-2 py-1.5 rounded-xl text-[11px]" title="Set A-B Loop End (])">B</button>
-                                <button id="ab-clear-btn" type="button" class="hidden btn-chunky bg-orange text-dark px-2 py-1.5 rounded-xl text-[10px] gap-1" title="Clear A-B Loop">
+                                <button id="ab-set-a-btn" type="button" class="btn-chunky bg-card text-ink px-2 py-1.5 rounded-xl text-[11px]" title="Set Repeat Start ([)">A</button>
+                                <button id="ab-set-b-btn" type="button" class="btn-chunky bg-card text-ink px-2 py-1.5 rounded-xl text-[11px]" title="Set Repeat End (])">B</button>
+                                <button id="ab-clear-btn" type="button" class="hidden btn-chunky bg-orange text-on-orange px-2 py-1.5 rounded-xl text-[10px] gap-1" title="Clear Repeat Section" aria-label="Clear repeat section">
                                     <i data-lucide="x" class="w-3 h-3"></i>
                                 </button>
                             </div>
-                            <button id="player-curtain-btn" type="button" class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white p-2 rounded-xl text-xs" title="Blind Listening Mode (H)" aria-label="Toggle listening curtain">
+                            <button id="player-bgplay-btn" type="button" class="btn-chunky bg-card text-ink p-2 rounded-xl text-xs" title="Keep Playing on Exit" aria-label="Toggle keep playing in background when exiting player" aria-pressed="true">
+                                <i data-lucide="radio" class="w-4 h-4"></i>
+                            </button>
+                            <button id="player-curtain-btn" type="button" class="btn-chunky bg-card text-ink p-2 rounded-xl text-xs" title="Hide Video — Audio Only (H)" aria-label="Toggle audio-only listening curtain" aria-pressed="false">
                                 <i data-lucide="headphones" class="w-4 h-4"></i>
                             </button>
-                            <button id="player-loop-btn" type="button" class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white p-2 rounded-xl text-xs" title="Loop Video (R)" aria-label="Toggle loop">
+                            <button id="player-loop-btn" type="button" class="btn-chunky bg-card text-ink p-2 rounded-xl text-xs" title="Loop Video (R)" aria-label="Toggle loop" aria-pressed="false">
                                 <i data-lucide="repeat" class="w-4 h-4"></i>
                             </button>
-                            <button id="player-autoplay-btn" type="button" class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white p-2 rounded-xl text-xs" title="Autoplay Next Video" aria-label="Toggle autoplay next">
+                            <button id="player-autoplay-btn" type="button" class="btn-chunky bg-card text-ink p-2 rounded-xl text-xs" title="Play Next Automatically" aria-label="Toggle play next automatically" aria-pressed="false">
                                 <i data-lucide="fast-forward" class="w-4 h-4"></i>
                             </button>
-                            <button id="player-fav-btn" type="button" class="btn-chunky bg-white dark:bg-slate-800 p-2 rounded-xl text-xs text-amber-500" title="Favorite Video" aria-label="Toggle favorite">
+                            <button id="player-fav-btn" type="button" class="btn-chunky bg-card p-2 rounded-xl text-xs text-orange-ink" title="Favorite Video" aria-label="Toggle favorite">
                                 <i data-lucide="star" class="w-4 h-4"></i>
                             </button>
-                            <button id="theater-btn" type="button" class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white p-2 rounded-xl text-xs" title="Theater Mode (T)" aria-label="Toggle theater mode">
+                            <button id="theater-btn" type="button" class="btn-chunky bg-card text-ink p-2 rounded-xl text-xs" title="Wide Stage (T)" aria-label="Toggle wide stage" aria-pressed="false">
                                 <i data-lucide="rectangle-horizontal" class="w-4 h-4"></i>
                             </button>
-                            <button id="fullscreen-btn" type="button" class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white p-2 rounded-xl text-xs" title="Fullscreen (F)" aria-label="Toggle fullscreen">
+                            <button id="fullscreen-btn" type="button" class="btn-chunky bg-card text-ink p-2 rounded-xl text-xs" title="Fullscreen (F)" aria-label="Toggle fullscreen">
                                 <i data-lucide="maximize" class="w-4 h-4"></i>
                             </button>
                         </div>
@@ -478,53 +396,53 @@
                 </div>
             </div>
 
-            <!-- Right Column: Up Next & Classroom Cues/Notes -->
+            <!-- Right Column: Up Next & Lesson Cues/Notes -->
             <div class="flex flex-col gap-3 min-w-0">
-                <div class="player-side-panel glass-panel border-[3px] border-[#1e293b] dark:border-slate-500 rounded-2xl p-3.5 shadow-[4px_4px_0px_0px_#1e293b] dark:shadow-[4px_4px_0px_0px_#000] bg-white/85 dark:bg-slate-900/85 flex flex-col lg:max-h-[calc(100vh-135px)]">
+                <div class="player-side-panel glass-panel border-[3px] border-line rounded-2xl p-3.5 shadow-hard bg-card/90 flex flex-col lg:max-h-[calc(100vh-135px)]">
                     <!-- Tabs -->
-                    <div class="grid grid-cols-2 gap-1.5 pb-2.5 mb-2.5 border-b-2 border-[#1e293b]/15 dark:border-slate-700 shrink-0" role="tablist">
+                    <div class="grid grid-cols-2 gap-1.5 pb-2.5 mb-2.5 border-b-2 border-line-muted shrink-0" role="tablist">
                         <button type="button" data-player-tab="queue" role="tab" aria-selected="true" class="player-tab active">
                             <i data-lucide="list-video" class="w-3.5 h-3.5"></i>
                             <span>Up Next</span>
-                            <span id="recommendations-count" class="px-1.5 py-0.5 rounded-full bg-dark/15 dark:bg-white/15 text-[9px] font-black">0</span>
+                            <span id="recommendations-count" class="px-1.5 py-0.5 rounded-full bg-ink/15 text-[9px] font-black tabular-nums">0</span>
                         </button>
                         <button type="button" data-player-tab="cues" role="tab" aria-selected="false" class="player-tab">
                             <i data-lucide="bookmark" class="w-3.5 h-3.5"></i>
                             <span>Cues &amp; Notes</span>
-                            <span id="cues-count-pill" class="px-1.5 py-0.5 rounded-full bg-dark/15 dark:bg-white/15 text-[9px] font-black">0</span>
+                            <span id="cues-count-pill" class="px-1.5 py-0.5 rounded-full bg-ink/15 text-[9px] font-black tabular-nums">0</span>
                         </button>
                     </div>
 
                     <!-- Tab 1: Queue & Recommendations -->
                     <div id="player-pane-queue" class="flex-1 flex flex-col min-h-0">
                         <div class="flex items-center justify-between mb-2 shrink-0">
-                            <h3 id="recommendations-title" class="font-heading text-xs font-bold text-pink uppercase tracking-wider flex items-center gap-1.5">
-                                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange"></i>
+                            <h3 id="recommendations-title" class="font-heading text-xs font-bold text-pink-ink uppercase tracking-wider flex items-center gap-1.5">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-ink"></i>
                                 <span>Suggestions</span>
                             </h3>
                         </div>
                         <div id="recommendations-list" class="flex flex-col gap-2 overflow-y-auto custom-scrollbar flex-1 pr-1 min-h-[160px]"></div>
                     </div>
 
-                    <!-- Tab 2: Classroom Cues & Lesson Notes -->
+                    <!-- Tab 2: Lesson Cues & Notes -->
                     <div id="player-pane-cues" class="hidden flex-1 flex-col gap-3 overflow-y-auto custom-scrollbar pr-1">
                         <!-- Quick Mark Cue Form -->
-                        <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border-2 border-[#1e293b]/25 dark:border-slate-600 space-y-2 shrink-0">
+                        <div class="p-2.5 rounded-xl bg-surface-muted border-2 border-line-muted space-y-2 shrink-0">
                             <div class="flex items-center justify-between gap-2">
-                                <span class="text-[10px] font-heading font-bold uppercase tracking-wider text-slate-500 dark:text-slate-300">Timestamp Cue (B)</span>
-                                <span id="bookmark-cur-time" class="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-blue/15 text-blue">0:00</span>
+                                <span class="text-[10px] font-heading font-bold uppercase tracking-wider text-ink-muted">Lesson Cue (B)</span>
+                                <span id="bookmark-cur-time" class="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-blue/15 text-blue-ink tabular-nums">0:00</span>
                             </div>
                             <div class="flex gap-1.5">
                                 <input id="bookmark-note-input" type="text" placeholder="Question or vocab cue..."
-                                    class="flex-1 min-w-0 px-2.5 py-1.5 text-xs font-semibold rounded-xl border-2 border-[#1e293b] dark:border-slate-500 bg-white dark:bg-slate-900 text-dark dark:text-white focus:border-blue outline-none">
-                                <button id="add-bookmark-btn" type="button" class="btn-chunky bg-pink text-white px-3 py-1.5 rounded-xl text-[11px] gap-1 shrink-0">
+                                    class="flex-1 min-w-0 px-2.5 py-1.5 text-xs font-semibold rounded-xl border-2 border-line bg-card text-ink focus:border-blue outline-none placeholder:text-ink-muted/70">
+                                <button id="add-bookmark-btn" type="button" class="btn-chunky bg-pink text-on-pink px-3 py-1.5 rounded-xl text-[11px] gap-1 shrink-0">
                                     <i data-lucide="bookmark-plus" class="w-3.5 h-3.5"></i> Mark
                                 </button>
                             </div>
                             <button id="autopause-cues-btn" type="button" aria-pressed="false"
-                                class="w-full py-1.5 px-2.5 rounded-xl border-2 border-[#1e293b]/30 dark:border-slate-600 bg-white dark:bg-slate-900 text-[11px] font-extrabold flex items-center justify-between transition-colors">
-                                <span class="flex items-center gap-1.5"><i data-lucide="pause-circle" class="w-3.5 h-3.5 text-orange"></i> Auto-Pause at Cues</span>
-                                <span id="autopause-state-label" class="text-slate-400">OFF</span>
+                                class="w-full py-1.5 px-2.5 rounded-xl border-2 border-line-muted bg-card text-[11px] font-extrabold text-ink flex items-center justify-between transition-colors">
+                                <span class="flex items-center gap-1.5"><i data-lucide="pause-circle" class="w-3.5 h-3.5 text-orange-ink"></i> Auto-Pause at Cues</span>
+                                <span id="autopause-state-label" class="text-ink-muted">OFF</span>
                             </button>
                         </div>
 
@@ -532,31 +450,182 @@
                         <div id="bookmarks-list" class="space-y-1.5"></div>
 
                         <!-- Teacher Lesson Notes -->
-                        <div class="pt-2 border-t-2 border-dashed border-slate-300 dark:border-slate-700 space-y-1.5 shrink-0">
-                            <label for="video-notes-input" class="text-[10px] font-heading font-bold uppercase tracking-wider text-slate-500 dark:text-slate-300 block">
-                                Teacher Lesson Notes &amp; Target Language
+                        <div class="pt-2 border-t-2 border-dashed border-line-muted space-y-1.5 shrink-0">
+                            <label for="video-notes-input" class="text-[10px] font-heading font-bold uppercase tracking-wider text-ink-muted block">
+                                Lesson Notes &amp; Target Language
                             </label>
                             <textarea id="video-notes-input" rows="4" placeholder="Write warm-up questions, key vocabulary, or teaching steps for this video..."
-                                class="w-full p-2.5 text-xs font-semibold rounded-xl border-2 border-[#1e293b] dark:border-slate-500 bg-white dark:bg-slate-800 text-dark dark:text-white resize-none focus:border-blue outline-none custom-scrollbar"></textarea>
+                                class="w-full p-2.5 text-xs font-semibold rounded-xl border-2 border-line bg-canvas text-ink resize-none focus:border-blue outline-none custom-scrollbar placeholder:text-ink-muted/70"></textarea>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
-    </div>
+    </section>
+
+    <!-- PERSISTENT PLAYER HOST (Never reparented — zero iframe reload in Full, Mini, or Background Audio modes!) -->
+    <section id="persistent-player-host" data-mode="closed" aria-label="Active video player">
+        <!-- Mini-Player Top Chrome -->
+        <div id="mini-player-bar" class="mini-player-bar">
+            <div class="flex items-center gap-2 min-w-0 flex-1">
+                <span class="mini-live-dot" aria-hidden="true"></span>
+                <span id="mini-player-title" class="font-heading font-bold text-xs text-ink truncate">Video Title</span>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+                <button id="mini-to-audio-btn" type="button" class="mini-icon-btn" title="Switch to Audio Bar" aria-label="Switch to background audio bar">
+                    <i data-lucide="headphones" class="w-3.5 h-3.5"></i>
+                </button>
+                <button id="mini-expand-btn" type="button" class="mini-icon-btn" title="Expand Player" aria-label="Expand player">
+                    <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+                </button>
+                <button id="mini-close-btn" type="button" class="mini-icon-btn mini-close-btn" title="Stop &amp; Exit Player" aria-label="Stop and exit player">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Actual YouTube Stage -->
+        <div id="playerWrap" class="player-wrap bg-oled border-[3px] border-line rounded-2xl shadow-hard overflow-hidden relative">
+            <div id="player"></div>
+
+            <!-- YT API Initializing Overlay -->
+            <div id="player-loading-overlay" class="hidden absolute inset-0 bg-oled/90 z-10 flex-col items-center justify-center gap-3 text-white">
+                <i data-lucide="loader-2" class="w-8 h-8 text-blue sync-spinner"></i>
+                <p class="font-heading text-sm uppercase tracking-wider">Loading YouTube Player...</p>
+            </div>
+
+            <!-- Audio-Only Listening Curtain -->
+            <div id="listening-curtain" class="hidden absolute inset-0 bg-oled/95 backdrop-blur-xl z-20 flex-col items-center justify-center p-6 text-center text-white gap-4">
+                <div class="curtain-icon w-16 h-16 rounded-2xl bg-blue/20 border-[3px] border-blue flex items-center justify-center shadow-hard">
+                    <i data-lucide="headphones" class="w-8 h-8 text-blue"></i>
+                </div>
+                <div class="curtain-waves flex items-center justify-center gap-1.5 h-9" aria-hidden="true">
+                    <span class="wave-bar"></span>
+                    <span class="wave-bar"></span>
+                    <span class="wave-bar"></span>
+                    <span class="wave-bar"></span>
+                    <span class="wave-bar"></span>
+                </div>
+                <div class="max-w-md">
+                    <p class="text-[11px] font-heading font-bold uppercase tracking-widest text-blue">Audio-Only Listening</p>
+                    <h4 id="curtain-title" class="font-heading text-xl font-bold mt-0.5 line-clamp-1">Video Title</h4>
+                    <p id="curtain-time" class="font-mono text-sm font-bold text-white/75 mt-1 tabular-nums">0:00 / 0:00</p>
+                </div>
+                <div class="curtain-actions flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                    <button id="curtain-back5-btn" type="button" class="btn-chunky bg-white/10 text-white px-3.5 py-2 rounded-xl text-xs gap-1.5 border-white/30">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> -5s
+                    </button>
+                    <button id="curtain-play-btn" type="button" class="btn-chunky bg-blue text-on-blue px-4 py-2 rounded-xl text-xs gap-1.5">
+                        <i data-lucide="play" class="w-4 h-4"></i> Play
+                    </button>
+                    <button id="curtain-reveal-btn" type="button" class="btn-chunky bg-green text-on-green px-4 py-2 rounded-xl text-xs gap-1.5">
+                        <i data-lucide="eye" class="w-4 h-4"></i> Show Video
+                    </button>
+                </div>
+            </div>
+
+            <!-- Cue Auto-Pause Spotlight Banner -->
+            <div id="cue-pause-banner" class="hidden absolute bottom-4 left-4 right-4 z-30 p-3.5 rounded-2xl bg-oled/95 backdrop-blur-md border-[3px] border-orange text-white shadow-hard items-center justify-between gap-3 flex-wrap animate-pop-in">
+                <div class="flex items-center gap-3 min-w-0 flex-1">
+                    <span id="cue-banner-time" class="px-2.5 py-1 rounded-xl bg-orange text-on-orange font-heading font-bold text-xs shrink-0 border-2 border-line tabular-nums">0:00</span>
+                    <div class="min-w-0">
+                        <p class="text-[10px] font-heading font-bold uppercase tracking-wider text-orange">Cue Checkpoint</p>
+                        <p id="cue-banner-text" class="text-sm font-bold truncate">Discussion pause</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button id="cue-replay5-btn" type="button" class="btn-chunky bg-white/10 text-white px-3 py-1.5 rounded-xl text-xs gap-1 border-white/30">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> -5s
+                    </button>
+                    <button id="cue-continue-btn" type="button" class="btn-chunky bg-green text-on-green px-3.5 py-1.5 rounded-xl text-xs gap-1">
+                        <i data-lucide="play" class="w-3.5 h-3.5"></i> Resume
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mini-Player Bottom Transport -->
+        <div id="mini-player-controls" class="mini-player-controls">
+            <div class="mini-progress-track" role="presentation">
+                <div id="mini-progress-fill" class="mini-progress-fill"></div>
+            </div>
+            <div class="flex items-center justify-between gap-2 px-2.5 py-1.5">
+                <div class="flex items-center gap-1">
+                    <button id="mini-prev-btn" type="button" class="mini-icon-btn" title="Previous" aria-label="Previous video">
+                        <i data-lucide="skip-back" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button id="mini-play-btn" type="button" class="mini-icon-btn mini-play-btn" title="Play / Pause" aria-label="Play or pause">
+                        <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button id="mini-next-btn" type="button" class="mini-icon-btn" title="Next" aria-label="Next video">
+                        <i data-lucide="skip-forward" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button id="mini-mute-btn" type="button" class="mini-icon-btn" title="Mute (M)" aria-label="Toggle mute">
+                        <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+                <span id="mini-time-label" class="font-mono text-[10px] font-bold text-ink-muted tabular-nums">0:00 / 0:00</span>
+            </div>
+        </div>
+
+        <!-- Background Audio Bar -->
+        <div id="bg-audio-bar" class="bg-audio-bar">
+            <div class="mini-progress-track audio-bar-progress" role="presentation">
+                <div id="audio-progress-fill" class="mini-progress-fill"></div>
+            </div>
+            <div class="flex items-center justify-between gap-3 px-3 sm:px-4 py-2">
+                <button id="audio-title-expand-btn" type="button" class="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer" title="Open Full Player">
+                    <div class="audio-eq-badge shrink-0" aria-hidden="true">
+                        <span class="mini-wave"></span>
+                        <span class="mini-wave"></span>
+                        <span class="mini-wave"></span>
+                    </div>
+                    <div class="min-w-0">
+                        <p id="audio-bar-title" class="font-heading font-bold text-xs sm:text-sm text-ink truncate leading-tight">Video Title</p>
+                        <p id="audio-bar-meta" class="font-mono text-[10px] font-bold text-ink-muted tabular-nums leading-tight mt-0.5">0:00 / 0:00</p>
+                    </div>
+                </button>
+                <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+                    <button id="audio-prev-btn" type="button" class="mini-icon-btn" title="Previous" aria-label="Previous video">
+                        <i data-lucide="skip-back" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button id="audio-back5-btn" type="button" class="mini-icon-btn hidden sm:inline-flex text-[10px] font-heading font-bold w-auto px-1.5" title="Rewind 5s" aria-label="Rewind 5 seconds">-5s</button>
+                    <button id="audio-play-btn" type="button" class="mini-icon-btn mini-play-btn" title="Play / Pause" aria-label="Play or pause">
+                        <i data-lucide="play" class="w-4 h-4"></i>
+                    </button>
+                    <button id="audio-fwd5-btn" type="button" class="mini-icon-btn hidden sm:inline-flex text-[10px] font-heading font-bold w-auto px-1.5" title="Forward 5s" aria-label="Forward 5 seconds">+5s</button>
+                    <button id="audio-next-btn" type="button" class="mini-icon-btn" title="Next" aria-label="Next video">
+                        <i data-lucide="skip-forward" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button id="audio-mute-btn" type="button" class="mini-icon-btn hidden sm:inline-flex" title="Mute" aria-label="Toggle mute">
+                        <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button id="audio-to-mini-btn" type="button" class="mini-icon-btn" title="Show Mini Video" aria-label="Show mini video player">
+                        <i data-lucide="picture-in-picture-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button id="audio-expand-btn" type="button" class="mini-icon-btn" title="Open Full Player" aria-label="Expand to full player">
+                        <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button id="audio-close-btn" type="button" class="mini-icon-btn mini-close-btn" title="Stop &amp; Exit Player" aria-label="Stop and exit player">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
 
     <!-- Category Autocomplete Datalist -->
     <datalist id="category-datalist"></datalist>
 
     <!-- 3. ADD VIDEO MODAL -->
-    <div id="add-modal" class="modal">
+    <div id="add-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="add-modal-heading">
         <div class="modal-content">
             <div class="form-group">
-                <h3 class="font-heading text-2xl font-black text-pink uppercase flex items-center gap-2">
+                <h3 id="add-modal-heading" class="font-heading text-2xl font-black text-pink-ink uppercase flex items-center gap-2">
                     <i data-lucide="plus-circle" class="w-6 h-6"></i>
                     New Video
                 </h3>
-                <p class="font-bold opacity-65 text-xs">Paste a YouTube watch, Shorts, Live link, or 11-character video ID.</p>
+                <p class="font-bold text-ink-muted text-xs">Paste a YouTube watch, Shorts, Live link, or 11-character video ID.</p>
             </div>
 
             <div class="form-group">
@@ -565,10 +634,10 @@
             </div>
 
             <!-- Live Thumbnail + Title Auto-Preview -->
-            <div id="add-preview-wrap" class="hidden items-center gap-3 p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border-2 border-[#1e293b]/30 dark:border-slate-600">
-                <img id="add-preview-thumb" alt="Video preview thumbnail" class="w-24 aspect-video object-cover rounded-lg border-2 border-[#1e293b] shrink-0 bg-slate-900">
+            <div id="add-preview-wrap" class="hidden items-center gap-3 p-2.5 rounded-xl bg-surface-muted border-2 border-line-muted">
+                <img id="add-preview-thumb" alt="Video preview thumbnail" class="w-24 aspect-video object-cover rounded-lg border-2 border-line shrink-0 bg-oled">
                 <div class="min-w-0 flex-1">
-                    <p id="add-preview-status" class="text-xs font-bold text-slate-600 dark:text-slate-300 truncate">Ready to preview</p>
+                    <p id="add-preview-status" class="text-xs font-bold text-ink-muted truncate">Ready to preview</p>
                 </div>
             </div>
 
@@ -596,28 +665,28 @@
             </div>
 
             <div class="flex gap-3 mt-1">
-                <button id="add-modal-cancel" type="button" class="btn-chunky bg-slate-200 dark:bg-slate-700 text-dark dark:text-white flex-1 py-2.5 rounded-xl text-xs">Cancel</button>
-                <button id="add-modal-save" type="button" class="btn-chunky bg-green text-dark flex-1 py-2.5 rounded-xl text-xs">Save Video</button>
+                <button id="add-modal-cancel" type="button" class="btn-chunky bg-surface-muted text-ink flex-1 py-2.5 rounded-xl text-xs">Cancel</button>
+                <button id="add-modal-save" type="button" class="btn-chunky bg-green text-on-green flex-1 py-2.5 rounded-xl text-xs">Save Video</button>
             </div>
         </div>
     </div>
 
     <!-- 4. CATEGORY MANAGEMENT MODAL -->
-    <div id="category-modal" class="modal">
+    <div id="category-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="category-modal-heading">
         <div class="modal-content" style="max-width: 580px;">
             <div class="form-group">
-                <h3 class="font-heading text-2xl font-black text-pink uppercase flex items-center gap-2">
+                <h3 id="category-modal-heading" class="font-heading text-2xl font-black text-pink-ink uppercase flex items-center gap-2">
                     <i data-lucide="settings" class="w-6 h-6"></i>
                     Manage Categories
                 </h3>
-                <p class="font-bold opacity-65 text-xs">Add, rename, or remove video categories.</p>
+                <p class="font-bold text-ink-muted text-xs">Add, rename, or remove video categories.</p>
             </div>
 
-            <div class="p-3 rounded-xl border-2 border-[#1e293b]/30 dark:border-slate-600 bg-slate-50 dark:bg-slate-800/60">
+            <div class="p-3 rounded-xl border-2 border-line-muted bg-surface-muted">
                 <div class="flex gap-2">
                     <input type="text" id="new-category-name" class="input-chunky flex-1 min-w-0" placeholder="New category name...">
-                    <input type="color" id="new-category-color" class="w-11 h-11 rounded-xl border-2 border-[#1e293b] cursor-pointer shrink-0" value="#ff4785" aria-label="Category color">
-                    <button id="add-category-btn" type="button" class="btn-chunky bg-green text-dark px-4 py-2 rounded-xl" aria-label="Add category">
+                    <input type="color" id="new-category-color" class="w-11 h-11 rounded-xl border-2 border-line cursor-pointer shrink-0" value="#ff4785" aria-label="Category color">
+                    <button id="add-category-btn" type="button" class="btn-chunky bg-green text-on-green px-4 py-2 rounded-xl" aria-label="Add category">
                         <i data-lucide="plus" class="w-4 h-4"></i>
                     </button>
                 </div>
@@ -626,20 +695,20 @@
             <div id="category-list" class="space-y-2 max-h-60 overflow-y-auto custom-scrollbar pr-1"></div>
 
             <div class="flex mt-1">
-                <button id="category-modal-done" type="button" class="btn-chunky bg-slate-200 dark:bg-slate-700 text-dark dark:text-white flex-1 py-2.5 rounded-xl text-xs">Done</button>
+                <button id="category-modal-done" type="button" class="btn-chunky bg-surface-muted text-ink flex-1 py-2.5 rounded-xl text-xs">Done</button>
             </div>
         </div>
     </div>
 
     <!-- 5. EDIT VIDEO MODAL -->
-    <div id="edit-modal" class="modal">
+    <div id="edit-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="edit-modal-heading">
         <div class="modal-content">
             <div class="form-group">
-                <h3 class="font-heading text-2xl font-black text-blue uppercase flex items-center gap-2">
+                <h3 id="edit-modal-heading" class="font-heading text-2xl font-black text-blue-ink uppercase flex items-center gap-2">
                     <i data-lucide="pencil" class="w-6 h-6"></i>
                     Edit Video
                 </h3>
-                <p class="font-bold opacity-65 text-xs">Update video title, category, or default start timestamp.</p>
+                <p class="font-bold text-ink-muted text-xs">Update video title, category, or default start timestamp.</p>
             </div>
 
             <div class="form-group">
@@ -659,21 +728,21 @@
             </div>
 
             <div class="flex gap-3 mt-1">
-                <button id="edit-modal-cancel" type="button" class="btn-chunky bg-slate-200 dark:bg-slate-700 text-dark dark:text-white flex-1 py-2.5 rounded-xl text-xs">Cancel</button>
-                <button id="edit-modal-save" type="button" class="btn-chunky bg-blue text-white flex-1 py-2.5 rounded-xl text-xs">Save Changes</button>
+                <button id="edit-modal-cancel" type="button" class="btn-chunky bg-surface-muted text-ink flex-1 py-2.5 rounded-xl text-xs">Cancel</button>
+                <button id="edit-modal-save" type="button" class="btn-chunky bg-blue text-on-blue flex-1 py-2.5 rounded-xl text-xs">Save Changes</button>
             </div>
         </div>
     </div>
 
     <!-- 6. PLAYLIST MODAL -->
-    <div id="playlist-modal" class="modal">
+    <div id="playlist-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="playlist-modal-title">
         <div class="modal-content">
             <div class="form-group">
-                <h3 id="playlist-modal-title" class="font-heading text-2xl font-black text-pink uppercase flex items-center gap-2">
+                <h3 id="playlist-modal-title" class="font-heading text-2xl font-black text-pink-ink uppercase flex items-center gap-2">
                     <i data-lucide="list-video" class="w-6 h-6"></i>
                     <span>New Playlist</span>
                 </h3>
-                <p class="font-bold opacity-65 text-xs">Group teaching videos into a lesson playlist.</p>
+                <p class="font-bold text-ink-muted text-xs">Group teaching videos into a lesson playlist.</p>
             </div>
 
             <div class="form-group">
@@ -682,74 +751,75 @@
             </div>
 
             <div class="form-group">
-                <label for="playlist-color" class="form-label">Color Theme</label>
+                <label for="playlist-color" class="form-label">Accent Color</label>
                 <div class="flex gap-2.5 flex-wrap items-center">
-                    <input type="color" id="playlist-color" class="w-11 h-11 rounded-xl border-2 border-[#1e293b] cursor-pointer" value="#ff4785">
+                    <input type="color" id="playlist-color" class="w-11 h-11 rounded-xl border-2 border-line cursor-pointer" value="#ff4785">
                     <div class="flex gap-2">
-                        <button type="button" data-pl-color="#ff4785" class="w-8 h-8 rounded-lg border-2 border-[#1e293b]" style="background-color: #ff4785" aria-label="Pink"></button>
-                        <button type="button" data-pl-color="#ff7e33" class="w-8 h-8 rounded-lg border-2 border-[#1e293b]" style="background-color: #ff7e33" aria-label="Orange"></button>
-                        <button type="button" data-pl-color="#00d063" class="w-8 h-8 rounded-lg border-2 border-[#1e293b]" style="background-color: #00d063" aria-label="Green"></button>
-                        <button type="button" data-pl-color="#1ea7fd" class="w-8 h-8 rounded-lg border-2 border-[#1e293b]" style="background-color: #1ea7fd" aria-label="Blue"></button>
-                        <button type="button" data-pl-color="#8b5cf6" class="w-8 h-8 rounded-lg border-2 border-[#1e293b]" style="background-color: #8b5cf6" aria-label="Purple"></button>
-                        <button type="button" data-pl-color="#14b8a6" class="w-8 h-8 rounded-lg border-2 border-[#1e293b]" style="background-color: #14b8a6" aria-label="Teal"></button>
+                        <button type="button" data-pl-color="#ff4785" class="w-8 h-8 rounded-lg border-2 border-line" style="background-color: #ff4785" aria-label="Pink"></button>
+                        <button type="button" data-pl-color="#ff7e33" class="w-8 h-8 rounded-lg border-2 border-line" style="background-color: #ff7e33" aria-label="Orange"></button>
+                        <button type="button" data-pl-color="#00d063" class="w-8 h-8 rounded-lg border-2 border-line" style="background-color: #00d063" aria-label="Green"></button>
+                        <button type="button" data-pl-color="#1ea7fd" class="w-8 h-8 rounded-lg border-2 border-line" style="background-color: #1ea7fd" aria-label="Blue"></button>
+                        <button type="button" data-pl-color="#8b5cf6" class="w-8 h-8 rounded-lg border-2 border-line" style="background-color: #8b5cf6" aria-label="Purple"></button>
+                        <button type="button" data-pl-color="#14b8a6" class="w-8 h-8 rounded-lg border-2 border-line" style="background-color: #14b8a6" aria-label="Teal"></button>
                     </div>
                 </div>
             </div>
 
             <div class="flex gap-3 mt-1">
-                <button id="playlist-modal-cancel" type="button" class="btn-chunky bg-slate-200 dark:bg-slate-700 text-dark dark:text-white flex-1 py-2.5 rounded-xl text-xs">Cancel</button>
-                <button id="playlist-modal-save" type="button" class="btn-chunky bg-blue text-white flex-1 py-2.5 rounded-xl text-xs">Save Playlist</button>
+                <button id="playlist-modal-cancel" type="button" class="btn-chunky bg-surface-muted text-ink flex-1 py-2.5 rounded-xl text-xs">Cancel</button>
+                <button id="playlist-modal-save" type="button" class="btn-chunky bg-blue text-on-blue flex-1 py-2.5 rounded-xl text-xs">Save Playlist</button>
             </div>
         </div>
     </div>
 
     <!-- 7. ASSIGN VIDEO TO PLAYLISTS MODAL -->
-    <div id="video-playlists-modal" class="modal">
+    <div id="video-playlists-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="video-playlists-heading">
         <div class="modal-content">
             <div class="form-group">
-                <h3 class="font-heading text-2xl font-black text-pink uppercase flex items-center gap-2">
+                <h3 id="video-playlists-heading" class="font-heading text-2xl font-black text-pink-ink uppercase flex items-center gap-2">
                     <i data-lucide="list-plus" class="w-6 h-6"></i>
                     Add to Playlist
                 </h3>
-                <p class="font-bold opacity-65 text-xs">Select which playlists contain this video.</p>
+                <p class="font-bold text-ink-muted text-xs">Select which playlists contain this video.</p>
             </div>
 
             <div id="video-playlists-list" class="flex flex-col gap-2 max-h-60 overflow-y-auto custom-scrollbar pr-1"></div>
 
             <div class="flex mt-1">
-                <button id="video-playlists-close" type="button" class="btn-chunky bg-slate-200 dark:bg-slate-700 text-dark dark:text-white flex-1 py-2.5 rounded-xl text-xs">Close</button>
+                <button id="video-playlists-close" type="button" class="btn-chunky bg-surface-muted text-ink flex-1 py-2.5 rounded-xl text-xs">Close</button>
             </div>
         </div>
     </div>
 
     <!-- 8. SHORTCUTS MODAL -->
-    <div id="shortcuts-modal" class="modal">
+    <div id="shortcuts-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="shortcuts-heading">
         <div class="modal-content" style="max-width: 620px;">
             <div class="flex items-center justify-between gap-2">
-                <h3 class="font-heading text-2xl font-black text-blue uppercase flex items-center gap-2">
+                <h3 id="shortcuts-heading" class="font-heading text-2xl font-black text-blue-ink uppercase flex items-center gap-2">
                     <i data-lucide="keyboard" class="w-6 h-6"></i>
                     Classroom Shortcuts
                 </h3>
-                <button id="shortcuts-modal-close" type="button" class="btn-chunky p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-dark dark:text-white" aria-label="Close shortcuts">
+                <button id="shortcuts-modal-close" type="button" class="btn-chunky p-2 rounded-xl bg-surface-muted text-ink" aria-label="Close shortcuts">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <div class="p-3.5 rounded-2xl border-2 border-[#1e293b]/20 dark:border-slate-600 bg-slate-50 dark:bg-slate-800/70 space-y-2">
-                    <h4 class="font-heading text-sm uppercase text-pink font-bold">Playback Controls</h4>
-                    <div class="flex justify-between"><span>Play / Pause</span><kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-700 border font-mono">Space / K</kbd></div>
-                    <div class="flex justify-between"><span>Rewind / Forward 5s</span><kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-700 border font-mono">&larr; / &rarr;</kbd></div>
-                    <div class="flex justify-between"><span>Quick Seek 5s</span><kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-700 border font-mono">J / L</kbd></div>
-                    <div class="flex justify-between"><span>Mute Audio</span><kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-700 border font-mono">M</kbd></div>
-                    <div class="flex justify-between"><span>Loop Video</span><kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-700 border font-mono">R</kbd></div>
+                <div class="p-3.5 rounded-2xl border-2 border-line-muted bg-surface-muted space-y-2">
+                    <h4 class="font-heading text-sm uppercase text-pink-ink font-bold">Playback Controls</h4>
+                    <div class="flex justify-between gap-2"><span>Play / Pause</span><kbd class="px-1.5 py-0.5 rounded bg-card border border-line-muted font-mono">Space / K</kbd></div>
+                    <div class="flex justify-between gap-2"><span>Rewind / Forward 5s</span><kbd class="px-1.5 py-0.5 rounded bg-card border border-line-muted font-mono">&larr; / &rarr;</kbd></div>
+                    <div class="flex justify-between gap-2"><span>Quick Seek 5s</span><kbd class="px-1.5 py-0.5 rounded bg-card border border-line-muted font-mono">J / L</kbd></div>
+                    <div class="flex justify-between gap-2"><span>Mute Audio</span><kbd class="px-1.5 py-0.5 rounded bg-card border border-line-muted font-mono">M</kbd></div>
+                    <div class="flex justify-between gap-2"><span>Loop Video</span><kbd class="px-1.5 py-0.5 rounded bg-card border border-line-muted font-mono">R</kbd></div>
                 </div>
-                <div class="p-3.5 rounded-2xl border-2 border-[#1e293b]/20 dark:border-slate-600 bg-slate-50 dark:bg-slate-800/70 space-y-2">
-                    <h4 class="font-heading text-sm uppercase text-blue font-bold">ELT Classroom Stage</h4>
-                    <div class="flex justify-between"><span>Blind Listening Curtain</span><kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-700 border font-mono">H</kbd></div>
-                    <div class="flex justify-between"><span>Set A / B Segment Loop</span><kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-700 border font-mono">[ / ]</kbd></div>
-                    <div class="flex justify-between"><span>Mark Timestamp Cue</span><kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-700 border font-mono">B</kbd></div>
-                    <div class="flex justify-between"><span>Theater / Fullscreen</span><kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-700 border font-mono">T / F</kbd></div>
-                    <div class="flex justify-between"><span>Focus Search (Library)</span><kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-700 border font-mono">/</kbd></div>
+                <div class="p-3.5 rounded-2xl border-2 border-line-muted bg-surface-muted space-y-2">
+                    <h4 class="font-heading text-sm uppercase text-blue-ink font-bold">Classroom Stage</h4>
+                    <div class="flex justify-between gap-2"><span>Background Mini-Player</span><kbd class="px-1.5 py-0.5 rounded bg-card border border-line-muted font-mono">I</kbd></div>
+                    <div class="flex justify-between gap-2"><span>Hide Video (Audio Only)</span><kbd class="px-1.5 py-0.5 rounded bg-card border border-line-muted font-mono">H</kbd></div>
+                    <div class="flex justify-between gap-2"><span>Repeat Section A / B</span><kbd class="px-1.5 py-0.5 rounded bg-card border border-line-muted font-mono">[ / ]</kbd></div>
+                    <div class="flex justify-between gap-2"><span>Mark Lesson Cue</span><kbd class="px-1.5 py-0.5 rounded bg-card border border-line-muted font-mono">B</kbd></div>
+                    <div class="flex justify-between gap-2"><span>Wide Stage / Fullscreen</span><kbd class="px-1.5 py-0.5 rounded bg-card border border-line-muted font-mono">T / F</kbd></div>
+                    <div class="flex justify-between gap-2"><span>Search Library</span><kbd class="px-1.5 py-0.5 rounded bg-card border border-line-muted font-mono">/</kbd></div>
                 </div>
             </div>
         </div>
@@ -758,6 +828,6 @@
     <!-- Toast Container -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-[500] flex flex-col gap-2 pointer-events-none"></div>
 
-    <script src="./script.js?v=4"></script>
+    <script src="./script.js?v=5"></script>
 </body>
 </html>
