@@ -9,19 +9,21 @@ test.describe('Four in a Row (connect-four)', () => {
 
     await page.goto('/apps/games/connect-four/index.html', { waitUntil: 'domcontentloaded' });
 
-    // Setup modal starts open on first load; enter team names and start
+    // Settings modal starts closed so the board dominates the stage; open Settings to rename teams
+    await expect(page.locator('#setup-modal')).toBeHidden();
+    await page.click('#setup-btn');
     await expect(page.locator('#setup-modal')).toBeVisible();
     await page.fill('#input-p1', 'Red Fox');
     await page.fill('#input-p2', 'Blue Jay');
-    await page.click('#setup-modal button:has-text("START")');
+    await page.click('#apply-settings-btn');
     await expect(page.locator('#setup-modal')).toBeHidden();
 
     await expect(page.locator('#p1-name-display')).toHaveText('Red Fox');
     await expect(page.locator('#p2-name-display')).toHaveText('Blue Jay');
 
     // Drop alternating discs: P1 in col 0 (4 times) vs P2 in col 1 (3 times) -> P1 wins!
-    const col0 = page.locator('#game-grid > div').nth(0);
-    const col1 = page.locator('#game-grid > div').nth(1);
+    const col0 = page.locator('#col-bar button[data-col="0"]');
+    const col1 = page.locator('#col-bar button[data-col="1"]');
 
     await col0.click();
     await expect(page.locator('#status-text')).toContainText(/Blue Jay/i);
@@ -39,12 +41,12 @@ test.describe('Four in a Row (connect-four)', () => {
     await col1.click(); // P2
     await col0.click(); // P1 wins!
 
-    await expect(page.locator('#winner-modal')).toBeVisible();
-    await expect(page.locator('#winner-name')).toContainText(/Red Fox/i);
+    await expect(page.locator('#result-modal')).toBeVisible();
+    await expect(page.locator('#result-title')).toContainText(/Red Fox/i);
     await expect(page.locator('#p1-score')).toHaveText('1');
 
-    await page.click('#winner-modal button:has-text("PLAY AGAIN")');
-    await expect(page.locator('#winner-modal')).toBeHidden();
+    await page.click('#play-again-btn');
+    await expect(page.locator('#result-modal')).toBeHidden();
 
     errors.assertClean(expect);
   });

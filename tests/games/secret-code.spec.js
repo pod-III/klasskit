@@ -10,7 +10,7 @@ test.describe('Secret Code', () => {
     await page.goto('/apps/games/secret-code/index.html', { waitUntil: 'domcontentloaded' });
 
     await assertModernGameChrome(page, expect, {
-      themeBtn: '#themeToggleBtn',
+      themeBtn: '#theme-toggle',
       themeKey: 'theme_secret-code',
       restoreLight: true,
     });
@@ -22,8 +22,7 @@ test.describe('Secret Code', () => {
     await page.click('#toggleDecoderBtn');
     await expect(page.locator('#decoderContent')).not.toHaveClass(/is-hidden-key/);
 
-    // Load "Classroom Basics" starter mission from empty state
-    await page.click('#empty-starter-pills button:has-text("Classroom Basics")');
+    // Preloaded "Classroom Basics" starter mission is ready on load
     await expect(page.locator('#roundIndicator')).toHaveText('1 / 3');
     // "HELLO WORLD" has 10 letter slots
     await expect(page.locator('#puzzleContainer .decode-input')).toHaveCount(10);
@@ -41,11 +40,11 @@ test.describe('Secret Code', () => {
     await page.click('#nextWordBtn');
     await expect(page.locator('#roundIndicator')).toHaveText('2 / 3');
 
-    // Open Setup Drawer, test Bulk Import & KlassKitSets save
-    await page.click('#setupToggleBtn');
-    await expect(page.locator('#controls')).not.toHaveClass(/is-collapsed/);
+    // Switch to Custom mode, test Bulk Import & KlassKitSets save
+    await page.click('#btn-qc-custom');
+    await expect(page.locator('#sidebar')).toBeVisible();
 
-    await page.click('#controls button:has-text("Paste List")');
+    await page.click('#bulkImportBtn');
     await expect(page.locator('#secret-code-bulk-import')).toHaveClass(/open/);
     await page.fill('#secret-code-bulk-import-textarea', 'APPLE\nBANANA');
     await page.click('#secret-code-bulk-import [data-role="confirm"]');
@@ -55,7 +54,6 @@ test.describe('Secret Code', () => {
     await expect(page.locator('#puzzleContainer .decode-input')).toHaveCount(5);
 
     // Save set in KlassKitSets
-    await page.click('#setupToggleBtn');
     await page.locator('[data-kk-bar="save"]').click();
     await page.fill('#secret-code-save-modal [data-role="name-input"]', 'Fruit Cipher');
     await page.click('#secret-code-save-modal [data-role="save-confirm"]');

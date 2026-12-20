@@ -310,28 +310,29 @@ test.describe('KlassKit Hub & Landing', () => {
     await expect(page.locator('#hub-loading-state')).toBeHidden({ timeout: 30000 });
     await expect(page.locator('#landing-featured-card')).toHaveAttribute('data-mode', 'global-rankings');
     await expect(page.locator('#landing-featured-title')).toHaveText('Teacher Favourites');
-    await expect(page.locator('#landing-featured-badge')).toHaveText('Most used');
+    await expect(page.locator('#landing-featured-badge')).toHaveText('KlassKit Teacher Favorite');
 
     const tiles = page.locator('#landing-featured-gallery .lp-used-tile');
-    await expect(tiles).toHaveCount(6);
+    await expect(tiles).toHaveCount(7);
     await expect(tiles.nth(0)).toContainText('Word Search');
     await expect(tiles.nth(0)).toContainText('#1');
     await expect(tiles.nth(1)).toContainText('Cards Maker');
     await expect(tiles.nth(1)).toContainText('#2');
     await expect(tiles.nth(2)).toContainText('Hangman');
     await expect(tiles.nth(2)).toContainText('#3');
+    await expect(tiles.nth(6)).toContainText('Bingo Maker');
+    await expect(tiles.nth(6)).toContainText('#7');
     await expect(page.locator('#landing-featured-gallery')).not.toContainText('%');
     await expect(page.locator('#landing-featured-gallery .lp-used-bar')).toHaveCount(0);
 
     await expect(page.locator('#landing-featured-gallery')).not.toContainText('Lesson Planner');
     await expect(page.locator('#landing-featured-gallery')).not.toContainText('D&D');
-    await expect(page.locator('#landing-featured-gallery')).not.toContainText('Bingo Maker');
 
     // Also appears in the All Activities library view and is minimizable
     await page.evaluate(() => ViewManager.show('library-all'));
     const libSection = page.locator('#most-used-library-section');
     await expect(libSection).toBeVisible();
-    await expect(libSection.locator('.lp-used-tile')).toHaveCount(6);
+    await expect(libSection.locator('.lp-used-tile')).toHaveCount(7);
     await expect(libSection.locator('.lp-used-tile').nth(0)).toContainText('Word Search');
     await expect(libSection).not.toContainText('%');
 
@@ -342,7 +343,7 @@ test.describe('KlassKit Hub & Landing', () => {
     await expect(page.locator('#most-used-library-list')).toBeHidden();
     await toggleBtn.click();
     await expect(toggleBtn).toHaveAttribute('aria-expanded', 'true');
-    await expect(libSection.locator('.lp-used-tile')).toHaveCount(6);
+    await expect(libSection.locator('.lp-used-tile')).toHaveCount(7);
 
     // Clicking a tile launches the activity in the workspace modal
     await libSection.locator('.lp-used-tile').nth(0).click();

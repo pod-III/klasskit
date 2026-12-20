@@ -7,18 +7,18 @@ test.describe('Tracer Whiteboard (tracer)', () => {
     await setupTestEnv(page);
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    await page.goto('/apps/tools/tracer-whiteboard/index.html', { waitUntil: 'domcontentloaded' });
+    await page.goto('/apps/games/tracer-whiteboard/index.html', { waitUntil: 'domcontentloaded' });
 
-    await expect(page.locator('#template-canvas')).toBeVisible();
-    await expect(page.locator('#drawing-canvas')).toBeVisible();
+    await expect(page.locator('#konva-stage')).toBeVisible();
+    await expect(page.locator('#konva-stage canvas').first()).toBeVisible();
 
     // Switch to Word mode & enter words
-    await page.click('#btn-mode-word');
+    await page.click('button.mode-btn[data-mode="word"]');
     await expect(page.locator('#word-options')).toBeVisible();
     await page.fill('#word-csv-input', 'CAT, DOG');
 
     // Switch to Shape mode
-    await page.click('#btn-mode-shape');
+    await page.click('button.mode-btn[data-mode="shape"]');
     await expect(page.locator('#shape-options')).toBeVisible();
 
     // Save via KlassKitSets

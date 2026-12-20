@@ -14,8 +14,8 @@ test.describe('Mystery Tiles (mystery-tiles)', () => {
     await page.goto('/apps/games/mystery-tiles/index.html', { waitUntil: 'domcontentloaded' });
     await playerPage.goto('/apps/games/mystery-tiles/index.html?player=1', { waitUntil: 'domcontentloaded' });
 
-    await page.waitForSelector('#btn-mode-complex');
-    await page.click('#btn-mode-complex');
+    await page.waitForSelector('#btn-mode-custom');
+    await page.click('#btn-mode-custom');
     await page.waitForSelector('#tab-mode-cards');
 
     // Keep only 1 question so the board has 1 tile

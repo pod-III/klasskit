@@ -10,16 +10,18 @@ test.describe('Tic-Tac-Toe (tic-tac-toe)', () => {
     await page.goto('/apps/games/tictactoe/index.html', { waitUntil: 'domcontentloaded' });
 
     await assertModernGameChrome(page, expect, {
-      themeBtn: 'button[onclick="toggleTheme()"]',
+      themeBtn: '#theme-btn',
       themeKey: 'theme_tic-tac-toe',
       restoreLight: true,
     });
 
-    // Switch grid sizes 5x5 -> 3x3 (updates pending size description)
+    // Switch grid sizes 5x5 -> 3x3 inside the slide-over Settings drawer
+    await page.click('#setup-btn');
     await page.click('#btn-size-5');
     await expect(page.locator('#win-desc')).toContainText('4');
     await page.click('#btn-size-3');
     await expect(page.locator('#win-desc')).toContainText('3');
+    await page.click('#controls button[aria-label="Close Settings"]');
     await expect(page.locator('#game-grid > *')).toHaveCount(9);
 
     // Play out top-row win for X: (0,0), (1,0), (0,1), (1,1), (0,2)
@@ -30,10 +32,11 @@ test.describe('Tic-Tac-Toe (tic-tac-toe)', () => {
     await cells.nth(4).click(); // O
     await cells.nth(2).click(); // X wins!
 
-    await expect(page.locator('#score-x')).toHaveText('1');
-    await expect(page.locator('#floating-action-container')).toBeVisible();
+    await expect(page.locator('#score-x-top')).toHaveText('1');
+    await expect(page.locator('#round-result-bar')).toBeVisible();
     await page.click('#floating-action-btn');
-    await expect(cells.nth(0)).toHaveText('');
+    await expect(cells.nth(0)).not.toHaveClass(/is-taken/);
+    await expect(cells.nth(0)).toHaveText('1');
 
     errors.assertClean(expect);
   });

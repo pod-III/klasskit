@@ -49,7 +49,7 @@ test.describe('Quiz Block (quiz-block)', () => {
     // Host starts countdown timer -> Student timer readout ticks down
     const initialTimerText = (await studentPage.locator('#play-timer-readout').textContent())?.trim();
     await hostPage.locator('#btn-timer').click();
-    await expect(hostPage.locator('#btn-timer-label')).toHaveText('Restart Timer');
+    await expect(hostPage.locator('#btn-timer-label')).toHaveText('Restart');
     await studentPage.bringToFront();
     await expect(studentPage.locator('#play-timer-readout')).not.toHaveText(initialTimerText || '', { timeout: 10000 });
 

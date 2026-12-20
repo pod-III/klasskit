@@ -20,7 +20,7 @@ const CASES = [
   {
     app: 'classroom-studio',
     check: async (page) => {
-      await expect(page.locator('#current-theme-label')).toHaveText(/Nusantara|Rainbow/);
+      await expect(page.locator('[data-kk-theme-picker]').first()).toBeVisible();
       await page.waitForFunction(() => Boolean(window.fabric && window.fabric.Canvas));
       await expect(page.locator('.canvas-container canvas').first()).toBeVisible();
     },
