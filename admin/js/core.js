@@ -216,8 +216,17 @@ const adminRpcCapabilities = {
     dashboardTz: true,
     auditSourceFilter: true,
     userDetailTz: true,
-    adminLogs: true
+    adminLogs: true,
+    adminSettings: true
 }
+const adminSettingsSyncState = {
+    status: 'local', // 'local' | 'syncing' | 'synced' | 'setup' | 'error'
+    lastSyncedAt: null,
+    needsSetup: false,
+    error: null
+}
+let _settingsPushTimeout = null
+let _applyingCloudSettings = false
 let _lastRenderedSummaryRef = null
 let _chartsThemeDirty = false
 let _catalogLoadPromise = null
@@ -499,7 +508,16 @@ function syncAdminThemeUI() {
     if (typeof renderAdminThemePicker === 'function') renderAdminThemePicker()
 }
 
-function setAdminTheme(mode) {
+function isMissingRpcOrTableError(error) {
+    if (!error) return false
+    const code = error.code || ''
+    const msg = String(error.message || '')
+    return code === '42883' || code === 'PGRST202' || code === '42P01'
+        || msg.includes('Could not find the function')
+        || msg.includes('does not exist')
+}
+
+function setAdminTheme(mode, { skipCloud = false } = {}) {
     const isDark = mode === 'dark'
     if (window.KlassKitTheme && typeof window.KlassKitTheme.setDark === 'function') {
         window.KlassKitTheme.setDark(isDark)
@@ -509,6 +527,9 @@ function setAdminTheme(mode) {
     }
     syncAdminThemeUI()
     if (typeof refreshAdminChartsTheme === 'function') refreshAdminChartsTheme()
+    if (!skipCloud && !_applyingCloudSettings && typeof scheduleAdminSettingsCloudPush === 'function') {
+        scheduleAdminSettingsCloudPush()
+    }
 }
 
 function toggleAdminTheme() {
@@ -619,6 +640,9 @@ async function init() {
     syncAdminThemeUI()
     lucide.createIcons()
     loadSettings({ fetchExclusions: false })
+    if (typeof syncAdminSettingsFromCloud === 'function') {
+        await syncAdminSettingsFromCloud({ silent: true })
+    }
     const initialRoute = getInitialRouteFromHash()
     if (initialRoute.view !== 'dashboard' && typeof setView === 'function') {
         if (initialRoute.view === 'profile' && initialRoute.profileId && typeof viewUser === 'function') {

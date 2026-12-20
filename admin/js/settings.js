@@ -29,15 +29,19 @@ function setDefaultAutoRefresh(seconds) {
         defaultChartDays: chartDaysWindow || readStoredAdminSettings().defaultChartDays || 14,
         autoRefreshSeconds: valid
     })
+    scheduleAdminSettingsCloudPush()
 }
 
-function selectAdminColorTheme(themeId) {
+function selectAdminColorTheme(themeId, { skipCloud = false } = {}) {
     if (window.KlassKitTheme && typeof window.KlassKitTheme.setColorTheme === 'function') {
         window.KlassKitTheme.setColorTheme(themeId)
     }
     renderAdminThemePicker()
     if (typeof refreshAdminChartsTheme === 'function') refreshAdminChartsTheme()
     if (typeof renderSystemDiagnostics === 'function') renderSystemDiagnostics()
+    if (!skipCloud && !_applyingCloudSettings) {
+        scheduleAdminSettingsCloudPush()
+    }
 }
 
 function renderAdminThemePicker() {
@@ -71,9 +75,19 @@ function renderSystemDiagnostics() {
     const tablesOk = `${healthyTablesCount}/${totalQueriedTables}`
     const tzMode = adminRpcCapabilities.dashboardTz ? 'Local TZ RPC' : 'Legacy RPC'
     const auditMode = adminRpcCapabilities.auditSourceFilter ? 'Filtered Audit' : 'Basic Audit'
+    const syncLabels = {
+        synced: 'Cloud Synced',
+        syncing: 'Syncing…',
+        setup: 'Setup Needed',
+        error: 'Sync Error',
+        local: 'Local Only'
+    }
+    const syncLabel = syncLabels[adminSettingsSyncState.status] || 'Local Only'
+    const syncOk = adminSettingsSyncState.status === 'synced' || adminSettingsSyncState.status === 'local'
 
     const cards = [
         { label: 'Database Sync', value: `${tablesOk} tables`, ok: healthyTablesCount > 0, accent: 'green-ink' },
+        { label: 'Settings Sync', value: syncLabel, ok: syncOk, accent: 'blue-ink' },
         { label: 'Catalog Apps', value: `${catalogCount} modules`, ok: catalogLoaded, accent: 'blue-ink' },
         { label: 'RPC Capabilities', value: `${tzMode} · ${auditMode}`, ok: true, accent: 'orange-ink' },
         { label: 'Active Theme', value: `${activeThemeId} (${isDark ? 'Dark' : 'Light'})`, ok: true, accent: 'pink-ink' }
@@ -90,6 +104,229 @@ function renderSystemDiagnostics() {
     `).join('')
 }
 
+// ── CLOUD SETTINGS SYNC ──
+function getCurrentAdminSettingsPayload() {
+    const stored = readStoredAdminSettings()
+    const days = [7, 14, 30, 90].includes(Number(chartDaysWindow || stored.defaultChartDays))
+        ? Number(chartDaysWindow || stored.defaultChartDays)
+        : 14
+    const refresh = [0, 30, 60].includes(Number(autoRefreshSeconds ?? stored.autoRefreshSeconds))
+        ? Number(autoRefreshSeconds ?? stored.autoRefreshSeconds)
+        : 0
+    const isDark = document.documentElement.classList.contains('dark')
+    const colorTheme = window.KlassKitTheme && typeof window.KlassKitTheme.getColorTheme === 'function'
+        ? window.KlassKitTheme.getColorTheme()
+        : null
+    const excludedIds = getValidExcludedUserIds()
+    return {
+        defaultChartDays: days,
+        autoRefreshSeconds: refresh,
+        excludedIds,
+        excluded_ids: excludedIds.join(', '),
+        appearanceMode: isDark ? 'dark' : 'light',
+        colorTheme
+    }
+}
+
+function updateAdminSettingsSyncUI() {
+    const badge = document.getElementById('settingsSyncBadge')
+    const lastSyncEl = document.getElementById('settingsLastSyncText')
+    const setupBanner = document.getElementById('settingsSetupBanner')
+
+    const statusMeta = {
+        synced: { text: 'Cloud Synced', cls: 'bg-green/10 text-green-ink border-green/30' },
+        syncing: { text: 'Syncing…', cls: 'bg-blue/10 text-blue-ink border-blue/30' },
+        setup: { text: 'Setup Required', cls: 'bg-orange/10 text-orange-ink border-orange/30' },
+        error: { text: 'Sync Error', cls: 'bg-pink/10 text-pink-ink border-pink/30' },
+        local: { text: 'Local Cache', cls: 'bg-surface-muted text-ink-muted border-line-muted' }
+    }
+    const meta = statusMeta[adminSettingsSyncState.status] || statusMeta.local
+
+    if (badge) {
+        badge.className = `chip ${meta.cls}`
+        badge.textContent = meta.text
+    }
+    if (lastSyncEl) {
+        if (adminSettingsSyncState.status === 'setup') {
+            lastSyncEl.textContent = 'Run SQL migration to enable cloud sync'
+        } else if (adminSettingsSyncState.status === 'error') {
+            lastSyncEl.textContent = 'Changes saved locally; retry sync anytime'
+        } else if (adminSettingsSyncState.lastSyncedAt) {
+            lastSyncEl.textContent = `Last synced ${formatRelativeTime(parseTimestampMs(adminSettingsSyncState.lastSyncedAt))}`
+        } else {
+            lastSyncEl.textContent = 'Not synced to cloud yet'
+        }
+    }
+    if (setupBanner) {
+        setupBanner.classList.toggle('hidden', !adminSettingsSyncState.needsSetup)
+    }
+}
+
+function applyCloudAdminSettings(remote) {
+    if (!remote || typeof remote !== 'object') return false
+    _applyingCloudSettings = true
+    try {
+        const nextDays = [7, 14, 30, 90].includes(Number(remote.defaultChartDays))
+            ? Number(remote.defaultChartDays)
+            : 14
+        const nextRefresh = [0, 30, 60].includes(Number(remote.autoRefreshSeconds))
+            ? Number(remote.autoRefreshSeconds)
+            : 0
+        const nextExcluded = typeof remote.excluded_ids === 'string'
+            ? remote.excluded_ids
+            : (Array.isArray(remote.excluded_ids) ? remote.excluded_ids.join(', ') : '')
+
+        updateStoredAdminSettings({
+            defaultChartDays: nextDays,
+            autoRefreshSeconds: nextRefresh,
+            excluded_ids: nextExcluded
+        })
+
+        chartDaysWindow = nextDays
+        syncDefaultChartDaysUI(nextDays)
+
+        if (typeof setAutoRefresh === 'function') {
+            setAutoRefresh(nextRefresh)
+        }
+
+        const exclEl = document.getElementById('setting-excluded-ids')
+        if (exclEl) exclEl.value = nextExcluded
+
+        if (remote.appearanceMode === 'light' || remote.appearanceMode === 'dark') {
+            const currentMode = document.documentElement.classList.contains('dark') ? 'dark' : 'light'
+            if (remote.appearanceMode !== currentMode && typeof setAdminTheme === 'function') {
+                setAdminTheme(remote.appearanceMode, { skipCloud: true })
+            }
+        }
+
+        if (remote.colorTheme && window.KlassKitTheme && Array.isArray(window.KlassKitTheme.THEMES)) {
+            const validTheme = window.KlassKitTheme.THEMES.some(t => t.id === remote.colorTheme)
+            const currentTheme = typeof window.KlassKitTheme.getColorTheme === 'function'
+                ? window.KlassKitTheme.getColorTheme()
+                : null
+            if (validTheme && remote.colorTheme !== currentTheme) {
+                selectAdminColorTheme(remote.colorTheme, { skipCloud: true })
+            }
+        }
+
+        _lastRenderedSummaryRef = null
+        return true
+    } finally {
+        _applyingCloudSettings = false
+    }
+}
+
+async function syncAdminSettingsFromCloud({ silent = true } = {}) {
+    if (typeof db === 'undefined' || typeof callAdminRpc !== 'function') return { ok: false }
+    adminSettingsSyncState.status = 'syncing'
+    updateAdminSettingsSyncUI()
+
+    const { data, error } = await callAdminRpc('admin_get_settings', {}, { silent: true })
+    if (error) {
+        if (isMissingRpcOrTableError(error)) {
+            adminRpcCapabilities.adminSettings = false
+            adminSettingsSyncState.needsSetup = true
+            adminSettingsSyncState.status = 'setup'
+            adminSettingsSyncState.error = null
+            updateAdminSettingsSyncUI()
+            renderSystemDiagnostics()
+            return { ok: false, needsSetup: true }
+        }
+        adminSettingsSyncState.status = 'error'
+        adminSettingsSyncState.error = error.message || 'Sync failed'
+        updateAdminSettingsSyncUI()
+        renderSystemDiagnostics()
+        if (!silent) showToast('Failed to load cloud settings: ' + (error.message || 'Unknown error'), 'error')
+        return { ok: false, error }
+    }
+
+    adminRpcCapabilities.adminSettings = true
+    adminSettingsSyncState.needsSetup = false
+    adminSettingsSyncState.error = null
+
+    if (data && data.exists === true && data.settings) {
+        applyCloudAdminSettings(data.settings)
+        adminSettingsSyncState.status = 'synced'
+        adminSettingsSyncState.lastSyncedAt = data.settings.updated_at || new Date().toISOString()
+    } else {
+        adminSettingsSyncState.status = 'local'
+        adminSettingsSyncState.lastSyncedAt = null
+    }
+
+    updateAdminSettingsSyncUI()
+    renderSystemDiagnostics()
+    return { ok: true, exists: Boolean(data && data.exists) }
+}
+
+async function pushAdminSettingsToCloud({ manual = false } = {}) {
+    if (_applyingCloudSettings || typeof db === 'undefined' || typeof callAdminRpc !== 'function') return { ok: false }
+    if (!adminRpcCapabilities.adminSettings && !manual) {
+        adminSettingsSyncState.status = 'setup'
+        updateAdminSettingsSyncUI()
+        return { ok: false, needsSetup: true }
+    }
+
+    const payload = getCurrentAdminSettingsPayload()
+    adminSettingsSyncState.status = 'syncing'
+    updateAdminSettingsSyncUI()
+
+    const { data, error } = await callAdminRpc('admin_upsert_settings', {
+        p_default_chart_days: payload.defaultChartDays,
+        p_auto_refresh_seconds: payload.autoRefreshSeconds,
+        p_excluded_ids: payload.excludedIds,
+        p_appearance_mode: payload.appearanceMode,
+        p_color_theme: payload.colorTheme,
+        p_metadata: {}
+    }, { silent: true })
+
+    if (error) {
+        if (isMissingRpcOrTableError(error)) {
+            adminRpcCapabilities.adminSettings = false
+            adminSettingsSyncState.needsSetup = true
+            adminSettingsSyncState.status = 'setup'
+            adminSettingsSyncState.error = null
+            updateAdminSettingsSyncUI()
+            renderSystemDiagnostics()
+            if (manual) showToast('Run supabase/sql/phase17_admin_settings.sql in Supabase SQL Editor first', 'error')
+            return { ok: false, needsSetup: true }
+        }
+        adminSettingsSyncState.status = 'error'
+        adminSettingsSyncState.error = error.message || 'Save failed'
+        updateAdminSettingsSyncUI()
+        renderSystemDiagnostics()
+        if (manual) showToast('Cloud sync failed: ' + (error.message || 'Unknown error'), 'error')
+        return { ok: false, error }
+    }
+
+    adminRpcCapabilities.adminSettings = true
+    adminSettingsSyncState.needsSetup = false
+    adminSettingsSyncState.error = null
+    adminSettingsSyncState.status = 'synced'
+    adminSettingsSyncState.lastSyncedAt = data?.settings?.updated_at || new Date().toISOString()
+    updateAdminSettingsSyncUI()
+    renderSystemDiagnostics()
+    if (manual) showToast('Settings synced to cloud')
+    return { ok: true, data }
+}
+
+function scheduleAdminSettingsCloudPush() {
+    if (_applyingCloudSettings) return
+    clearTimeout(_settingsPushTimeout)
+    _settingsPushTimeout = setTimeout(() => {
+        pushAdminSettingsToCloud({ manual: false })
+    }, 450)
+}
+
+async function syncAdminSettingsNow() {
+    const btn = document.getElementById('syncSettingsBtn')
+    if (btn) btn.disabled = true
+    try {
+        await pushAdminSettingsToCloud({ manual: true })
+    } finally {
+        if (btn) btn.disabled = false
+    }
+}
+
 // ── SETTINGS ──
 function debouncedSaveSettings() {
     clearTimeout(settingsTimeout)
@@ -104,6 +341,7 @@ async function saveSettings({ refreshExclusions = false } = {}) {
         autoRefreshSeconds: autoRefreshSeconds ?? prev.autoRefreshSeconds ?? 0,
         excluded_ids: exclEl ? exclEl.value : (prev.excluded_ids || '')
     })
+    scheduleAdminSettingsCloudPush()
     _lastRenderedSummaryRef = null
     await loadDashboardSummary()
     if (currentView !== 'settings' || refreshExclusions) {
@@ -129,6 +367,7 @@ function loadSettings({ fetchExclusions = true } = {}) {
 
     if (typeof syncAdminThemeUI === 'function') syncAdminThemeUI()
     renderAdminThemePicker()
+    updateAdminSettingsSyncUI()
     renderSystemDiagnostics()
     if (fetchExclusions) {
         renderExcludedUserPicker()
@@ -235,6 +474,7 @@ async function toggleProfileExclusion(userId) {
         autoRefreshSeconds: autoRefreshSeconds ?? prev.autoRefreshSeconds ?? 0,
         excluded_ids: next.join(', ')
     })
+    scheduleAdminSettingsCloudPush()
     _lastRenderedSummaryRef = null
     showToast(exists ? 'User included in analytics' : 'User excluded from analytics')
     await loadDashboardSummary()

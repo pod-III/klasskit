@@ -23,6 +23,7 @@ test.beforeEach(async ({ page }) => {
         savedLogs: [
           { id: 1, event_ts: '2026-12-20T11:00:00Z', level: 'info', source: 'progress', action: 'Progress_Saved', user_id: '${alice}', display_name: 'Alice', tool_key: 'quiz', canonical_tool: 'quiz', label: 'Saved unit quiz', metadata: { ref_id: 'quiz' } }
         ],
+        cloudSettings: null,
         block(key) {
           let resolve;
           const promise = new Promise((r) => { resolve = r; });
@@ -70,6 +71,22 @@ test.beforeEach(async ({ page }) => {
             (name === 'admin_search_profiles' && adminMock.failSearch) ||
             (name === 'admin_get_user_detail' && adminMock.failDetail)) {
           return { data: null, error: { message: 'Test failure' } };
+        }
+        if (name === 'admin_get_settings') {
+          if (!adminMock.cloudSettings) return { data: { exists: false, settings: null }, error: null };
+          return { data: { exists: true, settings: adminMock.cloudSettings }, error: null };
+        }
+        if (name === 'admin_upsert_settings') {
+          adminMock.cloudSettings = {
+            defaultChartDays: params.p_default_chart_days,
+            autoRefreshSeconds: params.p_auto_refresh_seconds,
+            excluded_ids: (params.p_excluded_ids || []).join(', '),
+            appearanceMode: params.p_appearance_mode,
+            colorTheme: params.p_color_theme,
+            metadata: params.p_metadata || {},
+            updated_at: '2026-12-20T12:10:00Z'
+          };
+          return { data: { ok: true, settings: adminMock.cloudSettings }, error: null };
         }
         if (name === 'admin_list_logs') return { data: {
           total: adminMock.savedLogs.length,
@@ -378,4 +395,23 @@ test('supports persistent admin_logs view, sync, manual entry, and live stream t
   await page.locator('#logsmode-live').click();
   await expect(page.locator('#logsSavedControls')).toBeHidden();
   await expect(page.locator('#logsTableSizeChip')).toBeHidden();
+});
+
+test('persists admin settings locally and syncs with cloud RPCs', async ({ page }) => {
+  await page.locator('#nav-settings').click();
+  await expect(page.locator('#settingsSyncBadge')).toHaveText('Local Cache');
+
+  await page.locator('#setting-range-30').click();
+  await page.locator('#setting-autorefresh-60').click();
+  await page.locator('#syncSettingsBtn').click();
+
+  await expect(page.locator('#toast-container')).toContainText('Settings synced to cloud');
+  await expect(page.locator('#settingsSyncBadge')).toHaveText('Cloud Synced');
+
+  const pushed = await page.evaluate(() => adminMock.cloudSettings);
+  expect(pushed).toMatchObject({
+    defaultChartDays: 30,
+    autoRefreshSeconds: 60,
+    excluded_ids: alice,
+  });
 });

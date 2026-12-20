@@ -1647,15 +1647,30 @@
                     <div class="lg:col-span-9 space-y-8">
                         <!-- Local Console Preferences & Analytics Exclusions -->
                         <div class="neo bg-card p-8">
-                            <div class="flex items-center gap-4 mb-8">
-                                <div
-                                    class="w-12 h-12 rounded-2xl bg-blue/20 border-4 border-blue/40 flex items-center justify-center">
-                                    <i data-lucide="sliders" class="w-6 h-6 text-blue-ink"></i>
+                            <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
+                                <div class="flex items-center gap-4">
+                                    <div
+                                        class="w-12 h-12 rounded-2xl bg-blue/20 border-4 border-blue/40 flex items-center justify-center flex-shrink-0">
+                                        <i data-lucide="sliders" class="w-6 h-6 text-blue-ink"></i>
+                                    </div>
+                                    <div>
+                                        <h2 class="font-heading text-2xl text-ink">Admin Preferences & Filters</h2>
+                                        <p class="text-ink-muted text-sm">Saved locally and synced to your admin account across devices</p>
+                                    </div>
                                 </div>
-                                <div>
-                                    <h2 class="font-heading text-2xl text-ink">Admin Preferences & Filters</h2>
-                                    <p class="text-ink-muted text-sm">Customize your local console appearance and test-account filters</p>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span id="settingsSyncBadge" class="chip bg-surface-muted text-ink-muted border-line-muted">Local Cache</span>
+                                    <span id="settingsLastSyncText" class="text-[11px] font-bold text-ink-muted">Not synced to cloud yet</span>
+                                    <button type="button" id="syncSettingsBtn" onclick="syncAdminSettingsNow()"
+                                        class="neo-btn px-3 py-1.5 bg-blue text-on-blue rounded-xl text-xs">
+                                        <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i> Sync Now
+                                    </button>
                                 </div>
+                            </div>
+
+                            <div id="settingsSetupBanner" class="hidden mb-6 p-4 rounded-2xl bg-orange/10 border-2 border-orange/30 text-orange-ink text-xs font-bold flex items-center gap-3">
+                                <i data-lucide="database" class="w-4 h-4 flex-shrink-0"></i>
+                                <span>Run <code class="font-mono font-bold">supabase/sql/phase17_admin_settings.sql</code> in Supabase SQL Editor to enable cloud sync via <code class="font-mono font-bold">public.admin_settings</code>. Local persistence remains active.</span>
                             </div>
 
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
