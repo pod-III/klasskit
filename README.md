@@ -248,13 +248,13 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 | :--- | :--- | :--- |
 | **Activity Bank** | `actbank` · [`apps/tools/actbank/`](./apps/tools/actbank/index.html) | Curated ESL Activities & Lesson Flow Bank |
 | **Class Tally** | `classtally` · [`apps/tools/classtally/`](./apps/tools/classtally/index.html) | Positive Classroom Engagement Tally Tool |
-| **Clock** | `clockcalendar` · [`apps/tools/clockcalendar/`](./apps/tools/clockcalendar/index.html) | Projector Classroom Clock & Timer Widget |
+| **Clock** `?player` | `clockcalendar` · [`apps/tools/clockcalendar/`](./apps/tools/clockcalendar/index.html) | Projector Classroom Clock & Timer Widget |
 | **Notes** | `lessonnotes` · [`apps/tools/lessonnotes/`](./apps/tools/lessonnotes/index.html) | Auto-Saving Digital Lesson Plan Notebook |
-| **Poster Studio** | `poster-studio` · [`apps/tools/poster-studio/`](./apps/tools/poster-studio/index.html) | Classroom Poster & Anchor Chart Maker |
+| **Poster Studio** `?player` | `poster-studio` · [`apps/tools/poster-studio/`](./apps/tools/poster-studio/index.html) | Classroom Poster & Anchor Chart Maker |
 | **Voice Meter** | `roar-snore` · [`apps/tools/roar-snore/`](./apps/tools/roar-snore/index.html) | Classroom Sound Monitor, Quiet Beast, Roar Battle & Bouncy Lab |
 | **Scoreboard** | `scoreboard` · [`apps/tools/scoreboard/`](./apps/tools/scoreboard/index.html) | High-Visibility Classroom Team Scoreboard |
 | **Scrambler** | `scrambler` · [`apps/tools/scrambler/`](./apps/tools/scrambler/index.html) | Word & Sentence Scramble Display Tool |
-| **Slides** | `presentations` · [`apps/tools/presentations/`](./apps/tools/presentations/index.html) | Quick Text-to-Slide Classroom Presenter |
+| **Slides** `?player` | `presentations` · [`apps/tools/presentations/`](./apps/tools/presentations/index.html) | Quick Text-to-Slide Classroom Presenter |
 | **Smart Dictionary** | `smart-dictionary` · [`apps/tools/smart-dictionary/`](./apps/tools/smart-dictionary/index.html) | Interactive Vocabulary Cards & Word Bank |
 | **Speedy Slides** | `speedyslides` · [`apps/tools/presentations/simple/`](./apps/tools/presentations/simple/index.html) | Fast Minimal Classroom Slide Builder |
 | **Spin Wheel** `?player` | `spinwheel` · [`apps/tools/spinwheel/`](./apps/tools/spinwheel/index.html) | 4-in-1 Picker Wheel & Elimination Grid |
