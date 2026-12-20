@@ -319,6 +319,61 @@
             --on-green: #ffffff;
             --on-orange: #ffffff;
             --shadow-color: #cbd5e1;
+            --cw-clue-scale: 1;
+        }
+
+        #print-heading:empty,
+        #print-subheading:empty,
+        #print-subheading.hidden {
+            display: none !important;
+        }
+
+        /* Landscape A4 dimensions & 1-page side-by-side layout (preview & print) */
+        .kk-sheet-screen #print-area.cw-landscape {
+            width: 297mm !important;
+            min-height: 207mm !important;
+            padding: 10mm 12mm 10mm !important;
+        }
+        .kk-sheet-screen #print-area.cw-landscape:not(.print-separate-pages):not(.print-grid-only):not(.print-custom-clues) {
+            display: grid !important;
+            grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+            grid-template-rows: auto 1fr auto;
+            column-gap: 14px;
+            row-gap: 8px;
+            align-items: start;
+        }
+        .kk-sheet-screen #print-area.cw-landscape:not(.print-separate-pages):not(.print-grid-only):not(.print-custom-clues) .cw-print-page1 {
+            display: contents !important;
+        }
+        .kk-sheet-screen #print-area.cw-landscape:not(.print-separate-pages):not(.print-grid-only):not(.print-custom-clues) .kk-print-header {
+            grid-column: 1 / -1;
+            margin-bottom: 0 !important;
+        }
+        .kk-sheet-screen #print-area.cw-landscape:not(.print-separate-pages):not(.print-grid-only):not(.print-custom-clues) .cw-print-stage {
+            grid-column: 1;
+            grid-row: 2;
+            margin: 0 !important;
+            align-self: stretch;
+        }
+        .kk-sheet-screen #print-area.cw-landscape:not(.print-separate-pages):not(.print-grid-only):not(.print-custom-clues) .cw-print-clues-wrap {
+            grid-column: 2;
+            grid-row: 2;
+            margin: 0 !important;
+        }
+        .kk-sheet-screen #print-area.cw-landscape:not(.print-separate-pages):not(.print-grid-only):not(.print-custom-clues) .cw-print-clues-grid {
+            grid-template-columns: 1fr;
+            gap: 8px;
+            margin-top: 0;
+        }
+        .kk-sheet-screen #print-area.cw-landscape:not(.print-separate-pages):not(.print-grid-only):not(.print-custom-clues) .kk-print-brand-footer:not(.kk-print-footer-p1) {
+            grid-column: 1 / -1;
+            grid-row: 3;
+        }
+        .kk-sheet-screen #print-area.cw-landscape.print-separate-pages .cw-print-page1,
+        .kk-sheet-screen #print-area.cw-landscape.print-separate-pages .cw-print-clues-wrap {
+            width: 297mm !important;
+            min-height: 207mm !important;
+            padding: 10mm 12mm 10mm !important;
         }
 
         /* --- PRINT STYLES --- */
@@ -595,7 +650,7 @@
                 align-items: flex-start;
                 gap: 6px;
                 font-family: 'Nunito', sans-serif !important;
-                font-size: 9.2pt !important;
+                font-size: calc(9.2pt * var(--cw-clue-scale, 1)) !important;
                 line-height: 1.38 !important;
                 padding-bottom: 3.5px;
                 margin-bottom: 3.5px;
@@ -681,7 +736,7 @@
                 margin-bottom: 5px;
             }
             #print-area.cw-clues-compact .print-clue {
-                font-size: 8.4pt !important;
+                font-size: calc(8.4pt * var(--cw-clue-scale, 1)) !important;
                 line-height: 1.3 !important;
                 padding-bottom: 2.5px;
                 margin-bottom: 2.5px;
@@ -700,7 +755,7 @@
                 margin-bottom: 4px;
             }
             #print-area.cw-clues-dense .print-clue {
-                font-size: 7.8pt !important;
+                font-size: calc(7.8pt * var(--cw-clue-scale, 1)) !important;
                 line-height: 1.24 !important;
                 padding-bottom: 1.5px;
                 margin-bottom: 1.5px;
@@ -722,7 +777,7 @@
                 margin-bottom: 8px;
             }
             #print-area.print-separate-pages:not(.cw-clues-compact):not(.cw-clues-dense) .print-clue {
-                font-size: 10.2pt !important;
+                font-size: calc(10.2pt * var(--cw-clue-scale, 1)) !important;
                 line-height: 1.45 !important;
                 padding-bottom: 5px;
                 margin-bottom: 5px;
@@ -1178,7 +1233,7 @@
                 align-items: flex-start;
                 gap: 6px;
                 font-family: 'Nunito', sans-serif !important;
-                font-size: 9.2pt !important;
+                font-size: calc(9.2pt * var(--cw-clue-scale, 1)) !important;
                 line-height: 1.38 !important;
                 padding-bottom: 3.5px;
                 margin-bottom: 3.5px;
@@ -1256,7 +1311,7 @@
                 margin-bottom: 5px;
             }
 .kk-sheet-screen #print-area.cw-clues-compact .print-clue {
-                font-size: 8.4pt !important;
+                font-size: calc(8.4pt * var(--cw-clue-scale, 1)) !important;
                 line-height: 1.3 !important;
                 padding-bottom: 2.5px;
                 margin-bottom: 2.5px;
@@ -1274,7 +1329,7 @@
                 margin-bottom: 4px;
             }
 .kk-sheet-screen #print-area.cw-clues-dense .print-clue {
-                font-size: 7.8pt !important;
+                font-size: calc(7.8pt * var(--cw-clue-scale, 1)) !important;
                 line-height: 1.24 !important;
                 padding-bottom: 1.5px;
                 margin-bottom: 1.5px;
@@ -1295,7 +1350,7 @@
                 margin-bottom: 8px;
             }
 .kk-sheet-screen #print-area.print-separate-pages:not(.cw-clues-compact):not(.cw-clues-dense) .print-clue {
-                font-size: 10.2pt !important;
+                font-size: calc(10.2pt * var(--cw-clue-scale, 1)) !important;
                 line-height: 1.45 !important;
                 padding-bottom: 5px;
                 margin-bottom: 5px;
@@ -1546,6 +1601,87 @@
     color: var(--on-blue);
     border-color: var(--border-ink);
     box-shadow: 2px 2px 0 color-mix(in srgb, var(--ink-primary) 18%, transparent);
+}
+
+.cw-pill-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 0.4rem 0.6rem;
+    border-radius: 0.7rem;
+    border: 2px solid var(--border-secondary);
+    background: color-mix(in srgb, var(--bg-surface) 75%, transparent);
+    color: var(--ink-muted);
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: 0.72rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.cw-pill-btn:hover:not(.active) {
+    border-color: var(--border-ink);
+    color: var(--ink-primary);
+}
+.cw-pill-btn.active {
+    background: var(--color-blue);
+    color: var(--on-blue);
+    border-color: var(--border-ink);
+    box-shadow: 2px 2px 0 color-mix(in srgb, var(--ink-primary) 18%, transparent);
+}
+
+/* Landscape @media print overrides */
+@media print {
+    html:has(#print-area.cw-landscape),
+    html:has(#print-area.cw-landscape) body {
+        width: 297mm !important;
+    }
+    #print-area.cw-landscape {
+        width: 297mm !important;
+        min-height: 207mm !important;
+        padding: 10mm 12mm 10mm !important;
+    }
+    #print-area.cw-landscape:not(.print-separate-pages):not(.print-grid-only):not(.print-custom-clues) {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+        grid-template-rows: auto 1fr auto;
+        column-gap: 14px;
+        row-gap: 8px;
+        align-items: start;
+    }
+    #print-area.cw-landscape:not(.print-separate-pages):not(.print-grid-only):not(.print-custom-clues) .cw-print-page1 {
+        display: contents !important;
+    }
+    #print-area.cw-landscape:not(.print-separate-pages):not(.print-grid-only):not(.print-custom-clues) .kk-print-header {
+        grid-column: 1 / -1;
+        margin-bottom: 0 !important;
+    }
+    #print-area.cw-landscape:not(.print-separate-pages):not(.print-grid-only):not(.print-custom-clues) .cw-print-stage {
+        grid-column: 1;
+        grid-row: 2;
+        margin: 0 !important;
+        align-self: stretch;
+    }
+    #print-area.cw-landscape:not(.print-separate-pages):not(.print-grid-only):not(.print-custom-clues) .cw-print-clues-wrap {
+        grid-column: 2;
+        grid-row: 2;
+        margin: 0 !important;
+    }
+    #print-area.cw-landscape:not(.print-separate-pages):not(.print-grid-only):not(.print-custom-clues) .cw-print-clues-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+        margin-top: 0;
+    }
+    #print-area.cw-landscape:not(.print-separate-pages):not(.print-grid-only):not(.print-custom-clues) .kk-print-brand-footer:not(.kk-print-footer-p1) {
+        grid-column: 1 / -1;
+        grid-row: 3;
+    }
+    #print-area.cw-landscape.print-separate-pages .cw-print-page1,
+    #print-area.cw-landscape.print-separate-pages .cw-print-clues-wrap {
+        width: 297mm !important;
+        min-height: 207mm !important;
+        padding: 10mm 12mm 10mm !important;
+    }
 }
 
 .cw-print-word-bank {

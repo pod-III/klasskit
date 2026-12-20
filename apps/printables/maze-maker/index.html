@@ -18,6 +18,7 @@
     <script src="/supabase.js"></script>
     <script src="../../../components/bulk-import-modal.js"></script>
     <script src="../../../components/sets-library.js"></script>
+    <script src="../../../components/media-input.js"></script>
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -586,6 +587,14 @@
                                 <textarea id="ws-quick-input2" spellcheck="false" rows="5" class="kk-qp-input custom-scrollbar mt-1.5" placeholder="PLAYED, WALKED, JUMPED..."></textarea>
                             </div>
                         </div>
+                        <div class="grid grid-cols-2 gap-2 mt-2.5">
+                            <button type="button" data-quick-orient="portrait" class="kk-qp-action-btn justify-center" title="Portrait A4">
+                                <i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i><span>Portrait</span>
+                            </button>
+                            <button type="button" data-quick-orient="landscape" class="kk-qp-action-btn justify-center" title="Landscape A4">
+                                <i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i><span>Landscape</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
                 <button type="button" id="ws-quick-build-btn" class="btn-chunky kk-qp-cta" title="Build (Ctrl+Enter)">
@@ -710,6 +719,27 @@
                     <!-- Inline Status -->
                     <p id="status" role="status" aria-live="polite"
                         class="hidden px-3 py-2 rounded-xl text-xs font-extrabold bg-pink/20 text-ink border-2 border-pink shadow-hard-sm animate-pop-in"></p>
+
+                    <!-- Optional Tile Images (KlassKitMediaInput) -->
+                    <div class="space-y-2 pt-3 border-t-2 border-dashed border-line-muted">
+                        <div class="flex items-center justify-between gap-2">
+                            <button type="button" id="word-image-toggle" aria-expanded="false"
+                                class="flex items-center gap-1.5 text-[11px] font-bold text-ink-muted hover:text-ink uppercase tracking-widest transition-colors cursor-pointer">
+                                <i data-lucide="image" class="w-3.5 h-3.5 text-orange-ink"></i>
+                                <span>Tile Images</span>
+                                <span id="word-image-count" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-orange/15 text-ink border border-ink/30">0</span>
+                                <i id="word-image-chevron" data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform"></i>
+                            </button>
+                            <select id="image-display-mode" class="p-1 bg-surface-muted border-2 border-ink rounded-lg text-ink font-bold text-[10px] focus:outline-none focus:border-blue cursor-pointer" title="How to display attached images on tiles">
+                                <option value="both">Word + Image</option>
+                                <option value="image">Image Only</option>
+                                <option value="text">Text Only</option>
+                            </select>
+                        </div>
+                        <div id="word-image-body" class="hidden">
+                            <div id="word-image-panel" class="space-y-1.5 max-h-56 overflow-y-auto custom-scrollbar pr-0.5"></div>
+                        </div>
+                    </div>
                 </section>
 
                 <!-- TAB 2: MAZE & SHEET -->
@@ -749,6 +779,20 @@
                         </div>
                     </div>
 
+                    <!-- Text / Word Size Slider -->
+                    <div class="space-y-2 pt-3 border-t-2 border-dashed border-line-muted">
+                        <div class="flex justify-between items-end">
+                            <label for="text-size-slider" class="text-[11px] font-bold text-ink-muted uppercase tracking-widest">Word Size</label>
+                            <output id="text-size-display" for="text-size-slider" class="font-heading font-bold text-sm text-orange-ink">100%</output>
+                        </div>
+                        <input type="range" id="text-size-slider" min="80" max="130" step="5" value="100"
+                            class="w-full h-3 bg-surface-muted rounded-full appearance-none cursor-pointer accent-orange border-2 border-ink" />
+                        <div class="flex justify-between text-[10px] font-bold text-ink-muted">
+                            <span>SMALL (80%)</span>
+                            <span>LARGE (130%)</span>
+                        </div>
+                    </div>
+
                     <!-- Styling & Clues -->
                     <div class="space-y-2.5 pt-3 border-t-2 border-dashed border-line-muted">
                         <label class="text-[11px] font-bold text-ink-muted uppercase tracking-widest block">Handout Options</label>
@@ -780,9 +824,9 @@
                     <div class="space-y-2 pt-3 border-t-2 border-dashed border-line-muted">
                         <label class="text-[11px] font-bold text-ink-muted uppercase tracking-widest block">Worksheet Header</label>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <input id="custom-title" type="text" value="Maze Handout" placeholder="Worksheet Title"
+                            <input id="custom-title" type="text" value="" placeholder="Worksheet Title (optional)"
                                 class="w-full p-2 bg-surface-muted border-2 border-ink  rounded-lg text-ink font-bold text-xs focus:outline-none focus:border-blue" />
-                            <input id="custom-subtitle" type="text" value="Follow the correct path from START to FINISH." placeholder="Student instructions..."
+                            <input id="custom-subtitle" type="text" value="" placeholder="Student instructions (optional)"
                                 class="w-full p-2 bg-surface-muted border-2 border-ink  rounded-lg text-ink font-semibold text-xs focus:outline-none focus:border-blue" />
                         </div>
                     </div>
@@ -1186,26 +1230,41 @@
 
                 const solPoints = path.map(([r, c]) => centerOf(r, c).join(',')).join(' ');
 
-                let tilesSvg = '';
+                const tilesSvgParts = [];
+                const imgMode = el.imageDisplayMode?.value || 'both';
+                const textScale = (parseInt(el.textSizeSlider?.value, 10) || 100) / 100;
                 for (let r = 0; r < rows; r++) {
                     for (let c = 0; c < cols; c++) {
                         const cell = grid[r][c];
                         const x = padSide + c * (cellW + gap);
                         const y = padTop + r * (cellH + gap);
                         const len = cell.label.length;
-                        const fontSize = len > 11 ? 15 : len > 8 ? 18 : len > 6 ? 21 : 24;
+                        const baseFontSize = len > 11 ? 15 : len > 8 ? 18 : len > 6 ? 21 : 24;
+                        const fontSize = Math.round(baseFontSize * textScale);
                         const isStart = r === 0 && c === 0;
                         const isEnd = r === rows - 1 && c === cols - 1;
+                        const imgSrc = imgMode !== 'text' ? resolveWordImage(cell.label) : '';
+                        let contentSvg = '';
+                        if (imgSrc && imgMode === 'image') {
+                            contentSvg = `<image href="${escapeXml(imgSrc)}" x="${x + 18}" y="${y + 8}" width="${cellW - 36}" height="${cellH - 16}" preserveAspectRatio="xMidYMid meet" />`;
+                        } else if (imgSrc && imgMode === 'both') {
+                            const smallFont = Math.max(10, Math.round(Math.min(fontSize, 15)));
+                            contentSvg = `<image href="${escapeXml(imgSrc)}" x="${x + 24}" y="${y + 7}" width="${cellW - 48}" height="${cellH - 36}" preserveAspectRatio="xMidYMid meet" />`
+                                + `<text class="maze-tile-text" x="${x + cellW / 2}" y="${y + cellH - 14}" text-anchor="middle" dominant-baseline="middle" font-size="${smallFont}">${escapeXml(cell.label)}</text>`;
+                        } else {
+                            contentSvg = `<text class="maze-tile-text" x="${x + cellW / 2}" y="${y + cellH / 2 + 2}" text-anchor="middle" dominant-baseline="middle" font-size="${fontSize}">${escapeXml(cell.label)}</text>`;
+                        }
 
-                        tilesSvg += `
+                        tilesSvgParts.push(`
                         <g class="maze-tile-group" data-r="${r}" data-c="${c}" data-path="${cell.isPath ? 1 : 0}" data-step="${cell.stepIdx}">
                             <rect class="maze-tile-bg" x="${x}" y="${y}" width="${cellW}" height="${cellH}" rx="16" stroke-width="4" />
                             ${isStart ? `<rect x="${x + 8}" y="${y - 12}" width="66" height="22" rx="11" fill="#00d063" stroke="#1e293b" stroke-width="2.5"/><text x="${x + 41}" y="${y + 3}" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="11" font-weight="700" fill="#1e293b">START</text>` : ''}
                             ${isEnd ? `<rect x="${x + cellW - 76}" y="${y + cellH - 10}" width="68" height="22" rx="11" fill="#ff4785" stroke="#1e293b" stroke-width="2.5"/><text x="${x + cellW - 42}" y="${y + cellH + 5}" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="11" font-weight="700" fill="#ffffff">FINISH</text>` : ''}
-                            <text class="maze-tile-text" x="${x + cellW / 2}" y="${y + cellH / 2 + 2}" text-anchor="middle" dominant-baseline="middle" font-size="${fontSize}">${escapeXml(cell.label)}</text>
-                        </g>`;
+                            ${contentSvg}
+                        </g>`);
                     }
                 }
+                const tilesSvg = tilesSvgParts.join('');
 
                 const [sx, sy] = centerOf(0, 0);
                 const [ex, ey] = centerOf(rows - 1, cols - 1);
@@ -1362,20 +1421,42 @@
 
                 const solPts = path.map(([r, c]) => `${cx(c)},${cy(r)}`).join(' ');
 
-                let tokensSvg = '';
+                const tokensSvgParts = [];
+                const imgMode = el.imageDisplayMode?.value || 'both';
+                const textScale = (parseInt(el.textSizeSlider?.value, 10) || 100) / 100;
                 tokens.forEach((tok, key) => {
                     const [r, c] = key.split(',').map(Number);
                     const x = cx(c);
                     const y = cy(r);
                     const len = tok.label.length;
-                    const fontSize = len > 8 ? 11 : len > 5 ? 13 : len > 2 ? 15 : 20;
-                    const pillW = Math.min(cellSize - 10, Math.max(32, len * (fontSize * 0.68) + 14));
-                    tokensSvg += `
-                    <g pointer-events="none">
-                        <rect x="${x - pillW / 2}" y="${y - 14}" width="${pillW}" height="28" rx="9" fill="#fef3c7" stroke="#1e293b" stroke-width="2.5" />
-                        <text x="${x}" y="${y + 1}" text-anchor="middle" dominant-baseline="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="${fontSize}" fill="#1e293b">${escapeXml(tok.label)}</text>
-                    </g>`;
+                    const baseFontSize = len > 8 ? 11 : len > 5 ? 13 : len > 2 ? 15 : 20;
+                    const fontSize = Math.round(baseFontSize * textScale);
+                    const imgSrc = imgMode !== 'text' ? resolveWordImage(tok.label) : '';
+                    if (imgSrc && imgMode === 'image') {
+                        tokensSvgParts.push(`
+                        <g pointer-events="none">
+                            <rect x="${x - 24}" y="${y - 24}" width="48" height="48" rx="10" fill="#fef3c7" stroke="#1e293b" stroke-width="2.5" />
+                            <image href="${escapeXml(imgSrc)}" x="${x - 20}" y="${y - 20}" width="40" height="40" preserveAspectRatio="xMidYMid meet" />
+                        </g>`);
+                    } else if (imgSrc && imgMode === 'both') {
+                        const smallFont = Math.max(9, Math.round(Math.min(fontSize, 12)));
+                        const pillW = Math.min(cellSize - 8, Math.max(46, len * (smallFont * 0.68) + 12));
+                        tokensSvgParts.push(`
+                        <g pointer-events="none">
+                            <rect x="${x - pillW / 2}" y="${y - 24}" width="${pillW}" height="48" rx="10" fill="#fef3c7" stroke="#1e293b" stroke-width="2.5" />
+                            <image href="${escapeXml(imgSrc)}" x="${x - 14}" y="${y - 21}" width="28" height="26" preserveAspectRatio="xMidYMid meet" />
+                            <text x="${x}" y="${y + 15}" text-anchor="middle" dominant-baseline="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="${smallFont}" fill="#1e293b">${escapeXml(tok.label)}</text>
+                        </g>`);
+                    } else {
+                        const pillW = Math.min(cellSize - 10, Math.max(32, len * (fontSize * 0.68) + 14));
+                        tokensSvgParts.push(`
+                        <g pointer-events="none">
+                            <rect x="${x - pillW / 2}" y="${y - 14}" width="${pillW}" height="28" rx="9" fill="#fef3c7" stroke="#1e293b" stroke-width="2.5" />
+                            <text x="${x}" y="${y + 1}" text-anchor="middle" dominant-baseline="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="${fontSize}" fill="#1e293b">${escapeXml(tok.label)}</text>
+                        </g>`);
+                    }
                 });
+                const tokensSvg = tokensSvgParts.join('');
 
                 const startX = cx(0);
                 const startY = padTop - 22;
@@ -1432,6 +1513,10 @@
                 reroll: $('reroll-btn'),
                 printBtn: $('print-btn'),
                 printKeyBtn: $('print-key-btn'),
+                textSizeSlider: $('text-size-slider'),
+                textSizeDisplay: $('text-size-display'),
+                imageDisplayMode: $('image-display-mode'),
+                wordImagePanel: $('word-image-panel'),
                 themeBtn: $('theme-btn'),
                 helpBtn: $('help-btn'),
                 bulkBtn: $('bulk-import-btn'),
@@ -1457,6 +1542,76 @@
             };
 
             let currentMaze = null;
+            let wordImages = {};
+            let wordImagePanelCtrl = null;
+            const resolvedImgCache = new Map();
+            const pendingImgResolutions = new Set();
+
+            function normalizeWordKey(word) {
+                return String(word || '').trim().toUpperCase();
+            }
+
+            function normalizeWordImagesMap(rawMap) {
+                const src = window.KlassKitMediaInput?.normalizeImageMap
+                    ? window.KlassKitMediaInput.normalizeImageMap(rawMap)
+                    : (rawMap && typeof rawMap === 'object' ? rawMap : {});
+                const out = {};
+                Object.keys(src).forEach((k) => {
+                    const nk = normalizeWordKey(k);
+                    if (nk && typeof src[k] === 'string' && src[k].trim()) {
+                        out[nk] = src[k].trim();
+                    }
+                });
+                return out;
+            }
+
+            function resolveWordImage(word) {
+                const key = normalizeWordKey(word);
+                if (!key) return '';
+                const raw = wordImages[key] || '';
+                if (!raw) return '';
+                if (raw.startsWith('data:') || raw.startsWith('blob:') || raw.startsWith('http://') || raw.startsWith('https://') || raw.startsWith('/')) {
+                    return raw;
+                }
+                return resolvedImgCache.get(raw) || '';
+            }
+
+            function renderMazeSVGs() {
+                if (!currentMaze) return;
+                const svg = currentMaze.type === 'wall-maze'
+                    ? renderWallMazeSVG(currentMaze)
+                    : renderWordPathSVG(currentMaze);
+                el.wrapper.innerHTML = svg;
+                el.printSvg.innerHTML = svg;
+            }
+
+            function hydrateMazeImages() {
+                if (!window.KlassKitMediaInput || typeof window.KlassKitMediaInput.resolveUrl !== 'function') return;
+                const toResolve = [];
+                Object.values(wordImages).forEach((raw) => {
+                    if (!raw || resolvedImgCache.has(raw) || pendingImgResolutions.has(raw)) return;
+                    if (raw.startsWith('data:') || raw.startsWith('blob:') || raw.startsWith('http://') || raw.startsWith('https://') || raw.startsWith('/')) return;
+                    toResolve.push(raw);
+                    pendingImgResolutions.add(raw);
+                });
+                if (!toResolve.length) return;
+                Promise.all(toResolve.map((raw) =>
+                    window.KlassKitMediaInput.resolveUrl(raw)
+                        .then((url) => ({ raw, url }))
+                        .catch(() => ({ raw, url: '' }))
+                )).then((results) => {
+                    let changed = false;
+                    results.forEach(({ raw, url }) => {
+                        pendingImgResolutions.delete(raw);
+                        if (url && resolvedImgCache.get(raw) !== url) {
+                            resolvedImgCache.set(raw, url);
+                            changed = true;
+                        }
+                    });
+                    if (changed) renderMazeSVGs();
+                });
+            }
+
             let showAnswers = false;
             let zoomLevel = 1;
             let spotlightStep = null;
@@ -1671,16 +1826,13 @@
                 foundSteps.clear();
                 spotlightStep = null;
 
-                const svg = mode === 'wall-maze'
-                    ? renderWallMazeSVG(currentMaze)
-                    : renderWordPathSVG(currentMaze);
-
-                el.wrapper.innerHTML = svg;
-                el.printSvg.innerHTML = svg;
+                renderMazeSVGs();
+                hydrateMazeImages();
                 el.canvasStatsPill.textContent = `${currentMaze.rows}×${currentMaze.cols} · ${currentMaze.checkpoints.length} ${mode === 'wall-maze' ? 'checkpoints' : 'steps'}`;
 
                 renderChecklist();
                 renderPrintFooter(false);
+                if (wordImagePanelCtrl) wordImagePanelCtrl.render();
                 if (!skipPersist) persistState();
             }
 
@@ -1689,6 +1841,9 @@
                 return {
                     mode: choice('maze-mode', 'word-path'),
                     size: parseInt(el.slider.value, 10) || 6,
+                    textSize: parseInt(el.textSizeSlider?.value, 10) || 100,
+                    imageDisplayMode: el.imageDisplayMode?.value || 'both',
+                    wordImages: { ...wordImages },
                     letterCase: choice('letter-case', 'upper'),
                     footerMode: el.footerMode.value,
                     shuffleTargets: el.shuffleTargets.checked,
@@ -1708,6 +1863,15 @@
                 syncModeLabels();
                 if (d.size) el.slider.value = String(d.size);
                 syncModeLabels();
+                if (d.textSize && el.textSizeSlider) {
+                    el.textSizeSlider.value = String(d.textSize);
+                    if (el.textSizeDisplay) el.textSizeDisplay.textContent = `${d.textSize}%`;
+                }
+                if (d.imageDisplayMode && el.imageDisplayMode) el.imageDisplayMode.value = d.imageDisplayMode;
+                if (d.wordImages && typeof d.wordImages === 'object') {
+                    wordImages = normalizeWordImagesMap(d.wordImages);
+                    hydrateMazeImages();
+                }
                 if (d.letterCase) setRadio('letter-case', d.letterCase);
                 if (d.footerMode) el.footerMode.value = d.footerMode;
                 if (typeof d.shuffleTargets === 'boolean') el.shuffleTargets.checked = d.shuffleTargets;
@@ -1716,8 +1880,10 @@
                 if (typeof d.targets === 'string') el.targetInput.value = d.targets;
                 if (typeof d.decoys === 'string') el.decoyInput.value = d.decoys;
                 if (d.orient) setRadio('page-orient', d.orient);
+                syncQuickOrientUI();
                 if (el.fullBoardPrint) el.fullBoardPrint.checked = Boolean(d.fullBoardPrint);
                 updateWordBadges();
+                if (wordImagePanelCtrl) wordImagePanelCtrl.render();
                 window.__kkSyncQuick?.();
             }
 
@@ -1763,8 +1929,10 @@
                         }
                     },
                     createBlankWorkspace() {
+                        wordImages = {};
                         applyWorkspaceData({
-                            mode: 'word-path', size: 6, title: 'Maze Handout', subtitle: 'Follow the correct path from START to FINISH.',
+                            mode: 'word-path', size: 6, textSize: 100, imageDisplayMode: 'both', wordImages: {},
+                            title: '', subtitle: '',
                             targets: '', decoys: '', shuffleTargets: true, fullBoardPrint: false, activeSetId: null
                         });
                         applyPage();
@@ -1780,12 +1948,16 @@
             let previewAsKey = false;
             function preparePrint(asKey) {
                 applyPage();
-                const baseTitle = el.customTitle.value.trim() || 'Maze Handout';
-                const baseSub = el.customSubtitle.value.trim() || 'Follow the correct path from START to FINISH.';
+                const baseTitle = el.customTitle.value.trim();
+                const baseSub = el.customSubtitle.value.trim();
                 el.printArea.classList.toggle('show-answers', asKey);
                 el.printArea.classList.toggle('print-full-board', Boolean(el.fullBoardPrint?.checked) && !asKey);
-                el.printHeading.textContent = asKey ? `${baseTitle} — Teacher Key` : baseTitle;
-                el.printSubheading.textContent = asKey ? 'Dashed pink path shows the complete solution.' : baseSub;
+                const headingText = asKey ? (baseTitle ? `${baseTitle} — Teacher Key` : 'Teacher Key') : baseTitle;
+                el.printHeading.textContent = headingText;
+                el.printHeading.style.display = headingText ? '' : 'none';
+                const subText = asKey ? 'Dashed pink path shows the complete solution.' : baseSub;
+                el.printSubheading.textContent = subText;
+                el.printSubheading.style.display = subText ? '' : 'none';
                 renderPrintFooter(asKey);
             }
 
@@ -1818,6 +1990,77 @@
                 syncModeLabels();
                 persistState();
             });
+
+            function syncQuickOrientUI() {
+                const orient = choice('page-orient', 'portrait');
+                document.querySelectorAll('[data-quick-orient]').forEach((btn) => {
+                    const active = btn.getAttribute('data-quick-orient') === orient;
+                    btn.classList.toggle('bg-blue', active);
+                    btn.classList.toggle('text-on-blue', active);
+                    btn.setAttribute('aria-pressed', String(active));
+                });
+            }
+
+            document.querySelectorAll('[data-quick-orient]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const orient = btn.getAttribute('data-quick-orient') || 'portrait';
+                    setRadio('page-orient', orient);
+                    applyPage();
+                    syncQuickOrientUI();
+                    persistState();
+                    window.__kkWorksheetView?.fit?.();
+                });
+            });
+
+            document.querySelectorAll('input[name="page-orient"]').forEach((r) => {
+                r.addEventListener('change', syncQuickOrientUI);
+            });
+
+            if (el.textSizeSlider) {
+                el.textSizeSlider.addEventListener('input', () => {
+                    if (el.textSizeDisplay) el.textSizeDisplay.textContent = `${el.textSizeSlider.value}%`;
+                    renderMazeSVGs();
+                    persistState();
+                });
+            }
+
+            if (el.imageDisplayMode) {
+                el.imageDisplayMode.addEventListener('change', () => {
+                    renderMazeSVGs();
+                    persistState();
+                });
+            }
+
+            if (el.wordImagePanel && window.KlassKitMediaInput && typeof window.KlassKitMediaInput.mountWordImagePanel === 'function') {
+                wordImagePanelCtrl = window.KlassKitMediaInput.mountWordImagePanel({
+                    toggleBtn: $('word-image-toggle'),
+                    panelEl: $('word-image-body'),
+                    chevronEl: $('word-image-chevron'),
+                    listEl: el.wordImagePanel,
+                    countEl: $('word-image-count'),
+                    prefix: 'mm',
+                    toolId: CLOUD_TOOL_KEY,
+                    getSetId: () => (mazeSetsLib ? mazeSetsLib.getActiveId() : null) || 'default',
+                    getWords: () => [...new Set([...parseList(el.targetInput.value), ...parseList(el.decoyInput.value)].map(normalizeWordKey).filter(Boolean))],
+                    getImages: () => wordImages,
+                    setImage(word, url) {
+                        const key = normalizeWordKey(word);
+                        if (!key) return;
+                        if (url) wordImages[key] = url;
+                        else delete wordImages[key];
+                        renderMazeSVGs();
+                        hydrateMazeImages();
+                        persistState();
+                    },
+                    onChange: () => {
+                        renderMazeSVGs();
+                        hydrateMazeImages();
+                        persistState();
+                    },
+                    onToast: (msg, type) => showToast(msg, type)
+                });
+            }
+            syncQuickOrientUI();
             el.slider.addEventListener('change', () => {
                 generate(true);
                 playSound('pop');
@@ -2163,8 +2406,14 @@ DECOY: LION, TIGER, ZEBRA, EAGLE, CAMEL, BEAR, WOLF, MONKEY, HORSE, PANDA, KOALA
                         setRadio('maze-mode', result.mode);
                         syncModeLabels();
                     }
-                    if (result.title) el.customTitle.value = result.title;
-                    if (result.subtitle) el.customSubtitle.value = result.subtitle;
+                    const isAppend = Boolean(opts && opts.append && el.targetInput.value.trim());
+                    if (!isAppend) {
+                        el.customTitle.value = result.title || '';
+                        el.customSubtitle.value = result.subtitle || '';
+                    } else {
+                        if (result.title) el.customTitle.value = result.title;
+                        if (result.subtitle) el.customSubtitle.value = result.subtitle;
+                    }
 
                     const mergeUnique = (existingList, incomingList) => {
                         const out = [];
