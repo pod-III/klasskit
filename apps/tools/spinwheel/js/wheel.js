@@ -4,7 +4,6 @@
 (function () {
   'use strict';
 
-  const STORAGE_KEY = 'multispin_library_v2';
   const SESSION_STORAGE_KEY = 'multispin_session';
   const SESSION_KEY = 'multispin_session_state';
 
@@ -168,29 +167,6 @@
     } finally {
       msApplyingWorkspace = false;
     }
-  }
-
-  function normalizeWheelSetRecord(item, fallbackIdPrefix = 'ms') {
-    if (!item || typeof item !== 'object') return null;
-    const title = String(item.title || item.name || 'Untitled Wheel').trim() || 'Untitled Wheel';
-    const wheels = Array.isArray(item.wheels)
-      ? ensureThreeWheels(migrateOptions(item.wheels))
-      : defaultBlankWheels();
-    const ts = item.lastUsed || item.updatedAt || item.updated || item.createdAt || Date.now();
-    return {
-      ...item,
-      id: item.id !== undefined && item.id !== null ? item.id : `${fallbackIdPrefix}_${Date.now()}`,
-      title,
-      name: title,
-      wheels,
-      activeWheelCount: window.SpinSuite.clamp(Number(item.activeWheelCount || 2), 1, 3),
-      history: Array.isArray(item.history) ? [...item.history] : [],
-      totalSpins: Number(item.totalSpins || 0),
-      createdAt: item.createdAt || ts,
-      updatedAt: item.updatedAt || ts,
-      lastUsed: item.lastUsed || ts,
-      usageCount: item.usageCount || 0
-    };
   }
 
   function onContentChange() {
@@ -1222,17 +1198,18 @@
       appId: 'multispin',
       title: 'My Library',
       accentColor: 'blue',
-      unitLabel: 'wheel',
-      unitLabelPlural: 'wheels',
+      unitLabel: 'list',
+      unitLabelPlural: 'lists',
       untitledLabel: 'Untitled Wheel',
       unsavedSessionLabel: 'Unsaved Wheel',
       mountBar: '#sets-library-slot',
       storageKey: SESSION_STORAGE_KEY,
-      libraryKey: STORAGE_KEY,
-      cloudToolKey: STORAGE_KEY,
+      libraryKey: window.SpinSuite.SHARED_LIBRARY_KEY,
+      metaKey: 'kk_spinwheel_meta_wheel_v1',
+      cloudToolKey: window.SpinSuite.SHARED_CLOUD_TOOL_KEY,
       useToolSetsTable: true,
-      prepareCloudSet: (s) => normalizeWheelSetRecord(s) || s,
-      hydrateCloudSet: (s) => normalizeWheelSetRecord(s) || s,
+      prepareCloudSet: (s) => window.SpinSuite.normalizeSharedSetRecord(s, 'ms') || s,
+      hydrateCloudSet: (s) => window.SpinSuite.normalizeSharedSetRecord(s, 'ms') || s,
       enableCtrlS: true,
       onToast: window.SpinSuite.toast,
       getWorkspace: getWheelWorkspaceSnapshot,
@@ -1249,99 +1226,107 @@
           { source: 'blank' }
         ),
       isWorkspacePristine: (ws) => !ws || !Array.isArray(ws.wheels) || ws.wheels.every((w) => !w?.options?.length),
-      serializeSet: (payload, title) => ({
-        name: String(title || payload?.name || 'Untitled Wheel'),
-        wheels: ensureThreeWheels(migrateOptions(payload?.wheels || appState.data.wheels || [])),
-        activeWheelCount: Number(payload?.activeWheelCount || appState.data.activeWheelCount || 1),
-        history: Array.isArray(payload?.history) ? [...payload.history] : [],
-        totalSpins: Number(payload?.totalSpins || 0)
-      }),
-      deserializeSet: (rec) => ({
-        name: String(rec?.title || rec?.name || ''),
-        wheels: Array.isArray(rec?.wheels) ? ensureThreeWheels(migrateOptions(rec.wheels)) : defaultBlankWheels(),
-        activeWheelCount: Number(rec?.activeWheelCount || 2),
-        history: Array.isArray(rec?.history) ? [...rec.history] : [],
-        totalSpins: Number(rec?.totalSpins || 0)
-      }),
-      getSetMeta: (rec) => {
-        const active = Array.isArray(rec?.wheels)
-          ? rec.wheels.filter((w) => Array.isArray(w?.options) && w.options.length > 0).length
-          : 0;
-        return `${active} active wheel${active === 1 ? '' : 's'}`;
+      serializeSet: (payload, title, baseRec) => {
+        const hasWheels = Array.isArray(payload?.wheels) && payload.wheels.length > 0;
+        const wheels = hasWheels
+          ? ensureThreeWheels(migrateOptions(payload.wheels))
+          : (() => {
+              const w = defaultBlankWheels();
+              const extracted = window.SpinSuite.extractItemsFromSet(payload);
+              w[0] = { name: 'Wheel A', label: String(title || payload?.name || 'Options'), options: extracted.map((it) => makeOpt(it.text || it.name, it.img || null)) };
+              return w;
+            })();
+        const synced = window.SpinSuite.syncSharedFields(wheels[0]?.options || [], title, baseRec, hasWheels ? 'wheel' : undefined);
+        return {
+          ...synced,
+          wheels,
+          activeWheelCount: Number(payload?.activeWheelCount || (hasWheels ? appState.data.activeWheelCount : 1) || 1),
+          history: Array.isArray(payload?.history) ? [...payload.history] : [],
+          totalSpins: Number(payload?.totalSpins || 0)
+        };
       },
-      legacyImport: async ({ currentSets, currentWorkspace }) => {
-        let activeId = null;
+      deserializeSet: (rec) => {
+        const hasWheels = Array.isArray(rec?.wheels) && rec.wheels.some((w) => Array.isArray(w?.options) && w.options.length > 0);
+        if (hasWheels) {
+          return {
+            name: String(rec?.title || rec?.name || ''),
+            wheels: ensureThreeWheels(migrateOptions(rec.wheels)),
+            activeWheelCount: Number(rec?.activeWheelCount || 2),
+            history: Array.isArray(rec?.history) ? [...rec.history] : [],
+            totalSpins: Number(rec?.totalSpins || 0)
+          };
+        }
+        const sharedItems = window.SpinSuite.extractItemsFromSet(rec);
+        const wheels = defaultBlankWheels();
+        wheels[0] = {
+          name: 'Wheel A',
+          label: String(rec?.title || rec?.name || 'Options'),
+          options: sharedItems.map((it) => makeOpt(it.text || it.name, it.img || null))
+        };
+        return {
+          name: String(rec?.title || rec?.name || ''),
+          wheels,
+          activeWheelCount: 1,
+          history: Array.isArray(rec?.history) ? [...rec.history] : [],
+          totalSpins: Number(rec?.totalSpins || 0)
+        };
+      },
+      getSetMeta: (rec) => window.SpinSuite.getSharedSetMeta(rec),
+      legacyImport: async ({ currentSets, currentWorkspace, deletedIds }) => {
+        let activeIdHint = null;
+        try { activeIdHint = localStorage.getItem('multispin_activeId'); } catch (_) {}
+        const migrated = await window.SpinSuite.migrateLegacySets({ currentSets, deletedIds, activeIdHint });
         let workspace = null;
-        try {
-          const savedActiveId = localStorage.getItem('multispin_activeId');
-          if (savedActiveId && savedActiveId !== 'null' && savedActiveId !== 'undefined') {
-            const match = (currentSets || []).find((s) => String(s.id) === String(savedActiveId));
-            if (match) {
-              activeId = match.id;
-              if (!currentWorkspace) workspace = match;
+        if (migrated.activeId && !currentWorkspace) {
+          const match = [...(currentSets || []), ...migrated.sets].find((s) => String(s.id) === String(migrated.activeId)) || null;
+          if (match) {
+            const hasWheels = Array.isArray(match.wheels) && match.wheels.some((w) => Array.isArray(w?.options) && w.options.length > 0);
+            if (hasWheels) {
+              workspace = { ...match, wheels: ensureThreeWheels(migrateOptions(match.wheels)) };
+            } else {
+              const wheels = defaultBlankWheels();
+              wheels[0] = {
+                name: 'Wheel A',
+                label: String(match.title || match.name || 'Options'),
+                options: window.SpinSuite.extractItemsFromSet(match).map((it) => makeOpt(it.text || it.name, it.img || null))
+              };
+              workspace = { name: String(match.title || match.name || ''), wheels, activeWheelCount: 1, history: [], totalSpins: 0 };
             }
           }
-        } catch (_) {}
-        if (!activeId && !workspace) return null;
-        return { activeId, workspace };
+        }
+        if (!migrated.sets.length && !migrated.activeId && !workspace) return null;
+        return { sets: migrated.sets, activeId: migrated.activeId, workspace };
       },
       cloudAdapter: {
         loadAll: async () => {
-          let libRaw = null;
-          let sessRaw = null;
-          try {
-            [libRaw, sessRaw] = await Promise.all([loadProgress(STORAGE_KEY), loadProgress(SESSION_KEY)]);
-          } catch (_) {}
-          if (sessRaw) {
-            if (sessRaw.spinDuration !== undefined) {
-              spinDuration = Number(sessRaw.spinDuration) || 5;
-              try { localStorage.setItem('multispin_spinDuration', String(spinDuration)); } catch (_) {}
+          const loaded = await window.SpinSuite.loadSharedCloudLibrary({
+            sessionKey: SESSION_KEY,
+            fallbackPrefix: 'ms',
+            onSession: (sessRaw) => {
+              if (sessRaw.spinDuration !== undefined) {
+                spinDuration = Number(sessRaw.spinDuration) || 5;
+                try { localStorage.setItem('multispin_spinDuration', String(spinDuration)); } catch (_) {}
+              }
+              if (sessRaw.isMuted !== undefined) {
+                isMuted = Boolean(sessRaw.isMuted);
+                window.SpinSuite.sfx.setMuted(isMuted);
+                try { localStorage.setItem('multispin_isMuted', String(isMuted)); } catch (_) {}
+              }
             }
-            if (sessRaw.isMuted !== undefined) {
-              isMuted = Boolean(sessRaw.isMuted);
-              window.SpinSuite.sfx.setMuted(isMuted);
-              try { localStorage.setItem('multispin_isMuted', String(isMuted)); } catch (_) {}
-            }
-          }
-          const rawList = Array.isArray(libRaw) ? libRaw : libRaw && Array.isArray(libRaw.sets) ? libRaw.sets : [];
-          const sets = rawList.map((item, idx) => normalizeWheelSetRecord(item, `cloud-ms-${idx}`)).filter(Boolean);
-          const meta =
-            libRaw && !Array.isArray(libRaw) && libRaw.meta
-              ? libRaw.meta
-              : sessRaw?.activeId != null
-                ? { id: sessRaw.activeId }
-                : null;
-          const deletedIds =
-            libRaw && !Array.isArray(libRaw) && libRaw.deletedIds && typeof libRaw.deletedIds === 'object' && !Array.isArray(libRaw.deletedIds)
-              ? libRaw.deletedIds
-              : {};
+          });
+          const sessRaw = loaded.sessRaw;
           const rawWs = sessRaw && sessRaw.data ? sessRaw.data : sessRaw && sessRaw.wheels ? sessRaw : null;
           const workspace =
             rawWs && typeof rawWs === 'object' ? { ...rawWs, wheels: ensureThreeWheels(migrateOptions(rawWs.wheels || [])) } : null;
-          return { sets, workspace, meta, deletedIds };
+          return { sets: loaded.sets, workspace, meta: loaded.meta, deletedIds: loaded.deletedIds };
         },
-        saveWorkspace: async (ws, { id, title, unsaved, deletedIds, sets, useToolSetsTable }) => {
-          const libPayload = {
-            meta: { id: id ?? null, title, unsaved: !!unsaved, updated: Date.now() },
-            deletedIds: deletedIds || {}
-          };
-          if (!useToolSetsTable) {
-            libPayload.sets = window.SpinSuite.stripDataUrls(
-              (sets || []).map((s) => normalizeWheelSetRecord(s)).filter(Boolean)
-            );
-          }
-          const safeWs = window.SpinSuite.stripDataUrls(ws || getWheelWorkspaceSnapshot());
-          await Promise.all([
-            saveProgress(STORAGE_KEY, libPayload),
-            saveProgress(SESSION_KEY, {
-              data: safeWs,
-              activeId: id ?? null,
-              spinDuration,
-              isMuted,
-              updatedAt: Date.now()
-            })
-          ]);
-        }
+        saveWorkspace: (ws, opts) =>
+          window.SpinSuite.saveSharedCloudWorkspace(
+            SESSION_KEY,
+            ws || getWheelWorkspaceSnapshot(),
+            opts,
+            { spinDuration, isMuted }
+          )
       }
     });
 

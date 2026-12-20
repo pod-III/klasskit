@@ -4,7 +4,6 @@
 (function () {
   'use strict';
 
-  const STORAGE_KEY = 'elimgrid_library_v2';
   const SESSION_STORAGE_KEY = 'elimgrid_session';
   const SESSION_KEY = 'elimgrid_session_state';
 
@@ -97,55 +96,6 @@
     } finally {
       egApplyingWorkspace = false;
     }
-  }
-
-  function normalizeElimSetRecord(item, fallbackIdPrefix = 'eg') {
-    if (!item || typeof item !== 'object') return null;
-    const title = String(item.title || item.name || 'Untitled List').trim() || 'Untitled List';
-    const participants = Array.isArray(item.participants) ? [...item.participants] : [];
-    const ts = item.lastUsed || item.updatedAt || item.updated || item.createdAt || Date.now();
-    return {
-      ...item,
-      id: item.id !== undefined && item.id !== null ? item.id : `${fallbackIdPrefix}_${Date.now()}`,
-      title,
-      name: title,
-      participants,
-      createdAt: item.createdAt || ts,
-      updatedAt: item.updatedAt || ts,
-      lastUsed: item.lastUsed || ts,
-      usageCount: item.usageCount || 0
-    };
-  }
-
-  function readLegacyElimGridIDB() {
-    if (typeof indexedDB === 'undefined') return Promise.resolve([]);
-    return new Promise((resolve) => {
-      try {
-        const req = indexedDB.open('ElimGridDB_v3');
-        req.onsuccess = (event) => {
-          const db = event.target.result;
-          if (!db.objectStoreNames.contains('sets')) {
-            db.close();
-            resolve([]);
-            return;
-          }
-          const tx = db.transaction('sets', 'readonly');
-          const getAll = tx.objectStore('sets').getAll();
-          getAll.onsuccess = () => {
-            const res = getAll.result || [];
-            db.close();
-            resolve(res);
-          };
-          getAll.onerror = () => {
-            db.close();
-            resolve([]);
-          };
-        };
-        req.onerror = () => resolve([]);
-      } catch (_) {
-        resolve([]);
-      }
-    });
   }
 
   function onContentChange() {
@@ -763,11 +713,12 @@
       unsavedSessionLabel: 'Unsaved List',
       mountBar: '#sets-library-slot',
       storageKey: SESSION_STORAGE_KEY,
-      libraryKey: STORAGE_KEY,
-      cloudToolKey: STORAGE_KEY,
+      libraryKey: window.SpinSuite.SHARED_LIBRARY_KEY,
+      metaKey: 'kk_spinwheel_meta_elim_v1',
+      cloudToolKey: window.SpinSuite.SHARED_CLOUD_TOOL_KEY,
       useToolSetsTable: true,
-      prepareCloudSet: (s) => normalizeElimSetRecord(s) || s,
-      hydrateCloudSet: (s) => normalizeElimSetRecord(s) || s,
+      prepareCloudSet: (s) => window.SpinSuite.normalizeSharedSetRecord(s, 'eg') || s,
+      hydrateCloudSet: (s) => window.SpinSuite.normalizeSharedSetRecord(s, 'eg') || s,
       enableCtrlS: true,
       onToast: window.SpinSuite.toast,
       getWorkspace: getElimWorkspaceSnapshot,
@@ -775,123 +726,69 @@
       createBlankWorkspace: () =>
         applyElimWorkspaceData({ name: '', participants: [], eliminatedIndices: [], totalEliminations: 0 }, { source: 'blank' }),
       isWorkspacePristine: (ws) => !ws || !Array.isArray(ws.participants) || ws.participants.length === 0,
-      serializeSet: (payload, title) => ({
-        name: String(title || payload?.name || 'Untitled List'),
-        participants: Array.isArray(payload?.participants) ? [...payload.participants] : []
-      }),
+      serializeSet: (payload, title, baseRec) => {
+        const src = Array.isArray(payload?.participants) ? payload.participants : window.SpinSuite.extractItemsFromSet(payload);
+        return window.SpinSuite.syncSharedFields(src, title, baseRec, baseRec?.sourceMode || 'elim');
+      },
       deserializeSet: (rec) => ({
         name: String(rec?.title || rec?.name || ''),
-        participants: Array.isArray(rec?.participants) ? [...rec.participants] : [],
+        participants: window.SpinSuite.extractItemsFromSet(rec).map((it) => ({
+          name: it.name || it.text || '',
+          img: it.img || null
+        })),
         eliminatedIndices: [],
         totalEliminations: 0
       }),
-      getSetMeta: (rec) => {
-        const count = Array.isArray(rec?.participants) ? rec.participants.length : 0;
-        return `${count} contender${count === 1 ? '' : 's'}`;
-      },
+      getSetMeta: (rec) => window.SpinSuite.getSharedSetMeta(rec),
       legacyImport: async ({ currentSets, currentWorkspace, deletedIds }) => {
-        const deleted = deletedIds && typeof deletedIds === 'object' && !Array.isArray(deletedIds) ? deletedIds : {};
-        const existingIds = new Set((currentSets || []).map((s) => String(s.id)));
-        const existingNames = new Set((currentSets || []).map((s) => String(s.title || s.name || '').toLowerCase()));
-        const importedSets = [];
-
-        const idbItems = await readLegacyElimGridIDB();
-        for (let i = 0; i < idbItems.length; i++) {
-          const item = idbItems[i];
-          if (!item || typeof item !== 'object') continue;
-          const id = `legacy-eg-idb-${item.id ?? i}`;
-          const nameKey = String(item.name || 'Legacy Set').trim().toLowerCase();
-          if (deleted[id] || existingIds.has(id) || (nameKey && existingNames.has(nameKey))) continue;
-          const norm = normalizeElimSetRecord({ ...item, id, name: item.name || 'Legacy Set' }, 'legacy-eg-idb');
-          if (norm) {
-            importedSets.push(norm);
-            existingIds.add(id);
-            existingNames.add(nameKey);
+        let activeIdHint = null;
+        try { activeIdHint = localStorage.getItem('elimgrid_activeId'); } catch (_) {}
+        const migrated = await window.SpinSuite.migrateLegacySets({
+          currentSets,
+          deletedIds,
+          activeIdHint
+        });
+        let workspace = null;
+        if (migrated.activeId && !currentWorkspace) {
+          const match = [...(currentSets || []), ...migrated.sets].find((s) => String(s.id) === String(migrated.activeId)) || null;
+          if (match) {
+            workspace = {
+              name: String(match.title || match.name || ''),
+              participants: window.SpinSuite.extractItemsFromSet(match).map((it) => ({
+                name: it.name || it.text || '',
+                img: it.img || null
+              })),
+              eliminatedIndices: [],
+              totalEliminations: 0
+            };
           }
         }
-
-        try {
-          const legacyCloud = await loadProgress('elimination_picker_data');
-          if (legacyCloud && Array.isArray(legacyCloud.sets)) {
-            for (let i = 0; i < legacyCloud.sets.length; i++) {
-              const item = legacyCloud.sets[i];
-              if (!item || typeof item !== 'object') continue;
-              const id = `legacy-eg-cloud-${item.id ?? i}`;
-              const nameKey = String(item.name || 'Cloud Set').trim().toLowerCase();
-              if (deleted[id] || existingIds.has(id) || (nameKey && existingNames.has(nameKey))) continue;
-              const norm = normalizeElimSetRecord({ ...item, id, name: item.name || 'Cloud Set' }, 'legacy-eg-cloud');
-              if (norm) {
-                importedSets.push(norm);
-                existingIds.add(id);
-                existingNames.add(nameKey);
-              }
-            }
-          }
-        } catch (_) {}
-
-        let activeId = null;
-        let workspace = null;
-        try {
-          const savedActiveId = localStorage.getItem('elimgrid_activeId');
-          if (savedActiveId && savedActiveId !== 'null' && savedActiveId !== 'undefined') {
-            const match = [...(currentSets || []), ...importedSets].find((s) => String(s.id) === String(savedActiveId));
-            if (match) {
-              activeId = match.id;
-              if (!currentWorkspace) workspace = match;
-            }
-          }
-        } catch (_) {}
-
-        if (!importedSets.length && !activeId && !workspace) return null;
-        return { sets: importedSets, activeId, workspace };
+        if (!migrated.sets.length && !migrated.activeId && !workspace) return null;
+        return { sets: migrated.sets, activeId: migrated.activeId, workspace };
       },
       cloudAdapter: {
         loadAll: async () => {
-          let libRaw = null;
-          let sessRaw = null;
-          try {
-            [libRaw, sessRaw] = await Promise.all([loadProgress(STORAGE_KEY), loadProgress(SESSION_KEY)]);
-          } catch (_) {}
-          if (sessRaw && sessRaw.isMuted !== undefined) {
-            isMuted = Boolean(sessRaw.isMuted);
-            window.SpinSuite.sfx.setMuted(isMuted);
-          }
-          const rawList = Array.isArray(libRaw) ? libRaw : libRaw && Array.isArray(libRaw.sets) ? libRaw.sets : [];
-          const sets = rawList.map((item, idx) => normalizeElimSetRecord(item, `cloud-eg-${idx}`)).filter(Boolean);
-          const meta =
-            libRaw && !Array.isArray(libRaw) && libRaw.meta
-              ? libRaw.meta
-              : sessRaw?.activeId != null
-                ? { id: sessRaw.activeId }
-                : null;
-          const deletedIds =
-            libRaw && !Array.isArray(libRaw) && libRaw.deletedIds && typeof libRaw.deletedIds === 'object' && !Array.isArray(libRaw.deletedIds)
-              ? libRaw.deletedIds
-              : {};
+          const loaded = await window.SpinSuite.loadSharedCloudLibrary({
+            sessionKey: SESSION_KEY,
+            fallbackPrefix: 'eg',
+            onSession: (sessRaw) => {
+              if (sessRaw.isMuted !== undefined) {
+                isMuted = Boolean(sessRaw.isMuted);
+                window.SpinSuite.sfx.setMuted(isMuted);
+              }
+            }
+          });
+          const sessRaw = loaded.sessRaw;
           const workspace = sessRaw && sessRaw.data ? sessRaw.data : sessRaw && sessRaw.participants ? sessRaw : null;
-          return { sets, workspace, meta, deletedIds };
+          return { sets: loaded.sets, workspace, meta: loaded.meta, deletedIds: loaded.deletedIds };
         },
-        saveWorkspace: async (ws, { id, title, unsaved, deletedIds, sets, useToolSetsTable }) => {
-          const libPayload = {
-            meta: { id: id ?? null, title, unsaved: !!unsaved, updated: Date.now() },
-            deletedIds: deletedIds || {}
-          };
-          if (!useToolSetsTable) {
-            libPayload.sets = window.SpinSuite.stripDataUrls(
-              (sets || []).map((s) => normalizeElimSetRecord(s)).filter(Boolean)
-            );
-          }
-          const safeWs = window.SpinSuite.stripDataUrls(ws || getElimWorkspaceSnapshot());
-          await Promise.all([
-            saveProgress(STORAGE_KEY, libPayload),
-            saveProgress(SESSION_KEY, {
-              data: safeWs,
-              activeId: id ?? null,
-              isMuted,
-              updatedAt: Date.now()
-            })
-          ]);
-        }
+        saveWorkspace: (ws, opts) =>
+          window.SpinSuite.saveSharedCloudWorkspace(
+            SESSION_KEY,
+            ws || getElimWorkspaceSnapshot(),
+            opts,
+            { isMuted }
+          )
       }
     });
 

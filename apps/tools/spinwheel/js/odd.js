@@ -4,7 +4,6 @@
 (function () {
   'use strict';
 
-  const STORAGE_KEY = 'weighted_odds_library_v2';
   const SESSION_STORAGE_KEY = 'weighted_odds_session';
   const SESSION_KEY = 'weighted_odds_session_state';
 
@@ -131,24 +130,6 @@
     } finally {
       woApplyingWorkspace = false;
     }
-  }
-
-  function normalizeOddSetRecord(item, fallbackIdPrefix = 'wo') {
-    if (!item || typeof item !== 'object') return null;
-    const title = String(item.title || item.name || 'Untitled List').trim() || 'Untitled List';
-    const players = Array.isArray(item.players) ? [...item.players] : [];
-    const ts = item.lastUsed || item.updatedAt || item.updated || item.createdAt || Date.now();
-    return {
-      ...item,
-      id: item.id !== undefined && item.id !== null ? item.id : `${fallbackIdPrefix}_${Date.now()}`,
-      title,
-      name: title,
-      players,
-      createdAt: item.createdAt || ts,
-      updatedAt: item.updatedAt || ts,
-      lastUsed: item.lastUsed || ts,
-      usageCount: item.usageCount || 0
-    };
   }
 
   function onContentChange() {
@@ -831,11 +812,12 @@
       unsavedSessionLabel: 'Unsaved List',
       mountBar: '#sets-library-slot',
       storageKey: SESSION_STORAGE_KEY,
-      libraryKey: STORAGE_KEY,
-      cloudToolKey: STORAGE_KEY,
+      libraryKey: window.SpinSuite.SHARED_LIBRARY_KEY,
+      metaKey: 'kk_spinwheel_meta_odd_v1',
+      cloudToolKey: window.SpinSuite.SHARED_CLOUD_TOOL_KEY,
       useToolSetsTable: true,
-      prepareCloudSet: (s) => normalizeOddSetRecord(s) || s,
-      hydrateCloudSet: (s) => normalizeOddSetRecord(s) || s,
+      prepareCloudSet: (s) => window.SpinSuite.normalizeSharedSetRecord(s, 'wo') || s,
+      hydrateCloudSet: (s) => window.SpinSuite.normalizeSharedSetRecord(s, 'wo') || s,
       enableCtrlS: true,
       onToast: window.SpinSuite.toast,
       getWorkspace: getOddWorkspaceSnapshot,
@@ -854,76 +836,56 @@
           { source: 'blank' }
         ),
       isWorkspacePristine: (ws) => !ws || !Array.isArray(ws.players) || ws.players.length === 0,
-      serializeSet: (payload, title) => ({
-        name: String(title || payload?.name || 'Untitled List'),
-        players: Array.isArray(payload?.players) ? [...payload.players] : []
-      }),
+      serializeSet: (payload, title, baseRec) => {
+        const src = Array.isArray(payload?.players) ? payload.players : window.SpinSuite.extractItemsFromSet(payload);
+        return window.SpinSuite.syncSharedFields(src, title, baseRec, baseRec?.sourceMode || 'odd');
+      },
       deserializeSet: (rec) => ({
         name: String(rec?.title || rec?.name || ''),
-        players: Array.isArray(rec?.players) ? [...rec.players] : []
+        players: window.SpinSuite.extractItemsFromSet(rec).map((it) => ({
+          name: it.name || it.text || '',
+          img: it.img || null,
+          weight: it.weight !== undefined ? it.weight : 1
+        }))
       }),
-      getSetMeta: (rec) => {
-        const count = Array.isArray(rec?.players) ? rec.players.length : 0;
-        return `${count} item${count === 1 ? '' : 's'}`;
-      },
-      legacyImport: async ({ currentSets, currentWorkspace }) => {
-        let activeId = null;
+      getSetMeta: (rec) => window.SpinSuite.getSharedSetMeta(rec),
+      legacyImport: async ({ currentSets, currentWorkspace, deletedIds }) => {
+        let activeIdHint = null;
+        try { activeIdHint = localStorage.getItem('weighted_odds_activeId'); } catch (_) {}
+        const migrated = await window.SpinSuite.migrateLegacySets({ currentSets, deletedIds, activeIdHint });
         let workspace = null;
-        try {
-          const savedActiveId = localStorage.getItem('weighted_odds_activeId');
-          if (savedActiveId && savedActiveId !== 'null' && savedActiveId !== 'undefined') {
-            const match = (currentSets || []).find((s) => String(s.id) === String(savedActiveId));
-            if (match) {
-              activeId = match.id;
-              if (!currentWorkspace) workspace = match;
-            }
+        if (migrated.activeId && !currentWorkspace) {
+          const match = [...(currentSets || []), ...migrated.sets].find((s) => String(s.id) === String(migrated.activeId)) || null;
+          if (match) {
+            workspace = {
+              name: String(match.title || match.name || ''),
+              players: window.SpinSuite.extractItemsFromSet(match).map((it) => ({
+                name: it.name || it.text || '',
+                img: it.img || null,
+                weight: it.weight !== undefined ? it.weight : 1
+              }))
+            };
           }
-        } catch (_) {}
-        if (!activeId && !workspace) return null;
-        return { activeId, workspace };
+        }
+        if (!migrated.sets.length && !migrated.activeId && !workspace) return null;
+        return { sets: migrated.sets, activeId: migrated.activeId, workspace };
       },
       cloudAdapter: {
         loadAll: async () => {
-          let libRaw = null;
-          let sessRaw = null;
-          try {
-            [libRaw, sessRaw] = await Promise.all([loadProgress(STORAGE_KEY), loadProgress(SESSION_KEY)]);
-          } catch (_) {}
-          const rawList = Array.isArray(libRaw) ? libRaw : libRaw && Array.isArray(libRaw.sets) ? libRaw.sets : [];
-          const sets = rawList.map((item, idx) => normalizeOddSetRecord(item, `cloud-wo-${idx}`)).filter(Boolean);
-          const meta =
-            libRaw && !Array.isArray(libRaw) && libRaw.meta
-              ? libRaw.meta
-              : sessRaw?.activeId != null
-                ? { id: sessRaw.activeId }
-                : null;
-          const deletedIds =
-            libRaw && !Array.isArray(libRaw) && libRaw.deletedIds && typeof libRaw.deletedIds === 'object' && !Array.isArray(libRaw.deletedIds)
-              ? libRaw.deletedIds
-              : {};
+          const loaded = await window.SpinSuite.loadSharedCloudLibrary({
+            sessionKey: SESSION_KEY,
+            fallbackPrefix: 'wo'
+          });
+          const sessRaw = loaded.sessRaw;
           const workspace = sessRaw && sessRaw.data ? sessRaw.data : sessRaw && sessRaw.players ? sessRaw : null;
-          return { sets, workspace, meta, deletedIds };
+          return { sets: loaded.sets, workspace, meta: loaded.meta, deletedIds: loaded.deletedIds };
         },
-        saveWorkspace: async (ws, { id, title, unsaved, deletedIds, sets, useToolSetsTable }) => {
-          const libPayload = {
-            meta: { id: id ?? null, title, unsaved: !!unsaved, updated: Date.now() },
-            deletedIds: deletedIds || {}
-          };
-          if (!useToolSetsTable) {
-            libPayload.sets = window.SpinSuite.stripDataUrls(
-              (sets || []).map((s) => normalizeOddSetRecord(s)).filter(Boolean)
-            );
-          }
-          const safeWs = window.SpinSuite.stripDataUrls(ws || getOddWorkspaceSnapshot());
-          await Promise.all([
-            saveProgress(STORAGE_KEY, libPayload),
-            saveProgress(SESSION_KEY, {
-              data: safeWs,
-              activeId: id ?? null,
-              updatedAt: Date.now()
-            })
-          ]);
-        }
+        saveWorkspace: (ws, opts) =>
+          window.SpinSuite.saveSharedCloudWorkspace(
+            SESSION_KEY,
+            ws || getOddWorkspaceSnapshot(),
+            opts
+          )
       }
     });
 

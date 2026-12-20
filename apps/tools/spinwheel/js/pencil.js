@@ -4,7 +4,6 @@
 (function () {
   'use strict';
 
-  const STORAGE_KEY = 'class_spinner_library_v2';
   const SESSION_STORAGE_KEY = 'class_spinner_session';
   const SESSION_KEY = 'class_spinner_session_state';
 
@@ -122,25 +121,6 @@
     } finally {
       csApplyingWorkspace = false;
     }
-  }
-
-  function normalizePencilSetRecord(item, fallbackIdPrefix = 'cs') {
-    if (!item || typeof item !== 'object') return null;
-    const title = String(item.title || item.name || 'Untitled List').trim() || 'Untitled List';
-    const ts = item.lastUsed || item.updatedAt || item.updated || item.createdAt || Date.now();
-    return {
-      ...item,
-      id: item.id !== undefined && item.id !== null ? item.id : `${fallbackIdPrefix}_${Date.now()}`,
-      title,
-      name: title,
-      players: Array.isArray(item.players) ? [...item.players] : [],
-      history: Array.isArray(item.history) ? [...item.history] : [],
-      totalSpins: Number(item.totalSpins || 0),
-      createdAt: item.createdAt || ts,
-      updatedAt: item.updatedAt || ts,
-      lastUsed: item.lastUsed || ts,
-      usageCount: item.usageCount || 0
-    };
   }
 
   function onContentChange() {
@@ -925,11 +905,12 @@
       unsavedSessionLabel: 'Unsaved List',
       mountBar: '#sets-library-slot',
       storageKey: SESSION_STORAGE_KEY,
-      libraryKey: STORAGE_KEY,
-      cloudToolKey: STORAGE_KEY,
+      libraryKey: window.SpinSuite.SHARED_LIBRARY_KEY,
+      metaKey: 'kk_spinwheel_meta_pencil_v1',
+      cloudToolKey: window.SpinSuite.SHARED_CLOUD_TOOL_KEY,
       useToolSetsTable: true,
-      prepareCloudSet: (s) => normalizePencilSetRecord(s) || s,
-      hydrateCloudSet: (s) => normalizePencilSetRecord(s) || s,
+      prepareCloudSet: (s) => window.SpinSuite.normalizeSharedSetRecord(s, 'cs') || s,
+      hydrateCloudSet: (s) => window.SpinSuite.normalizeSharedSetRecord(s, 'cs') || s,
       enableCtrlS: true,
       onToast: window.SpinSuite.toast,
       getWorkspace: getPencilWorkspaceSnapshot,
@@ -937,96 +918,71 @@
       createBlankWorkspace: () =>
         applyPencilWorkspaceData({ name: '', players: [], history: [], totalSpins: 0 }, { source: 'blank' }),
       isWorkspacePristine: (ws) => !ws || !Array.isArray(ws.players) || ws.players.length === 0,
-      serializeSet: (payload, title) => ({
-        name: String(title || payload?.name || 'Untitled List'),
-        players: Array.isArray(payload?.players) ? [...payload.players] : [],
-        history: Array.isArray(payload?.history) ? [...payload.history] : [],
-        totalSpins: Number(payload?.totalSpins || 0)
-      }),
+      serializeSet: (payload, title, baseRec) => {
+        const src = Array.isArray(payload?.players) ? payload.players : window.SpinSuite.extractItemsFromSet(payload);
+        const synced = window.SpinSuite.syncSharedFields(src, title, baseRec, baseRec?.sourceMode || 'pencil');
+        return {
+          ...synced,
+          history: Array.isArray(payload?.history) ? [...payload.history] : [],
+          totalSpins: Number(payload?.totalSpins || 0)
+        };
+      },
       deserializeSet: (rec) => ({
         name: String(rec?.title || rec?.name || ''),
-        players: Array.isArray(rec?.players) ? [...rec.players] : [],
+        players: window.SpinSuite.extractItemsFromSet(rec).map((it) => ({ name: it.name || it.text || '', img: it.img || null })),
         history: Array.isArray(rec?.history) ? [...rec.history] : [],
         totalSpins: Number(rec?.totalSpins || 0)
       }),
-      getSetMeta: (rec) => {
-        const count = Array.isArray(rec?.players) ? rec.players.length : 0;
-        return `${count} student${count === 1 ? '' : 's'}`;
-      },
-      legacyImport: async ({ currentSets, currentWorkspace }) => {
-        let activeId = null;
+      getSetMeta: (rec) => window.SpinSuite.getSharedSetMeta(rec),
+      legacyImport: async ({ currentSets, currentWorkspace, deletedIds }) => {
+        let activeIdHint = null;
+        try { activeIdHint = localStorage.getItem('class_spinner_activeId'); } catch (_) {}
+        const migrated = await window.SpinSuite.migrateLegacySets({ currentSets, deletedIds, activeIdHint });
         let workspace = null;
-        try {
-          const savedActiveId = localStorage.getItem('class_spinner_activeId');
-          if (savedActiveId && savedActiveId !== 'null' && savedActiveId !== 'undefined') {
-            const match = (currentSets || []).find((s) => String(s.id) === String(savedActiveId));
-            if (match) {
-              activeId = match.id;
-              if (!currentWorkspace) workspace = match;
-            }
+        if (migrated.activeId && !currentWorkspace) {
+          const match = [...(currentSets || []), ...migrated.sets].find((s) => String(s.id) === String(migrated.activeId)) || null;
+          if (match) {
+            workspace = {
+              name: String(match.title || match.name || ''),
+              players: window.SpinSuite.extractItemsFromSet(match).map((it) => ({ name: it.name || it.text || '', img: it.img || null })),
+              history: Array.isArray(match.history) ? [...match.history] : [],
+              totalSpins: Number(match.totalSpins || 0)
+            };
           }
-        } catch (_) {}
-        if (!activeId && !workspace) return null;
-        return { activeId, workspace };
+        }
+        if (!migrated.sets.length && !migrated.activeId && !workspace) return null;
+        return { sets: migrated.sets, activeId: migrated.activeId, workspace };
       },
       cloudAdapter: {
         loadAll: async () => {
-          let libRaw = null;
-          let sessRaw = null;
-          try {
-            [libRaw, sessRaw] = await Promise.all([loadProgress(STORAGE_KEY), loadProgress(SESSION_KEY)]);
-          } catch (_) {}
-          if (sessRaw) {
-            if (sessRaw.spinnerType) {
-              localStorage.setItem('class_spinner_type', sessRaw.spinnerType);
-              setSpinnerType(sessRaw.spinnerType);
+          const loaded = await window.SpinSuite.loadSharedCloudLibrary({
+            sessionKey: SESSION_KEY,
+            fallbackPrefix: 'cs',
+            onSession: (sessRaw) => {
+              if (sessRaw.spinnerType) {
+                localStorage.setItem('class_spinner_type', sessRaw.spinnerType);
+                setSpinnerType(sessRaw.spinnerType);
+              }
+              if (sessRaw.spinDuration !== undefined) {
+                spinDuration = Number(sessRaw.spinDuration) || 4;
+              }
+              if (sessRaw.isMuted !== undefined) {
+                isMuted = Boolean(sessRaw.isMuted);
+                window.SpinSuite.sfx.setMuted(isMuted);
+              }
             }
-            if (sessRaw.spinDuration !== undefined) {
-              spinDuration = Number(sessRaw.spinDuration) || 4;
-            }
-            if (sessRaw.isMuted !== undefined) {
-              isMuted = Boolean(sessRaw.isMuted);
-              window.SpinSuite.sfx.setMuted(isMuted);
-            }
-          }
-          const rawList = Array.isArray(libRaw) ? libRaw : libRaw && Array.isArray(libRaw.sets) ? libRaw.sets : [];
-          const sets = rawList.map((item, idx) => normalizePencilSetRecord(item, `cloud-cs-${idx}`)).filter(Boolean);
-          const meta =
-            libRaw && !Array.isArray(libRaw) && libRaw.meta
-              ? libRaw.meta
-              : sessRaw?.activeId != null
-                ? { id: sessRaw.activeId }
-                : null;
-          const deletedIds =
-            libRaw && !Array.isArray(libRaw) && libRaw.deletedIds && typeof libRaw.deletedIds === 'object' && !Array.isArray(libRaw.deletedIds)
-              ? libRaw.deletedIds
-              : {};
+          });
+          const sessRaw = loaded.sessRaw;
           const workspace = sessRaw && sessRaw.data ? sessRaw.data : sessRaw && sessRaw.players ? sessRaw : null;
-          return { sets, workspace, meta, deletedIds };
+          return { sets: loaded.sets, workspace, meta: loaded.meta, deletedIds: loaded.deletedIds };
         },
-        saveWorkspace: async (ws, { id, title, unsaved, deletedIds, sets, useToolSetsTable }) => {
-          const libPayload = {
-            meta: { id: id ?? null, title, unsaved: !!unsaved, updated: Date.now() },
-            deletedIds: deletedIds || {}
-          };
-          if (!useToolSetsTable) {
-            libPayload.sets = window.SpinSuite.stripDataUrls(
-              (sets || []).map((s) => normalizePencilSetRecord(s)).filter(Boolean)
-            );
-          }
-          const safeWs = window.SpinSuite.stripDataUrls(ws || getPencilWorkspaceSnapshot());
-          await Promise.all([
-            saveProgress(STORAGE_KEY, libPayload),
-            saveProgress(SESSION_KEY, {
-              data: safeWs,
-              activeId: id ?? null,
-              spinnerType: currentSpinnerType || 'pencil',
-              spinDuration,
-              isMuted,
-              updatedAt: Date.now()
-            })
-          ]);
-        }
+        saveWorkspace: (ws, opts) =>
+          window.SpinSuite.saveSharedCloudWorkspace(
+            SESSION_KEY,
+            ws || getPencilWorkspaceSnapshot(),
+            opts,
+            { spinnerType: currentSpinnerType || 'pencil', spinDuration, isMuted }
+          )
       }
     });
 

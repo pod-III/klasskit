@@ -9,6 +9,22 @@
 
   const HANDOFF_KEY = 'kk_spinsuite_handoff';
   const QC_MODE_KEY = 'kk_spinsuite_qc_mode';
+  const SHARED_LIBRARY_KEY = 'kk_spinwheel_sets_v1';
+  const SHARED_CLOUD_TOOL_KEY = 'spinwheel';
+  const LEGACY_LIBRARY_KEYS = [
+    'multispin_library_v2',
+    'class_spinner_library_v2',
+    'weighted_odds_library_v2',
+    'elimgrid_library_v2'
+  ];
+  const LEGACY_KEY_MODE_MAP = {
+    multispin_library_v2: 'wheel',
+    class_spinner_library_v2: 'pencil',
+    weighted_odds_library_v2: 'odd',
+    elimgrid_library_v2: 'elim'
+  };
+  const LEGACY_CLOUD_EXTRA_KEYS = ['elimination_picker_data'];
+  const CLOUD_LEGACY_DONE_PREFIX = 'kk_spinwheel_cloud_legacy_done_';
   const MODES = [
     {
       slug: 'wheel',
@@ -18,7 +34,7 @@
       color: 'pink',
       rotate: 'group-hover:rotate-6',
       desc: 'Spin 1–3 synchronized wheels together or individually for students, prompts, or story builders.',
-      libKey: 'multispin_library_v2'
+      libKey: SHARED_LIBRARY_KEY
     },
     {
       slug: 'pencil',
@@ -28,7 +44,7 @@
       color: 'blue',
       rotate: 'group-hover:-rotate-6',
       desc: '5 tactile pointer skins with drag-flick physics, live tick audio, and full spin history.',
-      libKey: 'class_spinner_library_v2'
+      libKey: SHARED_LIBRARY_KEY
     },
     {
       slug: 'odd',
@@ -38,7 +54,7 @@
       color: 'orange',
       rotate: 'group-hover:rotate-6',
       desc: 'Adjust custom slice weights, view live probability %, and balance turns with Fairness Mode.',
-      libKey: 'weighted_odds_library_v2'
+      libKey: SHARED_LIBRARY_KEY
     },
     {
       slug: 'elim',
@@ -48,7 +64,7 @@
       color: 'green',
       rotate: 'group-hover:-rotate-6',
       desc: 'Last-standing classroom showdown with Auto-Battle, batch knocks, and instant Undo.',
-      libKey: 'elimgrid_library_v2'
+      libKey: SHARED_LIBRARY_KEY
     }
   ];
 
@@ -763,9 +779,458 @@
     }
   }
 
+  function normalizeSharedItem(item) {
+    if (typeof item === 'string') {
+      const text = item.trim();
+      return { text, name: text, img: null };
+    }
+    if (!item || typeof item !== 'object') return null;
+    const label = String(item.name ?? item.text ?? '').trim();
+    const img = item.img || item.image || item.src || null;
+    const out = { ...item, text: label, name: label, img };
+    if (item.weight !== undefined && item.weight !== null && item.weight !== '') {
+      const w = Number(item.weight);
+      if (Number.isFinite(w) && w >= 0) out.weight = w;
+    }
+    return out;
+  }
+
+  function extractItemsFromSet(rec) {
+    if (!rec || typeof rec !== 'object') return [];
+    let rawList = [];
+    if (Array.isArray(rec.items) && rec.items.length > 0) {
+      rawList = rec.items;
+    } else if (Array.isArray(rec.players) && rec.players.length > 0) {
+      rawList = rec.players;
+    } else if (Array.isArray(rec.participants) && rec.participants.length > 0) {
+      rawList = rec.participants;
+    } else if (Array.isArray(rec.wheels) && rec.wheels.length > 0) {
+      const firstActive = rec.wheels.find((w) => Array.isArray(w?.options) && w.options.length > 0);
+      rawList = firstActive ? firstActive.options : [];
+    }
+    return rawList.map(normalizeSharedItem).filter((it) => it && (it.name || it.img));
+  }
+
+  function getWeightLookup(baseRec) {
+    const map = new Map();
+    if (!baseRec || typeof baseRec !== 'object') return map;
+    const sources = [baseRec.players, baseRec.items];
+    for (const list of sources) {
+      if (!Array.isArray(list)) continue;
+      for (const entry of list) {
+        if (!entry || typeof entry !== 'object') continue;
+        const key = String(entry.name ?? entry.text ?? '').trim().toLowerCase();
+        const w = Number(entry.weight);
+        if (key && Number.isFinite(w) && w >= 0 && !map.has(key)) {
+          map.set(key, w);
+        }
+      }
+    }
+    return map;
+  }
+
+  function syncSharedFields(items, title, baseRec = null, sourceMode = null) {
+    const weightMap = getWeightLookup(baseRec);
+    const normItems = (Array.isArray(items) ? items : [])
+      .map(normalizeSharedItem)
+      .filter((it) => it && (it.name || it.img))
+      .map((it) => {
+        if (it.weight !== undefined) return it;
+        const w = weightMap.get(String(it.name || it.text || '').trim().toLowerCase());
+        return w !== undefined ? { ...it, weight: w } : it;
+      });
+
+    const players = normItems.map((it) => {
+      const entry = { name: it.name || it.text || '', img: it.img || null };
+      if (it.weight !== undefined) entry.weight = it.weight;
+      return entry;
+    });
+    const participants = normItems.map((it) => ({
+      name: it.name || it.text || '',
+      img: it.img || null
+    }));
+    const toWheelOpts = (rawList) =>
+      (Array.isArray(rawList) ? rawList : [])
+        .map(normalizeSharedItem)
+        .filter((it) => it && (it.text || it.name || it.img))
+        .map((it) => ({ text: it.text || it.name || '', img: it.img || null }));
+    const wheelOpts = toWheelOpts(normItems);
+
+    const existingWheels = Array.isArray(baseRec?.wheels) ? baseRec.wheels : [];
+    const wheels = [
+      {
+        name: existingWheels[0]?.name || 'Wheel A',
+        label: existingWheels[0]?.label || String(title || 'Options'),
+        options: wheelOpts
+      },
+      existingWheels[1] && typeof existingWheels[1] === 'object'
+        ? { ...existingWheels[1], options: toWheelOpts(existingWheels[1].options) }
+        : { name: 'Wheel B', label: 'Prompts', options: [] },
+      existingWheels[2] && typeof existingWheels[2] === 'object'
+        ? { ...existingWheels[2], options: toWheelOpts(existingWheels[2].options) }
+        : { name: 'Wheel C', label: 'Bonus', options: [] }
+    ];
+
+    return {
+      ...(baseRec && typeof baseRec === 'object' ? baseRec : {}),
+      title: String(title || baseRec?.title || baseRec?.name || 'Untitled List'),
+      name: String(title || baseRec?.title || baseRec?.name || 'Untitled List'),
+      items: normItems,
+      players,
+      participants,
+      wheels,
+      ...(sourceMode || baseRec?.sourceMode ? { sourceMode: sourceMode || baseRec.sourceMode } : {})
+    };
+  }
+
+  function normalizeSharedSetRecord(item, fallbackIdPrefix = 'ss') {
+    if (!item || typeof item !== 'object') return null;
+    const title = String(item.title || item.name || 'Untitled List').trim() || 'Untitled List';
+    const ts = item.lastUsed || item.updatedAt || item.updated || item.createdAt || Date.now();
+    const items = extractItemsFromSet(item);
+    return {
+      ...item,
+      id: item.id !== undefined && item.id !== null ? item.id : `${fallbackIdPrefix}_${Date.now()}`,
+      title,
+      name: title,
+      items,
+      createdAt: item.createdAt || ts,
+      updatedAt: item.updatedAt || ts,
+      lastUsed: item.lastUsed || ts,
+      usageCount: item.usageCount || 0
+    };
+  }
+
+  function getSharedSetMeta(rec) {
+    const items = extractItemsFromSet(rec);
+    const activeWheels = Array.isArray(rec?.wheels)
+      ? rec.wheels.filter((w) => Array.isArray(w?.options) && w.options.length > 0).length
+      : 0;
+    if (rec?.sourceMode === 'wheel' && activeWheels > 1) {
+      return `${activeWheels} wheels · ${items.length} item${items.length === 1 ? '' : 's'}`;
+    }
+    return `${items.length} item${items.length === 1 ? '' : 's'}`;
+  }
+
+  function parseLegacyRawList(raw) {
+    if (!raw) return [];
+    try {
+      const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      if (Array.isArray(parsed)) return parsed;
+      if (parsed && Array.isArray(parsed.sets)) return parsed.sets;
+    } catch (_) {}
+    return [];
+  }
+
+  async function readLegacyElimGridIDB() {
+    if (typeof indexedDB === 'undefined') return [];
+    try {
+      if (typeof indexedDB.databases === 'function') {
+        const dbs = await indexedDB.databases();
+        if (!Array.isArray(dbs) || !dbs.some((d) => d && d.name === 'ElimGridDB_v3')) {
+          return [];
+        }
+      }
+    } catch (_) {}
+    return new Promise((resolve) => {
+      try {
+        const req = indexedDB.open('ElimGridDB_v3');
+        req.onupgradeneeded = (event) => {
+          // Avoid creating an empty DB if ElimGridDB_v3 did not exist.
+          try { event.target.transaction.abort(); } catch (_) {}
+        };
+        req.onsuccess = (event) => {
+          const db = event.target.result;
+          if (!db.objectStoreNames.contains('sets')) {
+            db.close();
+            resolve([]);
+            return;
+          }
+          const tx = db.transaction('sets', 'readonly');
+          const getAll = tx.objectStore('sets').getAll();
+          getAll.onsuccess = () => {
+            const res = getAll.result || [];
+            db.close();
+            resolve(res);
+          };
+          getAll.onerror = () => {
+            db.close();
+            resolve([]);
+          };
+        };
+        req.onerror = () => resolve([]);
+      } catch (_) {
+        resolve([]);
+      }
+    });
+  }
+
+  function parseTsMs(val, fallback = 0) {
+    if (typeof val === 'number' && Number.isFinite(val)) return val;
+    if (typeof val === 'string' && val.trim()) {
+      const n = Number(val);
+      if (Number.isFinite(n)) return n;
+      const d = Date.parse(val);
+      if (Number.isFinite(d)) return d;
+    }
+    return fallback;
+  }
+
+  function mergeDeletedMap(target, incoming) {
+    if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) return target;
+    for (const [k, v] of Object.entries(incoming)) {
+      const ts = parseTsMs(v, 0);
+      if (ts > 0) target[String(k)] = Math.max(target[String(k)] || 0, ts);
+    }
+    return target;
+  }
+
+  function hydrateLegacyToolSetRow(row, sourceMode) {
+    if (!row || typeof row !== 'object') return null;
+    const body = row.data && typeof row.data === 'object' && !Array.isArray(row.data) ? row.data : {};
+    const nowMs = Date.now();
+    const createdAt = parseTsMs(row.created_at, nowMs);
+    const updated = parseTsMs(row.updated_at, createdAt);
+    const lastUsed = parseTsMs(row.last_used, updated);
+    const title = String(row.title || body.title || body.name || 'Untitled List').trim() || 'Untitled List';
+    return normalizeSharedSetRecord({
+      ...body,
+      id: row.client_id,
+      title,
+      name: title,
+      sourceMode: body.sourceMode || sourceMode || undefined,
+      createdAt,
+      updated,
+      updatedAt: updated,
+      lastUsed,
+      usageCount: Math.max(0, Math.floor(Number(row.usage_count) || 0))
+    }, `legacy-ts-${sourceMode || 'ss'}`);
+  }
+
+  function upsertNewerCandidate(byId, norm, deletedMap) {
+    if (!norm || typeof norm !== 'object') return;
+    const sid = String(norm.id);
+    const recUpdated = parseTsMs(norm.updated || norm.updatedAt || norm.lastUsed || norm.createdAt, 0);
+    if ((deletedMap[sid] || 0) >= recUpdated && deletedMap[sid] > 0) return;
+    const prev = byId.get(sid);
+    if (!prev) {
+      byId.set(sid, norm);
+      return;
+    }
+    const prevUpdated = parseTsMs(prev.updated || prev.updatedAt || prev.lastUsed || prev.createdAt, 0);
+    if (recUpdated > prevUpdated) {
+      byId.set(sid, norm);
+    }
+  }
+
+  async function migrateLegacySets({ currentSets = [], deletedIds = {}, extraSets = [], activeIdHint = null } = {}) {
+    const deleted = mergeDeletedMap({}, deletedIds);
+    const existingIds = new Set((currentSets || []).map((s) => String(s.id)));
+    const byId = new Map();
+
+    const addCandidate = (item, fallbackPrefix, sourceMode) => {
+      if (!item || typeof item !== 'object') return;
+      const norm = normalizeSharedSetRecord(
+        sourceMode && !item.sourceMode ? { ...item, sourceMode } : item,
+        fallbackPrefix
+      );
+      if (!norm) return;
+      const sid = String(norm.id);
+      if (existingIds.has(sid)) return;
+      upsertNewerCandidate(byId, norm, deleted);
+    };
+
+    for (const key of LEGACY_LIBRARY_KEYS) {
+      let raw = null;
+      try { raw = localStorage.getItem(key); } catch (_) {}
+      const parsed = raw ? (() => { try { return JSON.parse(raw); } catch (_) { return null; } })() : null;
+      if (parsed && !Array.isArray(parsed) && parsed.deletedIds) mergeDeletedMap(deleted, parsed.deletedIds);
+      const list = parseLegacyRawList(parsed);
+      const mode = LEGACY_KEY_MODE_MAP[key] || null;
+      list.forEach((item, idx) => addCandidate(item, `legacy-${mode || 'ss'}-${idx}`, mode));
+    }
+
+    const idbItems = await readLegacyElimGridIDB();
+    idbItems.forEach((item, i) => {
+      if (!item || typeof item !== 'object') return;
+      addCandidate({ ...item, id: `legacy-eg-idb-${item.id ?? i}`, name: item.name || 'Legacy Set' }, 'legacy-eg-idb', 'elim');
+    });
+
+    if (typeof global.loadProgress === 'function') {
+      try {
+        const allKeys = [...LEGACY_LIBRARY_KEYS, ...LEGACY_CLOUD_EXTRA_KEYS];
+        const cloudResults = await Promise.all(allKeys.map((key) => global.loadProgress(key).catch(() => null)));
+        cloudResults.forEach((cloudRaw, kIdx) => {
+          const key = allKeys[kIdx];
+          if (cloudRaw && !Array.isArray(cloudRaw) && cloudRaw.deletedIds) {
+            mergeDeletedMap(deleted, cloudRaw.deletedIds);
+          }
+          const mode = LEGACY_KEY_MODE_MAP[key] || (key === 'elimination_picker_data' ? 'elim' : null);
+          const list = parseLegacyRawList(cloudRaw);
+          list.forEach((item, idx) => {
+            const candidate = key === 'elimination_picker_data' && item && typeof item === 'object'
+              ? { ...item, id: `legacy-eg-cloud-${item.id ?? idx}`, name: item.name || 'Cloud Set' }
+              : item;
+            addCandidate(candidate, `legacy-cloud-${mode || 'ss'}-${idx}`, mode);
+          });
+        });
+      } catch (_) {}
+    }
+
+    if (Array.isArray(extraSets)) {
+      extraSets.forEach((entry, idx) => {
+        if (!entry || typeof entry !== 'object') return;
+        addCandidate(entry, `legacy-extra-${idx}`, entry.sourceMode || null);
+      });
+    }
+
+    const importedSets = Array.from(byId.values());
+
+    let activeId = null;
+    if (activeIdHint && activeIdHint !== 'null' && activeIdHint !== 'undefined') {
+      const pool = [...(currentSets || []), ...importedSets];
+      const match = pool.find((s) => String(s.id) === String(activeIdHint));
+      if (match) activeId = match.id;
+    }
+
+    return { sets: importedSets, activeId, deletedIds: deleted };
+  }
+
+  async function loadSharedCloudLibrary({ sessionKey, fallbackPrefix = 'ss', onSession } = {}) {
+    let libRaw = null;
+    let sessRaw = null;
+    if (typeof global.loadProgress === 'function') {
+      try {
+        [libRaw, sessRaw] = await Promise.all([
+          global.loadProgress(SHARED_LIBRARY_KEY),
+          sessionKey ? global.loadProgress(sessionKey) : Promise.resolve(null)
+        ]);
+      } catch (_) {}
+    }
+
+    if (sessRaw && typeof onSession === 'function') {
+      onSession(sessRaw);
+    }
+
+    const deletedIds = mergeDeletedMap(
+      {},
+      libRaw && !Array.isArray(libRaw) ? libRaw.deletedIds : null
+    );
+    const byId = new Map();
+    const rawList = parseLegacyRawList(libRaw);
+    rawList.forEach((item, idx) => {
+      const norm = normalizeSharedSetRecord(item, `cloud-${fallbackPrefix}-${idx}`);
+      upsertNewerCandidate(byId, norm, deletedIds);
+    });
+
+    // One-time per-user migration from legacy cloud progress & tool_sets rows
+    try {
+      const user = typeof global.getCloudUser === 'function' ? await global.getCloudUser() : null;
+      const sandbox = typeof global.isSandbox === 'function' ? global.isSandbox() : !user;
+      const client = typeof global.db !== 'undefined' && global.db && typeof global.db.from === 'function' ? global.db : null;
+      if (user && !sandbox && !user.is_sandbox && user.id) {
+        const doneKey = `${CLOUD_LEGACY_DONE_PREFIX}${user.id}`;
+        let alreadyDone = false;
+        try { alreadyDone = localStorage.getItem(doneKey) === '1'; } catch (_) {}
+        if (!alreadyDone) {
+          let allOk = true;
+          if (typeof global.loadProgress === 'function') {
+            const allKeys = [...LEGACY_LIBRARY_KEYS, ...LEGACY_CLOUD_EXTRA_KEYS];
+            const progResults = await Promise.all(
+              allKeys.map((k) =>
+                global.loadProgress(k).catch(() => {
+                  allOk = false;
+                  return null;
+                })
+              )
+            );
+            progResults.forEach((raw, kIdx) => {
+              const key = allKeys[kIdx];
+              if (raw && !Array.isArray(raw) && raw.deletedIds) {
+                mergeDeletedMap(deletedIds, raw.deletedIds);
+              }
+              const mode = LEGACY_KEY_MODE_MAP[key] || (key === 'elimination_picker_data' ? 'elim' : null);
+              parseLegacyRawList(raw).forEach((item, idx) => {
+                const candidate = key === 'elimination_picker_data' && item && typeof item === 'object'
+                  ? { ...item, id: `legacy-eg-cloud-${item.id ?? idx}`, name: item.name || 'Cloud Set' }
+                  : item;
+                const norm = normalizeSharedSetRecord(
+                  mode && candidate && !candidate.sourceMode ? { ...candidate, sourceMode: mode } : candidate,
+                  `legacy-cloud-${mode || fallbackPrefix}-${idx}`
+                );
+                upsertNewerCandidate(byId, norm, deletedIds);
+              });
+            });
+          }
+
+          if (client) {
+            const { data: legacyRows, error } = await client
+              .from('tool_sets')
+              .select('tool_key, client_id, title, summary, data, usage_count, last_used, created_at, updated_at')
+              .eq('user_id', user.id)
+              .in('tool_key', LEGACY_LIBRARY_KEYS);
+            if (error) {
+              allOk = false;
+              console.warn('[SpinSuite] Legacy tool_sets migration deferred:', error);
+            } else if (Array.isArray(legacyRows)) {
+              legacyRows.forEach((row) => {
+                const mode = LEGACY_KEY_MODE_MAP[row.tool_key] || null;
+                const norm = hydrateLegacyToolSetRow(row, mode);
+                upsertNewerCandidate(byId, norm, deletedIds);
+              });
+            }
+          } else {
+            allOk = false;
+          }
+
+          if (allOk) {
+            try { localStorage.setItem(doneKey, '1'); } catch (_) {}
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('[SpinSuite] Legacy cloud library migration skipped:', err);
+    }
+
+    // Never fall back to libRaw.meta from another mode when sessRaw explicitly tracks activeId.
+    const meta = sessRaw && Object.prototype.hasOwnProperty.call(sessRaw, 'activeId')
+      ? { id: sessRaw.activeId }
+      : null;
+
+    return {
+      sets: Array.from(byId.values()),
+      meta,
+      deletedIds,
+      sessRaw
+    };
+  }
+
+  async function saveSharedCloudWorkspace(sessionKey, ws, { id, title, unsaved, deletedIds, sets, useToolSetsTable } = {}, sessionExtra = {}) {
+    if (typeof global.saveProgress !== 'function') return;
+    const libPayload = {
+      meta: { id: id ?? null, title, unsaved: !!unsaved, updated: Date.now() },
+      deletedIds: deletedIds || {}
+    };
+    if (!useToolSetsTable) {
+      libPayload.sets = stripDataUrls(
+        (sets || []).map((s) => normalizeSharedSetRecord(s)).filter(Boolean)
+      );
+    }
+    const safeWs = stripDataUrls(ws || {});
+    await Promise.all([
+      global.saveProgress(SHARED_LIBRARY_KEY, libPayload),
+      global.saveProgress(sessionKey, {
+        data: safeWs,
+        activeId: id ?? null,
+        ...sessionExtra,
+        updatedAt: Date.now()
+      })
+    ]);
+  }
+
   function countSavedSets(libKey) {
     try {
-      const raw = localStorage.getItem(libKey);
+      const raw = localStorage.getItem(libKey || SHARED_LIBRARY_KEY);
       if (!raw) return 0;
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) return parsed.length;
@@ -1372,6 +1837,17 @@
   global.SpinSuite = {
     MODES,
     PRESETS,
+    SHARED_LIBRARY_KEY,
+    SHARED_CLOUD_TOOL_KEY,
+    LEGACY_LIBRARY_KEYS,
+    normalizeSharedItem,
+    extractItemsFromSet,
+    syncSharedFields,
+    normalizeSharedSetRecord,
+    getSharedSetMeta,
+    migrateLegacySets,
+    loadSharedCloudLibrary,
+    saveSharedCloudWorkspace,
     escapeHtml,
     escapeAttr,
     clamp,
