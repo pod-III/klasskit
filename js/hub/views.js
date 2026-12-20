@@ -590,6 +590,30 @@ const ViewManager = {
           <!-- Pinned items injected here -->
         </div>
       </section>
+
+      <!-- Most Used Across KlassKit -->
+      <section id="most-used-library-section" class="mb-10 hidden">
+        <div class="flex items-center justify-between mb-4 px-2">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-orange/15 text-orange-ink rounded-xl border-2 border-line flex items-center justify-center shadow-hard-sm">
+              <i data-lucide="trophy" class="w-5 h-5"></i>
+            </div>
+            <h3 class="text-2xl font-heading font-black text-ink uppercase tracking-tight">KlassKit Teacher Favorite</h3>
+            <span id="most-used-library-badge" class="section-header-badge">0</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-ink-muted hidden sm:inline">Teacher favourites</span>
+            <button id="most-used-toggle-btn" type="button" data-action="toggleMostUsedCollapse"
+              class="p-1.5 rounded-lg border-2 border-line bg-card text-ink hover:bg-surface-muted transition-colors"
+              aria-label="Toggle KlassKit Teacher Favorite List" aria-expanded="true" aria-controls="most-used-library-list">
+              <i data-lucide="chevron-up" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+        <div id="most-used-library-list" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <!-- Most used items injected here -->
+        </div>
+      </section>
       ` : ''}
 
       <!-- Grid Header & Smart Toolbar -->
@@ -647,9 +671,10 @@ const ViewManager = {
     if (category === 'all') {
       Hero.updateStats();
       Hero.updateContinueBtn();
-      // Ensure pinned & recent are rendered after template injection
+      // Ensure pinned, recent, and most used are rendered after template injection
       if (typeof PinnedGames !== 'undefined') PinnedGames.render();
       if (typeof RecentGames !== 'undefined') RecentGames.render();
+      if (typeof MostUsedApps !== 'undefined') MostUsedApps.renderLibrary();
     }
     Utils.refreshIcons(container);
   },

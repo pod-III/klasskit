@@ -429,6 +429,7 @@ const Hero = {
     Announcements.init();
     StorageManager.init();
     HistoryManager.init();
+    MostUsedApps.init();
   }
 };
 
@@ -486,6 +487,166 @@ const StorageManager = {
           barEl.classList.add('bg-green');
         }
     }
+  }
+};
+
+// --- MOST USED APPS (GLOBAL KLASSKIT SNAPSHOT) ---
+const MostUsedApps = {
+  maxItems: 6,
+  _rows: [],
+  _fallbackCaptured: false,
+  _fallbackHtml: '',
+
+  isCollapsed() {
+    return Storage.get(CONFIG.storageKeys.mostUsedCollapsed, false);
+  },
+
+  toggleCollapse() {
+    const collapsed = !this.isCollapsed();
+    Storage.set(CONFIG.storageKeys.mostUsedCollapsed, collapsed);
+    this.renderLibrary();
+    AudioEngine.click();
+  },
+
+  getVisibleItems(rows = this._rows) {
+    if (!Array.isArray(rows)) return [];
+    const isPro = State.isPro();
+    const isAdmin = State.isAdmin();
+    const items = [];
+    for (const row of rows) {
+      const game = State.getGameById(row?.canonical_tool);
+      if (!game) continue;
+      if (game.active === false) continue;
+      if (game.pro && !isPro) continue;
+      if (game.adminOnly && !isAdmin) continue;
+      items.push({ game });
+      if (items.length >= this.maxItems) break;
+    }
+    return items;
+  },
+
+  buildTilesHtml(items) {
+    const validSlots = new Set(['pink', 'orange', 'green', 'blue']);
+    return items.map(({ game }, idx) => {
+      const baseColor = String(game.color || 'text-blue').replace('text-', '').split('-')[0];
+      const slot = validSlots.has(baseColor) ? baseColor : 'blue';
+      const rankLabel = `#${idx + 1}`;
+      const safeId = Utils.escapeHtml(game.id);
+      const safeTitle = Utils.escapeHtml(game.title);
+      const iconMarkup = Utils.renderAppIcon(
+        game,
+        game.iconImage ? 'w-7 h-7' : `w-5 h-5 text-${slot}-ink`
+      );
+      return `
+        <div class="lp-used-tile" data-action="openGame" data-param="${safeId}" role="button" tabindex="0"
+          aria-label="Launch ${safeTitle} (Rank ${idx + 1})">
+          <div class="lp-used-top">
+            <div class="lp-used-icon bg-${slot}/15 text-${slot}-ink">
+              ${iconMarkup}
+            </div>
+            <span class="lp-used-size">${rankLabel}</span>
+          </div>
+          <span class="lp-used-name">${safeTitle}</span>
+        </div>
+      `;
+    }).join('');
+  },
+
+  captureFallback() {
+    if (this._fallbackCaptured) return;
+    const gallery = document.getElementById('landing-featured-gallery');
+    if (gallery) {
+      this._fallbackHtml = gallery.innerHTML;
+      this._fallbackCaptured = true;
+    }
+  },
+
+  restoreFallback() {
+    const card = document.getElementById('landing-featured-card');
+    const iconEl = document.getElementById('landing-featured-icon');
+    const titleEl = document.getElementById('landing-featured-title');
+    const badgeEl = document.getElementById('landing-featured-badge');
+    const galleryEl = document.getElementById('landing-featured-gallery');
+    if (!card || !galleryEl || !this._fallbackCaptured) return;
+
+    if (iconEl) iconEl.innerHTML = '<i data-lucide="heart" class="w-4 h-4"></i>';
+    if (titleEl) titleEl.textContent = 'Teacher Favourites';
+    if (badgeEl) badgeEl.textContent = 'Most launched';
+    galleryEl.className = 'lp-gallery';
+    galleryEl.innerHTML = this._fallbackHtml;
+    card.dataset.mode = 'fallback';
+    Utils.refreshIcons(card);
+  },
+
+  async init({ forceRefresh = false } = {}) {
+    this.captureFallback();
+    if (typeof getGlobalMostUsedApps !== 'function') return;
+
+    try {
+      const rows = await getGlobalMostUsedApps({ limit: 12, forceRefresh });
+      this.render(rows);
+    } catch (err) {
+      console.warn('[MostUsedApps] Failed to load:', err);
+      this._rows = [];
+      this.restoreFallback();
+      this.renderLibrary();
+    }
+  },
+
+  render(rows = []) {
+    this._rows = Array.isArray(rows) ? rows : [];
+    const items = this.getVisibleItems(this._rows);
+
+    const card = document.getElementById('landing-featured-card');
+    const iconEl = document.getElementById('landing-featured-icon');
+    const titleEl = document.getElementById('landing-featured-title');
+    const badgeEl = document.getElementById('landing-featured-badge');
+    const galleryEl = document.getElementById('landing-featured-gallery');
+
+    if (card && galleryEl) {
+      if (items.length === 0) {
+        this.restoreFallback();
+      } else {
+        if (iconEl) iconEl.innerHTML = '<i data-lucide="trophy" class="w-4 h-4"></i>';
+        if (titleEl) titleEl.textContent = 'Teacher Favourites';
+        if (badgeEl) badgeEl.textContent = 'KlassKit Teacher Favorite';
+        galleryEl.className = 'lp-gallery lp-gallery--used';
+        card.dataset.mode = 'global-rankings';
+        galleryEl.innerHTML = this.buildTilesHtml(items);
+        Utils.refreshIcons(card);
+      }
+    }
+
+    this.renderLibrary(items);
+  },
+
+  renderLibrary(precomputedItems = null) {
+    const section = document.getElementById('most-used-library-section');
+    const list = document.getElementById('most-used-library-list');
+    const badge = document.getElementById('most-used-library-badge');
+    const toggleBtn = document.getElementById('most-used-toggle-btn');
+    if (!section || !list) return;
+
+    const items = Array.isArray(precomputedItems) ? precomputedItems : this.getVisibleItems(this._rows);
+    if (items.length === 0) {
+      section.classList.add('hidden');
+      list.innerHTML = '';
+      if (badge) badge.textContent = '0';
+      return;
+    }
+
+    const collapsed = this.isCollapsed();
+    section.classList.remove('hidden');
+    if (badge) badge.textContent = String(items.length);
+    list.classList.toggle('hidden', collapsed);
+    list.innerHTML = collapsed ? '' : this.buildTilesHtml(items);
+
+    if (toggleBtn) {
+      toggleBtn.setAttribute('aria-expanded', String(!collapsed));
+      toggleBtn.innerHTML = `<i data-lucide="${collapsed ? 'chevron-down' : 'chevron-up'}" class="w-4 h-4"></i>`;
+    }
+
+    Utils.refreshIcons(section);
   }
 };
 

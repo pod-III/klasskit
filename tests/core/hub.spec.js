@@ -229,4 +229,144 @@ test.describe('KlassKit Hub & Landing', () => {
 
     errors.assertClean(expect);
   });
+
+  test('renders global Most Used rankings snapshot in Teacher Favourites and filters by role', async ({ page }) => {
+    const errors = trackErrors(page);
+    await setupTestEnv(page, {
+      sandbox: false,
+      supabaseSession: {
+        user: { id: 'teacher-most-used', email: 'teacher@klasskit.fun' },
+      },
+    });
+
+    await page.route('**/@supabase/supabase-js*', async (route) => {
+      await route.fulfill({
+        contentType: 'application/javascript',
+        body: `
+          window.supabase = {
+            createClient: () => {
+              const queryChain = () => {
+                const chain = {
+                  select: () => chain,
+                  insert: () => chain,
+                  update: () => chain,
+                  upsert: () => chain,
+                  delete: () => chain,
+                  eq: () => chain,
+                  neq: () => chain,
+                  in: () => chain,
+                  order: () => chain,
+                  limit: () => chain,
+                  maybeSingle: async () => ({ data: { id: 'teacher-most-used', role: 'user', display_name: 'Teacher' }, error: null }),
+                  single: async () => ({ data: { id: 'teacher-most-used', role: 'user', display_name: 'Teacher' }, error: null }),
+                  then: (resolve, reject) => Promise.resolve({ data: [], error: null }).then(resolve, reject),
+                };
+                return chain;
+              };
+              return {
+                auth: {
+                  getSession: async () => ({ data: { session: { user: { id: 'teacher-most-used', email: 'teacher@klasskit.fun' } } } }),
+                  getUser: async () => ({ data: { user: { id: 'teacher-most-used', email: 'teacher@klasskit.fun' } } }),
+                  onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+                  signOut: async () => ({ error: null }),
+                },
+                from: () => queryChain(),
+                rpc: async (fn) => {
+                  if (fn === 'get_global_most_used_apps') {
+                    return {
+                      data: [
+                        { canonical_tool: 'lesson-planner', rank: 1, share_pct: 25.0 },
+                        { canonical_tool: 'dnd-hub', rank: 2, share_pct: 20.0 },
+                        { canonical_tool: 'spreadsheet', rank: 3, share_pct: 15.0 },
+                        { canonical_tool: 'wordsearch', rank: 4, share_pct: 18.4 },
+                        { canonical_tool: 'card-maker', rank: 5, share_pct: 10.2 },
+                        { canonical_tool: 'hangman', rank: 6, share_pct: 0.4 },
+                        { canonical_tool: 'spinwheel', rank: 7, share_pct: 0.3 },
+                        { canonical_tool: 'scoreboard', rank: 8, share_pct: 0.3 },
+                        { canonical_tool: 'crossword', rank: 9, share_pct: 0.2 },
+                        { canonical_tool: 'bingomaker', rank: 10, share_pct: 0.2 },
+                      ],
+                      error: null,
+                    };
+                  }
+                  return { data: null, error: null };
+                },
+                storage: {
+                  from: () => ({
+                    upload: async () => ({ data: null, error: null }),
+                    createSignedUrl: async () => ({ data: null, error: null }),
+                    list: async () => ({ data: [], error: null }),
+                    remove: async () => ({ data: [], error: null }),
+                  }),
+                },
+              };
+            },
+          };
+        `,
+      });
+    });
+
+    await page.goto('/hub.html', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#hub-loading-state')).toBeHidden({ timeout: 30000 });
+    await expect(page.locator('#landing-featured-card')).toHaveAttribute('data-mode', 'global-rankings');
+    await expect(page.locator('#landing-featured-title')).toHaveText('Teacher Favourites');
+    await expect(page.locator('#landing-featured-badge')).toHaveText('Most used');
+
+    const tiles = page.locator('#landing-featured-gallery .lp-used-tile');
+    await expect(tiles).toHaveCount(6);
+    await expect(tiles.nth(0)).toContainText('Word Search');
+    await expect(tiles.nth(0)).toContainText('#1');
+    await expect(tiles.nth(1)).toContainText('Cards Maker');
+    await expect(tiles.nth(1)).toContainText('#2');
+    await expect(tiles.nth(2)).toContainText('Hangman');
+    await expect(tiles.nth(2)).toContainText('#3');
+    await expect(page.locator('#landing-featured-gallery')).not.toContainText('%');
+    await expect(page.locator('#landing-featured-gallery .lp-used-bar')).toHaveCount(0);
+
+    await expect(page.locator('#landing-featured-gallery')).not.toContainText('Lesson Planner');
+    await expect(page.locator('#landing-featured-gallery')).not.toContainText('D&D');
+    await expect(page.locator('#landing-featured-gallery')).not.toContainText('Bingo Maker');
+
+    // Also appears in the All Activities library view and is minimizable
+    await page.evaluate(() => ViewManager.show('library-all'));
+    const libSection = page.locator('#most-used-library-section');
+    await expect(libSection).toBeVisible();
+    await expect(libSection.locator('.lp-used-tile')).toHaveCount(6);
+    await expect(libSection.locator('.lp-used-tile').nth(0)).toContainText('Word Search');
+    await expect(libSection).not.toContainText('%');
+
+    const toggleBtn = page.locator('#most-used-toggle-btn');
+    await expect(toggleBtn).toHaveAttribute('aria-expanded', 'true');
+    await toggleBtn.click();
+    await expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('#most-used-library-list')).toBeHidden();
+    await toggleBtn.click();
+    await expect(toggleBtn).toHaveAttribute('aria-expanded', 'true');
+    await expect(libSection.locator('.lp-used-tile')).toHaveCount(6);
+
+    // Clicking a tile launches the activity in the workspace modal
+    await libSection.locator('.lp-used-tile').nth(0).click();
+    await expect(page.locator('#game-modal')).toBeVisible();
+    await expect(page.locator('#side-panel-tabs [role="tab"]')).toHaveCount(1);
+
+    errors.assertClean(expect);
+  });
+
+  test('keeps static Teacher Favourites fallback when global rankings are empty', async ({ page }) => {
+    const errors = trackErrors(page);
+    await setupTestEnv(page);
+
+    await page.goto('/hub.html', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#hub-loading-state')).toBeHidden({ timeout: 30000 });
+    await expect(page.locator('#landing-featured-title')).toHaveText('Teacher Favourites');
+    await expect(page.locator('#landing-featured-badge')).toHaveText('Most launched');
+    await expect(page.locator('#landing-featured-gallery .lp-gallery-item')).toHaveCount(6);
+
+    // Calling render with empty rows preserves fallback cleanly
+    await page.evaluate(() => MostUsedApps.render([]));
+    await expect(page.locator('#landing-featured-title')).toHaveText('Teacher Favourites');
+    await expect(page.locator('#landing-featured-card')).toHaveAttribute('data-mode', 'fallback');
+
+    errors.assertClean(expect);
+  });
 });

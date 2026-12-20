@@ -26,6 +26,7 @@ const CONFIG = {
     viewMode: "klasskit_viewMode",
     lastReadAnn: "klasskit_lastReadAnn",
     recentCollapsed: "klasskit_recentCollapsed",
+    mostUsedCollapsed: "klasskit_mostUsedCollapsed",
     timerVisible: "klasskit_timerVisible",
     timerPosition: "klasskit_timerPosition",
     timerDuration: "klasskit_timerDuration",

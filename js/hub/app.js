@@ -670,6 +670,7 @@ const App = {
 
       toggleSidePanelMobile: () => TabManager.toggleSidePanelMobile(),
       toggleRecentCollapse: () => RecentGames.toggleCollapse(),
+      toggleMostUsedCollapse: () => MostUsedApps.toggleCollapse(),
       filterGames: (param) => Filters.setCategory(param),
       searchSkill: (param) => Search.apply(param),
       clearRecent: () => RecentGames.clear(),
