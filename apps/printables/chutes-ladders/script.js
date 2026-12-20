@@ -200,8 +200,9 @@
         ladderCount: 4,
         chuteCount: 4,
         orient: 'portrait',
-        title: 'Slides & Ladders',
-        subtitle: 'Roll the die, move your counter, and complete each square!',
+        textScale: 1,
+        title: '',
+        subtitle: '',
         prompts: [],               // [{ prompt, answer, special, raw }]
         links: [],                 // [{ from, to, type: 'ladder'|'chute', variant: 'chute'|'snake' }]
         bonusTiles: {},            // { [tileNum]: 'plus2' | 'back2' | 'roll_again' | 'skip' }
@@ -627,8 +628,9 @@
     }
 
     function fitTileText(text, cols, cellW, maxLines) {
-        const baseFont = cols >= 8 ? 13.5 : (cols >= 7 ? 14.5 : 15.5);
-        const fontCandidates = [baseFont, +(baseFont - 2).toFixed(1), +(baseFont - 3.8).toFixed(1)];
+        const scale = Number(state.textScale) || 1;
+        const baseFont = +((cols >= 8 ? 13.5 : (cols >= 7 ? 14.5 : 15.5)) * scale).toFixed(1);
+        const fontCandidates = [baseFont, +Math.max(8.5, baseFont - 2).toFixed(1), +Math.max(8, baseFont - 3.8).toFixed(1)];
 
         for (const fSize of fontCandidates) {
             const maxChars = Math.max(8, Math.floor((cellW - 20) / (fSize * 0.56)));
@@ -1349,7 +1351,7 @@
                     align: 'center', verticalAlign: 'middle',
                     text: promptObj.prompt,
                     fontFamily: 'Nunito, sans-serif', fontStyle: '800',
-                    fontSize: state.cols >= 8 ? 12.5 : (state.cols >= 7 ? 13.5 : 14.5),
+                    fontSize: +((state.cols >= 8 ? 12.5 : (state.cols >= 7 ? 13.5 : 14.5)) * (Number(state.textScale) || 1)).toFixed(1),
                     lineHeight: 1.15,
                     fill: '#1e293b',
                     stroke: 'rgba(255,255,255,0.94)',
@@ -2985,6 +2987,7 @@
             ladderCount: state.ladderCount,
             chuteCount: state.chuteCount,
             orient: state.orient,
+            textScale: state.textScale,
             title: document.getElementById('custom-title').value,
             subtitle: document.getElementById('custom-subtitle').value,
             promptsRaw: document.getElementById('prompt-input').value,
@@ -3039,9 +3042,15 @@
             document.getElementById('chute-count-val').textContent = state.chuteCount;
         }
         if (data.orient) {
-            state.orient = data.orient;
-            const oRadio = document.querySelector(`input[name="page-orient"][value="${data.orient}"]`);
-            if (oRadio) oRadio.checked = true;
+            state.orient = data.orient === 'landscape' ? 'landscape' : 'portrait';
+            syncOrientControls(state.orient);
+        }
+        if (typeof data.textScale === 'number' && Number.isFinite(data.textScale)) {
+            state.textScale = Math.max(0.8, Math.min(1.4, +data.textScale.toFixed(2)));
+            const tsEl = document.getElementById('tile-text-scale');
+            const tsVal = document.getElementById('tile-text-scale-val');
+            if (tsEl) tsEl.value = state.textScale;
+            if (tsVal) tsVal.textContent = `${Math.round(state.textScale * 100)}%`;
         }
         if (typeof data.title === 'string') document.getElementById('custom-title').value = data.title;
         if (typeof data.subtitle === 'string') document.getElementById('custom-subtitle').value = data.subtitle;
@@ -3179,8 +3188,10 @@
                 state.savedPlayerNames = null;
                 hasSavedLinks = false;
                 hasSavedBonusTiles = false;
-                document.getElementById('custom-title').value = 'Slides & Ladders';
-                document.getElementById('custom-subtitle').value = 'Roll the die, move your counter, and complete each square!';
+                document.getElementById('custom-title').value = '';
+                document.getElementById('custom-subtitle').value = '';
+                state.title = '';
+                state.subtitle = '';
                 document.getElementById('prompt-input').value = '';
                 const qInput = document.getElementById('ws-quick-input');
                 if (qInput) qInput.value = '';
@@ -3205,8 +3216,8 @@
     }
 
     function buildBoard({ keepLinks = false, preserveBonus = false, skipPersist = false } = {}) {
-        state.title = document.getElementById('custom-title').value.trim() || 'Slides & Ladders';
-        state.subtitle = document.getElementById('custom-subtitle').value.trim() || '';
+        state.title = document.getElementById('custom-title').value.trim();
+        state.subtitle = document.getElementById('custom-subtitle').value.trim();
 
         let parsed = parsePromptsInput();
         if (document.getElementById('shuffle-prompts').checked && parsed.length > 1) {
@@ -3248,6 +3259,8 @@
         const p = PRESETS[key];
         if (!p) return;
         document.getElementById('prompt-input').value = p.prompts.join('\n');
+        document.getElementById('custom-title').value = p.title || '';
+        document.getElementById('custom-subtitle').value = p.subtitle || '';
         const qInput = document.getElementById('ws-quick-input');
         if (qInput) qInput.value = p.prompts.join('\n');
         state.activeSetId = null;
@@ -3282,8 +3295,19 @@
     // ============================
     // PRINT A4 & PNG / SVG EXPORTS
     // ============================
+    function syncOrientControls(orient) {
+        const safe = orient === 'landscape' ? 'landscape' : 'portrait';
+        const radio = document.querySelector(`input[name="page-orient"][value="${safe}"]`);
+        if (radio) radio.checked = true;
+        document.getElementById('ws-dock-portrait')?.classList.toggle('is-active', safe === 'portrait');
+        document.getElementById('ws-dock-landscape')?.classList.toggle('is-active', safe === 'landscape');
+        document.getElementById('ws-quick-portrait')?.setAttribute('aria-pressed', safe === 'portrait' ? 'true' : 'false');
+        document.getElementById('ws-quick-landscape')?.setAttribute('aria-pressed', safe === 'landscape' ? 'true' : 'false');
+    }
+
     function applyPage() {
         document.documentElement.setAttribute('data-orient', state.orient);
+        syncOrientControls(state.orient);
         const styleEl = document.getElementById('page-style');
         if (styleEl) styleEl.textContent = `@page { size: A4 ${state.orient}; margin: 0; }`;
     }
@@ -3293,7 +3317,7 @@
     function printSnapshotKey(isKey, pixelRatio = 1.5) {
         return JSON.stringify([
             isKey, pixelRatio, state.cols, state.rows, state.orient, state.totalTiles,
-            state.links, state.prompts, state.bonusTiles,
+            state.textScale, state.links, state.prompts, state.bonusTiles,
             state.colorTheme, state.boardBackground, state.showPathArrows
         ]);
     }
@@ -3306,9 +3330,11 @@
             printAreaEl.dataset.boardBackground = state.boardBackground;
         }
 
-        const title = document.getElementById('custom-title').value.trim() || 'Slides & Ladders';
-        const subtitle = document.getElementById('custom-subtitle').value.trim() || '';
-        document.getElementById('print-heading').textContent = isKey ? `${title} — ANSWER KEY` : title;
+        const title = document.getElementById('custom-title').value.trim();
+        const subtitle = document.getElementById('custom-subtitle').value.trim();
+        document.getElementById('print-heading').textContent = isKey
+            ? (title ? `${title} — ANSWER KEY` : 'ANSWER KEY')
+            : title;
         document.getElementById('print-subheading').textContent = isKey
             ? 'Teacher Reference Sheet with square answers and ladder/slide routes.'
             : subtitle;
@@ -3381,21 +3407,23 @@
 
     function buildStandalonePosterSVG() {
         const m = getBoardMetrics();
-        const title = document.getElementById('custom-title').value.trim() || 'Slides & Ladders';
-        const subtitle = document.getElementById('custom-subtitle').value.trim() || '';
-        const headerH = 74;
+        const title = document.getElementById('custom-title').value.trim();
+        const subtitle = document.getElementById('custom-subtitle').value.trim();
+        const hasHeader = Boolean(title || subtitle);
+        const headerH = hasHeader ? (subtitle ? 74 : 52) : 12;
         const footerH = 32;
         const totalW = m.svgW;
         const totalH = headerH + m.svgH + footerH;
         const innerSvg = buildBoardSVG({ forPrint: true, showAnswers: state.showAnswers });
         const innerBody = innerSvg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
+        const headerSvg = hasHeader ? `
+    ${title ? `<text x="20" y="36" font-family="Fredoka, sans-serif" font-weight="700" font-size="26" fill="#1e293b">${escapeXml(title.toUpperCase())}</text>` : ''}
+    ${subtitle ? `<text x="20" y="${title ? 57 : 32}" font-family="Nunito, sans-serif" font-weight="700" font-size="13" fill="#475569">${escapeXml(subtitle)}</text>` : ''}
+    <line x1="20" y1="${headerH - 7}" x2="${totalW - 20}" y2="${headerH - 7}" stroke="#1e293b" stroke-width="3"/>` : '';
 
         return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalW} ${totalH}" width="${totalW}" height="${totalH}">
-    <rect x="0" y="0" width="${totalW}" height="${totalH}" fill="#ffffff"/>
-    <text x="20" y="36" font-family="Fredoka, sans-serif" font-weight="700" font-size="26" fill="#1e293b">${escapeXml(title.toUpperCase())}</text>
-    <text x="20" y="57" font-family="Nunito, sans-serif" font-weight="700" font-size="13" fill="#475569">${escapeXml(subtitle)}</text>
-    <line x1="20" y1="67" x2="${totalW - 20}" y2="67" stroke="#1e293b" stroke-width="3"/>
+    <rect x="0" y="0" width="${totalW}" height="${totalH}" fill="#ffffff"/>${headerSvg}
     <g transform="translate(0 ${headerH})">${innerBody}</g>
     <text x="20" y="${totalH - 12}" font-family="Nunito, sans-serif" font-weight="700" font-size="11" fill="#475569">START at 1 -&gt; FINISH at ${state.totalTiles} | Ladders go UP | Slides &amp; Snakes go DOWN</text>
     <g transform="translate(${totalW - 20}, ${totalH - 12})">
@@ -3424,9 +3452,10 @@
     function exportBoardPNG() {
         if (konvaBoard && konvaBoard.stage) {
             const m = getBoardMetrics();
-            const title = document.getElementById('custom-title').value.trim() || 'Slides & Ladders';
-            const subtitle = document.getElementById('custom-subtitle').value.trim() || '';
-            const headerH = 74;
+            const title = document.getElementById('custom-title').value.trim();
+            const subtitle = document.getElementById('custom-subtitle').value.trim();
+            const hasHeader = Boolean(title || subtitle);
+            const headerH = hasHeader ? (subtitle ? 74 : 52) : 12;
             const footerH = 32;
             const totalW = m.svgW;
             const totalH = headerH + m.svgH + footerH;
@@ -3440,18 +3469,24 @@
                 ctx.fillStyle = '#ffffff';
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
                 ctx.scale(scale, scale);
-                ctx.fillStyle = '#1e293b';
-                ctx.font = '700 26px Fredoka, sans-serif';
-                ctx.fillText(title.toUpperCase(), 20, 36);
-                ctx.fillStyle = '#475569';
-                ctx.font = '700 13px Nunito, sans-serif';
-                ctx.fillText(subtitle, 20, 57);
-                ctx.strokeStyle = '#1e293b';
-                ctx.lineWidth = 3;
-                ctx.beginPath();
-                ctx.moveTo(20, 67);
-                ctx.lineTo(totalW - 20, 67);
-                ctx.stroke();
+                if (hasHeader) {
+                    if (title) {
+                        ctx.fillStyle = '#1e293b';
+                        ctx.font = '700 26px Fredoka, sans-serif';
+                        ctx.fillText(title.toUpperCase(), 20, 36);
+                    }
+                    if (subtitle) {
+                        ctx.fillStyle = '#475569';
+                        ctx.font = '700 13px Nunito, sans-serif';
+                        ctx.fillText(subtitle, 20, title ? 57 : 32);
+                    }
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(20, headerH - 7);
+                    ctx.lineTo(totalW - 20, headerH - 7);
+                    ctx.stroke();
+                }
                 ctx.drawImage(boardImg, 0, headerH, m.svgW, m.svgH);
                 ctx.fillStyle = '#475569';
                 ctx.font = '700 11px Nunito, sans-serif';
@@ -3780,12 +3815,9 @@
 
     window.setWorksheetOrient = function (orient) {
         state.orient = orient === 'landscape' ? 'landscape' : 'portrait';
-        const radio = document.querySelector(`input[name="page-orient"][value="${state.orient}"]`);
-        if (radio) radio.checked = true;
-        document.getElementById('ws-dock-portrait')?.classList.toggle('is-active', state.orient === 'portrait');
-        document.getElementById('ws-dock-landscape')?.classList.toggle('is-active', state.orient === 'landscape');
         applyPage();
-        buildBoard({ keepLinks: true, preserveBonus: true, skipPersist: false });
+        renderBoard();
+        persistState();
         window.__kkWorksheetView?.fit?.();
     };
 
@@ -4157,13 +4189,25 @@
             showToast('Board rebuilt with fresh links!', 'success');
         });
 
-        // Orientation, Print, & Export
+        // Orientation, Text Size, Print, & Export
+        const textScaleInput = document.getElementById('tile-text-scale');
+        const textScaleVal = document.getElementById('tile-text-scale-val');
+        let textScaleRaf = 0;
+        textScaleInput?.addEventListener('input', (e) => {
+            state.textScale = Math.max(0.8, Math.min(1.4, Number(e.target.value) || 1));
+            if (textScaleVal) textScaleVal.textContent = `${Math.round(state.textScale * 100)}%`;
+            if (textScaleRaf) cancelAnimationFrame(textScaleRaf);
+            textScaleRaf = requestAnimationFrame(() => {
+                textScaleRaf = 0;
+                renderBoard();
+                if (clUiMode === 'custom') preparePrint(clPreviewAsKey);
+                persistState();
+            });
+        });
+
         document.querySelectorAll('input[name="page-orient"]').forEach(r => {
             r.addEventListener('change', (e) => {
-                state.orient = e.target.value;
-                applyPage();
-                renderBoard();
-                persistState();
+                window.setWorksheetOrient(e.target.value);
             });
         });
         document.getElementById('print-handout-btn').addEventListener('click', () => triggerPrint(false));
@@ -4342,10 +4386,16 @@ fly | flew`,
             onImport(result, opts) {
                 const items = result.items || [];
                 if (!items.length) return false;
-                if (result.title) document.getElementById('custom-title').value = result.title;
-                if (result.subtitle) document.getElementById('custom-subtitle').value = result.subtitle;
+                const isAppend = Boolean(opts && opts.append);
+                if (isAppend) {
+                    if (result.title) document.getElementById('custom-title').value = result.title;
+                    if (result.subtitle) document.getElementById('custom-subtitle').value = result.subtitle;
+                } else {
+                    document.getElementById('custom-title').value = result.title || '';
+                    document.getElementById('custom-subtitle').value = result.subtitle || '';
+                }
                 const inp = document.getElementById('prompt-input');
-                if (opts && opts.append && inp.value.trim()) {
+                if (isAppend && inp.value.trim()) {
                     inp.value = inp.value.trim() + '\n' + items.join('\n');
                 } else {
                     inp.value = items.join('\n');

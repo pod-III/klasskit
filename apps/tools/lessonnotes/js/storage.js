@@ -603,8 +603,182 @@ Object.assign(app, {
             }
         },
 
-        saveBufferNotesLocal() {
+        saveBufferNotesLocal(options = {}) {
             this.safeLocalSet(BUFFER_STORAGE_KEY, JSON.stringify(this.bufferNotes));
+            if (!options.skipCloud) {
+                this.scheduleCloudBufferSync();
+            }
+        },
+
+        scheduleCloudBufferSync() {
+            this._pendingCloudBufferSync = true;
+            clearTimeout(this._cloudBufferSyncTimer);
+            this._cloudBufferSyncTimer = setTimeout(() => {
+                this.syncBufferNotesToCloud();
+            }, 700);
+        },
+
+        loadBufferTombstones() {
+            const cutoff = Date.now() - BUFFER_TTL_MS;
+            const map = {};
+            try {
+                const raw = localStorage.getItem('kk_lesson_buffer_deleted_v1');
+                const parsed = raw ? JSON.parse(raw) : {};
+                if (parsed && typeof parsed === 'object') {
+                    for (const [id, ts] of Object.entries(parsed)) {
+                        const n = Number(ts);
+                        if (id && Number.isFinite(n) && n >= cutoff) {
+                            map[id] = n;
+                        }
+                    }
+                }
+            } catch (e) {}
+            this.bufferDeletedIds = map;
+            return map;
+        },
+
+        saveBufferTombstonesLocal() {
+            const cutoff = Date.now() - BUFFER_TTL_MS;
+            const src = this.bufferDeletedIds || {};
+            const cleaned = {};
+            for (const [id, ts] of Object.entries(src)) {
+                const n = Number(ts);
+                if (id && Number.isFinite(n) && n >= cutoff) {
+                    cleaned[id] = n;
+                }
+            }
+            this.bufferDeletedIds = cleaned;
+            this.safeLocalSet('kk_lesson_buffer_deleted_v1', JSON.stringify(cleaned));
+            return cleaned;
+        },
+
+        recordBufferTombstone(id, ts = Date.now()) {
+            if (!id) return;
+            if (!this.bufferDeletedIds) this.loadBufferTombstones();
+            this.bufferDeletedIds[id] = Math.max(Number(this.bufferDeletedIds[id] || 0), Number(ts));
+            this.saveBufferTombstonesLocal();
+        },
+
+        async syncBufferNotesToCloud() {
+            if (typeof window.saveProgress !== 'function') return false;
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+            if (typeof getCloudUser === 'function') {
+                try {
+                    const user = await getCloudUser();
+                    if (!user || user.is_sandbox) return false;
+                } catch (e) {
+                    return false;
+                }
+            }
+            this._pendingCloudBufferSync = false;
+            try {
+                const now = Date.now();
+                const deletedIds = this.saveBufferTombstonesLocal();
+                const notes = this.bufferNotes
+                    .filter((b) => b && Number.isFinite(b.expiresAt) && now < b.expiresAt)
+                    .map((b) => ({
+                        ...b,
+                        content: typeof stripSignedMediaTokens === 'function'
+                            ? stripSignedMediaTokens(b.content || '')
+                            : (b.content || '')
+                    }));
+                await window.saveProgress('lessonnotes-buffer', {
+                    notes,
+                    deletedIds,
+                    updatedAt: now
+                });
+                return true;
+            } catch (e) {
+                this._pendingCloudBufferSync = true;
+                console.warn('Buffer cloud sync skipped:', e);
+                return false;
+            }
+        },
+
+        async refreshBufferNotesFromCloud() {
+            if (typeof window.loadProgress !== 'function') return false;
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+            if (typeof getCloudUser === 'function') {
+                try {
+                    const user = await getCloudUser();
+                    if (!user || user.is_sandbox) return false;
+                } catch (e) {
+                    return false;
+                }
+            }
+            try {
+                const cloud = await window.loadProgress('lessonnotes-buffer');
+                const cloudList = Array.isArray(cloud?.notes) ? cloud.notes : (Array.isArray(cloud) ? cloud : null);
+                const cloudDeleted = (cloud && typeof cloud.deletedIds === 'object' && cloud.deletedIds) ? cloud.deletedIds : {};
+                if (!cloudList && !Object.keys(cloudDeleted).length) return false;
+
+                const now = Date.now();
+                const cutoff = now - BUFFER_TTL_MS;
+                const tombstones = { ...(this.bufferDeletedIds || this.loadBufferTombstones()) };
+                let changed = false;
+
+                for (const [id, ts] of Object.entries(cloudDeleted)) {
+                    const n = Number(ts);
+                    if (id && Number.isFinite(n) && n >= cutoff && n > (tombstones[id] || 0)) {
+                        tombstones[id] = n;
+                        changed = true;
+                    }
+                }
+                this.bufferDeletedIds = tombstones;
+                this.saveBufferTombstonesLocal();
+
+                const byId = new Map();
+                for (const b of this.bufferNotes) {
+                    if (!b || !b.id || !Number.isFinite(b.expiresAt) || now >= b.expiresAt) continue;
+                    const delTs = tombstones[b.id] || 0;
+                    if (delTs >= (b.updatedAt || 0)) {
+                        changed = true;
+                        continue;
+                    }
+                    byId.set(b.id, b);
+                }
+
+                if (cloudList) {
+                    for (const raw of cloudList) {
+                        const item = sanitizeBufferNote(raw, now);
+                        if (!item || !Number.isFinite(item.expiresAt) || now >= item.expiresAt) continue;
+                        const delTs = tombstones[item.id] || 0;
+                        if (delTs >= (item.updatedAt || 0)) continue;
+                        const existing = byId.get(item.id);
+                        if (!existing || (item.updatedAt || 0) > (existing.updatedAt || 0)) {
+                            byId.set(item.id, item);
+                            changed = true;
+                        }
+                    }
+                }
+                if (!changed) return false;
+
+                this.bufferNotes = Array.from(byId.values())
+                    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+                this.saveBufferNotesLocal({ skipCloud: true });
+
+                if (this.mode === 'buffer') {
+                    const active = this.bufferNotes.find((b) => b.id === this.activeBufferId);
+                    if (active) {
+                        this.updateBufferBanner(active);
+                    } else if (this.activeBufferId) {
+                        this.activeBufferId = null;
+                        this.hasDirtyEdits = false;
+                        if (this.bufferNotes.length > 0) {
+                            await this.loadBufferNote(this.bufferNotes[0].id, { skipFlush: true });
+                        } else {
+                            this.showEmptyEditorState('buffer');
+                        }
+                    }
+                }
+                this.updateHeaderAndModeUI();
+                this.renderNotesList();
+                this.refreshFileManagerIfOpen();
+                return true;
+            } catch (e) {
+                console.warn('Buffer cloud refresh skipped:', e);
+                return false;
+            }
         },
 
         isImageIdUsedElsewhere(imageId, excludeBufferId = null) {
@@ -774,7 +948,7 @@ Object.assign(app, {
                     hour: '2-digit',
                     minute: '2-digit'
                 });
-                expText.textContent = `Auto-deletes ${expDate} (saved only on this device).`;
+                expText.textContent = `Auto-deletes ${expDate} (synced to cloud).`;
             }
         },
 
@@ -834,6 +1008,7 @@ Object.assign(app, {
             };
 
             this.bufferNotes.splice(idx, 1);
+            this.recordBufferTombstone(buf.id, Date.now());
             this.saveBufferNotesLocal();
             this.activeBufferId = this.bufferNotes[0]?.id || null;
 
@@ -858,6 +1033,7 @@ Object.assign(app, {
             if (idx === -1) return;
             const target = this.bufferNotes[idx];
             this.bufferNotes.splice(idx, 1);
+            this.recordBufferTombstone(id, Date.now());
             this.saveBufferNotesLocal();
             await this.cleanupBufferImages(target.content, id);
 
@@ -886,6 +1062,10 @@ Object.assign(app, {
             if (!ok) return;
 
             const old = this.bufferNotes.slice();
+            const delTs = Date.now();
+            for (const b of old) {
+                if (b && b.id) this.recordBufferTombstone(b.id, delTs);
+            }
             this.bufferNotes = [];
             this.activeBufferId = null;
             this.hasDirtyEdits = false;

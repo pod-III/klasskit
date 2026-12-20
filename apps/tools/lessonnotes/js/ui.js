@@ -273,10 +273,21 @@ Object.assign(app, {
                 });
             }
 
-            window.addEventListener('focus', () => this.syncCloudMetadataInBackground());
+            window.addEventListener('focus', () => {
+                this.syncCloudMetadataInBackground();
+                if (typeof this.refreshBufferNotesFromCloud === 'function') {
+                    this.refreshBufferNotesFromCloud();
+                }
+            });
             window.addEventListener('online', () => {
                 if (this._pendingCloudSettingsSync) this.syncSettingsToCloud();
+                if (this._pendingCloudBufferSync && typeof this.syncBufferNotesToCloud === 'function') {
+                    this.syncBufferNotesToCloud();
+                }
                 this.syncCloudMetadataInBackground({ force: true });
+                if (typeof this.refreshBufferNotesFromCloud === 'function') {
+                    this.refreshBufferNotesFromCloud();
+                }
             });
             window.addEventListener('beforeunload', () => this.flushPendingSave());
 

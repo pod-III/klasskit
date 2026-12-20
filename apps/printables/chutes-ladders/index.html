@@ -80,6 +80,17 @@
                             <label for="ws-quick-input" class="kk-qp-label">Square Prompts <span id="ws-quick-count" class="kk-qp-count">0 items</span></label>
                             <textarea id="ws-quick-input" spellcheck="false" rows="7" class="kk-qp-input custom-scrollbar mt-1" placeholder="go -> went&#10;eat -> ate&#10;see -> saw"></textarea>
                         </div>
+                        <div class="kk-qp-field">
+                            <span class="kk-qp-label">Page Orientation</span>
+                            <div class="grid grid-cols-2 gap-1.5 mt-1" role="group" aria-label="Quick mode page orientation">
+                                <button type="button" id="ws-quick-portrait" onclick="setWorksheetOrient('portrait')" class="kk-qp-action-btn justify-center" aria-pressed="true">
+                                    <i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i><span>Portrait</span>
+                                </button>
+                                <button type="button" id="ws-quick-landscape" onclick="setWorksheetOrient('landscape')" class="kk-qp-action-btn justify-center" aria-pressed="false">
+                                    <i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i><span>Landscape</span>
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 <button type="button" id="ws-quick-build-btn" class="btn-chunky kk-qp-cta" title="Build (Ctrl+Enter)">
@@ -222,9 +233,9 @@
                     <div class="space-y-2 pt-3 border-t-2 border-dashed border-line-muted">
                         <label class="text-[11px] font-title font-bold text-ink-muted uppercase tracking-widest block">Worksheet Header</label>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <input id="custom-title" type="text" value="Slides &amp; Ladders" placeholder="Board Title"
+                            <input id="custom-title" type="text" value="" placeholder="e.g. Slides &amp; Ladders"
                                 class="w-full p-2 bg-surface-muted border-2 border-line rounded-xl text-ink font-bold text-xs focus:outline-none focus:border-blue">
-                            <input id="custom-subtitle" type="text" value="Roll the die, move your counter, and answer the square! Climb ladders up and slide down slides." placeholder="Student instructions..."
+                            <input id="custom-subtitle" type="text" value="" placeholder="Optional student instructions..."
                                 class="w-full p-2 bg-surface-muted border-2 border-line rounded-xl text-ink font-semibold text-xs focus:outline-none focus:border-blue">
                         </div>
                     </div>
@@ -250,6 +261,13 @@
                             <label class="seg" title="6 columns x 6 rows (36 tiles)"><input type="radio" name="grid-size" value="6x6"><span>36</span></label>
                             <label class="seg" title="7 columns x 6 rows (42 tiles)"><input type="radio" name="grid-size" value="7x6"><span>42</span></label>
                             <label class="seg" title="8 columns x 6 rows (48 tiles)"><input type="radio" name="grid-size" value="8x6"><span>48</span></label>
+                        </div>
+                        <div class="pt-2">
+                            <div class="flex justify-between text-[11px] font-bold mb-1">
+                                <label for="tile-text-scale" class="text-ink-muted uppercase tracking-widest">Square Text Size</label>
+                                <output id="tile-text-scale-val" class="font-heading text-ink">100%</output>
+                            </div>
+                            <input type="range" id="tile-text-scale" min="0.8" max="1.4" step="0.05" value="1" class="w-full h-2.5 bg-surface-muted rounded-full appearance-none cursor-pointer accent-blue border-2 border-line">
                         </div>
                     </div>
 
@@ -795,8 +813,8 @@
     <div id="print-area" class="hidden">
         <div class="print-header">
             <div class="print-title">
-                <h1 id="print-heading">Slides &amp; Ladders</h1>
-                <p id="print-subheading">Roll the die, move your counter, and answer the square! Climb ladders up and slide down slides.</p>
+                <h1 id="print-heading"></h1>
+                <p id="print-subheading"></p>
             </div>
             <div class="print-meta">
                 <div class="meta-line"><span>Name:</span><span></span></div>

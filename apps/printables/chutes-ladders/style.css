@@ -143,7 +143,7 @@ h4,
 
 .seg input:checked + span {
     background: var(--color-blue);
-    color: #ffffff;
+    color: var(--text-on-blue, #ffffff);
     border-color: var(--line);
     box-shadow: 2px 2px 0 var(--shadow);
     transform: translateY(1px);
@@ -180,7 +180,7 @@ h4,
 
 .sidebar-tab.active {
     background: var(--color-blue);
-    color: #ffffff;
+    color: var(--text-on-blue, #ffffff);
     border-color: var(--line);
     box-shadow: 2px 2px 0 var(--shadow);
 }
@@ -215,21 +215,21 @@ input[type="text"] {
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
+    background: var(--border-muted, #cbd5e1);
     border-radius: 10px;
 }
 
 .dark .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: #475569;
+    background: var(--text-secondary, #475569);
 }
 
 .custom-scrollbar {
-    scrollbar-color: #cbd5e1 transparent;
+    scrollbar-color: var(--border-muted, #cbd5e1) transparent;
     scrollbar-width: thin;
 }
 
 .dark .custom-scrollbar {
-    scrollbar-color: #475569 transparent;
+    scrollbar-color: var(--text-secondary, #475569) transparent;
 }
 
 /* Sidebar Collapse & Stage Focus Mode */
@@ -425,6 +425,11 @@ input[type="text"] {
         color: #1e293b;
     }
 
+    .print-title h1:empty,
+    .print-title p:empty {
+        display: none;
+    }
+
     .print-title p {
         font-family: 'Nunito', sans-serif;
         font-size: 0.82rem;
@@ -570,6 +575,10 @@ input[type="text"] {
         margin: 0;
         color: #1e293b;
     }
+.kk-sheet-screen .print-title h1:empty,
+.kk-sheet-screen .print-title p:empty {
+        display: none;
+    }
 .kk-sheet-screen .print-title p {
         font-family: 'Nunito', sans-serif;
         font-size: 0.82rem;
@@ -664,6 +673,14 @@ input[type="text"] {
         display: none !important;
     }
 /* ===== end KK-SHEET-SCREEN-GEN ===== */
+
+/* Quick mode orientation active state */
+#ws-quick-portrait[aria-pressed="true"],
+#ws-quick-landscape[aria-pressed="true"] {
+    background: var(--color-blue);
+    color: var(--text-on-blue, #ffffff);
+    border-color: var(--line);
+}
 
 @keyframes kk-bob {
     0%, 100% { transform: translateY(0); }
