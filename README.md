@@ -43,10 +43,10 @@ KlassKit isn't a loose folder of widgets—it is a unified classroom workspace d
 - **⏱️ Universal Floating Timer & Focus Mode**: Draggable countdown timer floating above every workspace tab with `1m`, `2m`, `3m`, `5m`, and `10m` presets, custom durations, synthesized Web Audio alarm, and distraction-free Focus Mode.
 - **⚙️ Hub Settings & Theme Picker**: Structured 4-section settings modal (`Appearance`, `Library & Tabs`, `Audio & Timer`, `Data & Controls`) supporting 10 color palettes, Blackboard Dark Mode, Reduce Motion (`klasskit_reduceMotion`), synthesized UI click SFX (`AudioEngine`), live Announcements, a 10 MB storage usage meter, and the integrated **Media Manager**.
 - **📚 Standardized App Tooling**:
-  - **My Library (`components/sets-library.js`)**: Local-first workspace auto-persistence, optional inline saved-set sidebar or slide-over set drawer, Save/Rename/Save-as-Copy modal, `Ctrl/Cmd+S`, JSON backup, and 30-day tombstone cloud merge across **63 apps**.
-  - **Guided Bulk Import (`components/bulk-import-modal.js`)**: Copyable AI-ready templates, syntax guides, live parser previews, and validation badges/warnings across **45 apps**.
-  - **Dual-Window Student View (`BroadcastChannel`)**: Teacher host controls synced in real time to a dedicated `?player` / `?player=1` projector window across **21 apps**.
-  - **Unified A4 Print Identity (`css/klasskit-print.css`)**: Consistent A4 headers (`Name`/`Date` lines), `"Made with KlassKit"` footers, and edge-to-edge Full-Board-on-Paper print themes across **16 printables**.
+  - **My Library (`components/sets-library.js`)**: Local-first workspace auto-persistence, optional inline saved-set sidebar or slide-over set drawer, Save/Rename/Save-as-Copy modal, `Ctrl/Cmd+S`, JSON backup, and 30-day tombstone cloud merge across **64 apps**.
+  - **Guided Bulk Import (`components/bulk-import-modal.js`)**: Copyable AI-ready templates, syntax guides, live parser previews, and validation badges/warnings across **53 apps**.
+  - **Dual-Window Student View (`BroadcastChannel`)**: Teacher host controls synced in real time to a dedicated `?player` / `?player=1` projector window across **22 apps**.
+  - **Unified A4 Print Identity (`css/klasskit-print.css`)**: Consistent A4 headers (`Name`/`Date` lines), `"Made with KlassKit"` footers, and edge-to-edge Full-Board-on-Paper print themes across **21 apps**.
 
 ### ⌨️ Unified Keyboard Shortcuts
 Press `?` outside text inputs to open the Hub shortcuts modal. The Hub also attaches bubble-phase `keydown` listeners into loaded same-origin activity iframes so app-level shortcuts run first (`e.preventDefault()`), while unhandled shortcuts bubble seamlessly to the Hub:
@@ -141,7 +141,7 @@ KlassKit pairs a tactile **Soft Brutalism** aesthetic with a centralized 10-them
 
 KlassKit is a **zero-bundler, vanilla ES6+ static Single Page Application** backed by **precompiled Tailwind CSS v3** and **Supabase**:
 
-- **Zero Runtime Tailwind CDN**: Every root page, `/admin/`, `/api/`, and **100 HTML files under `apps/`** link the precompiled `css/tailwind.generated.css` stylesheet (0 files load `cdn.tailwindcss.com`).
+- **Zero Runtime Tailwind CDN**: Every root page, `/admin/`, `/api/`, and **121 HTML files under `apps/`** link the precompiled `css/tailwind.generated.css` stylesheet (0 files load `cdn.tailwindcss.com`).
 
 ### 🧩 Hub Shell Modules (`js/hub/`)
 | File | Responsibility |
@@ -156,28 +156,29 @@ KlassKit is a **zero-bundler, vanilla ES6+ static Single Page Application** back
 ### 🧱 Shared Components & Platform Scripts
 | File | Global Export(s) | Adoption | Purpose |
 | :--- | :--- | :--- | :--- |
-| `js/theme-init.js` | `window.KlassKitTheme` | Hub, Admin, Login, 47 Apps | Pre-paint dark/color-theme init, dynamic SVG favicon, live cross-tab & `postMessage` iframe sync |
+| `js/theme-init.js` | `window.KlassKitTheme` | Hub, Admin, Login, 81 Apps | Pre-paint dark/color-theme init, dynamic SVG favicon, live cross-tab & `postMessage` iframe sync |
 | `js/analytics.js` | *(IIFE)* | Root & Apps | Cookieless Cloudflare Web Analytics beacon (skipped on `localhost`, `127.0.0.1`, `file:`, `.local`, `.vercel.app`, `.pages.dev`) |
 | `supabase.js` | `db`, `requireAuth`, `requirePro`, `requireAdmin`, `isSandbox`, `getUser`, `getCloudUser`, `getUserProfile`, `saveProgress`, `loadProgress`, `uploadMedia`, `compressImage`, `resolveMediaUrl(s)`, `getUserStorageUsage`, `saveDndSave`/`loadDndSaves`/`deleteDndSave`, `vtt*` | All Guarded Pages | Auth, guards, Sandbox Vault, IDB prefix isolation, sanitized cloud progress sync, WebP media uploads, and VTT APIs |
-| `components/sets-library.js` | `window.KlassKitSets` | 63 Apps | Local-first workspace + optional inline saved-set sidebar or `My Library` slide-over drawer, Save/Rename/Save-as-Copy modal, `Ctrl/Cmd+S`, 30-day tombstone cloud merge, non-destructive legacy migration, JSON export/import |
-| `components/bulk-import-modal.js` | `window.KlassKitBulkImport` | 45 Apps | Guided copy-template + AI-ready prompt templates + live parser preview modal with counts, badges, and warnings |
+| `components/sets-library.js` | `window.KlassKitSets` | 64 Apps | Local-first workspace + optional inline saved-set sidebar or `My Library` slide-over drawer, Save/Rename/Save-as-Copy modal, `Ctrl/Cmd+S`, 30-day tombstone cloud merge, non-destructive legacy migration, JSON export/import |
+| `components/bulk-import-modal.js` | `window.KlassKitBulkImport` | 53 Apps | Guided copy-template + AI-ready prompt templates + live parser preview modal with counts, badges, and warnings |
 | `components/input-modal.js` | `showInputModal`, `quickPrompt`, `showAlertModal`, `showConfirmModal` | Hub, Admin, Apps | Standardized Soft Brutalism modal prompts and confirmation dialogs |
 | `components/media-manager.js` | `MediaManager` | Hub | Unified Sandbox `IndexedDB` + Cloud Storage (`klasskit-media`) file browser, search/sort, bulk deletion, and quota reconciliation |
-| `components/media-input.js` | `window.KlassKitMediaInput` | 16 Apps | Shared image upload, compression/Cloud Storage routing, signed URL resolution, URL/paste modals, and print image waiting |
-| `components/worksheet-view.js` | *(IIFE)* | 9 Printables | Worksheet/Game view switch that scales the print area on screen and restores it for `window.print()` |
-| `components/app-bootstrap.js` | `window.KlassKitBootstrap` | 1 App (`domino-maker`) | Legacy app bootstrap helper (superseded for new apps by `js/theme-init.js` + `css/tailwind.generated.css`) |
+| `components/media-input.js` | `window.KlassKitMediaInput` | 27 Apps | Shared image upload, compression/Cloud Storage routing, signed URL resolution, URL/paste modals, and print image waiting |
+| `components/worksheet-view.js` | *(IIFE)* | 10 Printables | Worksheet/Game view switch that scales the print area on screen and restores it for `window.print()` |
+| `components/app-bootstrap.js` | `window.KlassKitBootstrap` | 3 Apps (`tracer-whiteboard`, `domino-maker`, `whiteboard`) | Legacy app bootstrap helper (superseded for new apps by `js/theme-init.js` + `css/tailwind.generated.css`) |
 | `apps/my-space/shared/sync.js` | `window.Sync` | My Space (`schedule`, `admin-tracker`, `tasks`) | Dual-mode Supabase/localStorage sync layer with recurrence promotion logic |
 
-### 🖥️ Dual-Window Student View (`BroadcastChannel`, 21 Apps)
+### 🖥️ Dual-Window Student View (`BroadcastChannel`, 22 Apps)
 Following [`ref/broadcast_channel_pattern.md`](./ref/broadcast_channel_pattern.md), teacher host views open a second projector window with `?player` (or `?player=1`):
 - On load, the student window pings `player-ready`; the host replies with `resource-ref` and 60fps-throttled (16ms) `state-update` messages.
 - Heavy assets stay in local `IndexedDB` instead of being re-sent every tick, and `.player-mode` CSS hides teacher answers/notes while keeping spatial card layout intact.
-- **Supported in 21 apps**:
+- **Supported in 22 apps**:
   - **Printables (6)**: `Crossword`, `Cryptogram`, `Line Connect`, `Roll & Read`, `Word Search and Snake`, `Snake Puzzle`
+  - **Tools (1)**: `Spin Wheel`
   - **Games (15)**: `RPG Hub` (Arcane VTT `dnd-map`), `Flashcard Displayer`, `Magic Cups`, `Fix-Em`, `Hangman`, `Mystery Tiles`, `Quiz Maker`, `Quiz Block`, `Reveal Pic`, `Spell It`, `Unscramble Word`, `Word Animator`, `Flashcards`, `Word Rush`, `Word Sort`
 
 ### 📴 PWA & Service Worker (`sw.js`, `manifest.json`)
-- Versioned cache `klasskit-v1.9.20` (automatically updated by `bump.js`) pre-caches core HTML shells, Hub/Admin scripts, shared components, CSS, and media previews.
+- Versioned cache `klasskit-v1.9.28` (automatically updated by `bump.js`) pre-caches core HTML shells, Hub/Admin scripts, shared components, CSS, and media previews.
 - **Fetch Strategy**:
   - `supabase.co` and `cloudflareinsights.com`: **Bypassed (Network-Only)**
   - HTML navigations (`request.mode === 'navigate'`): **Network-First** with `404.html` and offline shell fallbacks
@@ -212,32 +213,32 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 
 | Printable | ID & Path | Description |
 | :--- | :--- | :--- |
-| **Bingo Maker** | `bingomaker` · [`apps/printables/bingomaker/`](./apps/printables/bingomaker/index.html) | Interactive Bingo Studio |
+| **Bingo Maker** | `bingomaker` · [`apps/printables/bingomaker/`](./apps/printables/bingomaker/index.html) | Custom Printable Bingo Card Generator |
 | **Cards Maker** | `card-maker` · [`apps/printables/card-maker/`](./apps/printables/card-maker/index.html) | Flashcard generator; smaller grids move overflow cards to additional pages, and replacing cards or removing pictures requires confirmation. Removing pictures from a workspace leaves saved-set images intact. |
-| **Crossword** `?player` | `crossword` · [`apps/printables/crossword/`](./apps/printables/crossword/index.html) | Printable Crossword Maker |
-| **Cryptogram** `?player` | `cryptogram` · [`apps/printables/cryptogram/`](./apps/printables/cryptogram/index.html) | Number Cipher Secret Code & Vocabulary Decoder Maker |
-| **Dice Maker** | `dice-maker` · [`apps/printables/dice-maker/`](./apps/printables/dice-maker/index.html) | Printable 3D Paper Dice & Cube Net Maker |
-| **Domino Maker** | `domino-maker` · [`apps/printables/domino-maker/`](./apps/printables/domino-maker/index.html) | Printable Domino Card Maker |
-| **Info Gap Maker** | `info-gap` · [`apps/printables/info-gap/`](./apps/printables/info-gap/index.html) | Paired Speaking & Reading Handout Builder |
-| **Interview Maker** | `interview-maker` · [`apps/printables/interview-maker/`](./apps/printables/interview-maker/index.html) | Customizable Class Survey & Interview Sheet |
-| **Labyrinth Quest** | `labyrinth-quest` · [`apps/printables/labyrinth-quest/`](./apps/printables/labyrinth-quest/index.html) | Point-Hunting Classroom Maze & Prompt Maker |
-| **Line Connect** `?player` | `line-connect` · [`apps/printables/line-connect/`](./apps/printables/line-connect/index.html) | Multi-Column Line Matching Worksheet Maker |
-| **Maze Maker** | `maze-maker` · [`apps/printables/maze-maker/`](./apps/printables/maze-maker/index.html) | Word Path & Wall Maze Handout Generator |
-| **Note Maker** | `note-maker` · [`apps/printables/note-maker/`](./apps/printables/note-maker/index.html) | Printable A4 Note Paper Maker |
-| **Paper Grass** | `paper-grass` · [`apps/printables/paper-grass/`](./apps/printables/paper-grass/index.html) | Tear-Strip Sentence Puzzles |
-| **Path Board** | `path-board` · [`apps/printables/path-board/`](./apps/printables/path-board/index.html) | Printable Path Board Game Maker |
-| **Puzzle Maker** | `puzzle-maker` · [`apps/printables/puzzle-maker/`](./apps/printables/puzzle-maker/index.html) | Printable Puzzle Line Maker |
-| **Roll & Read** `?player` | `roll-and-read` · [`apps/printables/roll-and-read/`](./apps/printables/roll-and-read/index.html) | 1 & 2 Dice Roll & Read / Roll & Speak 6×6 ESL Grid Maker |
-| **Running Dictation** | `running-dictation` · [`apps/printables/running-dictation/`](./apps/printables/running-dictation/index.html) | Wall Reading & Fill-in-the-Blank Sheet Maker |
+| **Crossword** `?player` | `crossword` · [`apps/printables/crossword/`](./apps/printables/crossword/index.html) | Printable Crossword Puzzle Sheet Maker |
+| **Cryptogram** `?player` | `cryptogram` · [`apps/printables/cryptogram/`](./apps/printables/cryptogram/index.html) | Number Cipher & Vocabulary Decoder Maker |
+| **Dice Maker** | `dice-maker` · [`apps/printables/dice-maker/`](./apps/printables/dice-maker/index.html) | Printable 3D Paper Dice & Cube Maker |
+| **Domino Maker** | `domino-maker` · [`apps/printables/domino-maker/`](./apps/printables/domino-maker/index.html) | Printable Domino Matching Card Maker |
+| **Info Gap Maker** | `info-gap` · [`apps/printables/info-gap/`](./apps/printables/info-gap/index.html) | Paired Speaking & Reading Handout Maker |
+| **Interview Maker** | `interview-maker` · [`apps/printables/interview-maker/`](./apps/printables/interview-maker/index.html) | Printable Class Survey & Interview Sheet |
+| **Labyrinth Quest** | `labyrinth-quest` · [`apps/printables/labyrinth-quest/`](./apps/printables/labyrinth-quest/index.html) | Point-Hunting Classroom Maze Sheet Maker |
+| **Line Connect** `?player` | `line-connect` · [`apps/printables/line-connect/`](./apps/printables/line-connect/index.html) | Multi-Column Line Matching Sheet Maker |
+| **Maze Maker** | `maze-maker` · [`apps/printables/maze-maker/`](./apps/printables/maze-maker/index.html) | Word Path & Wall Maze Handout Maker |
+| **Note Maker** | `note-maker` · [`apps/printables/note-maker/`](./apps/printables/note-maker/index.html) | Printable A4 Lined & Grid Note Maker |
+| **Paper Grass** | `paper-grass` · [`apps/printables/paper-grass/`](./apps/printables/paper-grass/index.html) | Tear-Strip Sentence Puzzle Sheet Maker |
+| **Path Board** | `path-board` · [`apps/printables/path-board/`](./apps/printables/path-board/index.html) | Printable Path Board Game Sheet Maker |
+| **Puzzle Maker** | `puzzle-maker` · [`apps/printables/puzzle-maker/`](./apps/printables/puzzle-maker/index.html) | Printable Word Line Puzzle Sheet Maker |
+| **Roll & Read** `?player` | `roll-and-read` · [`apps/printables/roll-and-read/`](./apps/printables/roll-and-read/index.html) | Dice Roll & Read 6×6 ESL Grid Maker |
+| **Running Dictation** | `running-dictation` · [`apps/printables/running-dictation/`](./apps/printables/running-dictation/index.html) | Wall Reading & Dictation Sheet Maker |
 | **Slides & Ladders** | `chutes-ladders` · [`apps/printables/chutes-ladders/`](./apps/printables/chutes-ladders/index.html) | Printable Slides & Ladders Board Maker |
-| **Tracing Maker** | `tracing-maker` · [`apps/printables/tracing-maker/`](./apps/printables/tracing-maker/index.html) | Handwriting & Fun Path Tracing Sheet Maker |
-| **Word Search and Snake** `?player` | `wordsearch` · [`apps/printables/wordsearch/`](./apps/printables/wordsearch/index.html) | The Hidden Word Quest |
-| **Snake Puzzle** `?player` | `word-snake` · [`apps/printables/word-snake/`](./apps/printables/word-snake/index.html) | Printable Word Snake Puzzle Maker |
-| **Worksheet Maker** | `worksheet-maker` · [`apps/printables/worksheet-maker/`](./apps/printables/worksheet-maker/index.html) | Printable Worksheet Maker |
-| **Fill in The Blank** | `fillit-printable` · [`apps/printables/fillit/`](./apps/printables/fillit/index.html) | Printable Cloze Worksheet Maker |
-| **Word Sort Worksheet** | `word-sort-printable` · [`apps/printables/word-sort/`](./apps/printables/word-sort/index.html) | Printable Category Sorting Worksheet Maker |
-| **Fix-Em Worksheet** | `fixem-printable` · [`apps/printables/fixem/`](./apps/printables/fixem/index.html) | Printable Grammar Error-Hunt Worksheet |
-| **Secret Code Worksheet** | `secret-code-printable` · [`apps/printables/secret-code/`](./apps/printables/secret-code/index.html) | Printable Cipher Worksheet Maker |
+| **Tracing Maker** | `tracing-maker` · [`apps/printables/tracing-maker/`](./apps/printables/tracing-maker/index.html) | Handwriting & Path Tracing Sheet Maker |
+| **Word Search and Snake** `?player` | `wordsearch` · [`apps/printables/wordsearch/`](./apps/printables/wordsearch/index.html) | Printable Word Search & Snake Maker |
+| **Snake Puzzle** `?player` | `word-snake` · [`apps/printables/word-snake/`](./apps/printables/word-snake/index.html) | Printable Word Snake Puzzle Sheet Maker |
+| **Worksheet Maker** | `worksheet-maker` · [`apps/printables/worksheet-maker/`](./apps/printables/worksheet-maker/index.html) | Custom Printable Classroom Worksheet Maker |
+| **Fill in The Blank** | `fillit-printable` · [`apps/printables/fillit/`](./apps/printables/fillit/index.html) | Printable Cloze & Gap-Fill Worksheet Maker |
+| **Word Sort Worksheet** | `word-sort-printable` · [`apps/printables/word-sort/`](./apps/printables/word-sort/index.html) | Printable Category Sorting Sheet Maker |
+| **Fix-Em Worksheet** | `fixem-printable` · [`apps/printables/fixem/`](./apps/printables/fixem/index.html) | Printable Grammar Error-Hunt Sheet Maker |
+| **Secret Code Worksheet** | `secret-code-printable` · [`apps/printables/secret-code/`](./apps/printables/secret-code/index.html) | Printable Secret Code Decoder Worksheet |
 
 ### 🧰 Teaching Tools (22)
 
@@ -245,28 +246,28 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 
 | Tool | ID & Path | Description |
 | :--- | :--- | :--- |
-| **Activity Bank** | `actbank` · [`apps/tools/actbank/`](./apps/tools/actbank/index.html) | 140+ Curated Activities, Lesson Flow Builder & Live Teach Mode |
-| **Class Tally** | `classtally` · [`apps/tools/classtally/`](./apps/tools/classtally/index.html) | Positive Engagement Tracker |
-| **Clock** | `clockcalendar` · [`apps/tools/clockcalendar/`](./apps/tools/clockcalendar/index.html) | Classroom Clock & Timer |
-| **Notes** | `lessonnotes` · [`apps/tools/lessonnotes/`](./apps/tools/lessonnotes/index.html) | Lesson Notebook |
-| **Poster Studio** | `poster-studio` · [`apps/tools/poster-studio/`](./apps/tools/poster-studio/index.html) | Classroom Poster Maker |
+| **Activity Bank** | `actbank` · [`apps/tools/actbank/`](./apps/tools/actbank/index.html) | Curated ESL Activities & Lesson Flow Bank |
+| **Class Tally** | `classtally` · [`apps/tools/classtally/`](./apps/tools/classtally/index.html) | Positive Classroom Engagement Tally Tool |
+| **Clock** | `clockcalendar` · [`apps/tools/clockcalendar/`](./apps/tools/clockcalendar/index.html) | Projector Classroom Clock & Timer Widget |
+| **Notes** | `lessonnotes` · [`apps/tools/lessonnotes/`](./apps/tools/lessonnotes/index.html) | Auto-Saving Digital Lesson Plan Notebook |
+| **Poster Studio** | `poster-studio` · [`apps/tools/poster-studio/`](./apps/tools/poster-studio/index.html) | Classroom Poster & Anchor Chart Maker |
 | **Voice Meter** | `roar-snore` · [`apps/tools/roar-snore/`](./apps/tools/roar-snore/index.html) | Classroom Sound Monitor, Quiet Beast, Roar Battle & Bouncy Lab |
-| **Scoreboard** | `scoreboard` · [`apps/tools/scoreboard/`](./apps/tools/scoreboard/index.html) | High-Visibility Score Hub |
-| **Scrambler** | `scrambler` · [`apps/tools/scrambler/`](./apps/tools/scrambler/index.html) | Word & Sentence Scramble Studio |
-| **Slides** | `presentations` · [`apps/tools/presentations/`](./apps/tools/presentations/index.html) | Quick Classroom Slides |
-| **Smart Dictionary** | `smart-dictionary` · [`apps/tools/smart-dictionary/`](./apps/tools/smart-dictionary/index.html) | Interactive Vocabulary Builder, Spotlight Cards & Word Bank |
-| **Speedy Slides** | `speedyslides` · [`apps/tools/presentations/simple/`](./apps/tools/presentations/simple/index.html) | Quick Slide Maker |
-| **Spin Wheel** `?player` | `spinwheel` · [`apps/tools/spinwheel/`](./apps/tools/spinwheel/index.html) | 4-in-1 classroom picker & spinner: Multi-Spin Wheel, Class Pointer Spinner, Weighted Odds & Elimination Grid with Student View. |
-| **Task Assigner** | `taskassigner` · [`apps/tools/taskassigner/`](./apps/tools/taskassigner/index.html) | Classroom Jobs & Role Picker |
-| **Teacher Library** `PRO` | `library` · [`apps/tools/library/`](./apps/tools/library/index.html) | Teacher’s Resource Library |
-| **Team Picker** | `teampicker` · [`apps/tools/teampicker/`](./apps/tools/teampicker/index.html) | Instant Team & Group Maker |
-| **Tense Diver** | `tenses-101` · [`apps/tools/tenses-101/`](./apps/tools/tenses-101/index.html) | Grammar Tense Exploration |
-| **Video Library** | `youtube` · [`apps/tools/youtube/`](./apps/tools/youtube/index.html) | Curated Video Library & Background Player |
-| **Whiteboard** | `whiteboard` · [`apps/tools/whiteboard/`](./apps/tools/whiteboard/index.html) | Infinite Canvas for Ideas |
-| **Word List** | `wordlist` · [`apps/tools/wordlist/`](./apps/tools/wordlist/index.html) | Projector-Ready List Generator, Random Picker & Group Mixer |
-| **Classroom Studio** | `classroom-studio` · [`apps/tools/classroom-studio/`](./apps/tools/classroom-studio/index.html) | Design Multi-Slide Presentations, Flashcards, Worksheets & Posters |
-| **Happy House** | `happy-house` · [`apps/tools/happy-house/`](./apps/tools/happy-house/index.html) | Positive Classroom Community World |
-| **Media Deck** | `media-deck` · [`apps/tools/media-deck/`](./apps/tools/media-deck/index.html) | Instant Multi-Media Classroom Slide Switcher |
+| **Scoreboard** | `scoreboard` · [`apps/tools/scoreboard/`](./apps/tools/scoreboard/index.html) | High-Visibility Classroom Team Scoreboard |
+| **Scrambler** | `scrambler` · [`apps/tools/scrambler/`](./apps/tools/scrambler/index.html) | Word & Sentence Scramble Display Tool |
+| **Slides** | `presentations` · [`apps/tools/presentations/`](./apps/tools/presentations/index.html) | Quick Text-to-Slide Classroom Presenter |
+| **Smart Dictionary** | `smart-dictionary` · [`apps/tools/smart-dictionary/`](./apps/tools/smart-dictionary/index.html) | Interactive Vocabulary Cards & Word Bank |
+| **Speedy Slides** | `speedyslides` · [`apps/tools/presentations/simple/`](./apps/tools/presentations/simple/index.html) | Fast Minimal Classroom Slide Builder |
+| **Spin Wheel** `?player` | `spinwheel` · [`apps/tools/spinwheel/`](./apps/tools/spinwheel/index.html) | 4-in-1 Picker Wheel & Elimination Grid |
+| **Task Assigner** | `taskassigner` · [`apps/tools/taskassigner/`](./apps/tools/taskassigner/index.html) | Classroom Jobs & Student Role Assigner |
+| **Teacher Library** `PRO` | `library` · [`apps/tools/library/`](./apps/tools/library/index.html) | Curated Teacher Resource & Link Library |
+| **Team Picker** | `teampicker` · [`apps/tools/teampicker/`](./apps/tools/teampicker/index.html) | Instant Random Team & Group Generator |
+| **Tense Diver** | `tenses-101` · [`apps/tools/tenses-101/`](./apps/tools/tenses-101/index.html) | Interactive English Grammar Tense Guide |
+| **Video Library** | `youtube` · [`apps/tools/youtube/`](./apps/tools/youtube/index.html) | Curated Classroom Video & Audio Player |
+| **Whiteboard** | `whiteboard` · [`apps/tools/whiteboard/`](./apps/tools/whiteboard/index.html) | Infinite Digital Canvas & Drawing Board |
+| **Word List** | `wordlist` · [`apps/tools/wordlist/`](./apps/tools/wordlist/index.html) | Projector Word List & Random Picker |
+| **Classroom Studio** | `classroom-studio` · [`apps/tools/classroom-studio/`](./apps/tools/classroom-studio/index.html) | Multi-Slide, Flashcard & Poster Studio |
+| **Happy House** | `happy-house` · [`apps/tools/happy-house/`](./apps/tools/happy-house/index.html) | Positive Classroom Community Mood Tracker |
+| **Media Deck** | `media-deck` · [`apps/tools/media-deck/`](./apps/tools/media-deck/index.html) | Instant Multi-Media Classroom Slide Deck |
 
 ### 🎮 Classroom Games (35)
 
@@ -274,41 +275,41 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 
 | Game | ID & Path | Description |
 | :--- | :--- | :--- |
-| **Tracer Whiteboard** | `tracer-whiteboard` · [`apps/games/tracer-whiteboard/`](./apps/games/tracer-whiteboard/index.html) | Interactive Handwriting & Shape Tracing Studio |
-| **Fill It** | `fillit` · [`apps/games/fillit/`](./apps/games/fillit/index.html) | Interactive fill-in-the-blank grammar game with typing, tap/drag Word Bank, read-aloud, clues toggle, and team scoring. |
-| **Card Match** | `cardmatch` · [`apps/games/cardmatch/`](./apps/games/cardmatch/index.html) | Visual Memory Challenge |
-| **Detective Game** `PRO` | `dg` · [`apps/games/dg/`](./apps/games/dg/index.html) | Narrative Deduction Game |
-| **Fix-Em** `?player` | `fixem` · [`apps/games/fixem/`](./apps/games/fixem/index.html) | Grammar Error Detective |
-| **Flashcard Displayer** `?player` | `fc-play` · [`apps/games/fc-play/`](./apps/games/fc-play/index.html) | Interactive Flashcard Display Board |
-| **Flashcards** `?player` | `word-flashcard` · [`apps/games/word-flashcard/`](./apps/games/word-flashcard/index.html) | Digital Flashcard Suite |
-| **Four in a Row** | `connect-four` · [`apps/games/connect-four/`](./apps/games/connect-four/index.html) | Strategic Team Battle |
-| **Freeze Dance** | `freezedance` · [`apps/games/freezedance/`](./apps/games/freezedance/index.html) | High-Energy Movement Game |
-| **Guess the Emoji** | `guessemoji` · [`apps/games/guessemoji/`](./apps/games/guessemoji/index.html) | Guess the Phrase from Emojis |
-| **Hangman** `?player` | `hangman` · [`apps/games/hangman/`](./apps/games/hangman/index.html) | The Ultimate Word Rescue |
-| **Hot Seat** | `hotseat` · [`apps/games/hotseat/`](./apps/games/hotseat/index.html) | The Pressure Guessing Game |
-| **Magic Cups** `?player` | `findball` · [`apps/games/findball/`](./apps/games/findball/index.html) | Illustrated cup shuffle game with Challenge Cards, teams & projector Student View |
-| **Memory Block** | `simon-memory` · [`apps/games/simon-memory/`](./apps/games/simon-memory/index.html) | Sensory Pattern Challenge |
-| **Memory Card** | `cardmemory` · [`apps/games/cardmemory/`](./apps/games/cardmemory/index.html) | The Memory Blitz |
-| **Mystery Tiles** `?player` | `mystery-tiles` · [`apps/games/mystery-tiles/`](./apps/games/mystery-tiles/index.html) | Surprise Tile Quiz & Power-Up Team Battle |
-| **Quiz Block** `?player` | `quizblock` · [`apps/games/quizblock/`](./apps/games/quizblock/index.html) | Block-Based Quiz Battle |
-| **Quiz Maker** `?player` | `quiz` · [`apps/games/quiz/`](./apps/games/quiz/index.html) | Interactive Classroom Quiz Builder |
-| **Reveal Pic** `?player` | `reveal-picture-game` · [`apps/games/reveal-picture-game/`](./apps/games/reveal-picture-game/index.html) | The Tile Reveal Mystery |
-| **Role & Speak** | `role-and-speak` · [`apps/games/role-and-speak/`](./apps/games/role-and-speak/index.html) | Dice-Powered Grammar Jam |
+| **Tracer Whiteboard** | `tracer-whiteboard` · [`apps/games/tracer-whiteboard/`](./apps/games/tracer-whiteboard/index.html) | Interactive Handwriting & Shape Tracing |
+| **Fill It** | `fillit` · [`apps/games/fillit/`](./apps/games/fillit/index.html) | Fill-in-the-Blank Grammar & Word Bank |
+| **Card Match** | `cardmatch` · [`apps/games/cardmatch/`](./apps/games/cardmatch/index.html) | Visual Pair & Memory Matching Game |
+| **Detective Game** `PRO` | `dg` · [`apps/games/dg/`](./apps/games/dg/index.html) | Narrative Mystery & Deduction Team Game |
+| **Fix-Em** `?player` | `fixem` · [`apps/games/fixem/`](./apps/games/fixem/index.html) | Grammar Error Detective Team Challenge |
+| **Flashcard Displayer** `?player` | `fc-play` · [`apps/games/fc-play/`](./apps/games/fc-play/index.html) | Interactive Flashcard Display Board Game |
+| **Flashcards** `?player` | `word-flashcard` · [`apps/games/word-flashcard/`](./apps/games/word-flashcard/index.html) | Digital Flashcard Flip & Review Suite |
+| **Four in a Row** | `connect-four` · [`apps/games/connect-four/`](./apps/games/connect-four/index.html) | Two-Team & AI Four-in-a-Row Strategy |
+| **Freeze Dance** | `freezedance` · [`apps/games/freezedance/`](./apps/games/freezedance/index.html) | High-Energy Classroom Movement & Freeze |
+| **Guess the Emoji** | `guessemoji` · [`apps/games/guessemoji/`](./apps/games/guessemoji/index.html) | Guess the Phrase from Emoji Clues |
+| **Hangman** `?player` | `hangman` · [`apps/games/hangman/`](./apps/games/hangman/index.html) | Classic Word Rescue & Letter Guessing |
+| **Hot Seat** | `hotseat` · [`apps/games/hotseat/`](./apps/games/hotseat/index.html) | Fast-Paced Taboo & Guessing Challenge |
+| **Magic Cups** `?player` | `findball` · [`apps/games/findball/`](./apps/games/findball/index.html) | Illustrated Cup Shuffle & Memory Game |
+| **Memory Block** | `simon-memory` · [`apps/games/simon-memory/`](./apps/games/simon-memory/index.html) | Sensory Color & Pattern Memory Game |
+| **Memory Card** | `cardmemory` · [`apps/games/cardmemory/`](./apps/games/cardmemory/index.html) | Fast-Paced Memory Card Blitz Game |
+| **Mystery Tiles** `?player` | `mystery-tiles` · [`apps/games/mystery-tiles/`](./apps/games/mystery-tiles/index.html) | Surprise Tile Quiz & Power-Up Battle |
+| **Quiz Block** `?player` | `quizblock` · [`apps/games/quizblock/`](./apps/games/quizblock/index.html) | Block-Based Team Quiz Battle Game |
+| **Quiz Maker** `?player` | `quiz` · [`apps/games/quiz/`](./apps/games/quiz/index.html) | Interactive Classroom Quiz Game Builder |
+| **Reveal Pic** `?player` | `reveal-picture-game` · [`apps/games/reveal-picture-game/`](./apps/games/reveal-picture-game/index.html) | Tile, Blur & Zoom Picture Reveal Game |
+| **Role & Speak** | `role-and-speak` · [`apps/games/role-and-speak/`](./apps/games/role-and-speak/index.html) | Dice-Powered Speaking & Grammar Challenge |
 | **RPG Hub** `PRO` `?player` | `dnd-hub` · [`apps/games/dnd-hub/`](./apps/games/dnd-hub/index.html) | Fantasy RPG toolkit with character roster, arcane tabletop VTT (`dnd-map`), and dungeon printer |
-| **Secret Code** | `secret-code` · [`apps/games/secret-code/`](./apps/games/secret-code/index.html) | Crack Caesar shift, number, and mirror codes in class or print A4 worksheets with decoder keys. |
-| **Spell It** `?player` | `spellit` · [`apps/games/spellit/`](./apps/games/spellit/index.html) | Phonics Spelling Arena |
-| **Stop the Bus** | `stopthebus` · [`apps/games/stopthebus/`](./apps/games/stopthebus/index.html) | High-Speed Vocabulary Race |
-| **Story Dice** | `storydice` · [`apps/games/storydice/`](./apps/games/storydice/index.html) | Creative Story Catalyst |
-| **Story Order** | `story-ordering` · [`apps/games/story-ordering/`](./apps/games/story-ordering/index.html) | Story Sequencing Game |
-| **This or That** | `this-or-that` · [`apps/games/this-or-that/`](./apps/games/this-or-that/index.html) | Classroom Choice & Opinion Game |
+| **Secret Code** | `secret-code` · [`apps/games/secret-code/`](./apps/games/secret-code/index.html) | Caesar, Number & Mirror Cipher Game |
+| **Spell It** `?player` | `spellit` · [`apps/games/spellit/`](./apps/games/spellit/index.html) | Interactive Phonics & Spelling Arena |
+| **Stop the Bus** | `stopthebus` · [`apps/games/stopthebus/`](./apps/games/stopthebus/index.html) | High-Speed Category Vocabulary Race |
+| **Story Dice** | `storydice` · [`apps/games/storydice/`](./apps/games/storydice/index.html) | Creative Speaking & Story Dice Prompts |
+| **Story Order** | `story-ordering` · [`apps/games/story-ordering/`](./apps/games/story-ordering/index.html) | Interactive Story Sequencing Game |
+| **This or That** | `this-or-that` · [`apps/games/this-or-that/`](./apps/games/this-or-that/index.html) | Classroom Opinion & Movement Icebreaker |
 | **Tic-Tac-Toe** | `tictactoe` · [`apps/games/tictactoe/`](./apps/games/tictactoe/index.html) | Grid Strategy, AI & Vanishing Mode |
-| **Undercover** | `undercover` · [`apps/games/undercover/`](./apps/games/undercover/index.html) | Social Deduction Mystery |
-| **Unscramble Sentence** | `sentence-unscrambler` · [`apps/games/sentence-unscrambler/`](./apps/games/sentence-unscrambler/index.html) | Sentence Order Practice |
-| **Unscramble Word** `?player` | `unscramble` · [`apps/games/unscramble/`](./apps/games/unscramble/index.html) | Word Spelling Challenge |
-| **Who Is It?** | `guesswho` · [`apps/games/guesswho/`](./apps/games/guesswho/index.html) | Character Deduction Battle |
-| **Word Animator** `?player` | `wordanimator` · [`apps/games/wordanimator/`](./apps/games/wordanimator/index.html) | Animated Flash Words |
-| **Word Rush** `?player` | `word-rush` · [`apps/games/word-rush/`](./apps/games/word-rush/index.html) | The Final Countdown Race |
-| **Word Sort** `?player` | `word-sort` · [`apps/games/word-sort/`](./apps/games/word-sort/index.html) | Strategic Categorization Battle |
+| **Undercover** | `undercover` · [`apps/games/undercover/`](./apps/games/undercover/index.html) | Social Deduction Word & Role Mystery |
+| **Unscramble Sentence** | `sentence-unscrambler` · [`apps/games/sentence-unscrambler/`](./apps/games/sentence-unscrambler/index.html) | Drag-and-Drop Sentence Order Practice |
+| **Unscramble Word** `?player` | `unscramble` · [`apps/games/unscramble/`](./apps/games/unscramble/index.html) | Timed Letter & Word Spelling Challenge |
+| **Who Is It?** | `guesswho` · [`apps/games/guesswho/`](./apps/games/guesswho/index.html) | Character Question & Deduction Battle |
+| **Word Animator** `?player` | `wordanimator` · [`apps/games/wordanimator/`](./apps/games/wordanimator/index.html) | Animated Flash Word Display Game |
+| **Word Rush** `?player` | `word-rush` · [`apps/games/word-rush/`](./apps/games/word-rush/index.html) | High-Speed Countdown Vocabulary Race |
+| **Word Sort** `?player` | `word-sort` · [`apps/games/word-sort/`](./apps/games/word-sort/index.html) | Strategic Category Sorting Team Battle |
 
 ### 🛠️ Classroom Workshop (4)
 
@@ -316,10 +317,10 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 
 | Tool | ID & Path | Description |
 | :--- | :--- | :--- |
-| **Image Workshop** | `image-workshop` · [`apps/workshop/image-workshop/`](./apps/workshop/image-workshop/index.html) | Classroom Picture Prep Studio |
-| **Lesson Extractor** `PRO` | `lesson-parser` · [`apps/workshop/lesson-parser/`](./apps/workshop/lesson-parser/index.html) | Lesson Vocabulary & Grammar Extractor |
-| **PDF Studio** | `pdf-studio` · [`apps/workshop/pdf-studio/`](./apps/workshop/pdf-studio/index.html) | Merge, Organize, Split & Sign PDFs Locally |
-| **Text Workshop** | `text-workshop` · [`apps/workshop/text-workshop/`](./apps/workshop/text-workshop/index.html) | Classroom Text Prep Studio |
+| **Image Studio** | `image-workshop` · [`apps/workshop/image-workshop/`](./apps/workshop/image-workshop/index.html) | Classroom Image, Cutout & PDF Studio |
+| **Lesson Studio** `PRO` | `lesson-parser` · [`apps/workshop/lesson-parser/`](./apps/workshop/lesson-parser/index.html) | Lesson Vocabulary & Grammar Extraction Studio |
+| **PDF Studio** | `pdf-studio` · [`apps/workshop/pdf-studio/`](./apps/workshop/pdf-studio/index.html) | Local PDF Merge, Booklet & Annotator Studio |
+| **Text Studio** | `text-workshop` · [`apps/workshop/text-workshop/`](./apps/workshop/text-workshop/index.html) | Classroom Text, Formatting & OCR Studio |
 
 ### 🏡 My Space (5 — Pro / Admin)
 
@@ -327,11 +328,11 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 
 | App | ID & Path | Description |
 | :--- | :--- | :--- |
-| **My Admin** `PRO` | `admin-tracker` · [`apps/my-space/admin-tracker/`](./apps/my-space/admin-tracker/index.html) | Unit & Lesson Progress Tracker |
-| **My Class** `PRO` | `my-class` · [`apps/my-space/class/`](./apps/my-space/class/index.html) | Class Roster & Student Progress |
-| **My Schedule** `PRO` | `schedule` · [`apps/my-space/schedule/`](./apps/my-space/schedule/index.html) | Weekly Lesson Schedule |
-| **My Space** `PRO` | `myspace-home` · [`apps/my-space/`](./apps/my-space/index.html) | Your Teacher Dashboard |
-| **My Task** `PRO` | `tasks` · [`apps/my-space/tasks/`](./apps/my-space/tasks/index.html) | Classroom Task List |
+| **My Admin** `PRO` | `admin-tracker` · [`apps/my-space/admin-tracker/`](./apps/my-space/admin-tracker/index.html) | Unit & Lesson Progress Admin Tracker |
+| **My Class** `PRO` | `my-class` · [`apps/my-space/class/`](./apps/my-space/class/index.html) | Class Roster & Student Progress Tracker |
+| **My Schedule** `PRO` | `schedule` · [`apps/my-space/schedule/`](./apps/my-space/schedule/index.html) | Weekly Timetable & Lesson Schedule Manager |
+| **My Space** `PRO` | `myspace-home` · [`apps/my-space/`](./apps/my-space/index.html) | Unified Teacher Workspace & Live Dashboard |
+| **My Task** `PRO` | `tasks` · [`apps/my-space/tasks/`](./apps/my-space/tasks/index.html) | Classroom Priority & Daily Task Tracker |
 
 ### 🚧 Work in Progress (6)
 
@@ -339,23 +340,23 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 
 | Module | ID & Path | Description |
 | :--- | :--- | :--- |
-| **Town Map & Direction Maker** | `town-map-maker` · [`apps/wip/town-map-maker/`](./apps/wip/town-map-maker/index.html) | ESL Town Map, Step-by-Step Directions & Info-Gap Studio |
-| **Lesson Planner** `PRO` | `lesson-planner` · [`apps/wip/lesson-planner/`](./apps/wip/lesson-planner/index.html) | Pro ESL Course Binder, Live Teach Pacer & Pedagogy Coach |
-| **Observation Form** `PRO` | `obs` · [`apps/wip/obs/`](./apps/wip/obs/index.html) | Classroom Observation Form |
-| **CSV Studio** | `csv-studio` · [`apps/wip/csv-studio/`](./apps/wip/csv-studio/index.html) | Read, Edit, Clean & Print Lesson Plans or Word Lists |
-| **3D Mini-Town Navigator** | `3d-mini-town-navigator` · [`apps/wip/3d-mini-town-navigator/`](./apps/wip/3d-mini-town-navigator/index.html) | Drive a 3D town and practise directions, landmarks and prepositions |
-| **3D Preposition House** | `3d-preposition-house` · [`apps/wip/3d-preposition-house/`](./apps/wip/3d-preposition-house/index.html) | Explore a two-storey 3D house and practise prepositions of place |
+| **Town Map & Direction Maker** | `town-map-maker` · [`apps/wip/town-map-maker/`](./apps/wip/town-map-maker/index.html) | ESL Town Map & Directions Sheet Studio |
+| **Lesson Planner** `PRO` | `lesson-planner` · [`apps/wip/lesson-planner/`](./apps/wip/lesson-planner/index.html) | Pro ESL Course Binder & Lesson Pacer |
+| **Observation Form** `PRO` | `obs` · [`apps/wip/obs/`](./apps/wip/obs/index.html) | Structured Classroom Observation Form |
+| **CSV Studio** | `csv-studio` · [`apps/wip/csv-studio/`](./apps/wip/csv-studio/index.html) | Edit, Clean & Print Lesson CSV Tables |
+| **3D Mini-Town Navigator** | `3d-mini-town-navigator` · [`apps/wip/3d-mini-town-navigator/`](./apps/wip/3d-mini-town-navigator/index.html) | 3D Town Driving & Prepositions Practice |
+| **3D Preposition House** | `3d-preposition-house` · [`apps/wip/3d-preposition-house/`](./apps/wip/3d-preposition-house/index.html) | Two-Storey 3D House Prepositions Explorer |
 
 <!-- END GENERATED LIBRARY -->
 
 ### 🧭 Multi-Page Sub-Modules & Editors
 Several parent modules host specialized sub-pages and editors:
-- **RPG Hub (`apps/games/dnd/pages/`)**: `character`, `dnd-map` (Arcane Tabletop VTT with `?player`), `dnd-print`, `soundboard`
+- **RPG Hub (`apps/games/dnd-hub/pages/`)**: `character`, `dnd-map` (Arcane Tabletop VTT with `?player`), `dnd-print`, `soundboard`
 - **Reveal Pic (`apps/games/reveal-picture-game/pages/`)**: `blur.html`, `tiles.html`, `zoom.html`
-- **Spin Wheel (`apps/tools/spin-the-wheel/pages/`)**: `wheel.html`, `card.html`, `elim.html`, `odd.html`, `pencil.html`
-- **Image Workshop (`apps/workshop/image-workshop/pages/`)**: `converter.html`, `editor.html`, `remove-bg.html`, `splitter.html`
+- **Spin Wheel (`apps/tools/spinwheel/pages/`)**: `elim.html`, `odd.html`, `pencil.html`, `wheel.html`
+- **Image Studio (`apps/workshop/image-workshop/pages/`)**: `converter.html`, `editor.html`, `remove-bg.html`, `splitter.html`
 - **Text Workshop (`apps/workshop/text-workshop/pages/`)**: `analyzer.html`, `case.html`, `formatter.html`
-- **Other Sub-Apps / Editors**: `apps/tools/presentation-maker/simple/` (`Speedy Slides`), `apps/games/dg/editor/` (`Detective Game` editor), `apps/tools/library/editor.html` (`Teacher Library` editor)
+- **Other Sub-Apps / Editors**: `apps/tools/presentations/simple/` (`Speedy Slides`), `apps/games/dg/editor/` (`Detective Game` editor), `apps/tools/library/editor.html` (`Teacher Library` editor)
 
 ---
 
@@ -384,7 +385,7 @@ klasskit/
 ├── sw.js                         # Service Worker (Network-First nav, SWR assets, bypass API)
 ├── supabase.js                   # Auth, guards, Sandbox Vault, IDB isolation, sync & media APIs
 ├── bump.js                       # Version bumper (games.json, README.md, sw.js, package*.json)
-├── package.json                  # Scripts (css:build, css:watch, docs:build, test:smoke, test:chromium) & Playwright dev dependencies
+├── package.json                  # Scripts (css:build, css:watch, docs:build, seo:build, app:find, check, test:smoke, test:agent, test:chromium) & dev dependencies
 ├── tailwind.config.js            # Shared Tailwind CSS v3 config, tokens, breakpoints & safelist
 ├── playwright.config.js          # Cross-browser E2E config (serves on :4173, blocks SW)
 ├── serve.json                    # Local static server config ("cleanUrls": false)
@@ -398,11 +399,12 @@ klasskit/
 │   └── hub/                      # Hub modules (core, ui, views, workspace, timer, app)
 │
 ├── apps/                         # Self-contained activity modules (92 active)
-│   ├── printables/               # A4 printable generators & word puzzle makers (25)
-│   ├── tools/                    # Live teaching tools & classroom utilities (24)
-│   ├── games/                    # Interactive classroom games (34)
+│   ├── printables/               # A4 printable generators & word puzzle makers (26)
+│   ├── tools/                    # Live teaching tools & classroom utilities (22)
+│   ├── games/                    # Interactive classroom games (35)
 │   ├── workshop/                 # Text, image, PDF, & lesson parser utilities (4)
-│   └── my-space/                 # Teacher productivity suite (5, Pro/Admin) + shared/sync.js
+│   ├── my-space/                 # Teacher productivity suite (5, Pro/Admin) + shared/sync.js
+│   └── wip/                      # Work-in-progress prototypes under active development (6)
 │
 ├── components/                   # Shared UI modules (sets-library, bulk-import-modal, media-input, media-manager, input-modal, worksheet-view, app-bootstrap)
 ├── css/                          # Precompiled Tailwind (tailwind.input/generated) + base, components, home, side-panel, api, klasskit-print
@@ -410,10 +412,10 @@ klasskit/
 ├── api/                          # Auth & error pages (confirmation, reset-password, 500, unauthorized)
 ├── supabase/sql/                 # Local SQL migrations (gitignored; no Edge Functions)
 ├── media/                        # App icons, SVG mark, and WebP previews
-├── tests/                        # Playwright E2E specs (29 files; see package.json scripts)
+├── tests/                        # Playwright E2E specs (94 files; see package.json scripts)
 ├── ref/                          # Architecture pattern guides (BroadcastChannel, modals/toasts, sets, tooltips)
 ├── scratch/                      # Maintenance scripts (check_guards.py, fix_paths.js)
-├── scripts/                      # Repo tooling (build-seo.mjs, build-readme-library.mjs)
+├── scripts/                      # Repo tooling (build-readme-library.mjs, build-seo.mjs, find-app.mjs, verify-fast.mjs)
 └── .github/
     ├── workflows/                # CI (playwright.yml) & scheduled DB/storage backups (supabase-backup.yml)
     └── scripts/                  # Backup storage sync script (sync-supabase-storage.mjs)
@@ -462,7 +464,7 @@ npm run css:watch
 ```
 
 ### Testing & CI Checks
-Playwright starts `npx serve . -p 4173` automatically (`serviceWorkers: 'block'`) and runs **29 E2E specs** in `tests/` (catalog, hub, admin, printables, and per-app wave suites):
+Playwright starts `npx serve . -p 4173` automatically (`serviceWorkers: 'block'`) and runs **94 E2E specs** in `tests/` (catalog, hub, admin, printables, and per-app wave suites):
 
 ```bash
 # Run the full cross-browser matrix

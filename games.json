@@ -1,6 +1,6 @@
 {
   "version": "1.9.28",
-  "lastUpdated": "2026-12-18",
+  "lastUpdated": "2026-12-20",
   "metadata": {
     "totalGames": 92,
     "categories": [
@@ -12,42 +12,81 @@
       "under-construction"
     ],
     "tags": [
-      "workshop",
-      "vocabulary",
-      "grammar",
-      "creative",
-      "interactive",
-      "classroom-management",
-      "spelling",
-      "reading",
-      "writing",
-      "teacher",
-      "teamwork",
-      "instruction",
-      "classroom management",
-      "quiz",
+      "3d",
       "activities",
+      "admin",
+      "ai",
+      "behavior",
       "classroom",
-      "phonics",
-      "presentation",
-      "materials",
-      "printable",
-      "memory",
-      "strategy",
-      "team-building",
-      "logic",
-      "speaking",
-      "listening",
-      "visual",
-      "teaching",
-      "problem-solving",
+      "classroom-management",
+      "creative",
+      "dashboard",
+      "deduction",
+      "dice",
+      "directions",
+      "drawing",
+      "energy-break",
+      "esl",
+      "game",
       "gamification",
-      "reference",
-      "tool",
+      "grammar",
+      "group",
+      "icebreaker",
+      "image",
+      "interactive",
+      "lesson-planner",
+      "lesson-planning",
+      "listening",
+      "logic",
+      "materials",
+      "memory",
+      "movement",
+      "mystery",
+      "observation",
+      "ocr",
+      "pairwork",
+      "pdf",
+      "phonics",
+      "physical",
+      "planning",
+      "prepositions",
+      "presentation",
+      "printable",
+      "progress",
+      "projector",
+      "quiz",
       "randomizer",
-      "drawing"
+      "reading",
+      "reference",
+      "resources",
+      "rounds",
+      "scaffolding",
+      "sentence-building",
+      "sentences",
+      "slides",
+      "speaking",
+      "spelling",
+      "strategy",
+      "students",
+      "teacher",
+      "teaching",
+      "team-building",
+      "teams",
+      "teamwork",
+      "tenses",
+      "text",
+      "time",
+      "timer",
+      "tool",
+      "tools",
+      "visual",
+      "vocabulary",
+      "warm-up",
+      "worksheet",
+      "workshop",
+      "writing"
     ],
-    "lastUpdated": "2026-12-12"
+    "lastUpdated": "2026-12-20"
   },
   "games": [
     {
@@ -57,7 +96,7 @@
       "path": "./apps/my-space/index.html",
       "icon": "layout-dashboard",
       "color": "text-blue",
-      "description": "Your Teacher Dashboard",
+      "description": "Unified Teacher Workspace & Live Dashboard",
       "tags": [
         "teacher",
         "dashboard",
@@ -84,7 +123,7 @@
       "path": "./apps/games/tracer-whiteboard/index.html",
       "icon": "edit-3",
       "color": "text-blue",
-      "description": "Interactive Handwriting & Shape Tracing Studio",
+      "description": "Interactive Handwriting & Shape Tracing",
       "tags": [
         "vocabulary",
         "writing",
@@ -114,7 +153,7 @@
       "path": "./apps/my-space/tasks/index.html",
       "icon": "check-square",
       "color": "text-orange",
-      "description": "Classroom Task List",
+      "description": "Classroom Priority & Daily Task Tracker",
       "tags": [
         "teacher",
         "classroom-management",
@@ -142,7 +181,7 @@
       "path": "./apps/my-space/schedule/index.html",
       "icon": "calendar-days",
       "color": "text-orange",
-      "description": "Weekly Lesson Schedule",
+      "description": "Weekly Timetable & Lesson Schedule Manager",
       "tags": [
         "teacher",
         "classroom-management",
@@ -170,7 +209,7 @@
       "path": "./apps/my-space/class/index.html",
       "icon": "users",
       "color": "text-orange",
-      "description": "Class Roster & Student Progress",
+      "description": "Class Roster & Student Progress Tracker",
       "pro": true,
       "tags": [
         "teacher",
@@ -199,7 +238,7 @@
       "path": "./apps/tools/actbank/index.html",
       "icon": "database",
       "color": "text-blue",
-      "description": "140+ Curated Activities, Lesson Flow Builder & Live Teach Mode",
+      "description": "Curated ESL Activities & Lesson Flow Bank",
       "tags": [
         "vocabulary",
         "grammar",
@@ -229,7 +268,7 @@
       "path": "./apps/printables/bingomaker/index.html",
       "icon": "grid-3x3",
       "color": "text-orange",
-      "description": "Interactive Bingo Studio",
+      "description": "Custom Printable Bingo Card Generator",
       "tags": [
         "vocabulary",
         "interactive",
@@ -257,7 +296,7 @@
       "path": "./apps/games/cardmatch/index.html",
       "icon": "layers",
       "color": "text-green",
-      "description": "Visual Memory Challenge",
+      "description": "Visual Pair & Memory Matching Game",
       "tags": [
         "vocabulary",
         "memory",
@@ -284,7 +323,7 @@
       "path": "./apps/printables/card-maker/index.html",
       "icon": "layout",
       "color": "text-orange",
-      "description": "Printable Flashcard Maker",
+      "description": "Printable Flashcard & Picture Grid Maker",
       "tags": [
         "vocabulary",
         "reading",
@@ -313,7 +352,7 @@
       "path": "./apps/printables/domino-maker/index.html",
       "icon": "rectangle-horizontal",
       "color": "text-orange",
-      "description": "Printable Domino Card Maker",
+      "description": "Printable Domino Matching Card Maker",
       "tags": [
         "vocabulary",
         "materials",
@@ -342,7 +381,7 @@
       "path": "./apps/tools/classtally/index.html",
       "icon": "star",
       "color": "text-blue",
-      "description": "Positive Engagement Tracker",
+      "description": "Positive Classroom Engagement Tally Tool",
       "tags": [
         "classroom-management",
         "behavior"
@@ -368,7 +407,7 @@
       "path": "./apps/tools/clockcalendar/index.html",
       "icon": "clock",
       "color": "text-blue",
-      "description": "Classroom Clock & Timer",
+      "description": "Projector Classroom Clock & Timer Widget",
       "tags": [
         "classroom-management",
         "time"
@@ -394,23 +433,25 @@
       "path": "./apps/games/connect-four/index.html",
       "icon": "columns-4",
       "color": "text-green",
-      "description": "Strategic Team Battle",
+      "description": "Two-Team & AI Four-in-a-Row Strategy",
       "tags": [
         "interactive",
         "strategy",
         "team-building",
-        "logic"
+        "logic",
+        "ai",
+        "timer"
       ],
       "difficulty": "medium",
       "ageRange": "6+",
       "featured": false,
       "active": true,
       "guide": {
-        "short": "A classic vertical strategy showdown for two competing teams.",
+        "short": "A classic vertical strategy showdown for two teams or vs Computer AI with column numbers, ghost drop preview, and turn timer.",
         "steps": [
-          "Divide your class into Team Pink and Team Green for a head-to-head battle.",
-          "Teams take turns strategically dropping pieces into the vertical grid.",
-          "The first team to align four pieces—horizontally, vertically, or diagonally—claims victory."
+          "Click any column or press keys 1–7 (or ←/→ + Enter) to drop a disc right away—no setup required.",
+          "Open Settings to switch between 2 Teams and vs Computer (Easy, Medium, Hard), pick team colors, or enable a turn timer.",
+          "Use Undo (Z/U) to step back a move and be the first to connect four discs horizontally, vertically, or diagonally."
         ]
       },
       "iconImage": "./media/app-icons/connect-four.webp"
@@ -422,7 +463,7 @@
       "path": "./apps/printables/crossword/index.html",
       "icon": "pencil",
       "color": "text-orange",
-      "description": "Printable Crossword Maker",
+      "description": "Printable Crossword Puzzle Sheet Maker",
       "tags": [
         "vocabulary",
         "spelling",
@@ -449,7 +490,7 @@
       "path": "./apps/games/fillit/index.html",
       "icon": "edit-3",
       "color": "text-green",
-      "description": "Interactive fill-in-the-blank grammar game with typing, tap/drag Word Bank, read-aloud, clues toggle, and team scoring.",
+      "description": "Fill-in-the-Blank Grammar & Word Bank",
       "tags": [
         "vocabulary",
         "grammar",
@@ -477,7 +518,7 @@
       "path": "./apps/printables/fillit/index.html",
       "icon": "file-text",
       "color": "text-orange",
-      "description": "Printable Cloze Worksheet Maker",
+      "description": "Printable Cloze & Gap-Fill Worksheet Maker",
       "tags": [
         "vocabulary",
         "grammar",
@@ -505,7 +546,7 @@
       "path": "./apps/games/word-flashcard/index.html",
       "icon": "copy",
       "color": "text-green",
-      "description": "Digital Flashcard Suite",
+      "description": "Digital Flashcard Flip & Review Suite",
       "tags": [
         "vocabulary",
         "reading"
@@ -531,7 +572,7 @@
       "path": "./apps/games/freezedance/index.html",
       "icon": "music",
       "color": "text-green",
-      "description": "High-Energy Movement Game",
+      "description": "High-Energy Classroom Movement & Freeze",
       "tags": [
         "interactive",
         "physical",
@@ -558,7 +599,7 @@
       "path": "./apps/games/guessemoji/index.html",
       "icon": "smile",
       "color": "text-green",
-      "description": "Guess the Phrase from Emojis",
+      "description": "Guess the Phrase from Emoji Clues",
       "tags": [
         "vocabulary",
         "creative",
@@ -585,7 +626,7 @@
       "path": "./apps/games/guesswho/index.html",
       "icon": "scan-eye",
       "color": "text-green",
-      "description": "Character Deduction Battle",
+      "description": "Character Question & Deduction Battle",
       "tags": [
         "vocabulary",
         "speaking",
@@ -614,7 +655,7 @@
       "path": "./apps/games/hangman/index.html",
       "icon": "skull",
       "color": "text-green",
-      "description": "The Ultimate Word Rescue",
+      "description": "Classic Word Rescue & Letter Guessing",
       "tags": [
         "vocabulary",
         "spelling",
@@ -641,7 +682,7 @@
       "path": "./apps/games/hotseat/index.html",
       "icon": "flame",
       "color": "text-green",
-      "description": "The Pressure Guessing Game",
+      "description": "Fast-Paced Taboo & Guessing Challenge",
       "tags": [
         "vocabulary",
         "speaking",
@@ -668,7 +709,7 @@
       "path": "./apps/games/findball/index.html",
       "icon": "help-circle",
       "color": "text-green",
-      "description": "Illustrated cup shuffle game with Challenge Cards, teams & projector Student View",
+      "description": "Illustrated Cup Shuffle & Memory Game",
       "tags": [
         "interactive",
         "memory"
@@ -695,7 +736,7 @@
       "path": "./apps/printables/puzzle-maker/index.html",
       "icon": "scissors",
       "color": "text-orange",
-      "description": "Printable Puzzle Line Maker",
+      "description": "Printable Word Line Puzzle Sheet Maker",
       "tags": [
         "materials",
         "printable",
@@ -723,7 +764,7 @@
       "path": "./apps/games/simon-memory/index.html",
       "icon": "brain-circuit",
       "color": "text-green",
-      "description": "Sensory Pattern Challenge",
+      "description": "Sensory Color & Pattern Memory Game",
       "tags": [
         "memory",
         "vocabulary",
@@ -751,7 +792,7 @@
       "path": "./apps/games/cardmemory/index.html",
       "icon": "shapes",
       "color": "text-green",
-      "description": "The Memory Blitz",
+      "description": "Fast-Paced Memory Card Blitz Game",
       "tags": [
         "vocabulary"
       ],
@@ -776,13 +817,13 @@
       "path": "./apps/tools/lessonnotes/index.html",
       "icon": "notebook-pen",
       "color": "text-blue",
-      "description": "Lesson Notebook",
+      "description": "Auto-Saving Digital Lesson Plan Notebook",
       "tags": [
         "classroom-management",
         "planning"
       ],
       "difficulty": "easy",
-      "ageRange": "teacher",
+      "ageRange": "Teacher",
       "guide": {
         "short": "A clean digital notebook for drafting and organizing your lesson plans.",
         "steps": [
@@ -802,7 +843,7 @@
       "path": "./apps/tools/poster-studio/index.html",
       "icon": "brush",
       "color": "text-blue",
-      "description": "Classroom Poster Maker",
+      "description": "Classroom Poster & Anchor Chart Maker",
       "tags": [
         "vocabulary",
         "creative",
@@ -829,7 +870,7 @@
       "path": "./apps/games/quizblock/index.html",
       "icon": "book-open",
       "color": "text-green",
-      "description": "Block-Based Quiz Battle",
+      "description": "Block-Based Team Quiz Battle Game",
       "tags": [
         "vocabulary",
         "grammar",
@@ -856,7 +897,7 @@
       "path": "./apps/games/quiz/index.html",
       "icon": "help-circle",
       "color": "text-green",
-      "description": "Interactive Classroom Quiz Builder",
+      "description": "Interactive Classroom Quiz Game Builder",
       "tags": [
         "vocabulary",
         "grammar",
@@ -885,7 +926,7 @@
       "path": "./apps/games/fixem/index.html",
       "icon": "search",
       "color": "text-green",
-      "description": "Grammar Error Detective",
+      "description": "Grammar Error Detective Team Challenge",
       "tags": [
         "grammar",
         "reading",
@@ -914,7 +955,7 @@
       "path": "./apps/printables/fixem/index.html",
       "icon": "file-text",
       "color": "text-orange",
-      "description": "Printable Grammar Error-Hunt Worksheet",
+      "description": "Printable Grammar Error-Hunt Sheet Maker",
       "tags": [
         "grammar",
         "reading",
@@ -942,7 +983,7 @@
       "path": "./apps/games/reveal-picture-game/index.html",
       "icon": "image",
       "color": "text-green",
-      "description": "The Tile Reveal Mystery",
+      "description": "Tile, Blur & Zoom Picture Reveal Game",
       "tags": [
         "vocabulary",
         "interactive"
@@ -976,7 +1017,7 @@
         "sentence-building",
         "rounds"
       ],
-      "description": "Dice-Powered Grammar Jam",
+      "description": "Dice-Powered Speaking & Grammar Challenge",
       "guide": {
         "short": "Transform sentence building into a high-speed dice challenge.",
         "steps": [
@@ -987,7 +1028,8 @@
       },
       "featured": false,
       "active": true,
-      "iconImage": "./media/app-icons/role-and-speak.webp"
+      "iconImage": "./media/app-icons/role-and-speak.webp",
+      "ageRange": "8+"
     },
     {
       "id": "scoreboard",
@@ -996,7 +1038,7 @@
       "path": "./apps/tools/scoreboard/index.html",
       "icon": "trophy",
       "color": "text-blue",
-      "description": "High-Visibility Score Hub",
+      "description": "High-Visibility Classroom Team Scoreboard",
       "tags": [
         "classroom-management",
         "gamification"
@@ -1022,7 +1064,7 @@
       "path": "./apps/tools/scrambler/index.html",
       "icon": "shuffle",
       "color": "text-blue",
-      "description": "Word & Sentence Scramble Studio",
+      "description": "Word & Sentence Scramble Display Tool",
       "tags": [
         "spelling",
         "vocabulary",
@@ -1049,7 +1091,7 @@
       "path": "./apps/games/secret-code/index.html",
       "icon": "lock-keyhole",
       "color": "text-green",
-      "description": "Crack Caesar shift, number, and mirror codes in class or print A4 worksheets with decoder keys.",
+      "description": "Caesar, Number & Mirror Cipher Game",
       "tags": [
         "spelling",
         "reading",
@@ -1078,7 +1120,7 @@
       "path": "./apps/printables/secret-code/index.html",
       "icon": "lock-keyhole",
       "color": "text-orange",
-      "description": "Printable Cipher Worksheet Maker",
+      "description": "Printable Secret Code Decoder Worksheet",
       "tags": [
         "spelling",
         "reading",
@@ -1107,7 +1149,7 @@
       "path": "./apps/games/sentence-unscrambler/index.html",
       "icon": "align-left",
       "color": "text-green",
-      "description": "Sentence Order Practice",
+      "description": "Drag-and-Drop Sentence Order Practice",
       "tags": [
         "grammar",
         "reading",
@@ -1134,13 +1176,13 @@
       "path": "./apps/tools/presentations/index.html",
       "icon": "monitor-play",
       "color": "text-blue",
-      "description": "Quick Classroom Slides",
+      "description": "Quick Text-to-Slide Classroom Presenter",
       "tags": [
         "presentation",
         "teaching"
       ],
       "difficulty": "easy",
-      "ageRange": "teacher",
+      "ageRange": "Teacher",
       "guide": {
         "short": "Build and present clean, text-based lesson slides in minutes.",
         "steps": [
@@ -1160,7 +1202,7 @@
       "path": "./apps/tools/smart-dictionary/index.html",
       "icon": "book-a",
       "color": "text-blue",
-      "description": "Interactive Vocabulary Builder, Spotlight Cards & Word Bank",
+      "description": "Interactive Vocabulary Cards & Word Bank",
       "tags": [
         "vocabulary",
         "reference",
@@ -1188,7 +1230,7 @@
       "path": "./apps/tools/presentations/simple/index.html",
       "icon": "monitor",
       "color": "text-blue",
-      "description": "Quick Slide Maker",
+      "description": "Fast Minimal Classroom Slide Builder",
       "tags": [
         "presentation",
         "teacher"
@@ -1214,7 +1256,7 @@
       "path": "./apps/games/spellit/index.html",
       "icon": "spell-check",
       "color": "text-green",
-      "description": "Phonics Spelling Arena",
+      "description": "Interactive Phonics & Spelling Arena",
       "tags": [
         "vocabulary",
         "phonics",
@@ -1241,7 +1283,7 @@
       "path": "./apps/tools/spinwheel/index.html",
       "icon": "pie-chart",
       "color": "text-blue",
-      "description": "4-in-1 classroom picker & spinner: Multi-Spin Wheel, Class Pointer Spinner, Weighted Odds & Elimination Grid with Student View.",
+      "description": "4-in-1 Picker Wheel & Elimination Grid",
       "tags": [
         "randomizer",
         "interactive",
@@ -1270,7 +1312,7 @@
       "path": "./apps/games/stopthebus/index.html",
       "icon": "languages",
       "color": "text-green",
-      "description": "High-Speed Vocabulary Race",
+      "description": "High-Speed Category Vocabulary Race",
       "tags": [
         "vocabulary",
         "teamwork"
@@ -1297,7 +1339,7 @@
       "path": "./apps/games/storydice/index.html",
       "icon": "dices",
       "color": "text-green",
-      "description": "Creative Story Catalyst",
+      "description": "Creative Speaking & Story Dice Prompts",
       "tags": [
         "creative",
         "writing",
@@ -1324,7 +1366,7 @@
       "path": "./apps/games/story-ordering/index.html",
       "icon": "book-open",
       "color": "text-green",
-      "description": "Story Sequencing Game",
+      "description": "Interactive Story Sequencing Game",
       "tags": [
         "reading",
         "grammar",
@@ -1351,7 +1393,7 @@
       "path": "./apps/tools/taskassigner/index.html",
       "icon": "clipboard-list",
       "color": "text-blue",
-      "description": "Classroom Jobs & Role Picker",
+      "description": "Classroom Jobs & Student Role Assigner",
       "tags": [
         "classroom-management",
         "randomizer"
@@ -1377,7 +1419,7 @@
       "path": "./apps/tools/teampicker/index.html",
       "icon": "users",
       "color": "text-blue",
-      "description": "Instant Team & Group Maker",
+      "description": "Instant Random Team & Group Generator",
       "tags": [
         "classroom-management",
         "randomizer"
@@ -1410,7 +1452,7 @@
         "icebreaker",
         "warm-up"
       ],
-      "description": "Classroom Choice & Opinion Game",
+      "description": "Classroom Opinion & Movement Icebreaker",
       "guide": {
         "short": "A high-movement icebreaker that gets students moving and speaking.",
         "steps": [
@@ -1421,7 +1463,8 @@
       },
       "featured": false,
       "active": true,
-      "iconImage": "./media/app-icons/this-or-that.webp"
+      "iconImage": "./media/app-icons/this-or-that.webp",
+      "ageRange": "6+"
     },
     {
       "id": "tictactoe",
@@ -1457,7 +1500,7 @@
       "path": "./apps/games/undercover/index.html",
       "icon": "ghost",
       "color": "text-green",
-      "description": "Social Deduction Mystery",
+      "description": "Social Deduction Word & Role Mystery",
       "tags": [
         "vocabulary",
         "speaking",
@@ -1486,7 +1529,7 @@
       "path": "./apps/games/unscramble/index.html",
       "icon": "type",
       "color": "text-green",
-      "description": "Word Spelling Challenge",
+      "description": "Timed Letter & Word Spelling Challenge",
       "tags": [
         "spelling",
         "vocabulary"
@@ -1512,7 +1555,7 @@
       "path": "./apps/tools/whiteboard/index.html",
       "icon": "pen-tool",
       "color": "text-blue",
-      "description": "Infinite Canvas for Ideas",
+      "description": "Infinite Digital Canvas & Drawing Board",
       "tags": [
         "classroom-management",
         "drawing",
@@ -1539,7 +1582,7 @@
       "path": "./apps/games/wordanimator/index.html",
       "icon": "tv",
       "color": "text-green",
-      "description": "Animated Flash Words",
+      "description": "Animated Flash Word Display Game",
       "tags": [
         "vocabulary",
         "reading"
@@ -1565,7 +1608,7 @@
       "path": "./apps/tools/wordlist/index.html",
       "icon": "list-checks",
       "color": "text-blue",
-      "description": "Projector-Ready List Generator, Random Picker & Group Mixer",
+      "description": "Projector Word List & Random Picker",
       "tags": [
         "vocabulary",
         "classroom-management",
@@ -1594,7 +1637,7 @@
       "path": "./apps/games/word-rush/index.html",
       "icon": "zap",
       "color": "text-green",
-      "description": "The Final Countdown Race",
+      "description": "High-Speed Countdown Vocabulary Race",
       "tags": [
         "vocabulary",
         "speaking",
@@ -1622,7 +1665,7 @@
       "path": "./apps/games/word-sort/index.html",
       "icon": "columns-2",
       "color": "text-green",
-      "description": "Strategic Categorization Battle",
+      "description": "Strategic Category Sorting Team Battle",
       "tags": [
         "vocabulary",
         "logic",
@@ -1649,7 +1692,7 @@
       "path": "./apps/printables/word-sort/index.html",
       "icon": "columns-2",
       "color": "text-orange",
-      "description": "Printable Category Sorting Worksheet Maker",
+      "description": "Printable Category Sorting Sheet Maker",
       "tags": [
         "vocabulary",
         "logic",
@@ -1677,7 +1720,7 @@
       "path": "./apps/printables/wordsearch/index.html",
       "icon": "grid",
       "color": "text-orange",
-      "description": "The Hidden Word Quest",
+      "description": "Printable Word Search & Snake Maker",
       "tags": [
         "vocabulary",
         "spelling",
@@ -1699,15 +1742,16 @@
     },
     {
       "id": "text-workshop",
-      "title": "Text Workshop",
+      "title": "Text Studio",
       "category": "workshop",
       "path": "./apps/workshop/text-workshop/index.html",
       "icon": "file-text",
       "color": "text-pink",
-      "description": "Classroom Text Prep Studio",
+      "description": "Classroom Text, Formatting & OCR Studio",
       "tags": [
         "workshop",
         "text",
+        "ocr",
         "tools"
       ],
       "difficulty": "easy",
@@ -1715,26 +1759,27 @@
       "featured": false,
       "active": true,
       "guide": {
-        "short": "Handy tools for cleaning, sorting, formatting, and checking classroom word lists or reading texts.",
+        "short": "All-in-one browser-local text and OCR studio for teachers: Quick mode for one-click cleaning/sorting/case/warm-ups, plus a 7-workspace Custom studio with OCR, readability & CEFR checks, Draft 1 vs Draft 2 feedback diffs, ELT warm-up generators, speech teleprompter, charts, and utility tools.",
         "steps": [
-          "Choose from four quick text tools: List Formatter, Text Cleaner, Case Converter, and Vocab Analyzer.",
-          "Paste your word list, worksheet draft, or paragraph into the editor.",
-          "Sort lists, remove duplicates, clean formatting, or check word counts in seconds."
+          "Start in Quick mode to paste text (or import from Instant List), pick a task and action, and run it in one click.",
+          "Switch to Custom mode for all 7 workspaces: OCR Lab, Readability & CEFR, Feedback Diff, Clean & Format (List Formatter, Cleaner, Case Styles), ELT Warm-Ups, Speech Pacer, and Toolkit.",
+          "Drag and drop an image anywhere to jump straight into local OCR, or send formatted lists directly to Instant List and printable A4 PDFs."
         ]
       },
       "iconImage": "./media/app-icons/text-workshop.webp"
     },
     {
       "id": "image-workshop",
-      "title": "Image Workshop",
+      "title": "Image Studio",
       "category": "workshop",
       "path": "./apps/workshop/image-workshop/index.html",
       "icon": "image",
       "color": "text-pink",
-      "description": "Classroom Picture Prep Studio",
+      "description": "Classroom Image, Cutout & PDF Studio",
       "tags": [
         "workshop",
         "image",
+        "pdf",
         "tools"
       ],
       "difficulty": "easy",
@@ -1742,23 +1787,23 @@
       "featured": false,
       "active": true,
       "guide": {
-        "short": "An easy studio for cropping, resizing, and prepping classroom pictures and printable pages.",
+        "short": "All-in-one browser-local image studio for teachers: Quick mode for one-click resize, enhance, cutout, and print export, plus a 7-workspace Custom studio with crop & adjustments, draw/text/redact, chroma-key & AI background removal, palette extractor, batch convert, PDF to images, collages, flashcards, poster tiling, animated GIFs, memes, and device mockups.",
         "steps": [
-          "Choose a picture tool such as Cutout, Crop, Resize, or PDF to Images.",
-          "Upload or drag and drop your pictures to edit them right away.",
-          "Remove backgrounds, resize, or tidy up images for flashcards and handouts."
+          "Start in Quick mode to drop an image or PDF, pick a task and action, and apply or download in one click.",
+          "Switch to Custom mode for all 7 workspaces: Adjust & Crop, Draw/Text/Redact, Cutout/BG/Palette, Batch/Convert/PDF, Collage/Cards/Slice, GIF Animator, and Meme/Mockup/Info.",
+          "Save finished pictures directly to your KlassKit Picture Library, export ZIP packs, or print A4 flashcards and tiled wall posters."
         ]
       },
       "iconImage": "./media/app-icons/image-workshop.webp"
     },
     {
       "id": "lesson-parser",
-      "title": "Lesson Extractor",
+      "title": "Lesson Studio",
       "category": "workshop",
       "path": "./apps/workshop/lesson-parser/index.html",
       "icon": "file-search",
       "color": "text-pink",
-      "description": "Lesson Vocabulary & Grammar Extractor",
+      "description": "Lesson Vocabulary & Grammar Extraction Studio",
       "pro": true,
       "tags": [
         "workshop",
@@ -1787,22 +1832,23 @@
       "path": "./apps/workshop/pdf-studio/index.html",
       "icon": "files",
       "color": "text-pink",
-      "description": "Merge, Organize, Split & Sign PDFs Locally",
+      "description": "Local PDF Merge, Booklet & Annotator Studio",
       "tags": [
         "workshop",
         "materials",
-        "tool"
+        "tool",
+        "pdf"
       ],
       "difficulty": "easy",
       "ageRange": "Teacher",
       "featured": false,
       "active": true,
       "guide": {
-        "short": "A private classroom PDF tool — no uploads, everything runs safely in your browser.",
+        "short": "All-in-one browser-local PDF workshop for teachers: Quick mode for 1-click B&W student handouts, saddle-stitch booklets, compression, and text extraction, plus a 7-workspace Custom studio with Organize & Split, Edit/Sign/Redact, Stamp & N-Up Layout, Convert & Diff, Optimize & Diagnostics, ELT Worksheet Lab, and Batch Export.",
         "steps": [
-          "Choose Merge, Organizer, Splitter, or Sign from the tab bar.",
-          "Drop your PDF files into the workspace and arrange pages as needed.",
-          "Download the finished PDF — your files never leave your device."
+          "Start in Quick mode to drop PDFs or images, pick a task and action, and export or preview locally in one click.",
+          "Switch to Custom mode for all 7 workspaces: Organize & Split, Edit/Sign/Redact, Stamp & Layout, Convert & Compare, Compress & Security, ELT Worksheet Lab, and Batch Export.",
+          "Everything runs 100% locally in your browser — files never leave your device."
         ]
       },
       "iconImage": "./media/app-icons/pdf-studio.webp"
@@ -1814,7 +1860,7 @@
       "path": "./apps/my-space/admin-tracker/index.html",
       "icon": "clipboard-check",
       "color": "text-orange",
-      "description": "Unit & Lesson Progress Tracker",
+      "description": "Unit & Lesson Progress Admin Tracker",
       "tags": [
         "teacher",
         "admin",
@@ -1841,7 +1887,7 @@
       "path": "./apps/printables/worksheet-maker/index.html",
       "icon": "file-text",
       "color": "text-orange",
-      "description": "Printable Worksheet Maker",
+      "description": "Custom Printable Classroom Worksheet Maker",
       "tags": [
         "materials",
         "printable",
@@ -1868,7 +1914,7 @@
       "path": "./apps/tools/youtube/index.html",
       "icon": "tv",
       "color": "text-blue",
-      "description": "Curated Video Library & Background Player",
+      "description": "Curated Classroom Video & Audio Player",
       "tags": [
         "presentation",
         "visual",
@@ -1897,7 +1943,7 @@
       "path": "./apps/games/dg/index.html",
       "icon": "search",
       "color": "text-green",
-      "description": "Narrative Deduction Game",
+      "description": "Narrative Mystery & Deduction Team Game",
       "tags": [
         "speaking",
         "deduction",
@@ -1927,7 +1973,7 @@
       "path": "./apps/tools/library/index.html",
       "icon": "book-open",
       "color": "text-blue",
-      "description": "Teacher’s Resource Library",
+      "description": "Curated Teacher Resource & Link Library",
       "tags": [
         "teacher",
         "reading",
@@ -1957,7 +2003,7 @@
       "path": "./apps/wip/obs/index.html",
       "icon": "clipboard-check",
       "color": "text-orange",
-      "description": "Classroom Observation Form",
+      "description": "Structured Classroom Observation Form",
       "tags": [
         "teacher",
         "classroom-management",
@@ -1986,7 +2032,7 @@
       "path": "./apps/tools/tenses-101/index.html",
       "icon": "compass",
       "color": "text-blue",
-      "description": "Grammar Tense Exploration",
+      "description": "Interactive English Grammar Tense Guide",
       "tags": [
         "grammar",
         "tenses",
@@ -2015,7 +2061,7 @@
       "path": "./apps/wip/lesson-planner/index.html",
       "icon": "graduation-cap",
       "color": "text-orange",
-      "description": "Pro ESL Course Binder, Live Teach Pacer & Pedagogy Coach",
+      "description": "Pro ESL Course Binder & Lesson Pacer",
       "pro": true,
       "adminOnly": true,
       "tags": [
@@ -2045,7 +2091,7 @@
       "path": "./apps/tools/roar-snore/index.html",
       "icon": "volume-2",
       "color": "text-blue",
-      "description": "Classroom Sound Monitor, Quiet Beast, Roar Battle, Voice Gauge & Bouncy Lab",
+      "description": "Classroom Sound Monitor & Quiet Meter",
       "tags": [
         "teacher",
         "classroom-management",
@@ -2075,7 +2121,7 @@
       "path": "./apps/games/fc-play/index.html",
       "icon": "layout-grid",
       "color": "text-green",
-      "description": "Interactive Flashcard Display Board",
+      "description": "Interactive Flashcard Display Board Game",
       "tags": [
         "vocabulary",
         "visual",
@@ -2103,7 +2149,7 @@
       "path": "./apps/games/dnd-hub/index.html",
       "icon": "swords",
       "color": "text-green",
-      "description": "Fantasy RPG toolkit with character roster, interactive tabletop map, and dungeon printer.",
+      "description": "Fantasy RPG Roster, VTT Map & Printer",
       "pro": true,
       "tags": [
         "game",
@@ -2116,7 +2162,15 @@
       "ageRange": "10+",
       "featured": false,
       "active": true,
-      "iconImage": "./media/app-icons/dnd-hub.webp"
+      "iconImage": "./media/app-icons/dnd-hub.webp",
+      "guide": {
+        "short": "A fantasy tabletop RPG hub uniting your character roster, interactive Arcane VTT map, soundboard, and dungeon printer.",
+        "steps": [
+          "Manage party heroes and stats from the Character Roster.",
+          "Launch the Arcane Tabletop VTT (dnd-map) with fog of war and optional ?player Student View.",
+          "Cue ambient audio from the Soundboard or export printable dungeon sheets with the Dungeon Printer."
+        ]
+      }
     },
     {
       "id": "word-snake",
@@ -2125,7 +2179,7 @@
       "path": "./apps/printables/word-snake/index.html",
       "icon": "waypoints",
       "color": "text-orange",
-      "description": "Printable Word Snake Puzzle Maker",
+      "description": "Printable Word Snake Puzzle Sheet Maker",
       "tags": [
         "vocabulary",
         "spelling",
@@ -2155,7 +2209,7 @@
       "path": "./apps/printables/info-gap/index.html",
       "icon": "split",
       "color": "text-orange",
-      "description": "Paired Speaking & Reading Handout Builder",
+      "description": "Paired Speaking & Reading Handout Maker",
       "tags": [
         "speaking",
         "reading",
@@ -2186,7 +2240,7 @@
       "path": "./apps/printables/running-dictation/index.html",
       "icon": "footprints",
       "color": "text-orange",
-      "description": "Wall Reading & Fill-in-the-Blank Sheet Maker",
+      "description": "Wall Reading & Dictation Sheet Maker",
       "tags": [
         "reading",
         "writing",
@@ -2218,7 +2272,7 @@
       "path": "./apps/printables/interview-maker/index.html",
       "icon": "mic",
       "color": "text-orange",
-      "description": "Customizable Class Survey & Interview Sheet",
+      "description": "Printable Class Survey & Interview Sheet",
       "tags": [
         "speaking",
         "listening",
@@ -2249,7 +2303,7 @@
       "path": "./apps/games/mystery-tiles/index.html",
       "icon": "gift",
       "color": "text-green",
-      "description": "Surprise Tile Quiz & Power-Up Team Battle",
+      "description": "Surprise Tile Quiz & Power-Up Battle",
       "tags": [
         "quiz",
         "vocabulary",
@@ -2265,9 +2319,9 @@
       "guide": {
         "short": "Hide review questions, cheeky traps, and bonus gifts behind numbered mystery tiles for high-energy team play.",
         "steps": [
-          "Choose 2–6 teams, pick a starter pack or add custom questions (Question | Answer), and configure traps, gifts, and timer.",
-          "Teams take turns picking tile numbers—answer correctly for points, steal answers, or trigger random trap and gift power-ups.",
-          "Use the Undo button for instant misclick recovery, adjust scores live, and celebrate the final podium leaderboard."
+          "Launch fast in Quick mode with a Starter Pack, or switch to Custom mode for saved sets, image cards, bulk import, timers, steal rules, and power-up controls.",
+          "Teams pick tile numbers (or use Random Pick) to answer questions, steal points, or trigger trap and gift surprises—even synced live to a Student View window.",
+          "Use Undo for instant misclick recovery, adjust scores live, switch between keyboard shortcuts (R, Space, C, W, T, Z, F, M), and celebrate the final podium."
         ]
       },
       "iconImage": "./media/app-icons/mystery-tiles.webp"
@@ -2279,7 +2333,7 @@
       "path": "./apps/printables/paper-grass/index.html",
       "icon": "scissors",
       "color": "text-orange",
-      "description": "Tear-Strip Sentence Puzzles",
+      "description": "Tear-Strip Sentence Puzzle Sheet Maker",
       "tags": [
         "sentences",
         "grammar",
@@ -2308,7 +2362,7 @@
       "path": "./apps/printables/path-board/index.html",
       "icon": "route",
       "color": "text-orange",
-      "description": "Printable Path Board Game Maker",
+      "description": "Printable Path Board Game Sheet Maker",
       "tags": [
         "speaking",
         "vocabulary",
@@ -2368,7 +2422,7 @@
       "path": "./apps/printables/tracing-maker/index.html",
       "icon": "pen-tool",
       "color": "text-orange",
-      "description": "Handwriting & Fun Path Tracing Sheet Maker",
+      "description": "Handwriting & Path Tracing Sheet Maker",
       "tags": [
         "writing",
         "phonics",
@@ -2398,7 +2452,7 @@
       "path": "./apps/printables/dice-maker/index.html",
       "icon": "dices",
       "color": "text-orange",
-      "description": "Printable 3D Paper Dice & Cube Net Maker",
+      "description": "Printable 3D Paper Dice & Cube Maker",
       "tags": [
         "speaking",
         "grammar",
@@ -2428,7 +2482,7 @@
       "path": "./apps/printables/maze-maker/index.html",
       "icon": "grid-3x3",
       "color": "text-orange",
-      "description": "Word Path & Wall Maze Handout Generator",
+      "description": "Word Path & Wall Maze Handout Maker",
       "tags": [
         "vocabulary",
         "grammar",
@@ -2458,7 +2512,7 @@
       "path": "./apps/printables/labyrinth-quest/index.html",
       "icon": "compass",
       "color": "text-orange",
-      "description": "Point-Hunting Classroom Maze & Prompt Maker",
+      "description": "Point-Hunting Classroom Maze Sheet Maker",
       "tags": [
         "speaking",
         "grammar",
@@ -2488,7 +2542,7 @@
       "path": "./apps/printables/note-maker/index.html",
       "icon": "file-spreadsheet",
       "color": "text-orange",
-      "description": "Printable A4 Note Paper Maker",
+      "description": "Printable A4 Lined & Grid Note Maker",
       "tags": [
         "writing",
         "materials",
@@ -2497,7 +2551,7 @@
         "tool"
       ],
       "difficulty": "easy",
-      "ageRange": "All",
+      "ageRange": "All ages",
       "featured": false,
       "active": true,
       "guide": {
@@ -2517,7 +2571,7 @@
       "path": "./apps/printables/line-connect/index.html",
       "icon": "spline",
       "color": "text-orange",
-      "description": "Multi-Column Line Matching Worksheet Maker",
+      "description": "Multi-Column Line Matching Sheet Maker",
       "tags": [
         "vocabulary",
         "grammar",
@@ -2548,7 +2602,7 @@
       "path": "./apps/printables/cryptogram/index.html",
       "icon": "key-round",
       "color": "text-orange",
-      "description": "Number Cipher Secret Code & Vocabulary Decoder Maker",
+      "description": "Number Cipher & Vocabulary Decoder Maker",
       "tags": [
         "vocabulary",
         "grammar",
@@ -2579,7 +2633,7 @@
       "path": "./apps/printables/roll-and-read/index.html",
       "icon": "dices",
       "color": "text-orange",
-      "description": "1 & 2 Dice Roll & Read / Roll & Speak 6×6 ESL Grid Maker",
+      "description": "Dice Roll & Read 6×6 ESL Grid Maker",
       "tags": [
         "vocabulary",
         "phonics",
@@ -2610,10 +2664,9 @@
       "path": "./apps/tools/happy-house/index.html",
       "icon": "home",
       "color": "text-blue",
-      "description": "Positive Classroom Community World",
+      "description": "Positive Classroom Community Mood Tracker",
       "tags": [
         "classroom-management",
-        "classroom management",
         "interactive",
         "teacher"
       ],
@@ -2639,7 +2692,7 @@
       "path": "./apps/tools/classroom-studio/index.html",
       "icon": "palette",
       "color": "text-blue",
-      "description": "Design Multi-Slide Presentations, Flashcards, Worksheets & Posters",
+      "description": "Multi-Slide, Flashcard & Poster Studio",
       "tags": [
         "creative",
         "printable",
@@ -2670,7 +2723,7 @@
       "path": "./apps/wip/csv-studio/index.html",
       "icon": "table-2",
       "color": "text-orange",
-      "description": "Read, Edit, Clean & Print Lesson Plans or Word Lists",
+      "description": "Edit, Clean & Print Lesson CSV Tables",
       "tags": [
         "workshop",
         "teacher",
@@ -2699,7 +2752,7 @@
       "path": "./apps/tools/media-deck/index.html",
       "icon": "presentation",
       "color": "text-blue",
-      "description": "Instant Multi-Media Classroom Slide Switcher",
+      "description": "Instant Multi-Media Classroom Slide Deck",
       "tags": [
         "presentation",
         "listening",
@@ -2729,7 +2782,7 @@
       "path": "./apps/wip/town-map-maker/index.html",
       "icon": "map-pinned",
       "color": "text-orange",
-      "description": "ESL Town Map, Step-by-Step Directions & Info-Gap Studio",
+      "description": "ESL Town Map & Directions Sheet Studio",
       "tags": [
         "directions",
         "speaking",
@@ -2760,7 +2813,7 @@
       "path": "./apps/wip/3d-mini-town-navigator/index.html",
       "icon": "map-pin",
       "color": "text-blue",
-      "description": "Drive a 3D town and practise directions, landmarks and prepositions",
+      "description": "3D Town Driving & Prepositions Practice",
       "tags": [
         "directions",
         "prepositions",
@@ -2791,7 +2844,7 @@
       "path": "./apps/wip/3d-preposition-house/index.html",
       "icon": "home",
       "color": "text-pink",
-      "description": "Explore a two-storey 3D house and practise prepositions of place",
+      "description": "Two-Storey 3D House Prepositions Explorer",
       "tags": [
         "prepositions",
         "vocabulary",
