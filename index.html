@@ -4,13 +4,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>KlassKit — 75+ Free English Teaching Tools, ESL Games & Printables</title>
-  <meta name="description" content="75+ free, ad-free English teaching tools, ESL games, and printables. Projector-ready, offline-friendly, and instant for classrooms—no sign-in required.">
+  <title>KlassKit — 85+ Free English Teaching Tools, ESL Games &amp; Printables</title>
+  <meta name="description" content="85+ free, ad-free English teaching tools, ESL games, and printables. Projector-ready, offline-friendly, and instant for classrooms—no sign-in required.">
   <link rel="canonical" href="https://klasskit.fun/">
 
   <!-- Open Graph -->
-  <meta property="og:title" content="KlassKit — 75+ Free English Teaching Tools, ESL Games & Printables">
-  <meta property="og:description" content="75+ free, ad-free English teaching tools, ESL games, and printables. Projector-ready, offline-friendly, and instant for classrooms—no sign-in required.">
+  <meta property="og:title" content="KlassKit — 85+ Free English Teaching Tools, ESL Games &amp; Printables">
+  <meta property="og:description" content="85+ free, ad-free English teaching tools, ESL games, and printables. Projector-ready, offline-friendly, and instant for classrooms—no sign-in required.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://klasskit.fun/">
   <meta property="og:image" content="https://klasskit.fun/media/og-klasskit.png">
@@ -19,8 +19,8 @@
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="KlassKit — 75+ Free English Teaching Tools, ESL Games & Printables">
-  <meta name="twitter:description" content="75+ free, ad-free English teaching tools, ESL games, and printables. Projector-ready, offline-friendly, and instant for classrooms—no sign-in required.">
+  <meta name="twitter:title" content="KlassKit — 85+ Free English Teaching Tools, ESL Games &amp; Printables">
+  <meta name="twitter:description" content="85+ free, ad-free English teaching tools, ESL games, and printables. Projector-ready, offline-friendly, and instant for classrooms—no sign-in required.">
   <meta name="twitter:image" content="https://klasskit.fun/media/og-klasskit.png">
 
   <!-- Structured Data -->
@@ -32,7 +32,7 @@
       "url": "https://klasskit.fun/",
       "applicationCategory": "EducationalApplication",
       "operatingSystem": "Web, Windows, macOS, Linux, ChromeOS, iOS, Android",
-      "description": "75+ free, ad-free English teaching tools, interactive ESL games, classroom helpers, and printable worksheet makers.",
+      "description": "85+ free, ad-free English teaching tools, interactive ESL games, classroom helpers, and printable worksheet makers.",
       "offers": {
         "@type": "Offer",
         "price": "0",
@@ -50,7 +50,7 @@
           "name": "Is KlassKit really free and ad-free?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. All 75+ English teaching tools, ESL games, and printable makers on KlassKit are 100% free and completely ad-free with zero pop-ups or trackers."
+            "text": "Yes. All 85+ English teaching tools, ESL games, and printable worksheet makers on KlassKit are 100% free and completely ad-free, with no pop-ups or trackers."
           }
         },
         {
@@ -58,7 +58,7 @@
           "name": "Can I use KlassKit offline in my classroom?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. KlassKit works right in your browser and saves your activities on your device, so your classroom tools, timers, and saved sets stay ready even with spotty school Wi-Fi."
+            "text": "Yes. KlassKit runs right in your browser and saves your activities on your device, so your tools, timers, and saved word lists stay ready even with spotty school Wi-Fi."
           }
         },
         {
@@ -66,7 +66,7 @@
           "name": "Do students need accounts or logins to play?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. Neither teachers nor students need an account to launch any tool or game. Optional teacher sign-in is only needed if you want to sync custom word sets across devices."
+            "text": "No. Neither teachers nor students need an account to open any tool or game. Optional teacher sign-in is only for keeping custom word lists across devices."
           }
         }
       ]
@@ -83,11 +83,13 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="dns-prefetch" href="https://unpkg.com">
   <link
     href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap"
     rel="stylesheet">
 
   <script src="https://unpkg.com/lucide@1.16.0" defer></script>
+  <script src="components/theme-picker.js" defer></script>
   <link rel="stylesheet" href="css/tailwind.generated.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/components.css">
@@ -97,13 +99,12 @@
       const urlParams = new URLSearchParams(window.location.search);
       if (urlParams.has('home')) return;
 
-      if (localStorage.getItem('kk_mode')) {
-        window.location.replace('hub.html');
-        return;
-      }
-
       let hasAuthToken = false;
       try {
+        if (localStorage.getItem('kk_mode')) {
+          window.location.replace('hub.html');
+          return;
+        }
         hasAuthToken = Object.keys(localStorage).some(function (k) {
           return k.startsWith('sb-') && k.includes('auth-token');
         });
@@ -141,13 +142,18 @@
   <style>
     .btn-chunky:focus-visible,
     .bento-card:focus-visible,
-    .link-focus:focus-visible {
+    .link-focus:focus-visible,
+    summary.link-focus:focus-visible {
       outline: 3px solid var(--blue-ink, #1ea7fd);
       outline-offset: 3px;
     }
 
     .link-focus:focus-visible {
       border-radius: 0.5rem;
+    }
+
+    details > summary::-webkit-details-marker {
+      display: none;
     }
 
     /* Entrance Animation */
@@ -167,8 +173,17 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
       .animate-pop-in {
         animation: none;
+      }
+      .bento-card,
+      .bento-card img,
+      .btn-chunky,
+      .kk-logo-tile {
+        transition: none !important;
       }
     }
   </style>
@@ -179,12 +194,12 @@
   <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] btn-chunky bg-blue text-on-blue px-4 py-2 rounded-xl font-heading text-sm border-3 border-line shadow-hard-sm">Skip to main content</a>
 
   <!-- FULL-WIDTH STICKY GLASS HEADER -->
-  <nav aria-label="Primary Navigation"
+  <nav aria-label="Main navigation"
     class="w-full sticky top-0 z-20 border-b-[3px] border-line bg-glass/85 backdrop-blur-md">
     <div class="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-      <div class="flex items-center gap-3">
+      <a href="./index.html?home=1" class="link-focus group flex items-center gap-3">
         <div
-          class="w-10 h-10 kk-logo-tile rounded-xl border-[3px] border-line flex items-center justify-center p-1 shadow-hard-sm dark:shadow-hard-sm-dark shrink-0 overflow-hidden">
+          class="w-10 h-10 kk-logo-tile rounded-xl border-[3px] border-line flex items-center justify-center p-1 shadow-hard-sm dark:shadow-hard-sm-dark shrink-0 overflow-hidden transition-transform duration-200 group-hover:-rotate-3">
           <svg class="kk-logo-svg" viewBox="0 0 100 100" role="img" aria-label="KlassKit Logo">
             <g transform="translate(2.8 2.8)" fill="var(--logo-shadow)" stroke="var(--logo-shadow)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
               <rect x="9" y="4.5" width="26" height="89.5" rx="4.2"/>
@@ -208,7 +223,7 @@
         <span class="font-heading font-bold text-xl sm:text-2xl text-ink uppercase tracking-tight leading-none">
           KlassKit
         </span>
-      </div>
+      </a>
 
       <div class="flex items-center gap-2.5">
         <a id="nav-auth-link" href="./login.html"
@@ -216,21 +231,8 @@
           <i data-lucide="log-in" class="w-4 h-4 sm:w-5 sm:h-5 text-blue-ink" aria-hidden="true"></i>
           <span>Sign In</span>
         </a>
-        <div id="landing-theme-picker" class="relative">
-          <button id="palette-toggle" type="button" onclick="togglePaletteMenu()" aria-label="Change color theme" aria-haspopup="true" aria-expanded="false" aria-controls="palette-menu" title="Change color theme"
-            class="btn-chunky w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-card/90 text-ink flex items-center justify-center">
-            <i data-lucide="palette" class="w-5 h-5 text-green-ink" aria-hidden="true"></i>
-          </button>
-          <div id="palette-menu" role="menu" aria-label="Color themes"
-            class="hidden absolute right-0 mt-2.5 w-64 p-2.5 rounded-2xl bg-card/95 backdrop-blur-lg border-[3px] border-line shadow-hard dark:shadow-hard-dark z-50 animate-slide-down">
-            <div class="px-2 pt-0.5 pb-2 mb-1.5 border-b-2 border-line-muted flex items-center justify-between">
-              <span class="font-heading font-bold text-xs uppercase tracking-wider text-ink">Color Theme</span>
-              <span class="text-[10px] font-extrabold uppercase tracking-wider text-ink-muted">9 Themes</span>
-            </div>
-            <div id="palette-menu-list" class="space-y-1.5"></div>
-          </div>
-        </div>
-        <button id="theme-toggle" type="button" onclick="toggleTheme()" aria-label="Toggle dark mode" aria-pressed="false" title="Toggle dark mode"
+        <div id="landing-theme-picker"></div>
+        <button id="theme-toggle" type="button" aria-label="Toggle dark mode" aria-pressed="false" title="Toggle dark mode"
           class="btn-chunky w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-card/90 text-ink dark:text-green-ink flex items-center justify-center">
           <i data-lucide="moon" class="w-5 h-5 dark:hidden" aria-hidden="true"></i>
           <i data-lucide="sun" class="w-5 h-5 hidden dark:block" aria-hidden="true"></i>
@@ -241,20 +243,20 @@
 
   <main id="main-content" class="w-full flex-1 flex flex-col">
     <!-- CALM DESKTOP-FIRST HERO -->
-    <header class="w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 lg:pt-14 text-center animate-pop-in">
+    <header class="w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 lg:pt-12 text-center animate-pop-in">
       <h1 class="font-heading font-bold text-4xl sm:text-5xl lg:text-[3.25rem] text-ink uppercase tracking-tight leading-[1.1]">
         English Teaching Tools, <span class="text-hero-accent">Ready in Seconds</span>
       </h1>
 
       <p class="text-base lg:text-lg font-semibold text-ink-muted max-w-2xl mx-auto mt-3 leading-relaxed">
-        75+ free, ad-free ESL games, classroom timers, and printables for ESL/EFL classrooms — projector-ready and offline-friendly.
+        85+ free, ad-free games, timers, and printables for ESL/EFL classrooms — projector-ready and works offline.
       </p>
     </header>
 
     <!-- EQUAL-WEIGHT 50/50 DUAL CTA -->
-    <section aria-label="Get Started" class="w-full max-w-3xl mx-auto px-4 sm:px-6 mt-7 animate-pop-in" style="animation-delay: 0.06s">
+    <section aria-label="Get Started" class="w-full max-w-4xl mx-auto px-4 sm:px-6 mt-6 animate-pop-in" style="animation-delay: 0.06s">
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <button id="cta-launch-tools" type="button" onclick="choosePath('sandbox')"
+        <button id="cta-launch-tools" type="button" data-path="sandbox"
           class="btn-chunky group w-full px-6 py-5 rounded-2xl bg-green text-on-green text-left flex items-center justify-between gap-4">
           <div class="flex items-center gap-3.5 min-w-0">
             <div class="w-11 h-11 rounded-xl bg-on-green/15 border-2 border-on-green/25 flex items-center justify-center shrink-0">
@@ -262,10 +264,10 @@
             </div>
             <div class="min-w-0">
               <span class="block font-heading font-bold text-xl uppercase tracking-wide leading-tight">
-                Launch Class Tools
+                Open Class Tools
               </span>
               <span class="block text-xs font-bold text-on-green/90 mt-0.5">
-                Try as Guest · All 75+ tools · No sign-in
+                Open as Guest · All 85+ tools · No account
               </span>
             </div>
           </div>
@@ -274,7 +276,7 @@
           </span>
         </button>
 
-        <button id="cta-sign-in" type="button" onclick="choosePath('cloud')"
+        <button id="cta-sign-in" type="button" data-path="cloud"
           class="btn-chunky group w-full px-6 py-5 rounded-2xl bg-blue text-on-blue text-left flex items-center justify-between gap-4">
           <div class="flex items-center gap-3.5 min-w-0">
             <div class="w-11 h-11 rounded-xl bg-on-blue/15 border-2 border-on-blue/25 flex items-center justify-center shrink-0">
@@ -285,7 +287,7 @@
                 Sign In / Sign Up
               </span>
               <span class="block text-xs font-bold text-on-blue/90 mt-0.5">
-                Free account · Sync across devices
+                Free account · Save across devices
               </span>
             </div>
           </div>
@@ -301,17 +303,17 @@
         <span aria-hidden="true">·</span>
         <span>Works Offline</span>
         <span aria-hidden="true">·</span>
-        <span>Private &amp; No Tracking</span>
+        <span>No Tracking</span>
         <span aria-hidden="true">·</span>
         <span>Built by a Teacher</span>
         <span aria-hidden="true">·</span>
         <a href="https://github.com/pod-III/klasskit" target="_blank" rel="noopener noreferrer"
-          class="link-focus underline decoration-line-muted underline-offset-2 hover:text-hero-accent transition-colors">Free &amp; Open on GitHub</a>
+          class="link-focus underline decoration-line-muted underline-offset-2 hover:text-hero-accent transition-colors">Open on GitHub</a>
       </p>
     </section>
 
     <!-- SIMPLIFIED 5-TILE DESKTOP BENTO BOX -->
-    <section aria-labelledby="bento-toolkit-heading" class="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 lg:mt-16 mb-14 lg:mb-16 animate-pop-in" style="animation-delay: 0.12s">
+    <section aria-labelledby="bento-toolkit-heading" class="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 lg:mt-14 mb-14 lg:mb-16 animate-pop-in" style="animation-delay: 0.12s">
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
         <div>
           <span class="block text-xs font-extrabold uppercase tracking-[0.18em] text-hero-accent mb-1">
@@ -321,16 +323,16 @@
             Built for the Classroom Screen
           </h2>
         </div>
-        <a href="./hub.html" onclick="goToHub(); return false;"
+        <a href="./hub.html" data-go-hub
           class="link-focus group inline-flex items-center gap-1.5 text-sm font-extrabold text-hero-accent hover:underline shrink-0">
-          <span>Explore all 75+ tools</span>
+          <span>Explore all 85+ tools</span>
           <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition-transform" aria-hidden="true"></i>
         </a>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6">
         <!-- Row 1 Left (7 cols): Split-Screen Classroom Hub -->
-        <a href="./hub.html" onclick="goToHub(); return false;"
+        <a href="./hub.html" data-go-hub
           class="bento-card lg:col-span-7 group bg-card border-[3px] border-line rounded-3xl p-6 shadow-hard dark:shadow-hard-dark flex flex-col justify-between gap-5 hover:-translate-y-1 transition-transform duration-200">
           <div>
             <div class="flex items-center justify-between gap-2 mb-2">
@@ -346,23 +348,33 @@
               Run an ESL game on one side and a live timer or team scoreboard on the other — no tab-switching on the projector.
             </p>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-2xl bg-surface-muted border border-line-muted/80">
-            <div class="bg-card rounded-xl p-3.5 border border-line-muted flex flex-col justify-between gap-2">
-              <span class="text-[11px] font-extrabold uppercase tracking-wider text-ink-muted">Activity · Fix-Em</span>
-              <div class="flex items-center gap-2 text-sm font-bold text-ink">
-                <span class="line-through text-ink-muted">He don&rsquo;t</span>
-                <span aria-hidden="true">→</span>
-                <span class="px-2 py-0.5 rounded-md bg-green text-on-green font-heading">He doesn&rsquo;t</span>
+          <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-line-muted/80 space-y-2.5">
+            <div class="flex items-center justify-between px-1">
+              <div class="flex items-center gap-1.5" aria-hidden="true">
+                <span class="w-2.5 h-2.5 rounded-full bg-pink"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-orange"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-green"></span>
               </div>
+              <span class="text-[10px] font-extrabold uppercase tracking-widest text-ink-muted">Split View · Live</span>
             </div>
-            <div class="bg-card rounded-xl p-3.5 border border-line-muted flex items-center justify-between gap-3">
-              <div>
-                <span class="block text-[11px] font-extrabold uppercase tracking-wider text-ink-muted">Timer</span>
-                <span class="font-heading font-bold text-2xl text-ink tabular-nums">02:30</span>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="bg-card rounded-xl p-3.5 border border-line-muted flex flex-col justify-between gap-2">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-ink-muted">Activity · Fix-Em</span>
+                <div class="flex items-center gap-2 text-sm font-bold text-ink">
+                  <span class="line-through text-ink-muted">He don&rsquo;t</span>
+                  <span aria-hidden="true">→</span>
+                  <span class="px-2 py-0.5 rounded-md bg-green text-on-green font-heading">He doesn&rsquo;t</span>
+                </div>
               </div>
-              <div class="text-right">
-                <span class="block text-[11px] font-extrabold uppercase tracking-wider text-ink-muted">Teams</span>
-                <span class="font-heading font-bold text-lg text-blue-ink tabular-nums">40 – 35</span>
+              <div class="bg-card rounded-xl p-3.5 border border-line-muted flex items-center justify-between gap-3">
+                <div>
+                  <span class="block text-[11px] font-extrabold uppercase tracking-wider text-ink-muted">Timer</span>
+                  <span class="font-heading font-bold text-2xl text-ink tabular-nums">02:30</span>
+                </div>
+                <div class="text-right">
+                  <span class="block text-[11px] font-extrabold uppercase tracking-wider text-ink-muted">Teams</span>
+                  <span class="font-heading font-bold text-lg text-blue-ink tabular-nums">40 – 35</span>
+                </div>
               </div>
             </div>
           </div>
@@ -401,31 +413,31 @@
         <a href="/apps/printables/wordsearch/index.html"
           class="bento-card lg:col-span-4 group bg-card border-[3px] border-line rounded-3xl overflow-hidden shadow-hard dark:shadow-hard-dark flex flex-col justify-between hover:-translate-y-1 transition-transform duration-200">
           <div class="aspect-[16/10] w-full overflow-hidden bg-surface-muted border-b-[3px] border-line">
-            <img src="./media/word_search_preview.webp" alt="Word Search printable generator preview" decoding="async"
+            <img src="./media/word_search_preview.webp" width="2708" height="1536" alt="Word Search and Snake printable preview" loading="lazy" decoding="async"
               class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
           </div>
           <div class="p-5 flex items-start justify-between gap-3">
             <div>
               <span class="block text-[11px] font-extrabold uppercase tracking-widest text-orange-ink mb-1">Printable</span>
-              <h3 class="font-heading font-bold text-lg text-ink leading-tight">Word Search Maker</h3>
+              <h3 class="font-heading font-bold text-lg text-ink leading-tight">Word Search &amp; Snake</h3>
               <p class="text-xs font-semibold text-ink-muted mt-1">Custom A4 ESL vocabulary puzzles in seconds.</p>
             </div>
             <i data-lucide="arrow-up-right" class="w-4 h-4 text-ink-muted group-hover:text-hero-accent shrink-0 mt-1" aria-hidden="true"></i>
           </div>
         </a>
 
-        <!-- Row 2 Center (4 cols): Quiz Block -->
-        <a href="/apps/games/quizblock/index.html"
+        <!-- Row 2 Center (4 cols): Quiz Maker -->
+        <a href="/apps/games/quiz/index.html"
           class="bento-card lg:col-span-4 group bg-card border-[3px] border-line rounded-3xl overflow-hidden shadow-hard dark:shadow-hard-dark flex flex-col justify-between hover:-translate-y-1 transition-transform duration-200">
           <div class="aspect-[16/10] w-full overflow-hidden bg-surface-muted border-b-[3px] border-line">
-            <img src="./media/quiz_preview.webp" alt="Quiz Block classroom review game preview" loading="lazy" decoding="async"
+            <img src="./media/quiz_preview.webp" width="2708" height="1536" alt="Quiz Maker classroom review game preview" loading="lazy" decoding="async"
               class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
           </div>
           <div class="p-5 flex items-start justify-between gap-3">
             <div>
               <span class="block text-[11px] font-extrabold uppercase tracking-widest text-pink-ink mb-1">ESL Game</span>
-              <h3 class="font-heading font-bold text-lg text-ink leading-tight">Quiz Block</h3>
-              <p class="text-xs font-semibold text-ink-muted mt-1">Team review board with live Student View sync.</p>
+              <h3 class="font-heading font-bold text-lg text-ink leading-tight">Quiz Maker</h3>
+              <p class="text-xs font-semibold text-ink-muted mt-1">Live team quiz game with a Student View.</p>
             </div>
             <i data-lucide="arrow-up-right" class="w-4 h-4 text-ink-muted group-hover:text-hero-accent shrink-0 mt-1" aria-hidden="true"></i>
           </div>
@@ -435,14 +447,14 @@
         <a href="/apps/tools/teampicker/index.html"
           class="bento-card lg:col-span-4 group bg-card border-[3px] border-line rounded-3xl overflow-hidden shadow-hard dark:shadow-hard-dark flex flex-col justify-between hover:-translate-y-1 transition-transform duration-200">
           <div class="aspect-[16/10] w-full overflow-hidden bg-surface-muted border-b-[3px] border-line">
-            <img src="./media/teampicker_preview.webp" alt="Team Picker classroom randomizer preview" loading="lazy" decoding="async"
+            <img src="./media/teampicker_preview.webp" width="2708" height="1536" alt="Team Picker group and name picker preview" loading="lazy" decoding="async"
               class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
           </div>
           <div class="p-5 flex items-start justify-between gap-3">
             <div>
               <span class="block text-[11px] font-extrabold uppercase tracking-widest text-green-ink mb-1">Class Tool</span>
               <h3 class="font-heading font-bold text-lg text-ink leading-tight">Team Picker</h3>
-              <p class="text-xs font-semibold text-ink-muted mt-1">Instant fair student groups and random picker.</p>
+              <p class="text-xs font-semibold text-ink-muted mt-1">Fair student groups and a quick name picker.</p>
             </div>
             <i data-lucide="arrow-up-right" class="w-4 h-4 text-ink-muted group-hover:text-hero-accent shrink-0 mt-1" aria-hidden="true"></i>
           </div>
@@ -464,9 +476,9 @@
             Open any tool directly — no sign-in required.
           </p>
         </div>
-        <a href="./hub.html" onclick="goToHub(); return false;"
+        <a href="./hub.html" data-go-hub
           class="link-focus inline-flex items-center gap-1.5 text-sm font-extrabold text-hero-accent hover:underline shrink-0">
-          <span>Browse all 75+ tools</span>
+          <span>Browse all 85+ tools</span>
           <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
         </a>
       </div>
@@ -475,45 +487,48 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
           <!-- Column 1: ESL Games -->
           <div>
-            <h3 class="font-heading font-bold text-base uppercase tracking-wider text-ink flex items-center gap-2 pb-2.5 mb-3 border-b-2 border-line-muted/70">
-              <span class="w-2.5 h-2.5 rounded-full bg-pink shrink-0" aria-hidden="true"></span>
-              ESL Games
+            <h3 class="font-heading font-bold text-base uppercase tracking-wider text-ink flex items-center justify-between gap-2 pb-2.5 mb-3 border-b-2 border-line-muted/70">
+              <span class="inline-flex items-center gap-2">
+                <i data-lucide="gamepad-2" class="w-4 h-4 text-pink-ink shrink-0" aria-hidden="true"></i>
+                ESL Games
+              </span>
+              <span class="text-[11px] font-extrabold text-ink-muted tabular-nums">35</span>
             </h3>
-            <ul class="space-y-2.5">
+            <ul class="space-y-1.5">
               <li>
-                <a href="/apps/games/fixem/index.html" class="link-focus group block py-0.5">
+                <a href="/apps/games/fixem/index.html" class="link-focus group block py-1 px-2 -mx-2 rounded-lg hover:bg-surface-muted/70 transition-colors">
                   <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Fix-Em</span>
-                  <span class="block text-xs font-semibold text-ink-muted">Error-correction &amp; grammar battle</span>
+                  <span class="block text-xs font-semibold text-ink-muted">Error correction &amp; grammar game</span>
                 </a>
               </li>
               <li>
-                <a href="/apps/games/sentence-unscrambler/index.html" class="link-focus group block py-0.5">
+                <a href="/apps/games/sentence-unscrambler/index.html" class="link-focus group block py-1 px-2 -mx-2 rounded-lg hover:bg-surface-muted/70 transition-colors">
                   <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Unscramble Sentence</span>
-                  <span class="block text-xs font-semibold text-ink-muted">Word-order &amp; sentence builder</span>
+                  <span class="block text-xs font-semibold text-ink-muted">Word order &amp; sentence builder</span>
                 </a>
               </li>
               <li>
-                <a href="/apps/games/stopthebus/index.html" class="link-focus group block py-0.5">
+                <a href="/apps/games/stopthebus/index.html" class="link-focus group block py-1 px-2 -mx-2 rounded-lg hover:bg-surface-muted/70 transition-colors">
                   <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Stop the Bus</span>
                   <span class="block text-xs font-semibold text-ink-muted">Fast-paced vocabulary category race</span>
                 </a>
               </li>
               <li>
-                <a href="/apps/games/role-and-speak/index.html" class="link-focus group block py-0.5">
+                <a href="/apps/games/role-and-speak/index.html" class="link-focus group block py-1 px-2 -mx-2 rounded-lg hover:bg-surface-muted/70 transition-colors">
                   <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Role &amp; Speak</span>
                   <span class="block text-xs font-semibold text-ink-muted">Virtual speaking dice &amp; role-play</span>
                 </a>
               </li>
               <li>
-                <a href="/apps/games/fillit/index.html" class="link-focus group block py-0.5">
+                <a href="/apps/games/fillit/index.html" class="link-focus group block py-1 px-2 -mx-2 rounded-lg hover:bg-surface-muted/70 transition-colors">
                   <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Fill It</span>
                   <span class="block text-xs font-semibold text-ink-muted">Cloze reading &amp; gap-fill challenge</span>
                 </a>
               </li>
               <li>
-                <a href="/apps/games/quizblock/index.html" class="link-focus group block py-0.5">
-                  <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Quiz Block</span>
-                  <span class="block text-xs font-semibold text-ink-muted">Team review board with Student View</span>
+                <a href="/apps/games/quiz/index.html" class="link-focus group block py-1 px-2 -mx-2 rounded-lg hover:bg-surface-muted/70 transition-colors">
+                  <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Quiz Maker</span>
+                  <span class="block text-xs font-semibold text-ink-muted">Live team quiz with Student View</span>
                 </a>
               </li>
             </ul>
@@ -521,43 +536,46 @@
 
           <!-- Column 2: Class Tools -->
           <div>
-            <h3 class="font-heading font-bold text-base uppercase tracking-wider text-ink flex items-center gap-2 pb-2.5 mb-3 border-b-2 border-line-muted/70">
-              <span class="w-2.5 h-2.5 rounded-full bg-green shrink-0" aria-hidden="true"></span>
-              Class Tools
+            <h3 class="font-heading font-bold text-base uppercase tracking-wider text-ink flex items-center justify-between gap-2 pb-2.5 mb-3 border-b-2 border-line-muted/70">
+              <span class="inline-flex items-center gap-2">
+                <i data-lucide="wrench" class="w-4 h-4 text-green-ink shrink-0" aria-hidden="true"></i>
+                Class Tools
+              </span>
+              <span class="text-[11px] font-extrabold text-ink-muted tabular-nums">22</span>
             </h3>
-            <ul class="space-y-2.5">
+            <ul class="space-y-1.5">
               <li>
-                <a href="/apps/tools/tenses-101/index.html" class="link-focus group block py-0.5">
+                <a href="/apps/tools/tenses-101/index.html" class="link-focus group block py-1 px-2 -mx-2 rounded-lg hover:bg-surface-muted/70 transition-colors">
                   <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Tense Diver</span>
-                  <span class="block text-xs font-semibold text-ink-muted">Visual English verb tenses timeline</span>
+                  <span class="block text-xs font-semibold text-ink-muted">Visual English verb tense timelines</span>
                 </a>
               </li>
               <li>
-                <a href="/apps/tools/teampicker/index.html" class="link-focus group block py-0.5">
+                <a href="/apps/tools/teampicker/index.html" class="link-focus group block py-1 px-2 -mx-2 rounded-lg hover:bg-surface-muted/70 transition-colors">
                   <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Team Picker</span>
-                  <span class="block text-xs font-semibold text-ink-muted">Fair student &amp; group randomizer</span>
+                  <span class="block text-xs font-semibold text-ink-muted">Fair student groups &amp; name picker</span>
                 </a>
               </li>
               <li>
-                <a href="/apps/tools/actbank/index.html" class="link-focus group block py-0.5">
+                <a href="/apps/tools/actbank/index.html" class="link-focus group block py-1 px-2 -mx-2 rounded-lg hover:bg-surface-muted/70 transition-colors">
                   <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Activity Bank</span>
                   <span class="block text-xs font-semibold text-ink-muted">140+ ESL warmers &amp; lesson flows</span>
                 </a>
               </li>
               <li>
-                <a href="/apps/tools/clockcalendar/index.html" class="link-focus group block py-0.5">
+                <a href="/apps/tools/clockcalendar/index.html" class="link-focus group block py-1 px-2 -mx-2 rounded-lg hover:bg-surface-muted/70 transition-colors">
                   <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Clock &amp; Timer</span>
-                  <span class="block text-xs font-semibold text-ink-muted">Fullscreen classroom timer &amp; stopwatch</span>
+                  <span class="block text-xs font-semibold text-ink-muted">Full-screen classroom timer &amp; stopwatch</span>
                 </a>
               </li>
               <li>
-                <a href="/apps/tools/spinwheel/index.html" class="link-focus group block py-0.5">
+                <a href="/apps/tools/spinwheel/index.html" class="link-focus group block py-1 px-2 -mx-2 rounded-lg hover:bg-surface-muted/70 transition-colors">
                   <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Spin Wheel</span>
                   <span class="block text-xs font-semibold text-ink-muted">Custom wheel for names &amp; prompts</span>
                 </a>
               </li>
               <li>
-                <a href="/apps/tools/smart-dictionary/index.html" class="link-focus group block py-0.5">
+                <a href="/apps/tools/smart-dictionary/index.html" class="link-focus group block py-1 px-2 -mx-2 rounded-lg hover:bg-surface-muted/70 transition-colors">
                   <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Smart Dictionary</span>
                   <span class="block text-xs font-semibold text-ink-muted">Classroom vocabulary &amp; definitions</span>
                 </a>
@@ -567,37 +585,46 @@
 
           <!-- Column 3: Printables -->
           <div>
-            <h3 class="font-heading font-bold text-base uppercase tracking-wider text-ink flex items-center gap-2 pb-2.5 mb-3 border-b-2 border-line-muted/70">
-              <span class="w-2.5 h-2.5 rounded-full bg-orange shrink-0" aria-hidden="true"></span>
-              Printables
+            <h3 class="font-heading font-bold text-base uppercase tracking-wider text-ink flex items-center justify-between gap-2 pb-2.5 mb-3 border-b-2 border-line-muted/70">
+              <span class="inline-flex items-center gap-2">
+                <i data-lucide="printer" class="w-4 h-4 text-orange-ink shrink-0" aria-hidden="true"></i>
+                Printables
+              </span>
+              <span class="text-[11px] font-extrabold text-ink-muted tabular-nums">26</span>
             </h3>
-            <ul class="space-y-2.5">
+            <ul class="space-y-1.5">
               <li>
-                <a href="/apps/printables/running-dictation/index.html" class="link-focus group block py-0.5">
+                <a href="/apps/printables/running-dictation/index.html" class="link-focus group block py-1 px-2 -mx-2 rounded-lg hover:bg-surface-muted/70 transition-colors">
                   <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Running Dictation</span>
                   <span class="block text-xs font-semibold text-ink-muted">Wall strips &amp; team dictation sheets</span>
                 </a>
               </li>
               <li>
-                <a href="/apps/printables/info-gap/index.html" class="link-focus group block py-0.5">
+                <a href="/apps/printables/info-gap/index.html" class="link-focus group block py-1 px-2 -mx-2 rounded-lg hover:bg-surface-muted/70 transition-colors">
                   <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Info Gap Maker</span>
                   <span class="block text-xs font-semibold text-ink-muted">Paired A/B speaking worksheets</span>
                 </a>
               </li>
               <li>
-                <a href="/apps/printables/wordsearch/index.html" class="link-focus group block py-0.5">
+                <a href="/apps/printables/wordsearch/index.html" class="link-focus group block py-1 px-2 -mx-2 rounded-lg hover:bg-surface-muted/70 transition-colors">
                   <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Word Search</span>
                   <span class="block text-xs font-semibold text-ink-muted">Custom ESL vocabulary puzzle maker</span>
                 </a>
               </li>
               <li>
-                <a href="/apps/printables/crossword/index.html" class="link-focus group block py-0.5">
+                <a href="/apps/printables/crossword/index.html" class="link-focus group block py-1 px-2 -mx-2 rounded-lg hover:bg-surface-muted/70 transition-colors">
                   <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Crossword</span>
-                  <span class="block text-xs font-semibold text-ink-muted">Printable clue-based crosswords</span>
+                  <span class="block text-xs font-semibold text-ink-muted">Custom A4 vocabulary crosswords</span>
                 </a>
               </li>
               <li>
-                <a href="/apps/printables/worksheet-maker/index.html" class="link-focus group block py-0.5">
+                <a href="/apps/printables/card-maker/index.html" class="link-focus group block py-1 px-2 -mx-2 rounded-lg hover:bg-surface-muted/70 transition-colors">
+                  <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Cards Maker</span>
+                  <span class="block text-xs font-semibold text-ink-muted">Printable A4 flashcards with cut guides</span>
+                </a>
+              </li>
+              <li>
+                <a href="/apps/printables/worksheet-maker/index.html" class="link-focus group block py-1 px-2 -mx-2 rounded-lg hover:bg-surface-muted/70 transition-colors">
                   <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Worksheet Maker</span>
                   <span class="block text-xs font-semibold text-ink-muted">Custom A4 reading &amp; grammar handouts</span>
                 </a>
@@ -607,27 +634,36 @@
 
           <!-- Column 4: Workshop -->
           <div>
-            <h3 class="font-heading font-bold text-base uppercase tracking-wider text-ink flex items-center gap-2 pb-2.5 mb-3 border-b-2 border-line-muted/70">
-              <span class="w-2.5 h-2.5 rounded-full bg-blue shrink-0" aria-hidden="true"></span>
-              Workshop
+            <h3 class="font-heading font-bold text-base uppercase tracking-wider text-ink flex items-center justify-between gap-2 pb-2.5 mb-3 border-b-2 border-line-muted/70">
+              <span class="inline-flex items-center gap-2">
+                <i data-lucide="hammer" class="w-4 h-4 text-blue-ink shrink-0" aria-hidden="true"></i>
+                Workshop
+              </span>
+              <span class="text-[11px] font-extrabold text-ink-muted tabular-nums">4</span>
             </h3>
-            <ul class="space-y-2.5">
+            <ul class="space-y-1.5">
               <li>
-                <a href="/apps/workshop/lesson-parser/index.html" class="link-focus group block py-0.5">
+                <a href="/apps/workshop/lesson-parser/index.html" class="link-focus group block py-1 px-2 -mx-2 rounded-lg hover:bg-surface-muted/70 transition-colors">
                   <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Lesson Extractor</span>
-                  <span class="block text-xs font-semibold text-ink-muted">Extract vocab &amp; sentences from texts</span>
+                  <span class="block text-xs font-semibold text-ink-muted">Pull key words &amp; sentences from readings</span>
                 </a>
               </li>
               <li>
-                <a href="/apps/workshop/text-workshop/index.html" class="link-focus group block py-0.5">
+                <a href="/apps/workshop/text-workshop/index.html" class="link-focus group block py-1 px-2 -mx-2 rounded-lg hover:bg-surface-muted/70 transition-colors">
                   <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Text Workshop</span>
-                  <span class="block text-xs font-semibold text-ink-muted">Format &amp; clean classroom reading texts</span>
+                  <span class="block text-xs font-semibold text-ink-muted">Clean up &amp; format reading passages</span>
                 </a>
               </li>
               <li>
-                <a href="/apps/workshop/pdf-studio/index.html" class="link-focus group block py-0.5">
+                <a href="/apps/workshop/pdf-studio/index.html" class="link-focus group block py-1 px-2 -mx-2 rounded-lg hover:bg-surface-muted/70 transition-colors">
                   <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">PDF Studio</span>
                   <span class="block text-xs font-semibold text-ink-muted">Merge, split &amp; organize teaching PDFs</span>
+                </a>
+              </li>
+              <li>
+                <a href="/apps/workshop/image-workshop/index.html" class="link-focus group block py-1 px-2 -mx-2 rounded-lg hover:bg-surface-muted/70 transition-colors">
+                  <span class="font-heading font-bold text-sm text-ink group-hover:text-hero-accent transition-colors">Image Workshop</span>
+                  <span class="block text-xs font-semibold text-ink-muted">Crop, resize &amp; prep classroom visuals</span>
                 </a>
               </li>
             </ul>
@@ -658,7 +694,7 @@
               <i data-lucide="chevron-down" class="w-5 h-5 text-ink-muted shrink-0 transition-transform group-open:rotate-180" aria-hidden="true"></i>
             </summary>
             <p class="mt-2.5 text-sm font-semibold text-ink-muted leading-relaxed">
-              Yes. All 75+ English teaching tools, ESL games, and printable makers on KlassKit are 100% free and completely ad-free with zero pop-ups or trackers.
+              Yes. All 85+ English teaching tools, ESL games, and printable worksheet makers on KlassKit are 100% free and completely ad-free, with no pop-ups or trackers.
             </p>
           </details>
 
@@ -668,7 +704,7 @@
               <i data-lucide="chevron-down" class="w-5 h-5 text-ink-muted shrink-0 transition-transform group-open:rotate-180" aria-hidden="true"></i>
             </summary>
             <p class="mt-2.5 text-sm font-semibold text-ink-muted leading-relaxed">
-              Yes. KlassKit works right in your browser and saves your activities on your device, so your classroom tools, timers, and saved sets stay ready even with spotty school Wi-Fi.
+              Yes. KlassKit runs right in your browser and saves your activities on your device, so your tools, timers, and saved word lists stay ready even with spotty school Wi-Fi.
             </p>
           </details>
 
@@ -678,7 +714,7 @@
               <i data-lucide="chevron-down" class="w-5 h-5 text-ink-muted shrink-0 transition-transform group-open:rotate-180" aria-hidden="true"></i>
             </summary>
             <p class="mt-2.5 text-sm font-semibold text-ink-muted leading-relaxed">
-              No. Neither teachers nor students need an account to launch any tool or game. Optional teacher sign-in is only needed if you want to sync custom word sets across devices.
+              No. Neither teachers nor students need an account to open any tool or game. Optional teacher sign-in is only for keeping custom word lists across devices.
             </p>
           </details>
         </div>
@@ -697,222 +733,124 @@
         class="link-focus hover:text-hero-accent transition-colors">GitHub</a>
       <a href="https://pod-iii.github.io/profile-web/" target="_blank" rel="noopener noreferrer"
         class="link-focus hover:text-hero-accent transition-colors">Portfolio</a>
-      <a href="./login.html" class="link-focus hover:text-hero-accent transition-colors">Sign In</a>
+      <a id="footer-auth-link" href="./login.html" class="link-focus hover:text-hero-accent transition-colors">Sign In</a>
     </div>
-    <p>Built for teachers • Made by Fahrul Ahyan</p>
+    <p>Built for teachers · Made by Fahrul Ahyan</p>
   </footer>
 
   <script>
-    function choosePath(mode, gameId = null) {
-      if (mode === 'cloud' && !hasLocalCloudSession()) {
-        window.location.href = './login.html';
-        return;
+    (function () {
+      const themeToggleBtn = document.getElementById('theme-toggle');
+
+      function hasLocalCloudSession() {
+        try {
+          if (localStorage.getItem('kk_current_user_id')) return true;
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (!k || !k.startsWith('sb-') || !k.endsWith('-auth-token')) continue;
+            const raw = localStorage.getItem(k);
+            if (!raw) continue;
+            const val = JSON.parse(raw);
+            if (val && (val.access_token || val.currentSession?.access_token)) return true;
+          }
+        } catch (_) {}
+        return false;
       }
-      localStorage.setItem('kk_mode', mode);
-      if (gameId) {
-        window.location.href = 'hub.html#' + gameId;
-      } else {
+
+      function setStoredMode(mode) {
+        try {
+          localStorage.setItem('kk_mode', mode);
+        } catch (_) {}
+      }
+
+      function choosePath(mode) {
+        if (mode === 'cloud' && !hasLocalCloudSession()) {
+          window.location.href = './login.html';
+          return;
+        }
+        setStoredMode(mode);
         window.location.href = 'hub.html';
       }
-    }
 
-    function tryTool(gameId) {
-      const saved = localStorage.getItem('kk_mode');
-      const mode = saved || 'sandbox';
-      choosePath(mode, gameId);
-    }
-
-    function goToHub() {
-      if (!localStorage.getItem('kk_mode')) {
-        localStorage.setItem('kk_mode', 'sandbox');
+      function goToHub() {
+        try {
+          if (!localStorage.getItem('kk_mode')) {
+            localStorage.setItem('kk_mode', 'sandbox');
+          }
+        } catch (_) {}
+        window.location.href = 'hub.html';
       }
-      window.location.href = 'hub.html';
-    }
 
-    function syncThemeToggleState() {
-      const btn = document.getElementById('theme-toggle');
-      if (btn) {
-        btn.setAttribute('aria-pressed', String(document.documentElement.classList.contains('dark')));
-      }
-    }
-
-    function toggleTheme() {
-      const nextDark = !document.documentElement.classList.contains('dark');
-      if (window.KlassKitTheme?.setDark) {
-        window.KlassKitTheme.setDark(nextDark);
-      } else {
-        document.documentElement.classList.toggle('dark', nextDark);
-        localStorage.setItem('theme_hub', JSON.stringify(nextDark ? 'dark' : 'light'));
-      }
-      syncThemeToggleState();
-    }
-
-    function renderPaletteMenu() {
-      const list = document.getElementById('palette-menu-list');
-      const themes = window.KlassKitTheme?.THEMES || [];
-      if (!list || !themes.length) return;
-
-      const current = window.KlassKitTheme.getColorTheme();
-      list.innerHTML = '';
-
-      themes.forEach((theme) => {
-        const isActive = theme.id === current;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.setAttribute('role', 'menuitemradio');
-        btn.setAttribute('aria-checked', String(isActive));
-        btn.dataset.themeId = theme.id;
-        btn.className = `link-focus w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl border-2 text-left transition-all ${
-          isActive
-            ? 'border-line bg-surface-muted shadow-hard-sm'
-            : 'border-transparent hover:border-line-muted hover:bg-surface-muted/60'
-        }`;
-
-        const left = document.createElement('div');
-        left.className = 'flex items-center gap-2.5 min-w-0';
-
-        const dots = document.createElement('div');
-        dots.className = 'flex items-center -space-x-1 shrink-0';
-        (theme.swatches || []).slice(0, 3).forEach((hex) => {
-          const dot = document.createElement('span');
-          dot.className = 'w-3.5 h-3.5 rounded-full border-[1.5px] border-line inline-block';
-          dot.style.backgroundColor = hex;
-          dots.appendChild(dot);
-        });
-
-        const textWrap = document.createElement('div');
-        textWrap.className = 'min-w-0';
-        const title = document.createElement('span');
-        title.className = 'block font-heading font-bold text-xs text-ink leading-tight truncate';
-        title.textContent = theme.label;
-        const sub = document.createElement('span');
-        sub.className = 'block text-[10px] font-bold text-ink-muted leading-tight truncate';
-        sub.textContent = theme.tagline || '';
-        textWrap.appendChild(title);
-        textWrap.appendChild(sub);
-
-        left.appendChild(dots);
-        left.appendChild(textWrap);
-
-        const checkWrap = document.createElement('span');
-        checkWrap.className = `w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
-          isActive ? 'bg-green text-on-green' : 'opacity-0'
-        }`;
-        checkWrap.innerHTML = '<i data-lucide="check" class="w-3 h-3" aria-hidden="true"></i>';
-
-        btn.appendChild(left);
-        btn.appendChild(checkWrap);
-        btn.addEventListener('click', () => {
-          window.KlassKitTheme?.setColorTheme?.(theme.id);
-        });
-        list.appendChild(btn);
-      });
-
-      if (window.lucide && typeof window.lucide.createIcons === 'function') {
-        window.lucide.createIcons({ root: list });
-      }
-    }
-
-    function syncPaletteMenu() {
-      const list = document.getElementById('palette-menu-list');
-      if (!list) return;
-      const current = window.KlassKitTheme?.getColorTheme?.() || window.KlassKitTheme?.DEFAULT_THEME || 'nusantara';
-      list.querySelectorAll('button[data-theme-id]').forEach((btn) => {
-        const isActive = btn.dataset.themeId === current;
-        btn.setAttribute('aria-checked', String(isActive));
-        btn.className = `link-focus w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl border-2 text-left transition-all ${
-          isActive
-            ? 'border-line bg-surface-muted shadow-hard-sm'
-            : 'border-transparent hover:border-line-muted hover:bg-surface-muted/60'
-        }`;
-        const checkWrap = btn.lastElementChild;
-        if (checkWrap) {
-          checkWrap.className = `w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
-            isActive ? 'bg-green text-on-green' : 'opacity-0'
-          }`;
-        }
-      });
-    }
-
-    function togglePaletteMenu(forceOpen) {
-      const btn = document.getElementById('palette-toggle');
-      const menu = document.getElementById('palette-menu');
-      if (!btn || !menu) return;
-      const isOpen = !menu.classList.contains('hidden');
-      const nextOpen = typeof forceOpen === 'boolean' ? forceOpen : !isOpen;
-      menu.classList.toggle('hidden', !nextOpen);
-      btn.setAttribute('aria-expanded', String(nextOpen));
-      if (nextOpen && !document.getElementById('palette-menu-list')?.children.length) {
-        renderPaletteMenu();
-      }
-    }
-
-    window.addEventListener('klasskit:theme-change', () => {
-      syncThemeToggleState();
-      syncPaletteMenu();
-    });
-
-    window.addEventListener('storage', (e) => {
-      if (e.key === 'theme_hub' || e.key === 'klasskit_colorTheme') {
-        syncThemeToggleState();
-        syncPaletteMenu();
-      }
-    });
-
-    document.addEventListener('click', (e) => {
-      const picker = document.getElementById('landing-theme-picker');
-      const menu = document.getElementById('palette-menu');
-      if (picker && menu && !menu.classList.contains('hidden') && !picker.contains(e.target)) {
-        togglePaletteMenu(false);
-      }
-    });
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        const menu = document.getElementById('palette-menu');
-        if (menu && !menu.classList.contains('hidden')) {
-          togglePaletteMenu(false);
-          document.getElementById('palette-toggle')?.focus();
+      function syncThemeToggleState() {
+        if (themeToggleBtn) {
+          themeToggleBtn.setAttribute('aria-pressed', String(document.documentElement.classList.contains('dark')));
         }
       }
-    });
 
-    function hasLocalCloudSession() {
-      if (localStorage.getItem('kk_current_user_id')) return true;
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && k.startsWith('sb-') && k.endsWith('-auth-token')) {
+      function toggleTheme() {
+        const nextDark = !document.documentElement.classList.contains('dark');
+        if (window.KlassKitTheme?.setDark) {
+          window.KlassKitTheme.setDark(nextDark);
+        } else {
+          document.documentElement.classList.toggle('dark', nextDark);
           try {
-            const val = JSON.parse(localStorage.getItem(k));
-            if (val && (val.access_token || val.currentSession?.access_token)) return true;
+            localStorage.setItem('theme_hub', JSON.stringify(nextDark ? 'dark' : 'light'));
           } catch (_) {}
         }
-      }
-      return false;
-    }
-
-    window.addEventListener('DOMContentLoaded', () => {
-      const navAuthLink = document.getElementById('nav-auth-link');
-      if (navAuthLink && hasLocalCloudSession()) {
-        navAuthLink.href = './hub.html';
-        navAuthLink.innerHTML = '<i data-lucide="cloud" class="w-4 h-4 sm:w-5 sm:h-5 text-green-ink" aria-hidden="true"></i><span>Cloud Ready</span>';
+        syncThemeToggleState();
       }
 
-      renderPaletteMenu();
-      if (window.lucide && typeof window.lucide.createIcons === 'function') {
-        window.lucide.createIcons();
-      }
-      syncThemeToggleState();
-    });
-
-    // Register Service Worker
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js')
-          .then(reg => console.log('SW Registered!', reg))
-          .catch(err => console.log('SW Reg error:', err));
+      document.addEventListener('click', (e) => {
+        const pathBtn = e.target.closest('[data-path]');
+        if (pathBtn) {
+          choosePath(pathBtn.dataset.path);
+          return;
+        }
+        const hubLink = e.target.closest('[data-go-hub]');
+        if (hubLink) {
+          e.preventDefault();
+          goToHub();
+        }
       });
-    }
+
+      themeToggleBtn?.addEventListener('click', toggleTheme);
+      window.addEventListener('klasskit:theme-change', syncThemeToggleState);
+
+      window.addEventListener('DOMContentLoaded', () => {
+        if (hasLocalCloudSession()) {
+          const navAuthLink = document.getElementById('nav-auth-link');
+          if (navAuthLink) {
+            navAuthLink.href = './hub.html';
+            navAuthLink.innerHTML = '<i data-lucide="layout-dashboard" class="w-4 h-4 sm:w-5 sm:h-5 text-green-ink" aria-hidden="true"></i><span>Open Hub</span>';
+          }
+          const footerAuthLink = document.getElementById('footer-auth-link');
+          if (footerAuthLink) {
+            footerAuthLink.href = './hub.html';
+            footerAuthLink.textContent = 'Open Hub';
+          }
+        }
+
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+
+        window.KlassKitThemePicker?.mount('#landing-theme-picker', {
+          id: 'landing-palette',
+          align: 'right',
+          closeOnSelect: false,
+          triggerClass: 'btn-chunky w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-card/90 text-ink flex items-center justify-center relative'
+        });
+
+        syncThemeToggleState();
+      });
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js')
+            .catch((err) => console.warn('SW registration failed:', err));
+        });
+      }
+    })();
   </script>
 </body>
 

@@ -29,6 +29,7 @@ const PRE_CACHE_ASSETS = [
   './games.json',
   './manifest.json',
   './components/app-bootstrap.js',
+  './components/theme-picker.js',
   './components/input-modal.js',
   './components/bulk-import-modal.js',
   './components/media-manager.js',
