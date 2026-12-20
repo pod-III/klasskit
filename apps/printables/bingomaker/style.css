@@ -1,0 +1,541 @@
+/* ==========================================================================
+   Bingo Maker — Local Styles
+   Uses KlassKit 10-theme semantic tokens + css/klasskit-print.css chrome.
+   Paper preview & @media print stay crisp ink-on-white for classroom copying.
+   ========================================================================== */
+
+:focus-visible {
+    outline: 3px solid var(--color-blue);
+    outline-offset: 2px;
+}
+
+/* Keep #ws-qc-pill centered inline inside .kk-qc-bar (below sticky nav) */
+.kk-qc-bar #ws-qc-pill {
+    position: static;
+    top: auto;
+    left: auto;
+    transform: none;
+    display: inline-flex;
+    z-index: auto;
+}
+
+/* Hide scrollbars cleanly where used */
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+@keyframes fade-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-fade-in {
+    animation: fade-in 0.24s ease-out forwards;
+}
+
+@keyframes call-pop {
+    0% {
+        transform: scale(0.86) translateY(8px);
+        opacity: 0.4;
+    }
+
+    65% {
+        transform: scale(1.04) translateY(-2px);
+        opacity: 1;
+    }
+
+    100% {
+        transform: scale(1) translateY(0);
+        opacity: 1;
+    }
+}
+
+.animate-call-pop {
+    animation: call-pop 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Orientation segmented toggle (shared across Quick, Custom & Print Center) */
+.orientation-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.2rem;
+    background: var(--bg-tertiary);
+    border: 2px solid var(--border-primary);
+    border-radius: 0.8rem;
+    box-shadow: 2px 2px 0 var(--shadow-color);
+}
+
+.orientation-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    padding: 0.38rem 0.65rem;
+    border-radius: 0.55rem;
+    border: 2px solid transparent;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.orientation-btn:hover:not(.is-active) {
+    color: var(--text-primary);
+    background: rgb(var(--surface-card-rgb) / 0.65);
+}
+
+.orientation-btn.is-active {
+    background: var(--color-blue);
+    color: var(--on-blue);
+    border-color: var(--border-primary);
+    box-shadow: 1.5px 1.5px 0 var(--shadow-color);
+}
+
+/* Mode-specific accent badge inside card preview */
+.bingo-accent-pink { background-color: #ff4785; color: #0f172a; }
+.bingo-accent-orange { background-color: #ff7e33; color: #0f172a; }
+.bingo-accent-green { background-color: #00d063; color: #0f172a; }
+.bingo-accent-blue { background-color: #1ea7fd; color: #0f172a; }
+
+.bingo-free-pink { color: #e11d64; }
+.bingo-free-orange { color: #c2410c; }
+.bingo-free-green { color: #047857; }
+.bingo-free-blue { color: #0369a1; }
+
+/* Printable Bingo Card (crisp ink-on-white regardless of app dark mode) */
+.bingo-card {
+    background: #ffffff;
+    color: #0f172a;
+    border: 3px solid #1e293b;
+    border-radius: 0.9rem;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    box-shadow: 5px 5px 0 var(--shadow-color);
+    break-inside: avoid;
+    page-break-inside: avoid;
+}
+
+.bingo-card-preview {
+    max-width: 390px;
+    margin: 0 auto;
+    transition: aspect-ratio 0.2s ease, max-width 0.2s ease;
+}
+
+.bingo-card-preview.is-portrait {
+    aspect-ratio: 4 / 5;
+    max-width: 340px;
+}
+
+.bingo-card-preview.is-landscape {
+    aspect-ratio: 5 / 4;
+    max-width: 440px;
+}
+
+.bingo-card-header {
+    border-bottom: 3px solid #1e293b;
+    padding: 0.45rem 0.75rem;
+    text-align: center;
+    flex-shrink: 0;
+    container-type: inline-size;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+.bingo-card-header-title {
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: clamp(1rem, 7cqw, 2.25rem);
+    letter-spacing: 0.16em;
+    line-height: 1.05;
+    text-transform: uppercase;
+    color: #0f172a;
+    margin: 0;
+}
+
+.bingo-card-grid {
+    display: grid;
+    flex: 1 1 0%;
+    min-height: 0;
+    background: #1e293b;
+    gap: 1.5px;
+    width: 100%;
+}
+
+.bingo-card-cell {
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.25rem 0.3rem;
+    text-align: center;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    line-height: 1.12;
+    overflow: hidden;
+    word-break: break-word;
+    container-type: inline-size;
+}
+
+.bingo-card-cell.is-free {
+    background: #f8fafc;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+.bingo-cell-text {
+    display: block;
+    width: 100%;
+    color: #0f172a;
+    hyphens: auto;
+}
+
+.bingo-card-cell.is-free .bingo-cell-text {
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.bingo-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.3rem 0.65rem;
+    background: #f8fafc;
+    border-top: 2px solid #cbd5e1;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.66rem;
+    font-weight: 700;
+    color: #475569;
+    flex-shrink: 0;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+.bingo-card-footer-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bingo-card-footer-title {
+    color: #0f172a;
+    font-weight: 800;
+}
+
+.bingo-card-footer-sub {
+    color: #64748b;
+    font-weight: 700;
+    margin-left: 0.35rem;
+}
+
+.bingo-card-num {
+    flex-shrink: 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem;
+    font-weight: 700;
+    color: #475569;
+    padding: 0.05rem 0.35rem;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 999px;
+    background: #ffffff;
+}
+
+/* Printable Page Sheet (scaled neatly on screen, true size on print) */
+.print-stage {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 1.5rem 1rem;
+    background: var(--bg-tertiary);
+    border: 2px solid var(--border-secondary);
+    border-radius: 1.25rem;
+    overflow-x: hidden;
+}
+
+.print-page-scaler {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+}
+
+.print-page {
+    background: #ffffff;
+    color: #0f172a;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.16);
+    border: 1px solid #cbd5e1;
+    box-sizing: border-box;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    transform-origin: top center;
+}
+
+.print-page-grid {
+    display: grid;
+    flex: 1 1 0%;
+    min-height: 0;
+    width: 100%;
+}
+
+.print-page-slot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 0;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+}
+
+.print-page.has-cut-lines .print-page-slot {
+    outline: 1px dashed #94a3b8;
+    outline-offset: 4mm;
+}
+
+.print-page .bingo-card {
+    box-shadow: none;
+    border-width: 2.5px;
+    border-radius: 0.6rem;
+    container-type: inline-size;
+}
+
+/* Compact Teacher Caller Sheet page */
+.caller-sheet-wrap {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    gap: 0.75rem;
+    color: #0f172a;
+}
+
+.caller-sheet-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.45rem 0.65rem;
+    align-content: start;
+    flex: 1 1 0%;
+    min-height: 0;
+}
+
+.caller-sheet-grid.cols-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.caller-sheet-item {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.5rem;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 0.45rem;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 800;
+    background: #ffffff;
+    break-inside: avoid;
+}
+
+.caller-sheet-checkbox {
+    width: 14px;
+    height: 14px;
+    border: 2px solid #1e293b;
+    border-radius: 3px;
+    flex-shrink: 0;
+}
+
+/* Quick Preview Frame reflects Portrait / Landscape page orientation */
+.quick-preview-sheet {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: var(--bg-tertiary);
+    border: 2px dashed var(--border-secondary);
+    border-radius: 1.25rem;
+    transition: max-width 0.2s ease;
+}
+
+/* Caller Mode: Master Word Board & Fullscreen */
+.caller-board-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 0.45rem;
+    align-content: start;
+}
+
+.caller-board-chip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 0.45rem 0.55rem;
+    border-radius: 0.7rem;
+    border: 2px solid var(--border-secondary);
+    background: var(--bg-tertiary);
+    color: var(--text-secondary);
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    font-size: 0.8rem;
+    line-height: 1.15;
+    word-break: break-word;
+    transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+
+.caller-board-chip.is-called {
+    background: var(--color-green);
+    color: var(--on-green);
+    border-color: var(--border-primary);
+    box-shadow: 2px 2px 0 var(--shadow-color);
+}
+
+.caller-board-chip.is-latest {
+    background: var(--color-pink);
+    color: var(--on-pink);
+    border-color: var(--border-primary);
+    box-shadow: 3px 3px 0 var(--shadow-color);
+    transform: translateY(-1px);
+}
+
+#view-caller:fullscreen {
+    background: var(--bg-canvas);
+    padding: 1.5rem;
+    height: 100vh;
+    width: 100vw;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+#view-caller:fullscreen > div {
+    height: 100% !important;
+    max-width: 100%;
+}
+
+/* Custom Setup step badge */
+.step-badge {
+    position: absolute;
+    top: 0;
+    right: 0;
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: 0.76rem;
+    letter-spacing: 0.03em;
+    padding: 0.25rem 0.85rem;
+    border-bottom-left-radius: 0.75rem;
+    border-bottom: 2px solid var(--border-primary);
+    border-left: 2px solid var(--border-primary);
+    box-shadow: 2px 2px 0 var(--shadow-color);
+    z-index: 5;
+}
+
+/* Small toggle pill checkbox row */
+.opt-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    cursor: pointer;
+    user-select: none;
+}
+
+.opt-check input[type="checkbox"] {
+    width: 0.95rem;
+    height: 0.95rem;
+    accent-color: var(--color-blue);
+    cursor: pointer;
+}
+
+/* Print output */
+@media print {
+    body {
+        background: #ffffff !important;
+        color: #1e293b !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    .no-print,
+    nav,
+    #view-setup,
+    #view-caller,
+    #modal,
+    #toast,
+    .kk-qc-bar {
+        display: none !important;
+    }
+
+    main {
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: none !important;
+    }
+
+    #view-print {
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .print-stage {
+        background: transparent !important;
+        border: none !important;
+        padding: 0 !important;
+        gap: 0 !important;
+        display: block !important;
+    }
+
+    .print-page-scaler {
+        display: block !important;
+        height: auto !important;
+        width: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .print-page {
+        transform: none !important;
+        box-shadow: none !important;
+        border: none !important;
+        margin: 0 !important;
+    }
+
+    .print-page.has-cut-lines .print-page-slot {
+        outline-color: #94a3b8 !important;
+    }
+
+    .bingo-card {
+        box-shadow: none !important;
+    }
+}
