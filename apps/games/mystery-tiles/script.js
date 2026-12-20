@@ -2,50 +2,95 @@
     'use strict';
 
     /* =========================================================================
-       CONSTANTS & DESIGN TOKENS
+       CONSTANTS & LOOKUP TABLES
     ========================================================================= */
     const TOOL_KEY = 'mystery_tiles';
     const THEME_STORAGE_KEY = 'theme_mystery-tiles';
     const SOUND_STORAGE_KEY = 'sound_mystery-tiles';
+    const MODE_STORAGE_KEY = 'kk_mystery-tiles_mode';
     const DRAFT_STORAGE_KEY = 'klasskit_mystery_tiles_draft_v1';
     const SETS_STORAGE_KEY = 'klasskit_mystery_tiles_sets_v1';
     const MAX_UNDO_HISTORY = 15;
     const BROADCAST_CHANNEL = 'mystery-tiles-sync';
     const IS_PLAYER_WINDOW = new URLSearchParams(location.search).has('player');
     const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(BROADCAST_CHANNEL) : null;
-    let broadcastRafId = null;
 
+    let broadcastRafId = null;
+    let resizeRafId = null;
+    let draftSaveTimerId = null;
+    let luckyPickTimerId = null;
+    let isPickingLuckyTile = false;
+    let gridResizeObserver = null;
+
+    // Distinct team swatch colors (kept consistent across themes so teams stay distinguishable)
     const TEAM_PALETTE = [
-        { name: 'Pink',   bg: '#ff4785', text: '#ffffff', border: '#be185d' },
-        { name: 'Orange', bg: '#ff7e33', text: '#0f172a', border: '#c2410c' },
-        { name: 'Green',  bg: '#00d063', text: '#0f172a', border: '#047857' },
-        { name: 'Blue',   bg: '#1ea7fd', text: '#ffffff', border: '#0369a1' },
-        { name: 'Purple', bg: '#a855f7', text: '#ffffff', border: '#7e22ce' },
-        { name: 'Yellow', bg: '#facc15', text: '#0f172a', border: '#a16207' }
+        { name: 'Pink',   bg: '#ff4785', text: '#ffffff' },
+        { name: 'Orange', bg: '#ff7e33', text: '#0f172a' },
+        { name: 'Green',  bg: '#00d063', text: '#0f172a' },
+        { name: 'Blue',   bg: '#1ea7fd', text: '#ffffff' },
+        { name: 'Purple', bg: '#a855f7', text: '#ffffff' },
+        { name: 'Yellow', bg: '#facc15', text: '#0f172a' }
     ];
 
     const TRAPS = [
-        { id: 'lose', icon: 'bomb',     name: 'Bomb!',      short: 'Bomb (-P)',   desc: P => `Lose ${P} points (min 0).` },
-        { id: 'half', icon: 'scissors', name: 'Snip snip!', short: 'Snip (½)',    desc: () => 'Lose half of your points!' },
-        { id: 'skip', icon: 'pause',    name: 'Frozen!',    short: 'Frozen',      desc: () => 'Skip your next turn.' },
-        { id: 'give', icon: 'send',     name: 'Generous!',  short: 'Give P',      desc: P => `Give up to ${P} points to a chosen team.`, target: true }
+        { id: 'lose',    icon: 'bomb',          name: 'Bomb!',       short: 'Bomb (-P)',  desc: P => `Lose ${P} points (min 0).` },
+        { id: 'half',    icon: 'scissors',      name: 'Snip snip!',  short: 'Snip (½)',   desc: () => 'Lose half of your points!' },
+        { id: 'skip',    icon: 'pause',         name: 'Frozen!',     short: 'Frozen',     desc: () => 'Skip your next turn.' },
+        { id: 'give',    icon: 'send',          name: 'Generous!',   short: 'Give P',     desc: P => `Give up to ${P} points to a chosen team.`, target: true },
+        { id: 'charity', icon: 'users',         name: 'Freebies!',   short: 'Others +P',  desc: P => `Every other team gains +${P} points!` },
+        { id: 'last',    icon: 'trending-down', name: 'Slip!',       short: 'Swap Last',  desc: () => 'Swap scores with the lowest-scoring team!' },
+        { id: 'wipe',    icon: 'flame',         name: 'Disaster!',   short: 'Reset to 0', desc: () => 'Oh no! Your score resets to 0!' }
     ];
 
     const GIFTS = [
-        { id: 'bonus',  icon: 'star',             name: 'Bonus!',      short: 'Bonus (2×P)', desc: P => `Gain ${P * 2} bonus points!` },
-        { id: 'double', icon: 'zap',              name: 'Double up!',  short: 'Double (×2)', desc: () => 'Your score is doubled!' },
-        { id: 'steal',  icon: 'hand',             name: 'Sneaky!',     short: 'Steal P',     desc: P => `Steal up to ${P} points from a team.`, target: true },
-        { id: 'swap',   icon: 'arrow-left-right', name: 'Switcheroo!', short: 'Swap Scores', desc: () => 'Swap total scores with a chosen team.', target: true },
-        { id: 'extra',  icon: 'repeat',           name: 'Go again!',   short: 'Go Again',    desc: () => 'Take an extra turn right away!' }
+        { id: 'bonus',   icon: 'star',             name: 'Bonus!',         short: 'Bonus (2×P)',   desc: P => `Gain ${P * 2} bonus points!` },
+        { id: 'jackpot', icon: 'gem',              name: 'Jackpot!',       short: 'Jackpot (3×P)', desc: P => `Huge win! Gain ${P * 3} bonus points!` },
+        { id: 'double',  icon: 'zap',              name: 'Double up!',     short: 'Double (×2)',   desc: () => 'Your score is doubled!' },
+        { id: 'steal',   icon: 'hand',             name: 'Sneaky!',        short: 'Steal P',       desc: P => `Steal up to ${P} points from a team.`, target: true },
+        { id: 'swap',    icon: 'arrow-left-right', name: 'Switcheroo!',    short: 'Swap Scores',   desc: () => 'Swap total scores with a chosen team.', target: true },
+        { id: 'party',   icon: 'party-popper',     name: 'Group hug!',     short: 'All +P',        desc: P => `Celebration! Every team gains +${P} points!` },
+        { id: 'lead',    icon: 'crown',            name: 'Take the lead!', short: 'Take Lead',     desc: P => `Swap with #1 (or +${P} if already #1)!` },
+        { id: 'extra',   icon: 'repeat',           name: 'Go again!',      short: 'Go Again',      desc: () => 'Take an extra turn right away!' }
     ];
 
-    const SIMPLE_TRAPS = ['lose', 'skip'];
-    const SIMPLE_GIFTS = ['bonus', 'extra'];
-    const SIMPLE_SIZE_PLANS = {
+    const TRAP_BY_ID = new Map(TRAPS.map(t => [t.id, t]));
+    const GIFT_BY_ID = new Map(GIFTS.map(g => [g.id, g]));
+
+    const QUICK_TRAPS = ['lose', 'skip'];
+    const QUICK_GIFTS = ['bonus', 'extra'];
+    const QUICK_SIZE_PLANS = {
         '12': { targetTiles: 12, minEach: 1, maxEach: 2 },
         '16': { targetTiles: 16, minEach: 2, maxEach: 3 },
         '18': { targetTiles: 18, minEach: 2, maxEach: 3 },
         '24': { targetTiles: 24, minEach: 3, maxEach: 4 }
+    };
+
+    const TEAM_COL_MAP = {
+        2: 'grid-cols-2',
+        3: 'grid-cols-3',
+        4: 'grid-cols-2 md:grid-cols-4',
+        5: 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5',
+        6: 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6'
+    };
+
+    const TILE_OUTCOME_ICONS = {
+        right: 'check',
+        wrong: 'x',
+        trap: 'bomb',
+        gift: 'gift'
+    };
+
+    const MODAL_META = {
+        q:    { icon: 'help-circle', title: 'Question', headerCls: 'bg-blue text-on-blue' },
+        trap: { icon: 'skull',       title: 'Trap!',    headerCls: 'bg-pink text-on-pink' },
+        gift: { icon: 'gift',        title: 'Gift!',    headerCls: 'bg-green text-on-green' }
+    };
+
+    const TOAST_TYPE_FALLBACK_CLS = {
+        success: 'bg-green text-on-green',
+        error:   'bg-pink text-on-pink',
+        warning: 'bg-orange text-on-orange',
+        info:    'bg-blue text-on-blue'
     };
 
     const FALLBACK_DEFAULT_Q = [
@@ -64,7 +109,7 @@
     ];
 
     /* =========================================================================
-       SOUND ENGINE (Web Audio Synth)
+       SOUND ENGINE (Lazy Web Audio Synth)
     ========================================================================= */
     const SoundEngine = (() => {
         let ctx = null;
@@ -107,6 +152,7 @@
                 return muted;
             },
             click: () => tone(540, 0.06, 'triangle', 0.1),
+            hop: () => tone(680, 0.04, 'triangle', 0.06),
             openQuestion: () => {
                 tone(440, 0.09, 'triangle', 0.12, 0);
                 tone(587.33, 0.12, 'triangle', 0.12, 0.06);
@@ -144,14 +190,35 @@
     })();
 
     /* =========================================================================
+       MODE HELPERS (Quick / Custom with legacy simple/complex migration)
+    ========================================================================= */
+    function normalizeSetupMode(raw) {
+        if (raw === 'custom' || raw === 'complex') return 'custom';
+        return 'quick';
+    }
+
+    function readInitialSetupMode() {
+        try {
+            const saved = localStorage.getItem(MODE_STORAGE_KEY);
+            if (saved) return normalizeSetupMode(saved);
+        } catch (_) {}
+        return 'quick';
+    }
+
+    function persistSetupMode(mode) {
+        try {
+            localStorage.setItem(MODE_STORAGE_KEY, mode);
+        } catch (_) {}
+    }
+
+    /* =========================================================================
        STATE
     ========================================================================= */
     const state = {
-        view: 'setup', // 'setup' | 'game' | 'end'
-        setupMode: 'simple', // 'simple' | 'complex'
+        view: 'setup', // 'waiting' | 'setup' | 'game' | 'end'
+        setupMode: readInitialSetupMode(), // 'quick' | 'custom'
         presets: [],
-        customSets: [],
-        activeSetId: null, // preset id or custom set id or null
+        activeSetId: null,
         editorMode: 'text', // 'text' | 'cards'
         setup: {
             title: 'Starter Mix (A1–A2)',
@@ -171,7 +238,8 @@
             questionsText: questionsToText(FALLBACK_DEFAULT_Q),
             questions: FALLBACK_DEFAULT_Q.map(it => ({ q: it.q, a: it.a, img: it.img || '' }))
         },
-        game: null, // Active game object
+        game: null,
+        pendingResumeGame: null,
         timer: {
             intervalId: null,
             remaining: 0,
@@ -180,6 +248,7 @@
         },
         lastNotice: '',
         scoreDeltas: {},
+        lastBroadcastDeltas: {},
         bulkImportModal: null
     };
     let setsLib = null;
@@ -191,11 +260,20 @@
     const $ = id => document.getElementById(id);
     const els = {
         headerSubtitle: $('header-subtitle'),
+        qcModeWrap: $('qc-mode-wrap'),
+        btnModeQuick: $('btn-mode-quick'),
+        btnModeCustom: $('btn-mode-custom'),
+        setupHeading: $('setup-heading'),
+        setupModeHint: $('setup-mode-hint'),
+
         headerGameActions: $('header-game-actions'),
         btnStudentView: $('btn-student-view'),
         playerViewBadge: $('player-view-badge'),
         btnUndo: $('btn-undo'),
         btnEndGame: $('btn-end-game'),
+        btnFullscreen: $('btn-fullscreen'),
+        iconFsEnter: $('icon-fs-enter'),
+        iconFsExit: $('icon-fs-exit'),
         btnSound: $('btn-sound'),
         iconSoundOn: $('icon-sound-on'),
         iconSoundOff: $('icon-sound-off'),
@@ -216,12 +294,8 @@
         teamCountGroup: $('team-count-group'),
         teamList: $('team-list'),
 
-        btnModeSimple: $('btn-mode-simple'),
-        btnModeComplex: $('btn-mode-complex'),
-        setupModeHint: $('setup-mode-hint'),
         simpleSizeGroup: $('simple-size-group'),
         selectMaxQuestions: $('select-max-questions'),
-
         setupTileSummary: $('setup-tile-summary'),
         inputPts: $('input-pts'),
         inputTraps: $('input-traps'),
@@ -235,6 +309,9 @@
         poolGifts: $('pool-gifts'),
 
         presetsStrip: $('presets-strip'),
+        btnQuickLibrary: $('btn-quick-library'),
+        btnQuickNewSet: $('btn-quick-new-set'),
+        btnBulkImportTop: $('btn-bulk-import-top'),
 
         qCountBadge: $('q-count-badge'),
         tabModeText: $('tab-mode-text'),
@@ -256,6 +333,7 @@
         turnDot: $('turn-dot'),
         turnPrompt: $('turn-prompt'),
         turnNotice: $('turn-notice'),
+        btnRandomTile: $('btn-random-tile'),
         remainingPill: $('remaining-pill'),
         tilesGridWrap: $('tiles-grid-wrap'),
         tilesGrid: $('tiles-grid'),
@@ -378,68 +456,120 @@
         return normalized;
     }
 
+    // O(n) image preservation when editing in Text List mode
     function syncQuestionsFromText(rawText) {
         const prev = getSetupQuestions();
         const parsed = parseQuestionsText(rawText);
+
+        // Build lookup queue of previous image-bearing items by question key
+        const usedPrevIdx = new Set();
+        const imgQueueByText = new Map();
+        prev.forEach((p, idx) => {
+            if (!p.img) return;
+            const key = p.q || '[Image]';
+            if (!imgQueueByText.has(key)) imgQueueByText.set(key, []);
+            imgQueueByText.get(key).push(idx);
+        });
+
+        const sameLength = parsed.length === prev.length;
         const merged = parsed.map((item, idx) => {
             const byIndex = prev[idx];
-            if (byIndex && byIndex.img && (byIndex.q === item.q || (item.q === '[Image]' && !byIndex.q) || parsed.length === prev.length)) {
-                return {
-                    ...item,
-                    q: item.q === '[Image]' ? '' : item.q,
-                    img: byIndex.img
-                };
+            if (
+                byIndex &&
+                byIndex.img &&
+                !usedPrevIdx.has(idx) &&
+                (byIndex.q === item.q || (item.q === '[Image]' && !byIndex.q) || sameLength)
+            ) {
+                usedPrevIdx.add(idx);
+                return { ...item, q: item.q === '[Image]' ? '' : item.q, img: byIndex.img };
             }
-            const byText = prev.find(p => p.img && (p.q === item.q || (item.q === '[Image]' && !p.q)));
-            if (byText) {
-                return {
-                    ...item,
-                    q: item.q === '[Image]' ? '' : item.q,
-                    img: byText.img
-                };
+            const queue = imgQueueByText.get(item.q);
+            if (queue) {
+                while (queue.length > 0) {
+                    const candidateIdx = queue.shift();
+                    if (!usedPrevIdx.has(candidateIdx)) {
+                        usedPrevIdx.add(candidateIdx);
+                        return { ...item, q: item.q === '[Image]' ? '' : item.q, img: prev[candidateIdx].img };
+                    }
+                }
             }
             return item;
         });
+
         state.setup.questions = merged;
         state.setup.questionsText = String(rawText || '');
     }
 
-    function showToast(message, toneClass = 'bg-dark text-white dark:bg-slate-800') {
+    function showToast(message, type = 'info') {
+        if (window.KlassKitModalToast && typeof window.KlassKitModalToast.toast === 'function') {
+            window.KlassKitModalToast.toast(message, type, { duration: 2400 });
+            return;
+        }
+        if (!els.toastContainer) return;
+        const tone = TOAST_TYPE_FALLBACK_CLS[type] || TOAST_TYPE_FALLBACK_CLS.info;
         const toast = document.createElement('div');
-        toast.className = `pointer-events-auto mt-card-sm px-4 py-2.5 font-heading font-bold text-sm flex items-center gap-2 animate-slide-down ${toneClass}`;
+        toast.className = `pointer-events-auto mt-card-sm px-4 py-2 font-heading font-bold text-sm flex items-center gap-2 animate-slide-down ${tone}`;
         toast.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4 shrink-0 stroke-[2.5]"></i><span>${esc(message)}</span>`;
         els.toastContainer.appendChild(toast);
         refreshIcons(toast);
         setTimeout(() => {
             toast.style.opacity = '0';
             toast.style.transform = 'translateY(8px)';
-            toast.style.transition = 'all 0.22s ease';
-            setTimeout(() => toast.remove(), 240);
-        }, 2600);
+            toast.style.transition = 'all 0.2s ease';
+            setTimeout(() => toast.remove(), 220);
+        }, 2400);
+    }
+
+    function syncFullscreenUI() {
+        const isFs = Boolean(document.fullscreenElement);
+        if (els.iconFsEnter) els.iconFsEnter.classList.toggle('hidden', isFs);
+        if (els.iconFsExit) els.iconFsExit.classList.toggle('hidden', !isFs);
+    }
+
+    function toggleFullscreen() {
+        if (!document.fullscreenEnabled) return;
+        if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen?.().catch(() => {});
+        } else {
+            document.exitFullscreen?.().catch(() => {});
+        }
+    }
+
+    function toggleDarkMode() {
+        const nextDark = !document.documentElement.classList.contains('dark');
+        if (window.KlassKitTheme && typeof window.KlassKitTheme.setDark === 'function') {
+            window.KlassKitTheme.setDark(nextDark);
+        } else {
+            document.documentElement.classList.toggle('dark', nextDark);
+        }
+        try {
+            localStorage.setItem(THEME_STORAGE_KEY, nextDark ? 'dark' : 'light');
+        } catch (_) {}
+        SoundEngine.click();
+        broadcastState();
     }
 
     /* =========================================================================
-       CUSTOM SYSTEM MODAL (Alert / Confirm / Prompt / Multi-Action)
+       MATCH MENU / SYSTEM MODAL
     ========================================================================= */
     function showSystemModal(options) {
         const {
             title = 'Notice',
             message = '',
-            headerClass = 'bg-orange text-dark',
+            headerClass = 'bg-orange text-on-orange',
             promptDefault = null,
             promptPlaceholder = '',
             confirmText = 'Confirm',
-            confirmClass = 'bg-green text-dark',
+            confirmClass = 'bg-green text-on-green',
             cancelText = 'Cancel',
             showCancel = true,
             extraActions = [],
             onConfirm
         } = options || {};
 
-        els.sysModalHeader.className = `${headerClass} px-5 py-3.5 border-b-[3px] border-dark dark:border-slate-500 flex items-center justify-between`;
+        els.sysModalHeader.className = `${headerClass} px-5 py-3.5 border-b-[3px] border-line flex items-center justify-between`;
         els.sysModalTitle.textContent = title;
         els.sysModalMsg.textContent = message;
-        els.sysModalActions.innerHTML = '';
 
         const isPrompt = promptDefault !== null;
         if (isPrompt) {
@@ -471,25 +601,26 @@
             if (onConfirm) onConfirm(isPrompt ? val : true);
         }
 
+        const frag = document.createDocumentFragment();
         if (showCancel) {
             const btnCancel = document.createElement('button');
             btnCancel.type = 'button';
-            btnCancel.className = 'mt-btn rounded-xl bg-white dark:bg-slate-800 px-4 py-2 font-heading font-bold text-sm uppercase';
+            btnCancel.className = 'mt-btn rounded-xl bg-card text-ink px-4 py-2 font-heading font-bold text-sm uppercase';
             btnCancel.textContent = cancelText;
             btnCancel.onclick = close;
-            els.sysModalActions.appendChild(btnCancel);
+            frag.appendChild(btnCancel);
         }
 
         extraActions.forEach(action => {
             const btn = document.createElement('button');
             btn.type = 'button';
-            btn.className = `mt-btn rounded-xl px-4 py-2 font-heading font-bold text-sm uppercase ${action.className || 'bg-blue text-white'}`;
+            btn.className = `mt-btn rounded-xl px-4 py-2 font-heading font-bold text-sm uppercase ${action.className || 'bg-blue text-on-blue'}`;
             btn.textContent = action.label;
             btn.onclick = () => {
                 close();
                 if (action.onClick) action.onClick();
             };
-            els.sysModalActions.appendChild(btn);
+            frag.appendChild(btn);
         });
 
         if (confirmText) {
@@ -498,14 +629,15 @@
             btnConfirm.className = `mt-btn rounded-xl px-4 py-2 font-heading font-bold text-sm uppercase ${confirmClass}`;
             btnConfirm.textContent = confirmText;
             btnConfirm.onclick = closeAndConfirm;
-            els.sysModalActions.appendChild(btnConfirm);
+            frag.appendChild(btnConfirm);
         }
 
+        els.sysModalActions.replaceChildren(frag);
         els.modalSystem.classList.remove('hidden');
     }
 
     /* =========================================================================
-       PERSISTENCE (KlassKitSets local-first + Supabase Cloud Sync)
+       PERSISTENCE (Debounced local-first + Supabase Cloud Sync via KlassKitSets)
     ========================================================================= */
     function getMysteryTilesWorkspace() {
         const safeGame = state.game
@@ -519,16 +651,36 @@
         };
     }
 
-    function saveDraftToLocal() {
+    function flushDraftSave() {
+        if (draftSaveTimerId) {
+            clearTimeout(draftSaveTimerId);
+            draftSaveTimerId = null;
+        }
         if (!isHydrating && setsLib) setsLib.markDirty();
+    }
+
+    function saveDraftToLocal(debounced = false) {
+        if (isHydrating || !setsLib) return;
+        if (!debounced) {
+            flushDraftSave();
+            return;
+        }
+        if (draftSaveTimerId) clearTimeout(draftSaveTimerId);
+        draftSaveTimerId = setTimeout(() => {
+            draftSaveTimerId = null;
+            if (!isHydrating && setsLib) setsLib.markDirty();
+        }, 220);
     }
 
     async function applyMysteryTilesWorkspace(ws, ctx = {}) {
         isHydrating = true;
         try {
             const src = ws && typeof ws === 'object' ? ws : {};
-            if (src.setupMode === 'simple' || src.setupMode === 'complex') {
-                state.setupMode = src.setupMode;
+            // Only adopt workspace mode if user has not explicitly picked a mode key yet
+            let hasExplicitMode = false;
+            try { hasExplicitMode = Boolean(localStorage.getItem(MODE_STORAGE_KEY)); } catch (_) {}
+            if (!hasExplicitMode && src.setupMode) {
+                state.setupMode = normalizeSetupMode(src.setupMode);
             }
             if (src.setup && typeof src.setup === 'object') {
                 state.setup = { ...state.setup, ...src.setup };
@@ -544,12 +696,16 @@
             } else if (src.setup?.title) {
                 state.activeSetId = ctx?.source === 'library' ? (ctx?.record?.id || null) : null;
             }
-            if ((ctx?.source === 'local' || ctx?.source === 'legacy' || ctx?.source === 'cloud')
-                && src.game && Array.isArray(src.game.tiles) && !src.game.tiles.every(t => t.used)) {
+            if (
+                (ctx?.source === 'local' || ctx?.source === 'legacy' || ctx?.source === 'cloud') &&
+                src.game &&
+                Array.isArray(src.game.tiles) &&
+                !src.game.tiles.every(t => t.used)
+            ) {
                 state.pendingResumeGame = src.game;
                 const remaining = src.game.tiles.filter(t => !t.used).length;
                 if (els.resumeBannerMeta) {
-                    els.resumeBannerMeta.textContent = `${src.game.teams.length} teams · ${remaining} of ${src.game.tiles.length} tiles remaining`;
+                    els.resumeBannerMeta.textContent = `${src.game.teams.length} teams · ${remaining} of ${src.game.tiles.length} tiles left`;
                 }
                 if (els.resumeBanner) els.resumeBanner.classList.remove('hidden');
             }
@@ -560,7 +716,6 @@
     }
 
     async function loadInitialData() {
-        // 1. Load presets.json
         try {
             const res = await fetch('./presets.json');
             if (res.ok) {
@@ -587,6 +742,7 @@
 
         if (!window.KlassKitSets || typeof window.KlassKitSets.create !== 'function') {
             if (state.presets[0]) applySetData(state.presets[0], true);
+            else renderSetup();
             return;
         }
 
@@ -606,7 +762,7 @@
             metaKey: 'kk_mystery_tiles_meta',
             cloudToolKey: TOOL_KEY,
             useToolSetsTable: true,
-            onToast: (msg, type) => showToast(msg, type === 'error' ? 'bg-pink text-white' : (type === 'success' ? 'bg-green text-dark' : 'bg-blue text-white')),
+            onToast: (msg, type) => showToast(msg, type === 'error' ? 'error' : (type === 'success' ? 'success' : 'info')),
             getWorkspace: getMysteryTilesWorkspace,
             serializeSet: (ws, title) => {
                 const s = ws?.setup || state.setup;
@@ -684,7 +840,7 @@
                         const parsed = JSON.parse(rawDraft);
                         if (parsed && parsed.setup) {
                             workspace = {
-                                setupMode: parsed.setupMode || 'simple',
+                                setupMode: normalizeSetupMode(parsed.setupMode),
                                 setup: { ...state.setup, ...parsed.setup },
                                 game: parsed.game || null,
                                 updatedAt: Date.now()
@@ -770,6 +926,8 @@
                 await applyMysteryTilesWorkspace(boot.workspace, { source: 'local', record: boot.activeSet });
             } else if (state.presets[0]) {
                 applySetData(state.presets[0], true);
+            } else {
+                renderSetup();
             }
             setsLib.renderBar();
             await setsLib.runLegacyImport();
@@ -798,7 +956,7 @@
         renderSetup();
         saveDraftToLocal();
         if (!skipToast) {
-            showToast(`Loaded "${state.setup.title}"`, 'bg-blue text-white');
+            showToast(`Loaded "${state.setup.title}"`, 'info');
         }
     }
 
@@ -809,7 +967,7 @@
         els.teamCountGroup.innerHTML = [2, 3, 4, 5, 6].map(n => {
             const active = state.setup.teamCount === n;
             return `<button type="button" data-team-count="${n}"
-                class="mt-btn w-11 h-11 rounded-xl font-heading font-bold text-lg ${active ? 'bg-pink text-white' : 'bg-white dark:bg-slate-800'}">
+                class="mt-btn w-10 h-10 rounded-xl font-heading font-bold text-base ${active ? 'bg-pink text-on-pink' : 'bg-card text-ink'}">
                 ${n}
             </button>`;
         }).join('');
@@ -820,14 +978,14 @@
             return `
                 <div class="flex items-center gap-2">
                     <button type="button" data-cycle-color="${i}"
-                        class="mt-btn w-10 h-10 rounded-xl shrink-0 flex items-center justify-center font-heading font-bold text-xs"
+                        class="mt-btn w-9 h-9 rounded-xl shrink-0 flex items-center justify-center font-heading font-bold text-xs"
                         style="background:${pal.bg};color:${pal.text}"
                         title="Click to change team color (${pal.name})">
                         T${i + 1}
                     </button>
                     <input type="text" data-team-name="${i}" value="${esc(state.setup.teamNames[i] || `Team ${i + 1}`)}"
                         maxlength="24" placeholder="Team ${i + 1}"
-                        class="input-chunky flex-1 min-w-0 px-3 py-2 text-sm font-bold bg-chalk dark:bg-slate-800 border-dark dark:border-slate-500">
+                        class="input-chunky flex-1 min-w-0 px-2.5 py-1.5 text-sm font-bold bg-surface-muted text-ink border-line">
                 </div>
             `;
         }).join('');
@@ -835,16 +993,19 @@
 
     function renderPowerUpPools() {
         const pts = Math.max(1, parseInt(state.setup.pts, 10) || 10);
-        const makeChips = (list, activeIds, kind) => list.map(fx => {
-            const on = activeIds.includes(fx.id);
-            const activeClass = kind === 'trap' ? 'bg-pink text-white' : 'bg-green text-dark';
-            return `<button type="button" data-pool-kind="${kind}" data-pool-id="${fx.id}"
-                title="${esc(fx.desc(pts))}"
-                class="mt-btn rounded-xl px-2.5 py-1.5 text-xs font-heading font-bold flex items-center gap-1.5 ${on ? activeClass : 'bg-slate-100 dark:bg-slate-800 opacity-60'}">
-                <i data-lucide="${fx.icon}" class="w-3.5 h-3.5 stroke-[2.5]"></i>
-                <span>${fx.short}</span>
-            </button>`;
-        }).join('');
+        const makeChips = (list, activeIds, kind) => {
+            const activeSet = new Set(activeIds);
+            const activeClass = kind === 'trap' ? 'bg-pink text-on-pink' : 'bg-green text-on-green';
+            return list.map(fx => {
+                const on = activeSet.has(fx.id);
+                return `<button type="button" data-pool-kind="${kind}" data-pool-id="${fx.id}"
+                    title="${esc(fx.desc(pts))}"
+                    class="mt-btn rounded-xl px-2.5 py-1 text-xs font-heading font-bold flex items-center gap-1.5 ${on ? activeClass : 'bg-surface-muted text-ink-muted opacity-65'}">
+                    <i data-lucide="${fx.icon}" class="w-3.5 h-3.5 stroke-[2.5]"></i>
+                    <span>${fx.short}</span>
+                </button>`;
+            }).join('');
+        };
 
         els.poolTraps.innerHTML = makeChips(TRAPS, state.setup.enabledTraps, 'trap');
         els.poolGifts.innerHTML = makeChips(GIFTS, state.setup.enabledGifts, 'gift');
@@ -852,8 +1013,7 @@
         const activeTotal = state.setup.enabledTraps.length + state.setup.enabledGifts.length;
         const maxTotal = TRAPS.length + GIFTS.length;
         els.poolCountPill.textContent = activeTotal === maxTotal ? 'All Active' : `${activeTotal}/${maxTotal} Active`;
-        refreshIcons(els.poolTraps);
-        refreshIcons(els.poolGifts);
+        refreshIcons(els.poolTraps.parentElement?.parentElement || els.poolTraps);
     }
 
     function renderLibraryStrips() {
@@ -861,23 +1021,19 @@
         els.presetsStrip.innerHTML = state.presets.map(p => {
             const active = state.activeSetId === p.id;
             return `<button type="button" data-load-preset="${esc(p.id)}"
-                class="mt-btn rounded-xl px-3 py-1.5 text-xs font-heading font-bold flex items-center gap-1.5 ${active ? 'bg-blue text-white' : 'bg-chalk dark:bg-slate-800'}">
+                class="mt-btn rounded-xl px-2.5 py-1 text-xs font-heading font-bold flex items-center gap-1.5 ${active ? 'bg-blue text-on-blue' : 'bg-surface-muted text-ink'}">
                 <span>${esc(p.title)}</span>
-                <span class="px-1.5 py-0.2 rounded bg-black/10 dark:bg-white/10 text-[10px]">${(p.questions || []).length}</span>
+                <span class="px-1.5 py-0.2 rounded bg-card/60 text-[10px]">${(p.questions || []).length}</span>
             </button>`;
         }).join('');
     }
 
-    /**
-     * Compute selected questions, trap count, and gift count for either Simple or Complex setup.
-     * In Simple mode, traps and gifts are randomly chosen per game while keeping an equal count between the two.
-     */
     function buildTileGenerationPlan(allQuestions, sampleShuffle = false, cfg = state.setup, mode = state.setupMode) {
         const sourceQs = Array.isArray(allQuestions) ? allQuestions : [];
 
-        if (mode === 'simple') {
+        if (mode === 'quick') {
             const sizeKey = String(cfg.simpleSize || 'auto');
-            const plan = SIMPLE_SIZE_PLANS[sizeKey] || null;
+            const plan = QUICK_SIZE_PLANS[sizeKey] || null;
             let candidates = [];
 
             if (plan) {
@@ -912,9 +1068,7 @@
 
             const minN = candidates[0];
             const maxN = candidates[candidates.length - 1];
-            const chosenN = sampleShuffle
-                ? candidates[Math.floor(Math.random() * candidates.length)]
-                : minN;
+            const chosenN = sampleShuffle ? pick(candidates) : minN;
 
             const qLimitFor = n => {
                 if (plan && plan.targetTiles - n * 2 <= sourceQs.length && plan.targetTiles - n * 2 >= 1) {
@@ -966,41 +1120,49 @@
         };
     }
 
-    /**
-     * Switch setup UI complexity between Simple and Complex without erasing Complex preferences.
-     */
     function setSetupMode(mode, persist = true) {
-        state.setupMode = mode === 'complex' ? 'complex' : 'simple';
-        const isSimple = state.setupMode === 'simple';
+        state.setupMode = normalizeSetupMode(mode);
+        const isQuick = state.setupMode === 'quick';
 
-        document.body.classList.toggle('setup-simple', isSimple);
-        document.body.classList.toggle('setup-complex', !isSimple);
+        document.body.classList.toggle('setup-quick', isQuick);
+        document.body.classList.toggle('setup-custom', !isQuick);
 
-        if (els.btnModeSimple) {
-            els.btnModeSimple.classList.toggle('bg-blue', isSimple);
-            els.btnModeSimple.classList.toggle('text-white', isSimple);
-            els.btnModeSimple.classList.toggle('text-slate-600', !isSimple);
-            els.btnModeSimple.classList.toggle('dark:text-slate-300', !isSimple);
+        if (els.btnModeQuick) {
+            els.btnModeQuick.classList.toggle('is-active', isQuick);
+            els.btnModeQuick.setAttribute('aria-selected', String(isQuick));
         }
-        if (els.btnModeComplex) {
-            els.btnModeComplex.classList.toggle('bg-blue', !isSimple);
-            els.btnModeComplex.classList.toggle('text-white', !isSimple);
-            els.btnModeComplex.classList.toggle('text-slate-600', isSimple);
-            els.btnModeComplex.classList.toggle('dark:text-slate-300', isSimple);
+        if (els.btnModeCustom) {
+            els.btnModeCustom.classList.toggle('is-active', !isQuick);
+            els.btnModeCustom.setAttribute('aria-selected', String(!isQuick));
+        }
+        if (els.setupHeading) {
+            els.setupHeading.textContent = isQuick ? 'Quick Setup' : 'Custom Setup';
         }
         if (els.setupModeHint) {
-            els.setupModeHint.textContent = isSimple
-                ? 'Quick setup with straightforward surprises and balanced tile sizes.'
-                : 'Full control over exact trap/gift counts, timers, steal rule, and custom sets.';
+            els.setupModeHint.textContent = isQuick
+                ? 'Pick teams, choose a starter pack or type questions, and start right away.'
+                : 'Full control over saved sets, bulk import, images, timers, steal rule, and power-ups.';
         }
 
-        if (isSimple && state.editorMode !== 'text') {
+        if (isQuick && state.editorMode !== 'text') {
             state.editorMode = 'text';
             renderEditorMode();
         }
 
         updateTileCountsSummary();
-        if (persist) saveDraftToLocal();
+        if (persist) {
+            persistSetupMode(state.setupMode);
+            saveDraftToLocal();
+        }
+    }
+
+    function setStartButtons(mainLabel, topLabel, disabled) {
+        els.btnStartLabel.textContent = mainLabel;
+        els.btnStartGame.disabled = disabled;
+        if (els.btnStartLabelTop && els.btnStartGameTop) {
+            els.btnStartLabelTop.textContent = topLabel;
+            els.btnStartGameTop.disabled = disabled;
+        }
     }
 
     function updateTileCountsSummary() {
@@ -1011,12 +1173,7 @@
 
         if (qs.length === 0) {
             els.setupTileSummary.textContent = '0 Tiles';
-            els.btnStartLabel.textContent = 'Add Questions to Start';
-            els.btnStartGame.disabled = true;
-            if (els.btnStartLabelTop && els.btnStartGameTop) {
-                els.btnStartLabelTop.textContent = 'Add Questions';
-                els.btnStartGameTop.disabled = true;
-            }
+            setStartButtons('Add Questions to Start', 'Add Questions', true);
         } else if (plan.isRandomSplit) {
             const rangeTiles = plan.minTiles === plan.maxTiles
                 ? `${plan.minTiles} Tiles`
@@ -1024,41 +1181,29 @@
             els.setupTileSummary.textContent = plan.minTiles === plan.maxTiles
                 ? `${plan.minTiles} Tiles (${plan.minN}–${plan.maxN} each T/G)`
                 : `${plan.questions.length}Q + ${plan.minN}–${plan.maxN} each T/G`;
-            els.btnStartLabel.textContent = `Start Mystery Game (${rangeTiles})`;
-            els.btnStartGame.disabled = false;
-            if (els.btnStartLabelTop && els.btnStartGameTop) {
-                els.btnStartLabelTop.textContent = `Start (${rangeTiles})`;
-                els.btnStartGameTop.disabled = false;
-            }
+            setStartButtons(`Start Mystery Game (${rangeTiles})`, `Start (${rangeTiles})`, false);
         } else {
             els.setupTileSummary.textContent = `${plan.questions.length}Q + ${plan.trapCount}T + ${plan.giftCount}G = ${total} Tiles`;
-            els.btnStartLabel.textContent = `Start Mystery Game (${total} Tiles)`;
-            els.btnStartGame.disabled = false;
-            if (els.btnStartLabelTop && els.btnStartGameTop) {
-                els.btnStartLabelTop.textContent = `Start (${total} Tiles)`;
-                els.btnStartGameTop.disabled = false;
-            }
+            setStartButtons(`Start Mystery Game (${total} Tiles)`, `Start (${total} Tiles)`, false);
         }
 
-        // Highlight active simple board size chip
         if (els.simpleSizeGroup) {
             const activeSize = String(state.setup.simpleSize || 'auto');
             els.simpleSizeGroup.querySelectorAll('.simple-size-chip').forEach(btn => {
                 const matches = btn.dataset.simpleSize === activeSize;
                 btn.classList.toggle('bg-orange', matches);
-                btn.classList.toggle('text-dark', matches);
-                btn.classList.toggle('bg-chalk', !matches);
-                btn.classList.toggle('dark:bg-slate-800', !matches);
+                btn.classList.toggle('text-on-orange', matches);
+                btn.classList.toggle('bg-surface-muted', !matches);
+                btn.classList.toggle('text-ink', !matches);
             });
         }
 
-        // Highlight active quick point chip
         els.quickPtsGroup.querySelectorAll('.pts-chip').forEach(btn => {
             const matches = Number(btn.dataset.pts) === Number(state.setup.pts);
             btn.classList.toggle('bg-orange', matches);
-            btn.classList.toggle('text-dark', matches);
-            btn.classList.toggle('bg-chalk', !matches);
-            btn.classList.toggle('dark:bg-slate-800', !matches);
+            btn.classList.toggle('text-on-orange', matches);
+            btn.classList.toggle('bg-surface-muted', !matches);
+            btn.classList.toggle('text-ink', !matches);
         });
     }
 
@@ -1067,64 +1212,64 @@
 
         if (rows.length === 0) {
             els.visualCardsList.innerHTML = `
-                <div class="text-center py-8 border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-2xl text-slate-400 font-bold text-sm">
-                    No questions yet. Click "Add Question Row" or switch to Quick Text!
+                <div class="text-center py-8 border-2 border-dashed border-line-muted rounded-2xl text-ink-muted font-bold text-sm">
+                    No questions yet. Click "Add Question Row" or switch to Text List!
                 </div>`;
             return;
         }
 
         els.visualCardsList.innerHTML = rows.map((row, idx) => `
-            <div class="mt-card-sm bg-chalk dark:bg-slate-800/80 p-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2" data-card-row="${idx}">
-                <span class="w-7 h-7 rounded-lg bg-blue text-white font-heading font-bold text-xs flex items-center justify-center shrink-0 self-start sm:self-center">
+            <div class="mt-card-sm bg-surface-muted p-2.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2" data-card-row="${idx}">
+                <span class="w-7 h-7 rounded-lg bg-blue text-on-blue font-heading font-bold text-xs flex items-center justify-center shrink-0 self-start sm:self-center">
                     ${idx + 1}
                 </span>
                 <input type="text" data-card-field="q" data-card-idx="${idx}" value="${esc(row.q)}"
                     placeholder="Question or prompt..."
-                    class="input-chunky flex-1 px-3 py-1.5 text-sm font-bold bg-white dark:bg-slate-900 border-dark dark:border-slate-600">
+                    class="input-chunky flex-1 px-3 py-1.5 text-sm font-bold bg-card text-ink border-line">
                 <input type="text" data-card-field="a" data-card-idx="${idx}" value="${esc(row.a)}"
                     placeholder="Answer (optional)"
-                    class="input-chunky sm:w-44 px-3 py-1.5 text-sm font-bold bg-white dark:bg-slate-900 border-dark dark:border-slate-600">
-                <div class="flex items-center gap-1.5 justify-end shrink-0">
+                    class="input-chunky sm:w-44 px-3 py-1.5 text-sm font-bold bg-card text-ink border-line">
+                <div class="flex items-center gap-1 justify-end shrink-0">
                     <input type="file" accept="image/*" class="hidden" data-card-file="${idx}">
                     ${row.img ? `
-                        <div class="relative group/thumb shrink-0">
+                        <div class="relative shrink-0">
                             <img data-card-img-preview="${idx}" alt="Question visual"
-                                class="w-9 h-9 rounded-lg border-2 border-dark dark:border-slate-500 object-cover bg-white dark:bg-slate-900 cursor-pointer"
+                                class="w-8 h-8 rounded-lg border-2 border-line object-cover bg-card cursor-pointer"
                                 data-card-img-upload="${idx}" title="Click to replace image">
                             <button type="button" data-card-img-del="${idx}"
-                                class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-pink text-white border border-dark flex items-center justify-center shadow-sm hover:scale-110 transition-transform"
+                                class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-pink text-on-pink border border-line flex items-center justify-center hover:scale-110 transition-transform cursor-pointer"
                                 title="Remove image">
                                 <i data-lucide="x" class="w-2.5 h-2.5 stroke-[3]"></i>
                             </button>
                         </div>
                     ` : ''}
                     <button type="button" data-card-img-upload="${idx}"
-                        class="p-1.5 rounded-lg border-2 border-dark dark:border-slate-600 ${row.img ? 'bg-blue/10 text-blue border-blue' : 'bg-white dark:bg-slate-900 hover:bg-slate-100'}"
+                        class="p-1.5 rounded-lg border-2 cursor-pointer ${row.img ? 'bg-blue/15 text-blue-ink border-blue' : 'bg-card text-ink border-line hover:bg-canvas'}"
                         title="${row.img ? 'Replace image' : 'Upload image'}">
                         <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
                     </button>
                     <button type="button" data-card-img-url="${idx}"
-                        class="p-1.5 rounded-lg border-2 border-dark dark:border-slate-600 bg-white dark:bg-slate-900 hover:bg-slate-100"
+                        class="p-1.5 rounded-lg border-2 border-line bg-card text-ink hover:bg-canvas cursor-pointer"
                         title="Paste image link">
                         <i data-lucide="link" class="w-3.5 h-3.5"></i>
                     </button>
                     <button type="button" data-card-img-lib="${idx}"
-                        class="p-1.5 rounded-lg border-2 border-dark dark:border-slate-600 bg-white dark:bg-slate-900 hover:bg-slate-100"
+                        class="p-1.5 rounded-lg border-2 border-line bg-card text-ink hover:bg-canvas cursor-pointer"
                         title="Pick from Picture Library">
                         <i data-lucide="folder-open" class="w-3.5 h-3.5"></i>
                     </button>
                     <button type="button" data-card-move="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''}
-                        class="p-1.5 rounded-lg border-2 border-dark dark:border-slate-600 bg-white dark:bg-slate-900 hover:bg-slate-100 disabled:opacity-30"
+                        class="p-1.5 rounded-lg border-2 border-line bg-card text-ink hover:bg-canvas disabled:opacity-30 cursor-pointer"
                         title="Move up">
                         <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
                     </button>
                     <button type="button" data-card-move="${idx}" data-dir="1" ${idx === rows.length - 1 ? 'disabled' : ''}
-                        class="p-1.5 rounded-lg border-2 border-dark dark:border-slate-600 bg-white dark:bg-slate-900 hover:bg-slate-100 disabled:opacity-30"
+                        class="p-1.5 rounded-lg border-2 border-line bg-card text-ink hover:bg-canvas disabled:opacity-30 cursor-pointer"
                         title="Move down">
                         <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
                     </button>
                     <button type="button" data-card-del="${idx}"
-                        class="p-1.5 rounded-lg border-2 border-dark dark:border-slate-600 bg-pink text-white hover:opacity-90"
+                        class="p-1.5 rounded-lg border-2 border-line bg-pink text-on-pink hover:opacity-90 cursor-pointer"
                         title="Delete question">
                         <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                     </button>
@@ -1135,10 +1280,9 @@
         refreshIcons(els.visualCardsList);
 
         if (window.KlassKitMediaInput) {
-            rows.forEach((row, idx) => {
-                if (!row.img) return;
-                const imgEl = els.visualCardsList.querySelector(`[data-card-img-preview="${idx}"]`);
-                if (imgEl) window.KlassKitMediaInput.applyImgSrc(imgEl, row.img);
+            els.visualCardsList.querySelectorAll('[data-card-img-preview]').forEach(imgEl => {
+                const idx = Number(imgEl.dataset.cardImgPreview);
+                if (rows[idx]?.img) window.KlassKitMediaInput.applyImgSrc(imgEl, rows[idx].img);
             });
         }
     }
@@ -1146,9 +1290,11 @@
     function renderEditorMode() {
         const isCards = state.editorMode === 'cards';
         els.tabModeText.classList.toggle('bg-blue', !isCards);
-        els.tabModeText.classList.toggle('text-white', !isCards);
+        els.tabModeText.classList.toggle('text-on-blue', !isCards);
+        els.tabModeText.classList.toggle('text-ink-muted', isCards);
         els.tabModeCards.classList.toggle('bg-blue', isCards);
-        els.tabModeCards.classList.toggle('text-white', isCards);
+        els.tabModeCards.classList.toggle('text-on-blue', isCards);
+        els.tabModeCards.classList.toggle('text-ink-muted', !isCards);
 
         els.paneText.classList.toggle('hidden', isCards);
         els.paneCards.classList.toggle('hidden', !isCards);
@@ -1192,6 +1338,12 @@
         els.viewGame.classList.toggle('hidden', viewName !== 'game');
         els.viewEnd.classList.toggle('hidden', viewName !== 'end');
 
+        const showModePill = viewName === 'setup' && !IS_PLAYER_WINDOW;
+        if (els.qcModeWrap) {
+            els.qcModeWrap.classList.toggle('hidden', !showModePill);
+            els.qcModeWrap.classList.toggle('flex', showModePill);
+        }
+
         const inGame = viewName === 'game' && !IS_PLAYER_WINDOW;
         els.headerGameActions.classList.toggle('hidden', !inGame);
         els.headerGameActions.classList.toggle('flex', inGame);
@@ -1234,8 +1386,18 @@
         els.btnUndo.disabled = !canUndo;
     }
 
+    function cancelLuckyPick() {
+        if (luckyPickTimerId) {
+            clearTimeout(luckyPickTimerId);
+            luckyPickTimerId = null;
+        }
+        isPickingLuckyTile = false;
+        els.tilesGrid?.querySelectorAll('.tile-lucky-flash').forEach(el => el.classList.remove('tile-lucky-flash'));
+    }
+
     function undoLastAction() {
         if (!state.game || !state.game.history || state.game.history.length === 0) return;
+        cancelLuckyPick();
         stopModalTimer();
         closeTileModalDOM();
         const prev = state.game.history.pop();
@@ -1248,15 +1410,17 @@
         saveDraftToLocal();
         if (state.view !== 'game') switchView('game');
         renderGameBoard();
-        showToast('Reverted last action', 'bg-blue text-white');
+        showToast('Reverted last action', 'info');
     }
 
     function startNewGame(overrideSetup) {
+        cancelLuckyPick();
+        flushDraftSave();
         const cfg = overrideSetup || state.setup;
-        const isSimple = state.setupMode === 'simple';
+        const isQuick = state.setupMode === 'quick';
         const allQuestions = getSetupQuestions(cfg);
         if (allQuestions.length === 0) {
-            showToast('Add at least 1 question before starting!', 'bg-pink text-white');
+            showToast('Add at least 1 question before starting!', 'error');
             return;
         }
 
@@ -1285,14 +1449,14 @@
             teams,
             cur: 0,
             pts: Math.max(1, parseInt(cfg.pts, 10) || 10),
-            timerSec: isSimple ? 0 : (parseInt(cfg.timerSec, 10) || 0),
-            revealBadge: isSimple ? true : (cfg.revealBadge !== false),
-            allowSteal: isSimple ? false : (cfg.allowSteal !== false),
-            enabledTraps: isSimple
-                ? [...SIMPLE_TRAPS]
+            timerSec: isQuick ? 0 : (parseInt(cfg.timerSec, 10) || 0),
+            revealBadge: isQuick ? true : (cfg.revealBadge !== false),
+            allowSteal: isQuick ? false : (cfg.allowSteal !== false),
+            enabledTraps: isQuick
+                ? [...QUICK_TRAPS]
                 : (cfg.enabledTraps.length ? [...cfg.enabledTraps] : TRAPS.map(t => t.id)),
-            enabledGifts: isSimple
-                ? [...SIMPLE_GIFTS]
+            enabledGifts: isQuick
+                ? [...QUICK_GIFTS]
                 : (cfg.enabledGifts.length ? [...cfg.enabledGifts] : GIFTS.map(g => g.id)),
             tiles: pool,
             modal: null,
@@ -1320,7 +1484,6 @@
 
         if (!extraTurn) {
             const skippedNames = [];
-            // Guard against edge case where every team is frozen simultaneously
             for (let k = 0; k < G.teams.length * 2; k++) {
                 G.cur = (G.cur + 1) % G.teams.length;
                 const candidate = G.teams[G.cur];
@@ -1346,6 +1509,7 @@
     }
 
     function finishGame() {
+        cancelLuckyPick();
         stopModalTimer();
         closeTileModalDOM();
         saveDraftToLocal();
@@ -1357,6 +1521,55 @@
             confetti({ particleCount: 90, spread: 75, origin: { y: 0.6 } });
             setTimeout(() => confetti({ particleCount: 55, spread: 100, origin: { y: 0.55 } }), 350);
         }
+    }
+
+    function pickRandomTile() {
+        const G = state.game;
+        if (!G || IS_PLAYER_WINDOW || isPickingLuckyTile || !els.modalTile.classList.contains('hidden')) return;
+
+        const openIndices = [];
+        for (let i = 0; i < G.tiles.length; i++) {
+            if (!G.tiles[i].used) openIndices.push(i);
+        }
+        if (openIndices.length === 0) return;
+        const targetIdx = pick(openIndices);
+
+        const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (openIndices.length === 1 || reduceMotion) {
+            openTile(targetIdx);
+            return;
+        }
+
+        isPickingLuckyTile = true;
+        let step = 0;
+        const totalSteps = Math.min(8, Math.max(5, openIndices.length));
+        let prevBtn = null;
+
+        const tickHop = () => {
+            if (!state.game || state.view !== 'game') {
+                cancelLuckyPick();
+                return;
+            }
+            if (prevBtn) prevBtn.classList.remove('tile-lucky-flash');
+            const isFinal = step >= totalSteps;
+            const idx = isFinal ? targetIdx : pick(openIndices);
+            const btn = els.tilesGrid.querySelector(`[data-open-tile="${idx}"]`);
+            if (btn) btn.classList.add('tile-lucky-flash');
+            prevBtn = btn;
+            SoundEngine.hop();
+
+            if (isFinal) {
+                luckyPickTimerId = setTimeout(() => {
+                    cancelLuckyPick();
+                    openTile(targetIdx);
+                }, 140);
+                return;
+            }
+            step += 1;
+            const delay = 35 + step * 14;
+            luckyPickTimerId = setTimeout(tickHop, delay);
+        };
+        tickHop();
     }
 
     /* =========================================================================
@@ -1380,14 +1593,10 @@
             const emptySlots = cols * rows - count;
             const emptyRatio = emptySlots / (cols * rows);
             const fontFit = Math.min(cellW * capScale, cellH * 0.56);
-
-            // Maximize legible tile number size while preferring balanced shapes and clean rows
-            const aspectPenalty = Math.pow(ratio, 0.35);
-            const emptyPenalty = 1 + emptyRatio * 1.1;
-            const score = fontFit / (aspectPenalty * emptyPenalty);
+            const score = fontFit / (Math.pow(ratio, 0.35) * (1 + emptyRatio * 1.1));
 
             if (!best || score > best.score) {
-                best = { cols, rows, cellW, cellH, fontFit, score };
+                best = { cols, rows, fontFit, score };
             }
         }
 
@@ -1403,16 +1612,19 @@
             };
         }
 
-        const fontPx = Math.max(22, Math.min(96, Math.round(best.fontFit)));
-        return { cols: best.cols, rows: best.rows, fontPx, scrollable: false };
+        return {
+            cols: best.cols,
+            rows: best.rows,
+            fontPx: Math.max(22, Math.min(96, Math.round(best.fontFit))),
+            scrollable: false
+        };
     }
 
     function fitTileGridToViewport() {
         const G = state.game;
         if (!G || state.view !== 'game' || !els.tilesGridWrap || !els.tilesGrid) return;
 
-        const isDesktopOrChromebook = window.innerWidth >= 768;
-        if (!isDesktopOrChromebook) {
+        if (window.innerWidth < 768) {
             els.tilesGrid.classList.remove('is-scrollable');
             els.tilesGrid.style.removeProperty('--tile-cols');
             els.tilesGrid.style.removeProperty('--tile-rows');
@@ -1434,6 +1646,14 @@
         els.tilesGrid.classList.toggle('is-scrollable', Boolean(layout.scrollable));
     }
 
+    function scheduleFitTileGrid() {
+        if (resizeRafId) return;
+        resizeRafId = requestAnimationFrame(() => {
+            resizeRafId = null;
+            fitTileGridToViewport();
+        });
+    }
+
     function renderGameBoard() {
         const G = state.game;
         if (!G) return;
@@ -1443,63 +1663,56 @@
         const deltas = state.scoreDeltas || {};
         state.lastBroadcastDeltas = { ...deltas };
 
-        const colMap = {
-            2: 'grid-cols-2',
-            3: 'grid-cols-3',
-            4: 'grid-cols-2 md:grid-cols-4',
-            5: 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5',
-            6: 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6'
-        };
-        els.scoreboardGrid.className = `grid gap-2.5 shrink-0 ${colMap[G.teams.length] || 'grid-cols-2 md:grid-cols-3'}`;
+        els.scoreboardGrid.className = `grid gap-2 shrink-0 ${TEAM_COL_MAP[G.teams.length] || 'grid-cols-2 md:grid-cols-3'}`;
 
         els.scoreboardGrid.innerHTML = G.teams.map((t, idx) => {
             const isActive = idx === G.cur;
             const isLeader = hasLeader && t.score === maxScore;
             const deltaText = deltas[idx] || '';
             const activeBgStyle = isActive
-                ? `background: color-mix(in srgb, ${t.color} 13%, var(--bg-secondary, #ffffff)); outline: 3px solid ${t.color}; outline-offset: 1px;`
+                ? `background: color-mix(in srgb, ${t.color} 13%, rgb(var(--surface-card-rgb))); outline: 3px solid ${t.color}; outline-offset: 1px;`
                 : '';
 
             return `
-                <div class="mt-card bg-white dark:bg-slate-900 overflow-hidden transition-all relative ${isActive ? 'team-card-active' : 'opacity-85 hover:opacity-100'}"
+                <div class="mt-card overflow-hidden transition-all relative ${isActive ? 'team-card-active' : 'opacity-85 hover:opacity-100'}"
                     style="${activeBgStyle}">
-                    <div class="h-2 w-full" style="background:${t.color}"></div>
+                    <div class="h-1.5 w-full" style="background:${t.color}"></div>
 
                     ${deltaText ? `
-                        <span class="score-delta-badge absolute top-2.5 right-2 px-2 py-0.5 rounded-full bg-dark text-white font-heading font-bold text-xs">
+                        <span class="score-delta-badge absolute top-2 right-2 px-2 py-0.5 rounded-full bg-ink text-canvas font-heading font-bold text-xs">
                             ${esc(deltaText)}
                         </span>` : ''}
 
-                    <div class="px-3 py-2">
-                        <div class="flex items-center justify-between gap-1.5 mb-1">
-                            <div class="font-heading font-bold text-sm md:text-base truncate flex items-center gap-1.5 text-slate-900 dark:text-slate-100">
+                    <div class="px-2.5 py-1.5">
+                        <div class="flex items-center justify-between gap-1.5 mb-0.5">
+                            <div class="font-heading font-bold text-sm truncate flex items-center gap-1.5 text-ink">
                                 <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${t.color}"></span>
                                 <span class="truncate">${esc(t.name)}</span>
-                                ${isLeader ? `<i data-lucide="crown" class="w-3.5 h-3.5 shrink-0 text-orange stroke-[2.5]"></i>` : ''}
+                                ${isLeader ? `<i data-lucide="crown" class="w-3.5 h-3.5 shrink-0 text-orange-ink stroke-[2.5]"></i>` : ''}
                             </div>
-                            ${isActive ? `<span class="px-2 py-0.5 rounded-full font-heading font-bold text-[10px] uppercase shrink-0" style="background:${t.color};color:${t.txt}">Turn</span>` : ''}
+                            ${isActive ? `<span class="px-1.5 py-0.5 rounded-full font-heading font-bold text-[10px] uppercase shrink-0" style="background:${t.color};color:${t.txt}">Turn</span>` : ''}
                         </div>
 
                         <div class="flex items-center justify-between gap-1">
                             ${IS_PLAYER_WINDOW ? '' : `
                             <button type="button" data-adj-team="${idx}" data-adj-dir="-1"
-                                class="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition-colors"
+                                class="w-7 h-7 rounded-lg text-ink-muted hover:text-ink hover:bg-surface-muted flex items-center justify-center transition-colors cursor-pointer"
                                 aria-label="Subtract ${G.pts} points from ${esc(t.name)}" title="-${G.pts} pts">
                                 <i data-lucide="minus" class="w-3.5 h-3.5 stroke-[2.5]"></i>
                             </button>`}
-                            <div class="font-heading font-bold text-2xl md:text-3xl tabular-nums leading-none text-slate-900 dark:text-white ${IS_PLAYER_WINDOW ? 'mx-auto' : ''}">
+                            <div class="font-heading font-bold text-2xl md:text-3xl tabular-nums leading-none text-ink ${IS_PLAYER_WINDOW ? 'mx-auto' : ''}">
                                 ${t.score}
                             </div>
                             ${IS_PLAYER_WINDOW ? '' : `
                             <button type="button" data-adj-team="${idx}" data-adj-dir="1"
-                                class="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition-colors"
+                                class="w-7 h-7 rounded-lg text-ink-muted hover:text-ink hover:bg-surface-muted flex items-center justify-center transition-colors cursor-pointer"
                                 aria-label="Add ${G.pts} points to ${esc(t.name)}" title="+${G.pts} pts">
                                 <i data-lucide="plus" class="w-3.5 h-3.5 stroke-[2.5]"></i>
                             </button>`}
                         </div>
 
                         ${t.skip ? `
-                            <div class="mt-1 text-[11px] font-extrabold text-pink flex items-center justify-center gap-1">
+                            <div class="mt-0.5 text-[11px] font-extrabold text-pink-ink flex items-center justify-center gap-1">
                                 <i data-lucide="pause" class="w-3 h-3 stroke-[2.5]"></i> Skips next turn
                             </div>` : ''}
                     </div>
@@ -1507,14 +1720,10 @@
             `;
         }).join('');
 
-        // Clear one-shot floating deltas after painting them once
         state.scoreDeltas = {};
 
-        // Quiet Turn & Status Strip
         const curTeam = G.teams[G.cur];
-        if (els.turnDot) {
-            els.turnDot.style.background = curTeam.color;
-        }
+        if (els.turnDot) els.turnDot.style.background = curTeam.color;
         els.turnPrompt.textContent = `${curTeam.name}’s turn — Pick a tile`;
 
         if (state.lastNotice) {
@@ -1524,36 +1733,28 @@
             els.turnNotice.classList.add('hidden');
         }
 
-        const unusedCount = G.tiles.filter(t => !t.used).length;
-        els.remainingPill.textContent = `${unusedCount} left`;
-
-        // Calm Cohesive Number Grid (high-contrast neutral unpicked cards + muted ghost used cards)
+        let unusedCount = 0;
         els.tilesGrid.innerHTML = G.tiles.map((tile, i) => {
             if (tile.used) {
                 let outcomeBadge = '';
                 if (G.revealBadge && tile.outcome) {
-                    const iconMap = {
-                        right: 'check',
-                        wrong: 'x',
-                        trap: tile.outcomeIcon || 'bomb',
-                        gift: tile.outcomeIcon || 'gift'
-                    };
-                    const iconName = iconMap[tile.outcome] || 'check';
-                    outcomeBadge = `<i data-lucide="${iconName}" class="w-3.5 h-3.5 md:w-4 md:h-4 mt-1 opacity-45"></i>`;
+                    const iconName = (tile.outcome === 'trap' || tile.outcome === 'gift')
+                        ? (tile.outcomeIcon || TILE_OUTCOME_ICONS[tile.outcome])
+                        : (TILE_OUTCOME_ICONS[tile.outcome] || 'check');
+                    outcomeBadge = `<i data-lucide="${iconName}" class="w-3.5 h-3.5 md:w-4 md:h-4 mt-1 opacity-50"></i>`;
                 }
                 return `
-                    <button type="button" disabled
-                        class="tile-btn tile-used flex flex-col items-center justify-center bg-slate-200/45 dark:bg-slate-900/40 text-slate-400/60 dark:text-slate-600 border-slate-300 dark:border-slate-700/70">
-                        <span class="font-heading font-bold line-through leading-none" style="font-size: calc(var(--tile-font, 36px) * 0.6)">${i + 1}</span>
+                    <button type="button" disabled class="tile-btn tile-used flex flex-col items-center justify-center">
+                        <span class="font-heading font-bold line-through leading-none" style="font-size: calc(var(--tile-font, 36px) * 0.58)">${i + 1}</span>
                         ${outcomeBadge}
                     </button>
                 `;
             }
 
+            unusedCount += 1;
             if (IS_PLAYER_WINDOW) {
                 return `
-                    <div class="tile-btn flex items-center justify-center font-heading font-bold bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 cursor-default"
-                        aria-label="Tile ${i + 1}">
+                    <div class="tile-btn flex items-center justify-center font-heading font-bold cursor-default" aria-label="Tile ${i + 1}">
                         <span class="tile-num">${i + 1}</span>
                     </div>
                 `;
@@ -1561,12 +1762,18 @@
 
             return `
                 <button type="button" data-open-tile="${i}"
-                    class="tile-btn flex items-center justify-center font-heading font-bold bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 hover:bg-sky-50 dark:hover:bg-slate-700/90"
+                    class="tile-btn flex items-center justify-center font-heading font-bold"
                     aria-label="Open tile ${i + 1}">
                     <span class="tile-num">${i + 1}</span>
                 </button>
             `;
         }).join('');
+
+        els.remainingPill.textContent = `${unusedCount} left`;
+        if (els.btnRandomTile) {
+            els.btnRandomTile.classList.toggle('hidden', IS_PLAYER_WINDOW);
+            els.btnRandomTile.disabled = unusedCount === 0;
+        }
 
         refreshIcons(els.scoreboardGrid);
         refreshIcons(els.tilesGrid);
@@ -1585,6 +1792,11 @@
         }
     }
 
+    function hideTimerBar() {
+        stopModalTimer();
+        els.modalTimerBarWrap.classList.add('hidden');
+    }
+
     function updateTimerUI() {
         const { remaining, total, paused } = state.timer;
         const pct = total > 0 ? Math.max(0, Math.min(100, (remaining / total) * 100)) : 0;
@@ -1596,7 +1808,7 @@
         if (pct > 50) els.modalTimerFill.classList.add('bg-green');
         else if (pct > 25) els.modalTimerFill.classList.add('bg-orange');
         else els.modalTimerFill.classList.add('bg-pink');
-        broadcastState();
+        if (!IS_PLAYER_WINDOW) broadcastState();
     }
 
     function startModalTimer(seconds) {
@@ -1627,17 +1839,16 @@
 
     function closeTileModalDOM() {
         els.modalTile.classList.add('hidden');
-        els.modalTileCard.classList.remove('animate-trap-shake', 'animate-gift-bounce');
-        broadcastState();
+        if (!IS_PLAYER_WINDOW) broadcastState();
     }
 
     function openTile(idx) {
         const G = state.game;
-        if (!G) return;
+        if (!G || isPickingLuckyTile) return;
         const tile = G.tiles[idx];
         if (!tile || tile.used) return;
 
-        // Snapshot state before opening so Undo reverts cleanly even back to tile closed!
+        // Snapshot before opening so Undo reverts cleanly back to closed tile
         pushUndoSnapshot();
 
         tile.used = true;
@@ -1645,26 +1856,19 @@
             G.modal = { i: idx, kind: 'q', q: tile.q, a: tile.a, img: tile.img || '', showAnswer: false, showSteal: false };
             SoundEngine.openQuestion();
             startModalTimer(G.timerSec);
-        } else if (tile.kind === 'trap') {
-            const activeTraps = TRAPS.filter(t => G.enabledTraps.includes(t.id));
-            const fx = pick(activeTraps.length ? activeTraps : TRAPS);
-            G.modal = { i: idx, kind: 'trap', fx };
-            tile.outcome = 'trap';
-            tile.outcomeIcon = fx.icon;
-            G.teams[G.cur].stats.traps += 1;
-            stopModalTimer();
-            els.modalTimerBarWrap.classList.add('hidden');
-            SoundEngine.trap();
         } else {
-            const activeGifts = GIFTS.filter(g => G.enabledGifts.includes(g.id));
-            const fx = pick(activeGifts.length ? activeGifts : GIFTS);
-            G.modal = { i: idx, kind: 'gift', fx };
-            tile.outcome = 'gift';
+            const isTrap = tile.kind === 'trap';
+            const pool = isTrap ? TRAPS : GIFTS;
+            const enabledSet = new Set(isTrap ? G.enabledTraps : G.enabledGifts);
+            const activePool = pool.filter(item => enabledSet.has(item.id));
+            const fx = pick(activePool.length ? activePool : pool);
+            G.modal = { i: idx, kind: tile.kind, fx };
+            tile.outcome = tile.kind;
             tile.outcomeIcon = fx.icon;
-            G.teams[G.cur].stats.gifts += 1;
-            stopModalTimer();
-            els.modalTimerBarWrap.classList.add('hidden');
-            SoundEngine.gift();
+            G.teams[G.cur].stats[isTrap ? 'traps' : 'gifts'] += 1;
+            hideTimerBar();
+            if (isTrap) SoundEngine.trap();
+            else SoundEngine.gift();
         }
 
         renderGameBoard();
@@ -1691,20 +1895,40 @@
     function computeSingleEffectPreview(fxId, curTeam, pts) {
         const s = curTeam.score;
         switch (fxId) {
-            case 'lose': {
-                const after = Math.max(0, s - pts);
-                return `${curTeam.name}: ${s} → ${after} pts`;
-            }
-            case 'half': {
-                const after = Math.floor(s / 2);
-                return `${curTeam.name}: ${s} → ${after} pts`;
-            }
+            case 'lose':
+                return `${curTeam.name}: ${s} → ${Math.max(0, s - pts)} pts`;
+            case 'half':
+                return `${curTeam.name}: ${s} → ${Math.floor(s / 2)} pts`;
             case 'skip':
                 return `${curTeam.name} skips next turn`;
+            case 'charity':
+                return `All other teams +${pts} pts`;
+            case 'last': {
+                const G = state.game;
+                if (!G || G.teams.length < 2) return '';
+                const others = G.teams.filter(t => t !== curTeam);
+                const lowest = others.reduce((min, t) => (t.score < min.score ? t : min), others[0]);
+                if (lowest.score >= s) return `${curTeam.name} is already in last place`;
+                return `${curTeam.name} (${s}) ↔ ${lowest.name} (${lowest.score})`;
+            }
+            case 'wipe':
+                return `${curTeam.name}: ${s} → 0 pts`;
             case 'bonus':
                 return `${curTeam.name}: ${s} → ${s + pts * 2} pts (+${pts * 2})`;
+            case 'jackpot':
+                return `${curTeam.name}: ${s} → ${s + pts * 3} pts (+${pts * 3})`;
             case 'double':
                 return `${curTeam.name}: ${s} → ${s * 2} pts (×2)`;
+            case 'party':
+                return `Every team +${pts} pts`;
+            case 'lead': {
+                const G = state.game;
+                if (!G || G.teams.length < 2) return `${curTeam.name}: ${s} → ${s + pts} pts`;
+                const others = G.teams.filter(t => t !== curTeam);
+                const highest = others.reduce((max, t) => (t.score > max.score ? t : max), others[0]);
+                if (highest.score <= s) return `Already leading! +${pts} pts`;
+                return `${curTeam.name} (${s}) ↔ ${highest.name} (${highest.score})`;
+            }
             case 'extra':
                 return `${curTeam.name} gets another pick!`;
             default:
@@ -1720,13 +1944,8 @@
             return;
         }
 
-        const meta = m.kind === 'q'
-            ? { icon: 'help-circle', title: 'Question', headerCls: 'bg-blue text-white' }
-            : m.kind === 'trap'
-                ? { icon: 'skull', title: 'Trap!', headerCls: 'bg-pink text-white' }
-                : { icon: 'gift', title: 'Gift!', headerCls: 'bg-green text-dark' };
-
-        els.modalTileHeader.className = `${meta.headerCls} px-5 py-3.5 border-b-[3px] border-dark dark:border-slate-500 flex items-center justify-between gap-3`;
+        const meta = MODAL_META[m.kind] || MODAL_META.gift;
+        els.modalTileHeader.className = `${meta.headerCls} px-5 py-3 border-b-[3px] border-line flex items-center justify-between gap-3 shrink-0`;
         els.modalTileIconWrap.innerHTML = `<i data-lucide="${meta.icon}" class="w-6 h-6 stroke-[2.5]"></i>`;
         els.modalTileTitle.textContent = meta.title;
         els.modalTileNum.textContent = `Tile #${m.i + 1}`;
@@ -1737,23 +1956,22 @@
             els.btnTimerPlus10.classList.add('hidden');
         }
 
-        // Gentle single entrance animation (no startling whole-modal screen shake)
-        els.modalTileCard.classList.remove('animate-trap-shake', 'animate-gift-bounce', 'animate-pop-in');
+        els.modalTileCard.classList.remove('animate-pop-in');
         void els.modalTileCard.offsetWidth;
         els.modalTileCard.classList.add('animate-pop-in');
 
         const curTeam = G.teams[G.cur];
 
         if (m.kind === 'q') {
-            const answerBlock = m.a || (m.showAnswer && m.a)
+            const answerBlock = m.a
                 ? (m.showAnswer
-                    ? `<div class="mt-card-sm border-dashed bg-green/10 dark:bg-green/15 px-5 py-3.5 text-center animate-pop-in">
-                            <span class="block text-[11px] font-heading font-bold uppercase tracking-widest text-green mb-0.5">Answer</span>
-                            <p class="font-heading font-bold text-2xl md:text-3xl">${esc(m.a)}</p>
+                    ? `<div class="mt-card-sm border-dashed bg-green/10 px-5 py-3 text-center animate-pop-in">
+                            <span class="block text-[11px] font-heading font-bold uppercase tracking-widest text-green-ink mb-0.5">Answer</span>
+                            <p class="font-heading font-bold text-2xl md:text-3xl text-ink">${esc(m.a)}</p>
                        </div>`
                     : (IS_PLAYER_WINDOW ? '' : `<div class="text-center">
                             <button type="button" data-modal-act="show-answer"
-                                class="mt-btn rounded-xl bg-chalk dark:bg-slate-800 px-5 py-2 font-heading font-bold text-sm md:text-base uppercase inline-flex items-center gap-2">
+                                class="mt-btn rounded-xl bg-surface-muted text-ink px-5 py-2 font-heading font-bold text-sm md:text-base uppercase inline-flex items-center gap-2">
                                 <i data-lucide="eye" class="w-4 h-4 stroke-[2.5]"></i> Show Answer
                             </button>
                        </div>`))
@@ -1761,8 +1979,8 @@
 
             const stealBlock = !IS_PLAYER_WINDOW && G.allowSteal && G.teams.length > 1
                 ? (m.showSteal
-                    ? `<div class="pt-3 border-t-2 border-slate-100 dark:border-slate-800 space-y-2 animate-slide-down">
-                            <p class="text-center text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    ? `<div class="pt-3 border-t-2 border-line-muted space-y-2 animate-slide-down">
+                            <p class="text-center text-xs font-extrabold uppercase tracking-wider text-ink-muted">
                                 Choose team stealing +${G.pts} pts:
                             </p>
                             <div class="flex flex-wrap justify-center gap-2">
@@ -1775,9 +1993,9 @@
                                 `).join('')}
                             </div>
                        </div>`
-                    : `<div class="text-center pt-1">
+                    : `<div class="text-center pt-0.5">
                             <button type="button" data-modal-act="toggle-steal"
-                                class="text-xs font-extrabold text-slate-400 hover:text-blue transition-colors underline underline-offset-4">
+                                class="text-xs font-extrabold text-ink-muted hover:text-blue-ink transition-colors underline underline-offset-4 cursor-pointer">
                                 Another team wants to steal?
                             </button>
                        </div>`)
@@ -1786,38 +2004,35 @@
             const hostControlsBlock = IS_PLAYER_WINDOW ? '' : `
                     <div class="grid grid-cols-2 gap-3 pt-1">
                         <button type="button" data-modal-act="right"
-                            class="mt-btn rounded-2xl bg-green text-dark py-3.5 px-4 font-heading font-bold text-xl uppercase flex items-center justify-center gap-2">
-                            <i data-lucide="check" class="w-6 h-6 stroke-[3]"></i> Correct +${G.pts}
+                            class="mt-btn rounded-2xl bg-green text-on-green py-3 px-4 font-heading font-bold text-lg md:text-xl uppercase flex items-center justify-center gap-2">
+                            <i data-lucide="check" class="w-5 h-5 stroke-[3]"></i> Correct +${G.pts}
                         </button>
                         <button type="button" data-modal-act="wrong"
-                            class="mt-btn rounded-2xl bg-pink text-white py-3.5 px-4 font-heading font-bold text-xl uppercase flex items-center justify-center gap-2">
-                            <i data-lucide="x" class="w-6 h-6 stroke-[3]"></i> Wrong
+                            class="mt-btn rounded-2xl bg-pink text-on-pink py-3 px-4 font-heading font-bold text-lg md:text-xl uppercase flex items-center justify-center gap-2">
+                            <i data-lucide="x" class="w-5 h-5 stroke-[3]"></i> Wrong
                         </button>
                     </div>
-
                     ${stealBlock}`;
 
             const imageBlock = m.img ? `
                         <div class="flex justify-center">
                             <img id="modal-tile-q-img" alt="Question visual"
-                                class="max-h-[30vh] w-auto max-w-full rounded-xl border-[3px] border-dark dark:border-slate-500 object-contain shadow-sm bg-white dark:bg-slate-950">
+                                class="max-h-[28vh] w-auto max-w-full rounded-xl border-[3px] border-line object-contain shadow-hard-sm bg-card">
                         </div>` : '';
 
             els.modalTileBody.innerHTML = `
-                <div class="space-y-5">
-                    <div class="text-center space-y-3">
-                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">
+                <div class="space-y-4">
+                    <div class="text-center space-y-2.5">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-muted border border-line-muted text-xs font-extrabold text-ink">
                             <span class="w-2.5 h-2.5 rounded-full" style="background:${curTeam.color}"></span>
                             <span>${esc(curTeam.name)}</span>
-                            <span class="text-slate-400">·</span>
-                            <span class="text-blue">+${G.pts} pts</span>
+                            <span class="text-ink-muted">·</span>
+                            <span class="text-blue-ink">+${G.pts} pts</span>
                         </div>
                         ${imageBlock}
-                        ${m.q ? `<p class="font-heading font-bold projector-question-text">${esc(m.q)}</p>` : ''}
+                        ${m.q ? `<p class="font-heading font-bold projector-question-text text-ink">${esc(m.q)}</p>` : ''}
                     </div>
-
                     ${answerBlock}
-
                     ${hostControlsBlock}
                 </div>
             `;
@@ -1827,27 +2042,29 @@
             }
         } else {
             const fx = m.fx;
-            const badgeBg = m.kind === 'trap' ? 'bg-pink text-white' : 'bg-green text-dark';
+            const isTrap = m.kind === 'trap';
+            const badgeBg = isTrap ? 'bg-pink text-on-pink' : 'bg-green text-on-green';
+            const badgeAnim = isTrap ? 'animate-trap-shake' : 'animate-gift-bounce';
             const previewText = fx.target ? '' : computeSingleEffectPreview(fx.id, curTeam, G.pts);
 
             const actionArea = IS_PLAYER_WINDOW
-                ? `<div class="pt-1 text-xs font-extrabold uppercase tracking-widest text-slate-400 dark:text-slate-500">
+                ? `<div class="pt-1 text-xs font-extrabold uppercase tracking-widest text-ink-muted">
                         ${fx.target ? 'Teacher choosing target team...' : 'Waiting for teacher to apply effect...'}
                    </div>`
                 : (fx.target
-                ? `<div class="space-y-2.5 pt-1">
-                        <p class="text-center text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                ? `<div class="space-y-2 pt-1">
+                        <p class="text-center text-xs font-extrabold uppercase tracking-wider text-ink-muted">
                             Choose a team
                         </p>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                             ${G.teams.map((t, idx) => idx === G.cur ? '' : `
                                 <button type="button" data-modal-act="target" data-team="${idx}"
-                                    class="mt-btn rounded-2xl px-4 py-3 text-left flex items-center justify-between gap-2 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">
+                                    class="mt-btn rounded-2xl px-4 py-3 text-left flex items-center justify-between gap-2 bg-card text-ink">
                                     <span class="font-heading font-bold text-base truncate flex items-center gap-2">
                                         <span class="w-3 h-3 rounded-full shrink-0" style="background:${t.color}"></span>
                                         <span class="truncate">${esc(t.name)}</span>
                                     </span>
-                                    <span class="text-xs font-extrabold text-slate-500 dark:text-slate-300 shrink-0">
+                                    <span class="text-xs font-extrabold text-ink-muted shrink-0">
                                         ${esc(computeTargetPreview(fx.id, curTeam, t, G.pts))}
                                     </span>
                                 </button>
@@ -1855,20 +2072,20 @@
                         </div>
                    </div>`
                 : `<button type="button" data-modal-act="apply"
-                        class="mt-btn w-full rounded-2xl bg-orange text-dark py-3.5 font-heading font-bold text-xl uppercase">
+                        class="mt-btn w-full rounded-2xl bg-orange text-on-orange py-3.5 font-heading font-bold text-xl uppercase">
                         Apply
                    </button>`);
 
             els.modalTileBody.innerHTML = `
                 <div class="text-center space-y-4">
                     <div class="flex justify-center">
-                        <div class="w-20 h-20 rounded-3xl ${badgeBg} border-4 border-dark dark:border-slate-500 shadow-[0_5px_0_#0f172a] dark:shadow-[0_5px_0_#000] flex items-center justify-center">
+                        <div class="w-20 h-20 rounded-3xl ${badgeBg} ${badgeAnim} border-4 border-line shadow-hard-md flex items-center justify-center">
                             <i data-lucide="${fx.icon}" class="w-10 h-10 stroke-[2.5]"></i>
                         </div>
                     </div>
                     <div class="space-y-1">
-                        <h3 class="font-heading font-bold text-3xl md:text-4xl uppercase tracking-tight">${esc(fx.name)}</h3>
-                        <p class="text-base md:text-lg font-extrabold text-slate-600 dark:text-slate-300">
+                        <h3 class="font-heading font-bold text-3xl md:text-4xl uppercase tracking-tight text-ink">${esc(fx.name)}</h3>
+                        <p class="text-base md:text-lg font-extrabold text-ink-muted">
                             ${esc(fx.desc(G.pts))}${previewText ? ` — ${esc(previewText)}` : ''}
                         </p>
                     </div>
@@ -1879,7 +2096,7 @@
 
         els.modalTile.classList.remove('hidden');
         refreshIcons(els.modalTile);
-        broadcastState();
+        if (!IS_PLAYER_WINDOW) broadcastState();
     }
 
     function applyFx(fx, targetIdx) {
@@ -1912,6 +2129,39 @@
                 curTeam.skip = true;
                 notice = `Frozen! ${curTeam.name} skips next turn`;
                 break;
+            case 'charity':
+                G.teams.forEach((t, idx) => {
+                    if (idx !== curIdx) {
+                        t.score += P;
+                        state.scoreDeltas[idx] = `+${P}`;
+                    }
+                });
+                notice = `Freebies! All other teams +${P}`;
+                break;
+            case 'last': {
+                let lowestIdx = -1;
+                G.teams.forEach((t, idx) => {
+                    if (idx === curIdx) return;
+                    if (lowestIdx === -1 || t.score < G.teams[lowestIdx].score) lowestIdx = idx;
+                });
+                if (lowestIdx !== -1 && G.teams[lowestIdx].score < curTeam.score) {
+                    const lowest = G.teams[lowestIdx];
+                    [curTeam.score, lowest.score] = [lowest.score, curTeam.score];
+                    state.scoreDeltas[curIdx] = 'Swap';
+                    state.scoreDeltas[lowestIdx] = 'Swap';
+                    notice = `Slip! ${curTeam.name} ↔ ${lowest.name}`;
+                } else {
+                    notice = `${curTeam.name} is already in last place`;
+                }
+                break;
+            }
+            case 'wipe': {
+                const lost = curTeam.score;
+                curTeam.score = 0;
+                state.scoreDeltas[curIdx] = lost > 0 ? `-${lost}` : '0';
+                notice = `Disaster! ${curTeam.name} reset to 0`;
+                break;
+            }
             case 'give':
                 if (target) {
                     const amt = Math.min(P, curTeam.score);
@@ -1927,11 +2177,42 @@
                 state.scoreDeltas[curIdx] = `+${P * 2}`;
                 notice = `Bonus! ${curTeam.name} +${P * 2}`;
                 break;
+            case 'jackpot':
+                curTeam.score += P * 3;
+                state.scoreDeltas[curIdx] = `+${P * 3}`;
+                notice = `Jackpot! ${curTeam.name} +${P * 3}`;
+                break;
             case 'double': {
                 const gained = curTeam.score;
                 curTeam.score *= 2;
                 state.scoreDeltas[curIdx] = gained > 0 ? `+${gained}` : '×2';
                 notice = `Double up! ${curTeam.name} now ${curTeam.score}`;
+                break;
+            }
+            case 'party':
+                G.teams.forEach((t, idx) => {
+                    t.score += P;
+                    state.scoreDeltas[idx] = `+${P}`;
+                });
+                notice = `Group hug! Every team +${P}`;
+                break;
+            case 'lead': {
+                let topIdx = -1;
+                G.teams.forEach((t, idx) => {
+                    if (idx === curIdx) return;
+                    if (topIdx === -1 || t.score > G.teams[topIdx].score) topIdx = idx;
+                });
+                if (topIdx !== -1 && G.teams[topIdx].score > curTeam.score) {
+                    const leader = G.teams[topIdx];
+                    [curTeam.score, leader.score] = [leader.score, curTeam.score];
+                    state.scoreDeltas[curIdx] = 'Swap';
+                    state.scoreDeltas[topIdx] = 'Swap';
+                    notice = `Take the lead! ${curTeam.name} ↔ ${leader.name}`;
+                } else {
+                    curTeam.score += P;
+                    state.scoreDeltas[curIdx] = `+${P}`;
+                    notice = `Already #1! ${curTeam.name} +${P}`;
+                }
                 break;
             }
             case 'steal':
@@ -1977,7 +2258,7 @@
             <div class="mt-card-sm px-4 py-3 flex flex-wrap items-center justify-between gap-3"
                 style="background:${t.color};color:${t.txt}">
                 <div class="flex items-center gap-3 min-w-0">
-                    <span class="w-9 h-9 rounded-xl bg-white text-dark border-2 border-dark font-heading font-bold text-lg flex items-center justify-center shrink-0">
+                    <span class="w-9 h-9 rounded-xl bg-card text-ink border-2 border-line font-heading font-bold text-lg flex items-center justify-center shrink-0">
                         #${rank + 1}
                     </span>
                     <div class="min-w-0">
@@ -1993,7 +2274,7 @@
 
         if (els.btnPlayAgain) els.btnPlayAgain.classList.toggle('hidden', IS_PLAYER_WINDOW);
         if (els.btnBackSetup) els.btnBackSetup.classList.toggle('hidden', IS_PLAYER_WINDOW);
-        broadcastState();
+        if (!IS_PLAYER_WINDOW) broadcastState();
     }
 
     /* =========================================================================
@@ -2030,15 +2311,13 @@ Describe your favorite weekend activity.`;
 
     function parseBulkMysteryImport(rawText) {
         const lines = String(rawText || '').replace(/\r\n?/g, '\n').split('\n');
-        const hasDoubleHashHeader = lines.some((l) => /^##+\s*\S/.test(l.trim()));
+        const hasDoubleHashHeader = lines.some(l => /^##+\s*\S/.test(l.trim()));
         let detectedTitle = '';
         const items = [];
         let pendingQuestion = null;
 
         const flushPending = () => {
-            if (pendingQuestion && pendingQuestion.q) {
-                items.push(pendingQuestion);
-            }
+            if (pendingQuestion && pendingQuestion.q) items.push(pendingQuestion);
             pendingQuestion = null;
         };
 
@@ -2048,9 +2327,7 @@ Describe your favorite weekend activity.`;
                 flushPending();
                 return;
             }
-            if (line.startsWith('//')) {
-                return;
-            }
+            if (line.startsWith('//')) return;
             if (/^##+\s*/.test(line)) {
                 const candidateTitle = line.replace(/^##+\s*/, '').trim();
                 if (!detectedTitle && items.length === 0 && !pendingQuestion && candidateTitle) {
@@ -2071,7 +2348,6 @@ Describe your favorite weekend activity.`;
                 }
                 return;
             }
-            // Handle "= Answer" or "A: Answer" continuation line
             if (pendingQuestion && (/^=\s*/.test(line) || /^a:\s*/i.test(line))) {
                 const ans = line.replace(/^(?:=\s*|a:\s*)/i, '').trim();
                 pendingQuestion.a = pendingQuestion.a ? `${pendingQuestion.a} ${ans}` : ans;
@@ -2079,9 +2355,8 @@ Describe your favorite weekend activity.`;
                 return;
             }
 
-            // Otherwise treat as new question (possibly with |, ;, or tab separator)
             flushPending();
-            let clean = line.replace(/^(?:[-*•]\s*|\d+[.)]\s*|q:\s*)/i, '').trim();
+            const clean = line.replace(/^(?:[-*•]\s*|\d+[.)]\s*|q:\s*)/i, '').trim();
             let q = clean;
             let a = '';
 
@@ -2101,7 +2376,6 @@ Describe your favorite weekend activity.`;
 
             if (q) {
                 pendingQuestion = { q, a };
-                // If line already had an explicit separator answer or didn't use `- ` prefix, flush only if separator gave answer
                 if (a) flushPending();
             }
         });
@@ -2128,29 +2402,24 @@ Describe your favorite weekend activity.`;
             });
         }
 
-        return {
-            title: detectedTitle,
-            items,
-            warnings,
-            badges
-        };
+        return { title: detectedTitle, items, warnings, badges };
     }
 
     function openBulkImportModal() {
         if (!window.KlassKitBulkImport) {
-            showToast('Paste List is unavailable.', 'bg-pink text-white');
+            showToast('Paste List is unavailable.', 'error');
             return;
         }
         if (!state.bulkImportModal) {
             state.bulkImportModal = window.KlassKitBulkImport.create({
                 id: 'mt-bulk-import-overlay',
-                title: 'Paste Questions',
+                title: 'Bulk Import Questions',
                 subtitle: 'Board game questions — copy AI template or paste below',
                 accentColor: 'orange',
                 unitLabel: 'question',
                 unitLabelPlural: 'questions',
                 guideItems: [
-                    { label: 'Pipe Format', syntax: 'Question | Answer', color: 'blue', desc: 'Classic fast single-line format. Answer is optional.' },
+                    { label: 'Pipe Format', syntax: 'Question | Answer', color: 'blue', desc: 'Fast single-line format. Answer is optional.' },
                     { label: 'Two-Line Pairs', syntax: '- Question\n= Answer', color: 'green', desc: 'Use - Question and = Answer (or Q: / A:).' },
                     { label: 'Set Title', syntax: '## Set Title', color: 'pink', desc: 'Optional heading updates the active set name.' }
                 ],
@@ -2167,22 +2436,19 @@ Describe your favorite weekend activity.`;
                 ],
                 confirmText: 'Import Questions',
                 parse: parseBulkMysteryImport,
-                onCopyTemplate: () => showToast('Template copied!', 'bg-orange text-dark'),
+                onCopyTemplate: () => showToast('Template copied!', 'warning'),
                 onImport: (result, opts) => {
                     if (!result || !result.items || result.items.length === 0) return false;
                     const existing = opts && opts.replaceExisting ? [] : getSetupQuestions();
-                    const merged = [...existing, ...result.items];
-                    setSetupQuestions(merged);
-                    if (result.title) {
-                        state.setup.title = result.title;
-                    }
+                    setSetupQuestions([...existing, ...result.items]);
+                    if (result.title) state.setup.title = result.title;
                     if (opts && opts.saveSet && setsLib) {
                         setsLib.saveSetWithTitle(state.setup.title || 'Imported Set', { saveAsCopy: true });
                     } else {
                         saveDraftToLocal();
                     }
                     renderSetup();
-                    showToast(`Imported ${result.items.length} questions!`, 'bg-green text-dark');
+                    showToast(`Imported ${result.items.length} questions!`, 'success');
                     return true;
                 }
             });
@@ -2193,21 +2459,53 @@ Describe your favorite weekend activity.`;
     /* =========================================================================
        EVENT WIRING
     ========================================================================= */
+    function resolveQuestionOutcome(action, targetIdx) {
+        const G = state.game;
+        const m = G && G.modal;
+        if (!m || m.kind !== 'q') return;
+
+        stopModalTimer();
+        let notice = '';
+
+        if (action === 'right') {
+            G.teams[G.cur].score += G.pts;
+            G.teams[G.cur].stats.right += 1;
+            G.tiles[m.i].outcome = 'right';
+            state.scoreDeltas[G.cur] = `+${G.pts}`;
+            notice = `${G.teams[G.cur].name} +${G.pts} pts!`;
+            SoundEngine.correct();
+        } else if (action === 'wrong') {
+            G.tiles[m.i].outcome = 'wrong';
+            notice = `${G.teams[G.cur].name} missed`;
+            SoundEngine.wrong();
+        } else if (action === 'steal-answer') {
+            if (G.teams[targetIdx]) {
+                G.teams[targetIdx].score += G.pts;
+                G.teams[targetIdx].stats.right += 1;
+                state.scoreDeltas[targetIdx] = `+${G.pts}`;
+                notice = `${G.teams[targetIdx].name} stole +${G.pts} pts!`;
+            }
+            G.tiles[m.i].outcome = 'right';
+            SoundEngine.correct();
+        }
+
+        closeTileModalDOM();
+        advanceTurn(false, notice);
+    }
+
     function bindEvents() {
-        // Sound & Theme & Help
+        // Sound, Theme, Fullscreen, Student View & Help
         els.btnSound.addEventListener('click', () => {
             const muted = SoundEngine.toggleMute();
             els.iconSoundOn.classList.toggle('hidden', muted);
             els.iconSoundOff.classList.toggle('hidden', !muted);
-            showToast(muted ? 'Sound Muted' : 'Sound Enabled', 'bg-dark text-white dark:bg-slate-800');
+            showToast(muted ? 'Sound muted' : 'Sound on', 'info');
         });
 
-        els.btnTheme.addEventListener('click', () => {
-            const isDark = document.documentElement.classList.toggle('dark');
-            localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
-            SoundEngine.click();
-            broadcastState();
-        });
+        els.btnTheme.addEventListener('click', toggleDarkMode);
+        if (els.btnFullscreen) els.btnFullscreen.addEventListener('click', toggleFullscreen);
+        document.addEventListener('fullscreenchange', syncFullscreenUI);
+        window.addEventListener('klasskit:theme-change', broadcastState);
 
         if (els.btnStudentView) {
             els.btnStudentView.addEventListener('click', openStudentView);
@@ -2223,27 +2521,68 @@ Describe your favorite weekend activity.`;
             if (e.target === els.modalHelp) els.modalHelp.classList.add('hidden');
         });
 
+        // Quick / Custom Mode Pill
+        if (els.btnModeQuick) {
+            els.btnModeQuick.addEventListener('click', () => {
+                SoundEngine.click();
+                setSetupMode('quick');
+            });
+        }
+        if (els.btnModeCustom) {
+            els.btnModeCustom.addEventListener('click', () => {
+                SoundEngine.click();
+                setSetupMode('custom');
+            });
+        }
+
+        // Quick Mode Library & New Set Triggers
+        if (els.btnQuickLibrary) {
+            els.btnQuickLibrary.addEventListener('click', () => {
+                SoundEngine.click();
+                if (setsLib && typeof setsLib.openLibrary === 'function') {
+                    setsLib.openLibrary();
+                } else {
+                    showToast('Library is loading…', 'info');
+                }
+            });
+        }
+        if (els.btnQuickNewSet) {
+            els.btnQuickNewSet.addEventListener('click', () => {
+                SoundEngine.click();
+                if (setsLib && typeof setsLib.createNew === 'function') {
+                    setsLib.createNew();
+                } else {
+                    state.activeSetId = null;
+                    state.setup.title = 'New Custom Set';
+                    setSetupQuestions([]);
+                    renderSetup();
+                }
+                showToast('Started a fresh question list', 'info');
+            });
+        }
+
         // Header In-Game Actions
         els.btnUndo.addEventListener('click', undoLastAction);
 
         els.btnEndGame.addEventListener('click', () => {
             showSystemModal({
-                title: 'Match Options',
-                message: 'Choose whether to show final results now, reshuffle with the current setup, or return to Setup.',
-                headerClass: 'bg-pink text-white',
+                title: 'Match Menu',
+                message: 'Show final results now, reshuffle with the current setup, or return to Setup.',
+                headerClass: 'bg-pink text-on-pink',
                 cancelText: 'Keep Playing',
                 confirmText: 'End & Show Podium',
-                confirmClass: 'bg-green text-dark',
+                confirmClass: 'bg-green text-on-green',
                 extraActions: [
                     {
                         label: 'Reshuffle Board',
-                        className: 'bg-orange text-dark',
+                        className: 'bg-orange text-on-orange',
                         onClick: () => startNewGame()
                     },
                     {
                         label: 'Back to Setup',
-                        className: 'bg-blue text-white',
+                        className: 'bg-blue text-on-blue',
                         onClick: () => {
+                            cancelLuckyPick();
                             stopModalTimer();
                             closeTileModalDOM();
                             state.game = null;
@@ -2265,7 +2604,7 @@ Describe your favorite weekend activity.`;
             state.pendingResumeGame = null;
             switchView('game');
             renderGameBoard();
-            showToast('Resumed match!', 'bg-green text-dark');
+            showToast('Resumed match!', 'success');
         });
 
         els.btnDiscardMatch.addEventListener('click', () => {
@@ -2298,18 +2637,16 @@ Describe your favorite weekend activity.`;
         els.teamList.addEventListener('input', e => {
             const inp = e.target.closest('[data-team-name]');
             if (!inp) return;
-            const i = Number(inp.dataset.teamName);
-            state.setup.teamNames[i] = inp.value;
-            saveDraftToLocal();
+            state.setup.teamNames[Number(inp.dataset.teamName)] = inp.value;
+            saveDraftToLocal(true);
         });
 
         els.btnShuffleTeams.addEventListener('click', () => {
             const count = state.setup.teamCount;
-            const slice = Array.from({ length: count }, (_, i) => ({
+            const mixed = shuffle(Array.from({ length: count }, (_, i) => ({
                 name: state.setup.teamNames[i],
                 color: state.setup.teamColors[i]
-            }));
-            const mixed = shuffle(slice);
+            })));
             mixed.forEach((item, i) => {
                 state.setup.teamNames[i] = item.name;
                 state.setup.teamColors[i] = item.color;
@@ -2317,22 +2654,10 @@ Describe your favorite weekend activity.`;
             SoundEngine.click();
             renderTeamSetup();
             saveDraftToLocal();
-            showToast('Team order shuffled!', 'bg-pink text-white');
+            showToast('Team order mixed up!', 'info');
         });
 
-        // Setup Complexity Toggle (Simple vs Complex)
-        if (els.btnModeSimple) {
-            els.btnModeSimple.addEventListener('click', () => {
-                SoundEngine.click();
-                setSetupMode('simple');
-            });
-        }
-        if (els.btnModeComplex) {
-            els.btnModeComplex.addEventListener('click', () => {
-                SoundEngine.click();
-                setSetupMode('complex');
-            });
-        }
+        // Board & Rules Controls
         if (els.simpleSizeGroup) {
             els.simpleSizeGroup.addEventListener('click', e => {
                 const chip = e.target.closest('.simple-size-chip');
@@ -2344,21 +2669,20 @@ Describe your favorite weekend activity.`;
             });
         }
 
-        // Tiles & Rules Controls
         els.inputPts.addEventListener('input', () => {
             state.setup.pts = Math.max(1, parseInt(els.inputPts.value, 10) || 1);
             updateTileCountsSummary();
-            saveDraftToLocal();
+            saveDraftToLocal(true);
         });
         els.inputTraps.addEventListener('input', () => {
             state.setup.traps = Math.max(0, parseInt(els.inputTraps.value, 10) || 0);
             updateTileCountsSummary();
-            saveDraftToLocal();
+            saveDraftToLocal(true);
         });
         els.inputGifts.addEventListener('input', () => {
             state.setup.gifts = Math.max(0, parseInt(els.inputGifts.value, 10) || 0);
             updateTileCountsSummary();
-            saveDraftToLocal();
+            saveDraftToLocal(true);
         });
         if (els.selectMaxQuestions) {
             els.selectMaxQuestions.addEventListener('change', () => {
@@ -2389,7 +2713,7 @@ Describe your favorite weekend activity.`;
             saveDraftToLocal();
         });
 
-        // Trap & Gift Pool Customizer
+        // Traps & Gifts Selector
         const handlePoolClick = e => {
             const btn = e.target.closest('[data-pool-id]');
             if (!btn) return;
@@ -2399,7 +2723,7 @@ Describe your favorite weekend activity.`;
             const list = state.setup[key];
             if (list.includes(id)) {
                 if (list.length <= 1) {
-                    showToast(`Keep at least 1 ${kind} enabled.`, 'bg-pink text-white');
+                    showToast(`Keep at least 1 ${kind} active.`, 'warning');
                     return;
                 }
                 state.setup[key] = list.filter(x => x !== id);
@@ -2413,7 +2737,7 @@ Describe your favorite weekend activity.`;
         els.poolTraps.addEventListener('click', handlePoolClick);
         els.poolGifts.addEventListener('click', handlePoolClick);
 
-        // Preset Strip Actions
+        // Starter Packs Strip
         els.presetsStrip.addEventListener('click', e => {
             const btn = e.target.closest('[data-load-preset]');
             if (!btn) return;
@@ -2439,7 +2763,7 @@ Describe your favorite weekend activity.`;
         els.inputQuestionsText.addEventListener('input', () => {
             syncQuestionsFromText(els.inputQuestionsText.value);
             updateTileCountsSummary();
-            saveDraftToLocal();
+            saveDraftToLocal(true);
         });
 
         els.visualCardsList.addEventListener('input', e => {
@@ -2456,7 +2780,7 @@ Describe your favorite weekend activity.`;
             state.setup.questions[idx] = { ...existing, q: qVal, a: aVal };
             state.setup.questionsText = questionsToText(state.setup.questions);
             updateTileCountsSummary();
-            saveDraftToLocal();
+            saveDraftToLocal(true);
         });
 
         els.visualCardsList.addEventListener('change', async e => {
@@ -2475,7 +2799,7 @@ Describe your favorite weekend activity.`;
             }
             try {
                 const imgUrl = await window.KlassKitMediaInput.uploadFile(file, {
-                    toolId: 'mystery_tiles',
+                    toolId: TOOL_KEY,
                     setId: state.activeSetId || null
                 });
                 const rows = getSetupQuestions();
@@ -2485,11 +2809,11 @@ Describe your favorite weekend activity.`;
                     renderVisualCards();
                     updateTileCountsSummary();
                     saveDraftToLocal();
-                    showToast('Image attached!', 'bg-green text-dark');
+                    showToast('Image attached!', 'success');
                 }
             } catch (err) {
                 console.error('Image upload failed:', err);
-                showToast(err.message || 'Could not upload image.', 'bg-pink text-white');
+                showToast(err.message || 'Could not upload image.', 'error');
             } finally {
                 fileInput.value = '';
                 if (uploadBtn && uploadBtn.isConnected) {
@@ -2503,8 +2827,7 @@ Describe your favorite weekend activity.`;
         els.visualCardsList.addEventListener('click', async e => {
             const uploadBtn = e.target.closest('[data-card-img-upload]');
             if (uploadBtn) {
-                const idx = Number(uploadBtn.dataset.cardImgUpload);
-                const fileInput = els.visualCardsList.querySelector(`[data-card-file="${idx}"]`);
+                const fileInput = els.visualCardsList.querySelector(`[data-card-file="${uploadBtn.dataset.cardImgUpload}"]`);
                 if (fileInput) fileInput.click();
                 return;
             }
@@ -2512,11 +2835,10 @@ Describe your favorite weekend activity.`;
             if (urlBtn) {
                 const idx = Number(urlBtn.dataset.cardImgUrl);
                 const rows = getSetupQuestions();
-                const currentImg = rows[idx]?.img || '';
                 const result = await window.KlassKitMediaInput.promptImageUrl({
                     title: 'Question Image Link',
-                    currentUrl: currentImg,
-                    toolId: 'mystery_tiles',
+                    currentUrl: rows[idx]?.img || '',
+                    toolId: TOOL_KEY,
                     setId: state.activeSetId || null
                 });
                 if (result === null) return;
@@ -2527,16 +2849,14 @@ Describe your favorite weekend activity.`;
                     renderVisualCards();
                     updateTileCountsSummary();
                     saveDraftToLocal();
-                    if (result) showToast('Image saved!', 'bg-green text-dark');
+                    if (result) showToast('Image saved!', 'success');
                 }
                 return;
             }
             const libBtn = e.target.closest('[data-card-img-lib]');
             if (libBtn) {
                 const idx = Number(libBtn.dataset.cardImgLib);
-                const result = await window.KlassKitMediaInput.pickFromLibrary({
-                    title: 'Pick Question Image'
-                });
+                const result = await window.KlassKitMediaInput.pickFromLibrary({ title: 'Pick Question Image' });
                 if (!result) return;
                 const next = getSetupQuestions();
                 if (next[idx]) {
@@ -2545,7 +2865,7 @@ Describe your favorite weekend activity.`;
                     renderVisualCards();
                     updateTileCountsSummary();
                     saveDraftToLocal();
-                    showToast('Image attached!', 'bg-green text-dark');
+                    showToast('Image attached!', 'success');
                 }
                 return;
             }
@@ -2565,9 +2885,8 @@ Describe your favorite weekend activity.`;
             }
             const delBtn = e.target.closest('[data-card-del]');
             if (delBtn) {
-                const idx = Number(delBtn.dataset.cardDel);
                 const rows = getSetupQuestions();
-                rows.splice(idx, 1);
+                rows.splice(Number(delBtn.dataset.cardDel), 1);
                 setSetupQuestions(rows);
                 SoundEngine.click();
                 renderVisualCards();
@@ -2578,9 +2897,8 @@ Describe your favorite weekend activity.`;
             const moveBtn = e.target.closest('[data-card-move]');
             if (moveBtn) {
                 const idx = Number(moveBtn.dataset.cardMove);
-                const dir = Number(moveBtn.dataset.dir);
+                const targetIdx = idx + Number(moveBtn.dataset.dir);
                 const rows = getSetupQuestions();
-                const targetIdx = idx + dir;
                 if (targetIdx < 0 || targetIdx >= rows.length) return;
                 [rows[idx], rows[targetIdx]] = [rows[targetIdx], rows[idx]];
                 setSetupQuestions(rows);
@@ -2613,19 +2931,19 @@ Describe your favorite weekend activity.`;
             SoundEngine.click();
             renderEditorMode();
             saveDraftToLocal();
-            showToast('Question list shuffled!', 'bg-orange text-dark');
+            showToast('Question list shuffled!', 'warning');
         });
 
         els.btnBulkImport.addEventListener('click', openBulkImportModal);
+        if (els.btnBulkImportTop) els.btnBulkImportTop.addEventListener('click', openBulkImportModal);
         els.btnStartGame.addEventListener('click', () => startNewGame());
-        if (els.btnStartGameTop) {
-            els.btnStartGameTop.addEventListener('click', () => startNewGame());
-        }
+        if (els.btnStartGameTop) els.btnStartGameTop.addEventListener('click', () => startNewGame());
 
-        // Keep Chromebook / Projector tile grid tightly fitted on resize
-        window.addEventListener('resize', fitTileGridToViewport);
+        // rAF-coalesced Resize & ResizeObserver
+        window.addEventListener('resize', scheduleFitTileGrid);
         if (typeof ResizeObserver === 'function' && els.tilesGridWrap) {
-            new ResizeObserver(fitTileGridToViewport).observe(els.tilesGridWrap);
+            gridResizeObserver = new ResizeObserver(scheduleFitTileGrid);
+            gridResizeObserver.observe(els.tilesGridWrap);
         }
 
         // Game Board Events
@@ -2639,9 +2957,7 @@ Describe your favorite weekend activity.`;
             const prev = team.score;
             team.score = Math.max(0, team.score + delta);
             const diff = team.score - prev;
-            if (diff !== 0) {
-                state.scoreDeltas[i] = diff > 0 ? `+${diff}` : `${diff}`;
-            }
+            if (diff !== 0) state.scoreDeltas[i] = diff > 0 ? `+${diff}` : `${diff}`;
             SoundEngine.click();
             saveDraftToLocal();
             renderGameBoard();
@@ -2653,22 +2969,25 @@ Describe your favorite weekend activity.`;
             openTile(Number(tileBtn.dataset.openTile));
         });
 
+        if (els.btnRandomTile) {
+            els.btnRandomTile.addEventListener('click', pickRandomTile);
+        }
+
         // Tile Modal Actions
         els.btnReturnTile.addEventListener('click', () => {
             const G = state.game;
             const m = G && G.modal;
             if (!m || m.kind !== 'q') return;
-            stopModalTimer();
+            hideTimerBar();
             closeTileModalDOM();
             G.tiles[m.i].used = false;
             G.tiles[m.i].outcome = null;
             G.modal = null;
-            // Remove the pre-open undo snapshot since the tile is back as if unopened
             if (G.history && G.history.length > 0) G.history.pop();
             SoundEngine.click();
             saveDraftToLocal();
             renderGameBoard();
-            showToast(`Returned Tile #${m.i + 1}`, 'bg-dark text-white dark:bg-slate-800');
+            showToast(`Returned Tile #${m.i + 1}`, 'info');
         });
 
         els.btnTimerToggle.addEventListener('click', () => {
@@ -2687,65 +3006,23 @@ Describe your favorite weekend activity.`;
         els.modalTileBody.addEventListener('click', e => {
             const btn = e.target.closest('[data-modal-act]');
             if (!btn || !state.game || !state.game.modal) return;
-            const G = state.game;
-            const m = G.modal;
+            const m = state.game.modal;
             const action = btn.dataset.modalAct;
 
             if (action === 'show-answer') {
                 m.showAnswer = true;
                 SoundEngine.click();
                 renderTileModal();
-                return;
-            }
-            if (action === 'toggle-steal') {
+            } else if (action === 'toggle-steal') {
                 m.showSteal = true;
                 SoundEngine.click();
                 renderTileModal();
-                return;
-            }
-            if (action === 'right') {
-                stopModalTimer();
-                G.teams[G.cur].score += G.pts;
-                G.teams[G.cur].stats.right += 1;
-                G.tiles[m.i].outcome = 'right';
-                state.scoreDeltas[G.cur] = `+${G.pts}`;
-                const notice = `${G.teams[G.cur].name} +${G.pts} pts!`;
-                SoundEngine.correct();
-                closeTileModalDOM();
-                advanceTurn(false, notice);
-                return;
-            }
-            if (action === 'wrong') {
-                stopModalTimer();
-                G.tiles[m.i].outcome = 'wrong';
-                const notice = `${G.teams[G.cur].name} missed`;
-                SoundEngine.wrong();
-                closeTileModalDOM();
-                advanceTurn(false, notice);
-                return;
-            }
-            if (action === 'steal-answer') {
-                stopModalTimer();
-                const targetIdx = Number(btn.dataset.team);
-                let stealNotice = '';
-                if (G.teams[targetIdx]) {
-                    G.teams[targetIdx].score += G.pts;
-                    G.teams[targetIdx].stats.right += 1;
-                    state.scoreDeltas[targetIdx] = `+${G.pts}`;
-                    stealNotice = `${G.teams[targetIdx].name} stole +${G.pts} pts!`;
-                }
-                G.tiles[m.i].outcome = 'right';
-                SoundEngine.correct();
-                closeTileModalDOM();
-                advanceTurn(false, stealNotice);
-                return;
-            }
-            if (action === 'apply') {
+            } else if (action === 'right' || action === 'wrong' || action === 'steal-answer') {
+                resolveQuestionOutcome(action, Number(btn.dataset.team));
+            } else if (action === 'apply') {
                 SoundEngine.click();
                 applyFx(m.fx, null);
-                return;
-            }
-            if (action === 'target') {
+            } else if (action === 'target') {
                 SoundEngine.click();
                 applyFx(m.fx, Number(btn.dataset.team));
             }
@@ -2763,7 +3040,7 @@ Describe your favorite weekend activity.`;
         // Keyboard Shortcuts
         document.addEventListener('keydown', e => {
             if (document.querySelector('.kk-import-overlay.open, .kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open')) return;
-            const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+            const tag = e.target?.tagName ? e.target.tagName.toLowerCase() : '';
             const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select';
 
             if (e.key === 'Escape') {
@@ -2777,48 +3054,94 @@ Describe your favorite weekend activity.`;
                 }
             }
 
-            if (isTyping) return;
+            if (isTyping || e.ctrlKey || e.metaKey || e.altKey) return;
 
-            if (e.code === 'Space' && !els.modalTile.classList.contains('hidden')) {
+            const modalOpen = !els.modalTile.classList.contains('hidden');
+            const key = e.key.toLowerCase();
+
+            if (modalOpen) {
                 const m = state.game && state.game.modal;
-                if (m && m.kind === 'q' && m.a && !m.showAnswer) {
+                if (e.code === 'Space' && m && m.kind === 'q' && m.a && !m.showAnswer) {
                     e.preventDefault();
                     m.showAnswer = true;
                     SoundEngine.click();
                     renderTileModal();
+                    return;
                 }
-                return;
-            }
-
-            if (e.key === 'Enter' && !els.modalTile.classList.contains('hidden')) {
-                const applyBtn = els.modalTileBody.querySelector('[data-modal-act="apply"]');
-                if (applyBtn) {
+                if (key === 'c' && m && m.kind === 'q') {
                     e.preventDefault();
-                    applyBtn.click();
+                    resolveQuestionOutcome('right');
+                    return;
                 }
-                return;
+                if (key === 'w' && m && m.kind === 'q') {
+                    e.preventDefault();
+                    resolveQuestionOutcome('wrong');
+                    return;
+                }
+                if (key === 't' && !els.modalTimerBarWrap.classList.contains('hidden')) {
+                    e.preventDefault();
+                    els.btnTimerToggle.click();
+                    return;
+                }
+                if (e.key === 'Enter') {
+                    const applyBtn = els.modalTileBody.querySelector('[data-modal-act="apply"]');
+                    if (applyBtn) {
+                        e.preventDefault();
+                        applyBtn.click();
+                    }
+                    return;
+                }
+            } else if (state.view === 'game') {
+                if (key === 'z') {
+                    e.preventDefault();
+                    undoLastAction();
+                    return;
+                }
+                if (key === 'r') {
+                    e.preventDefault();
+                    pickRandomTile();
+                    return;
+                }
             }
 
-            if ((e.key === 'z' || e.key === 'Z') && state.view === 'game' && els.modalTile.classList.contains('hidden')) {
+            if (key === 'f') {
                 e.preventDefault();
-                undoLastAction();
+                toggleFullscreen();
                 return;
             }
-
-            if (e.key === 'm' || e.key === 'M') {
+            if (key === 'm') {
                 els.btnSound.click();
             }
+        });
+
+        // Clean teardown on unload
+        window.addEventListener('beforeunload', () => {
+            if (draftSaveTimerId) flushDraftSave();
+            cancelLuckyPick();
+            stopModalTimer();
+            if (broadcastRafId) cancelAnimationFrame(broadcastRafId);
+            if (resizeRafId) cancelAnimationFrame(resizeRafId);
+            if (gridResizeObserver) gridResizeObserver.disconnect();
+            if (bc) bc.close();
         });
     }
 
     /* =========================================================================
-       BROADCASTCHANNEL STUDENT VIEW SYNC
+       BROADCASTCHANNEL STUDENT VIEW SYNC (10-Theme + Dark Mode + Live Stage)
     ========================================================================= */
+    function getActiveColorTheme() {
+        if (window.KlassKitTheme && typeof window.KlassKitTheme.getColorTheme === 'function') {
+            return window.KlassKitTheme.getColorTheme();
+        }
+        return document.documentElement.getAttribute('data-theme') || 'nusantara';
+    }
+
     function buildPlayerPayload() {
         const G = state.game;
         const theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+        const colorTheme = getActiveColorTheme();
         if (!G || state.view === 'setup') {
-            return { type: 'state-update', view: 'waiting', theme };
+            return { type: 'state-update', view: 'waiting', theme, colorTheme };
         }
 
         let safeModal = null;
@@ -2850,6 +3173,7 @@ Describe your favorite weekend activity.`;
             type: 'state-update',
             view: state.view,
             theme,
+            colorTheme,
             lastNotice: state.lastNotice || '',
             scoreDeltas: state.lastBroadcastDeltas || {},
             timer: {
@@ -2875,8 +3199,7 @@ Describe your favorite weekend activity.`;
     }
 
     function broadcastState() {
-        if (!bc || IS_PLAYER_WINDOW) return;
-        if (broadcastRafId) return;
+        if (!bc || IS_PLAYER_WINDOW || broadcastRafId) return;
         broadcastRafId = requestAnimationFrame(() => {
             broadcastRafId = null;
             try {
@@ -2891,7 +3214,7 @@ Describe your favorite weekend activity.`;
         if (IS_PLAYER_WINDOW) return;
         const win = window.open('index.html?player=1', 'klasskit_mystery_tiles_player', 'noopener');
         if (!win) {
-            showToast('Popup blocked — allow popups for Student View', 'bg-pink text-white');
+            showToast('Popup blocked — allow popups for Student View', 'error');
         }
     }
 
@@ -2900,6 +3223,9 @@ Describe your favorite weekend activity.`;
 
     function applyPlayerState(payload) {
         if (!payload || payload.type !== 'state-update') return;
+        if (payload.colorTheme && window.KlassKitTheme?.applyColorTheme) {
+            window.KlassKitTheme.applyColorTheme(payload.colorTheme);
+        }
         if (payload.theme) {
             document.documentElement.classList.toggle('dark', payload.theme === 'dark');
         }
@@ -2908,7 +3234,7 @@ Describe your favorite weekend activity.`;
             state.game = null;
             lastPlayerBoardSig = null;
             lastPlayerModalSig = null;
-            stopModalTimer();
+            hideTimerBar();
             closeTileModalDOM();
             switchView('waiting');
             refreshIcons(els.viewPlayerWaiting);
@@ -2918,7 +3244,7 @@ Describe your favorite weekend activity.`;
         const incoming = payload.game;
         if (incoming.modal && incoming.modal.fx) {
             const fxId = incoming.modal.fx.id;
-            const lookup = (incoming.modal.kind === 'trap' ? TRAPS : GIFTS).find(f => f.id === fxId);
+            const lookup = (incoming.modal.kind === 'trap' ? TRAP_BY_ID : GIFT_BY_ID).get(fxId);
             incoming.modal.fx = {
                 ...incoming.modal.fx,
                 desc: lookup ? lookup.desc : () => ''
@@ -2939,9 +3265,7 @@ Describe your favorite weekend activity.`;
         }
 
         const wasGameView = state.view === 'game';
-        if (!wasGameView) {
-            switchView('game');
-        }
+        if (!wasGameView) switchView('game');
 
         const boardSig = JSON.stringify({
             cur: incoming.cur,
@@ -3005,6 +3329,7 @@ Describe your favorite weekend activity.`;
     async function init() {
         if (IS_PLAYER_WINDOW) {
             document.body.classList.add('player-view');
+            if (els.qcModeWrap) els.qcModeWrap.classList.add('hidden');
             if (els.playerViewBadge) {
                 els.playerViewBadge.classList.remove('hidden');
                 els.playerViewBadge.classList.add('inline-flex');
@@ -3012,16 +3337,18 @@ Describe your favorite weekend activity.`;
             if (els.btnSound) els.btnSound.classList.add('hidden');
             if (els.btnHelp) els.btnHelp.classList.add('hidden');
             if (els.resumeBanner) els.resumeBanner.classList.add('hidden');
-            if (els.btnTheme) {
-                els.btnTheme.addEventListener('click', () => {
-                    const isDark = document.documentElement.classList.toggle('dark');
-                    localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
-                });
-            }
-            window.addEventListener('resize', fitTileGridToViewport);
+            if (els.btnFullscreen) els.btnFullscreen.addEventListener('click', toggleFullscreen);
+            document.addEventListener('fullscreenchange', syncFullscreenUI);
+            if (els.btnTheme) els.btnTheme.addEventListener('click', toggleDarkMode);
+            window.addEventListener('resize', scheduleFitTileGrid);
             if (typeof ResizeObserver === 'function' && els.tilesGridWrap) {
-                new ResizeObserver(fitTileGridToViewport).observe(els.tilesGridWrap);
+                gridResizeObserver = new ResizeObserver(scheduleFitTileGrid);
+                gridResizeObserver.observe(els.tilesGridWrap);
             }
+            window.addEventListener('beforeunload', () => {
+                if (gridResizeObserver) gridResizeObserver.disconnect();
+                if (bc) bc.close();
+            });
             switchView('waiting');
             refreshIcons(document);
             if (bc) bc.postMessage({ type: 'player-ready' });
@@ -3043,7 +3370,6 @@ Describe your favorite weekend activity.`;
 
         bindEvents();
         await loadInitialData();
-        renderSetup();
         switchView('setup');
         refreshIcons(document);
     }

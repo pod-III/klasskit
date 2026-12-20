@@ -2,1025 +2,343 @@
 <html lang="en">
 
 <head>
-    <!-- Supabase Auth -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
-    <script src="/supabase.js"></script>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Four in a Row — Free Classroom Game | KlassKit</title>
-    <meta name="description" content="A classic vertical strategy showdown for two competing teams. Free, ad-free interactive classroom game — projector-ready with no sign-in.">
+    <meta name="description" content="A classic vertical strategy showdown for two teams or vs Computer AI with column numbers, ghost drop preview, and turn timer. Free on KlassKit.">
     <link rel="canonical" href="https://klasskit.fun/apps/games/connect-four/index.html">
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
 
-    <!-- Early Theme Init -->
-    <script>
-        (function () {
-            const saved = localStorage.getItem('theme_connect-four');
-            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-            if (saved === 'dark' || (!saved && prefersDark)) {
-                document.documentElement.classList.add('dark');
-            }
-        })();
-    </script>
+    <!-- Early Synchronous Dark Mode & Hub 10-Theme Sync -->
+    <script src="../../../js/theme-init.js" data-theme-key="theme_connect-four"></script>
 
-    <script src="https://unpkg.com/lucide@1.16.0"></script>
+    <!-- Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+
+    <!-- Stylesheets -->
     <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;800&display=swap"
-        rel="stylesheet">
-
-
     <link rel="stylesheet" href="../../../css/base.css" />
     <link rel="stylesheet" href="../../../css/components.css" />
+    <link rel="stylesheet" href="./style.css" />
 
-    <style>
-        :focus-visible {
-            outline: 3px solid #1ea7fd;
-            outline-offset: 2px;
-        }
-
-        body {
-            transition: background-color 0.3s ease;
-            min-height: 100dvh;
-            overflow-x: hidden;
-            touch-action: manipulation;
-        }
-
-        .dark .shadow-hard {
-            box-shadow: 4px 4px 0px 0px #000000;
-        }
-
-        .dark .shadow-hard-sm {
-            box-shadow: 2px 2px 0px 0px #000000;
-        }
-
-        .dark .shadow-hard-lg {
-            box-shadow: 8px 8px 0px 0px #000000;
-        }
-
-        .dark .shadow-hard-xl {
-            box-shadow: 12px 12px 0px 0px #000000;
-        }
-
-        /* Gravity Animation */
-        @keyframes pieceDrop {
-            0% { transform: translateY(var(--start-y)); opacity: 1; }
-            60% { transform: translateY(0); }
-            75% { transform: translateY(-15px); }
-            100% { transform: translateY(0); opacity: 1; }
-        }
-
-        /* Board Impact Shake */
-        @keyframes boardShake {
-            0% { transform: translateY(0) rotate(0); }
-            25% { transform: translateY(3px) rotate(-0.5deg); }
-            50% { transform: translateY(-2px) rotate(0.5deg); }
-            75% { transform: translateY(1px) rotate(0); }
-            100% { transform: translateY(0) rotate(0); }
-        }
-
-        .shake-anim {
-            animation: boardShake 0.2s cubic-bezier(.36, .07, .19, .97) forwards;
-        }
-
-        .piece {
-            width: 82%;
-            height: 82%;
-            border-radius: 50%;
-            border: 4px solid rgba(30, 41, 59, 0.85);
-            box-shadow:
-                inset 4px 4px 8px rgba(255, 255, 255, 0.4),
-                inset -4px -4px 8px rgba(0, 0, 0, 0.2),
-                2px 2px 4px rgba(0, 0, 0, 0.3);
-            position: absolute;
-            z-index: 10;
-        }
-
-        /* Color Variants */
-        .piece.bg-pink { background: radial-gradient(circle at 35% 35%, #ff7ea5, #ff4785); }
-        .piece.bg-green { background: radial-gradient(circle at 35% 35%, #3dfc96, #00d063); }
-        .piece.bg-orange { background: radial-gradient(circle at 35% 35%, #ffa56e, #ff7e33); }
-        .piece.bg-blue { background: radial-gradient(circle at 35% 35%, #5dc2ff, #1ea7fd); }
-        .piece.bg-purple { background: radial-gradient(circle at 35% 35%, #c084fc, #a855f7); }
-        .piece.bg-yellow { background: radial-gradient(circle at 35% 35%, #fde047, #facc15); }
-
-        .piece-drop-anim {
-            animation: pieceDrop 0.5s ease-in forwards;
-        }
-
-        /* Realistic Hole Mask */
-        .hole-mask {
-            position: absolute;
-            inset: -2px;
-            z-index: 20;
-            pointer-events: none;
-            background: radial-gradient(circle at center, transparent 66%, #1ea7fd 67%);
-            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.2);
-        }
-
-        .dark .hole-mask {
-            background: radial-gradient(circle at center, transparent 66%, #1e293b 67%);
-        }
-
-        .win-highlight {
-            animation: winPulse 1s infinite ease-in-out !important;
-            box-shadow: 0 0 30px #FFD700, inset 0 0 10px #fff !important;
-            border-color: #FFD700 !important;
-            z-index: 50;
-        }
-
-        @keyframes winPulse {
-            0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.1); }
-        }
-
-        .btn-chunky {
-            transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
-        }
-
-        .btn-chunky:hover:not(:disabled) {
-            transform: translateY(-2px);
-            box-shadow: 6px 6px 0px 0px #1e293b;
-        }
-
-        .dark .btn-chunky:hover:not(:disabled) {
-            box-shadow: 6px 6px 0px 0px #000000;
-        }
-
-        .btn-chunky:active:not(:disabled) {
-            transform: translateY(3px);
-            box-shadow: 0px 0px 0px 0px #1e293b;
-        }
-
-        .dark .btn-chunky:active:not(:disabled) {
-            box-shadow: 0px 0px 0px 0px #000000;
-        }
-
-        .board-glare {
-            background: linear-gradient(135deg, rgba(255, 255, 255, 0.28) 0%, transparent 50%, rgba(255, 255, 255, 0.1) 100%);
-            pointer-events: none;
-        }
-
-        /* Modal Entrance */
-        .animate-pop-in {
-            animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-        }
-
-        @keyframes popIn {
-            0% { transform: scale(0.9); opacity: 0; }
-            100% { transform: scale(1); opacity: 1; }
-        }
-
-        .player-card-active {
-            box-shadow: 0 0 0 4px var(--active-color), 10px 10px 0px 0px #1e293b !important;
-            transform: translateY(-6px) rotate(-1deg) !important;
-        }
-
-        .dark .player-card-active {
-            box-shadow: 0 0 0 4px var(--active-color), 10px 10px 0px 0px #000000 !important;
-        }
-
-        .player-card-inactive {
-            opacity: 0.6;
-            filter: grayscale(0.4);
-        }
-    </style>
-
-  <script defer src="/js/analytics.js"></script>
+    <!-- Deferred Runtime Scripts -->
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+    <script defer src="/supabase.js"></script>
+    <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script defer src="../../../components/modal-toast.js"></script>
+    <script defer src="../../../components/theme-picker.js"></script>
+    <script defer src="./script.js"></script>
+    <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="min-h-screen font-body text-dark dark:text-white flex flex-col transition-colors duration-300"
-    onkeydown="Game.handleKey(event)">
+<body class="font-body text-ink flex flex-col bg-canvas">
 
-    <!-- Tailwind dynamic color safelist -->
-    <div class="hidden bg-pink bg-green bg-orange bg-blue bg-purple bg-yellow text-pink text-green text-orange text-blue text-purple text-yellow"></div>
-
-    <!-- Unified Top Glassmorphic Header -->
-    <header class="sticky top-0 z-50 glass-panel border-b-4 border-dark dark:border-slate-500 px-4 py-2.5 transition-all">
-        <div class="max-w-7xl mx-auto flex justify-between items-center gap-3">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 bg-blue rounded-xl border-3 border-dark dark:border-slate-500 shadow-hard-sm flex items-center justify-center text-white transform -rotate-3 shrink-0">
-                    <i data-lucide="layout-grid" class="w-6 h-6"></i>
+    <!-- Compact Top Glassmorphic Header -->
+    <header id="topBar" class="glass-topbar sticky top-0 z-30 px-3 sm:px-5 py-2 shrink-0">
+        <div class="max-w-6xl mx-auto w-full flex items-center justify-between gap-2">
+            <!-- Brand -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-blue text-on-blue border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0 -rotate-2">
+                    <i data-lucide="layout-grid" class="w-5 h-5"></i>
                 </div>
-                <div>
-                    <h1 class="font-heading text-xl sm:text-2xl font-bold tracking-tight leading-none uppercase">Four in a Row</h1>
-                    <p class="text-[10px] font-black text-slate-400 dark:text-slate-400 uppercase tracking-[0.2em] mt-0.5">Strategic Battle</p>
+                <div class="min-w-0">
+                    <h1 class="font-heading text-base sm:text-xl font-bold uppercase tracking-tight leading-none text-ink truncate">
+                        Four in a Row
+                    </h1>
+                    <p id="rule-badge" class="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-ink-muted truncate mt-0.5">
+                        7×6 · 4 in a row · 2 Teams
+                    </p>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2">
-                <button onclick="SoundEngine.toggleMute()" id="sound-btn" type="button"
-                    class="btn-chunky w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border-3 border-dark dark:border-slate-500 shadow-hard-sm flex items-center justify-center"
-                    title="Toggle Sound" aria-label="Toggle Sound" aria-pressed="true">
-                    <i data-lucide="volume-2" class="w-5 h-5"></i>
-                </button>
-
-                <button onclick="toggleTheme()" id="theme-btn" type="button"
-                    class="btn-chunky w-10 h-10 rounded-xl bg-white dark:bg-slate-800 border-3 border-dark dark:border-slate-500 shadow-hard-sm flex items-center justify-center"
-                    title="Toggle Dark Mode" aria-label="Toggle Dark Mode">
-                    <i data-lucide="moon" class="w-5 h-5 dark:hidden"></i>
-                    <i data-lucide="sun" class="w-5 h-5 hidden dark:block text-orange"></i>
-                </button>
-
-                <button onclick="SoundEngine.playClick(); Game.openSetup()" type="button"
-                    class="btn-chunky px-3 md:px-4 h-10 bg-pink text-white font-heading font-bold rounded-xl border-3 border-dark dark:border-slate-500 shadow-hard-sm flex items-center gap-2 text-xs md:text-sm"
-                    aria-label="Open Setup">
-                    <i data-lucide="settings" class="w-4 h-4"></i>
-                    <span class="hidden sm:inline">SETUP</span>
-                </button>
-
-                <button onclick="Game.undoMove(); SoundEngine.playClick()" id="undo-btn" type="button"
-                    class="btn-chunky px-3 md:px-4 h-10 bg-orange text-white font-heading font-bold rounded-xl border-3 border-dark dark:border-slate-500 shadow-hard-sm flex items-center gap-2 text-xs md:text-sm"
-                    title="Undo Last Move (Z)" aria-label="Undo Move">
+            <!-- Controls -->
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <button type="button" id="undo-btn" title="Undo Last Move (Z / U / Ctrl+Z)" aria-label="Undo Last Move" disabled
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
                     <i data-lucide="undo-2" class="w-4 h-4"></i>
-                    <span class="hidden sm:inline">UNDO</span>
                 </button>
 
-                <button onclick="Game.showResetModal(); SoundEngine.playClick()" type="button"
-                    class="btn-chunky px-3 md:px-4 h-10 bg-blue text-white font-heading font-bold rounded-xl border-3 border-dark dark:border-slate-500 shadow-hard-sm flex items-center gap-2 text-xs md:text-sm"
-                    title="Reset Board (R)" aria-label="Reset Board">
+                <button type="button" id="new-round-btn" title="New Round (R)" aria-label="New Round"
+                    class="btn-chunky bg-card text-ink rounded-xl px-2.5 sm:px-3 h-9 text-xs flex items-center gap-1.5 shrink-0">
                     <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-                    <span class="hidden sm:inline">RESET</span>
+                    <span class="hidden sm:inline">New Round</span>
+                </button>
+
+                <button type="button" id="setup-btn" title="Game Settings (S)" aria-label="Game Settings"
+                    class="btn-chunky bg-orange text-on-orange rounded-xl px-2.5 sm:px-3 h-9 text-xs flex items-center gap-1.5 shrink-0">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Settings</span>
+                </button>
+
+                <button type="button" id="sound-btn" title="Mute Sound (M)" aria-label="Toggle Sound" aria-pressed="true"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <span id="sound-icon-slot" class="inline-flex items-center justify-center">
+                        <i data-lucide="volume-2" class="w-4 h-4 text-green-ink"></i>
+                    </span>
+                </button>
+
+                <button type="button" id="fullscreen-btn" title="Toggle Fullscreen (F)" aria-label="Toggle Fullscreen"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0 hidden sm:inline-flex">
+                    <span id="fullscreen-icon-slot" class="inline-flex items-center justify-center">
+                        <i data-lucide="maximize-2" class="w-4 h-4"></i>
+                    </span>
+                </button>
+
+                <div data-kk-theme-picker data-align="right"></div>
+
+                <button type="button" id="theme-btn" title="Toggle Dark Mode" aria-label="Toggle Dark Mode"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <span id="theme-icon-slot" class="inline-flex items-center justify-center">
+                        <i data-lucide="moon" class="w-4 h-4"></i>
+                    </span>
                 </button>
             </div>
         </div>
     </header>
 
-    <main id="game-root" class="flex-1 flex items-center pt-4 md:pt-5 justify-center pb-6 overflow-visible">
+    <!-- MAIN PLAYABLE STAGE -->
+    <main id="stageMain" class="w-full max-w-6xl mx-auto flex-1 min-h-0 flex flex-col items-center justify-between px-3 sm:px-5 py-2 sm:py-3 gap-2">
 
-        <div class="w-full max-w-[1440px] grid grid-cols-2 lg:grid-cols-[220px_1fr_220px] gap-4 lg:gap-6 items-center justify-items-center px-3 sm:px-5">
-
-            <div id="p1-card"
-                class="col-span-1 lg:col-span-1 order-1 w-full max-w-[260px] lg:max-w-none bg-white/95 dark:bg-slate-800/95 backdrop-blur-md p-5 rounded-3xl border-4 border-dark dark:border-slate-500 shadow-hard-lg flex flex-col items-center gap-2 relative transition-all duration-500 transform mt-6 lg:mt-0 hover:rotate-1">
-                <div id="p1-icon-container" class="absolute -top-6 bg-pink p-3.5 rounded-2xl border-4 border-dark dark:border-slate-500 shadow-hard text-white transition-all duration-300">
-                    <i data-lucide="users" class="w-6 h-6"></i>
+        <!-- COMPACT SCOREBOARD & TURN STATUS -->
+        <section class="scoreboard-grid w-full max-w-3xl shrink-0" aria-label="Scoreboard">
+            <!-- Team 1 -->
+            <div id="p1-card" class="score-pill is-active">
+                <div id="p1-disc-badge" class="score-disc-badge" aria-hidden="true"></div>
+                <div class="min-w-0 flex-1">
+                    <div id="p1-name-display" class="text-xs sm:text-sm font-extrabold text-ink truncate leading-tight">Team 1</div>
+                    <div class="flex items-center gap-1.5 mt-0.5">
+                        <span class="font-mono text-[10px] uppercase tracking-wider text-ink-muted">Wins</span>
+                        <span id="p1-turn-tag" class="turn-tag font-mono text-[10px] font-bold uppercase tracking-wider">Playing</span>
+                    </div>
                 </div>
-                <h2 id="p1-name-display" class="font-heading text-xl sm:text-2xl font-bold mt-5 text-center truncate w-full uppercase tracking-tight">Team 1</h2>
-                <div class="text-5xl md:text-6xl lg:text-7xl font-black text-pink drop-shadow-sm transition-colors leading-none my-1" id="p1-score">0</div>
-                <div class="w-full h-3.5 bg-gray-200 dark:bg-slate-900 rounded-full mt-1 overflow-hidden border-2 border-dark dark:border-slate-500">
-                    <div id="p1-turn-bar" class="h-full bg-pink w-0 transition-all duration-700 ease-out"></div>
+                <div id="p1-score" class="font-mono font-bold text-2xl sm:text-3xl tabular-nums shrink-0 leading-none">0</div>
+            </div>
+
+            <!-- Center Turn Banner / Timer -->
+            <div class="turn-banner px-1 sm:px-2">
+                <div class="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-muted">
+                    <span id="round-badge">Round 1</span>
+                    <span>·</span>
+                    <span>Draws <span id="draws-score" class="text-ink">0</span></span>
+                </div>
+                <div id="status-text" aria-live="polite" class="font-heading font-bold text-base sm:text-xl leading-tight text-ink truncate max-w-[14rem] sm:max-w-[18rem]">
+                    Team 1's turn
+                </div>
+                <div id="timer-wrap" class="timer-wrap is-hidden" aria-label="Turn timer">
+                    <div class="timer-track">
+                        <div id="timer-bar" class="timer-bar"></div>
+                    </div>
+                    <span id="timer-text" class="font-mono text-[11px] font-bold tabular-nums text-ink-muted">15s</span>
                 </div>
             </div>
 
-            <div id="p2-card"
-                class="col-span-1 lg:col-span-1 order-2 lg:order-3 w-full max-w-[260px] lg:max-w-none bg-white/95 dark:bg-slate-800/95 backdrop-blur-md p-5 rounded-3xl border-4 border-dark dark:border-slate-500 shadow-hard-lg flex flex-col items-center gap-2 relative transition-all duration-500 transform mt-6 lg:mt-0 opacity-50 grayscale hover:-rotate-1">
-                <div id="p2-icon-container" class="absolute -top-6 bg-green p-3.5 rounded-2xl border-4 border-dark dark:border-slate-500 shadow-hard text-white transition-all duration-300">
-                    <i data-lucide="users" class="w-6 h-6"></i>
+            <!-- Team 2 / Computer -->
+            <div id="p2-card" class="score-pill is-dimmed">
+                <div id="p2-disc-badge" class="score-disc-badge" aria-hidden="true"></div>
+                <div class="min-w-0 flex-1">
+                    <div id="p2-name-display" class="text-xs sm:text-sm font-extrabold text-ink truncate leading-tight">Team 2</div>
+                    <div class="flex items-center gap-1.5 mt-0.5">
+                        <span class="font-mono text-[10px] uppercase tracking-wider text-ink-muted">Wins</span>
+                        <span id="p2-turn-tag" class="turn-tag font-mono text-[10px] font-bold uppercase tracking-wider">Waiting</span>
+                    </div>
                 </div>
-                <h2 id="p2-name-display" class="font-heading text-xl sm:text-2xl font-bold mt-5 text-center truncate w-full uppercase tracking-tight">Team 2</h2>
-                <div class="text-5xl md:text-6xl lg:text-7xl font-black text-green drop-shadow-sm transition-colors leading-none my-1" id="p2-score">0</div>
-                <div class="w-full h-3.5 bg-gray-200 dark:bg-slate-900 rounded-full mt-1 overflow-hidden border-2 border-dark dark:border-slate-500">
-                    <div id="p2-turn-bar" class="h-full bg-green w-0 transition-all duration-700 ease-out"></div>
-                </div>
+                <div id="p2-score" class="font-mono font-bold text-2xl sm:text-3xl tabular-nums shrink-0 leading-none">0</div>
             </div>
+        </section>
 
-            <div class="col-span-2 lg:col-span-1 order-3 lg:order-2 flex flex-col items-center relative z-10 w-full mt-2 lg:mt-0">
+        <!-- BOARD STAGE (Dominates viewport during play) -->
+        <section class="board-stage w-full flex-1 min-h-0 flex flex-col items-center justify-center relative" aria-label="Game Board">
+            <div id="board-frame" class="board-frame">
+                <!-- Column Header & Drop Indicators -->
+                <div id="col-bar" class="col-bar" role="group" aria-label="Drop columns 1 to 7"></div>
 
-                <div id="status-bubble"
-                    class="mb-4 px-8 py-2.5 bg-dark dark:bg-slate-800 text-white font-heading text-lg sm:text-xl font-bold rounded-2xl border-4 border-dark dark:border-slate-500 shadow-hard flex items-center gap-3 transform -rotate-1">
-                    <div id="status-icon" class="w-3.5 h-3.5 rounded-full bg-pink animate-ping"></div>
-                    <span id="status-text" class="tracking-tight">PREPARING...</span>
-                </div>
+                <!-- Vertical Board Shell -->
+                <div class="board-shell-wrap">
+                    <div class="board-foot board-foot-left" aria-hidden="true"></div>
+                    <div class="board-foot board-foot-right" aria-hidden="true"></div>
 
-                <div class="relative">
-                    <div class="absolute -bottom-5 -left-4 w-5 h-16 bg-blue-800 dark:bg-slate-700 border-4 border-dark dark:border-slate-500 rounded-full -z-10 transform rotate-12"></div>
-                    <div class="absolute -bottom-5 -right-4 w-5 h-16 bg-blue-800 dark:bg-slate-700 border-4 border-dark dark:border-slate-500 rounded-full -z-10 transform -rotate-12"></div>
-
-                    <div id="board-shell"
-                        class="relative p-3 md:p-4 bg-blue dark:bg-slate-800 rounded-[2.2rem] border-4 border-dark dark:border-slate-500 shadow-hard-xl transition-all cursor-pointer">
-
-                        <div class="absolute inset-0 board-glare rounded-[2rem] z-20"></div>
-
-                        <div class="grid grid-cols-7 gap-2 px-3 mb-2">
-                            <div class="col-indicator w-full h-3.5 rounded-full bg-transparent transition-all duration-300" id="ind-0"></div>
-                            <div class="col-indicator w-full h-3.5 rounded-full bg-transparent transition-all duration-300" id="ind-1"></div>
-                            <div class="col-indicator w-full h-3.5 rounded-full bg-transparent transition-all duration-300" id="ind-2"></div>
-                            <div class="col-indicator w-full h-3.5 rounded-full bg-transparent transition-all duration-300" id="ind-3"></div>
-                            <div class="col-indicator w-full h-3.5 rounded-full bg-transparent transition-all duration-300" id="ind-4"></div>
-                            <div class="col-indicator w-full h-3.5 rounded-full bg-transparent transition-all duration-300" id="ind-5"></div>
-                            <div class="col-indicator w-full h-3.5 rounded-full bg-transparent transition-all duration-300" id="ind-6"></div>
-                        </div>
-
-                        <div id="game-grid"
-                            class="grid grid-cols-7 gap-1.5 sm:gap-2.5 p-3 sm:p-3.5 bg-blue-700/40 dark:bg-slate-900/50 rounded-[1.5rem] border-4 border-dark/30 dark:border-slate-600/60">
-                        </div>
+                    <div id="board-shell" class="board-shell">
+                        <div class="board-glare" aria-hidden="true"></div>
+                        <div id="game-grid" class="game-grid" role="grid" aria-label="Four in a Row 7 by 6 grid"></div>
                     </div>
                 </div>
             </div>
+        </section>
 
-        </div>
+        <!-- Compact Keyboard Hint Footer -->
+        <footer class="stage-footer shrink-0 flex items-center justify-center gap-3 flex-wrap text-[11px] font-bold text-ink-muted">
+            <span class="inline-flex items-center gap-1"><kbd class="kk-kbd">1–7</kbd> Drop</span>
+            <span class="inline-flex items-center gap-1"><kbd class="kk-kbd">← →</kbd> Aim</span>
+            <span class="inline-flex items-center gap-1"><kbd class="kk-kbd">Z</kbd> Undo</span>
+            <span class="inline-flex items-center gap-1"><kbd class="kk-kbd">R</kbd> New Round</span>
+            <span class="inline-flex items-center gap-1"><kbd class="kk-kbd">S</kbd> Settings</span>
+            <span id="move-count-badge" class="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-surface-muted border border-line-muted text-ink-muted">
+                0 moves
+            </span>
+        </footer>
     </main>
 
-    <div id="setup-modal"
-        class="fixed inset-0 bg-dark/80 backdrop-blur-xl z-[100] flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-slate-800 w-full max-w-md p-6 sm:p-8 rounded-3xl border-4 border-dark dark:border-slate-500 shadow-hard-xl max-h-[92vh] overflow-y-auto custom-scrollbar animate-pop-in relative">
-            <button onclick="Game.closeSetup()" id="setup-close-btn" type="button" aria-label="Close Setup"
-                class="hidden absolute top-5 right-5 p-1.5 rounded-xl text-slate-400 hover:text-pink hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
-                <i data-lucide="x" class="w-6 h-6"></i>
-            </button>
-            <h2 class="text-2xl sm:text-3xl font-heading font-bold text-center mb-5 uppercase">Class Match</h2>
+    <!-- SETTINGS MODAL (Non-blocking: only opens when user clicks Settings or presses S) -->
+    <div id="setup-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="setup-modal-title">
+        <div class="modal-card animate-pop-in">
+            <div class="flex items-center justify-between gap-3 mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-orange text-on-orange border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0">
+                        <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h2 id="setup-modal-title" class="font-heading text-xl font-bold uppercase tracking-tight leading-none text-ink">Game Settings</h2>
+                        <p class="text-[11px] font-bold text-ink-muted mt-0.5">Customize teams, opponent, and turn rules</p>
+                    </div>
+                </div>
+                <button type="button" id="setup-close-btn" aria-label="Close Settings"
+                    class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
 
-            <div class="space-y-4">
-                <div class="bg-chalk dark:bg-slate-900 p-4 rounded-2xl border-2 border-dark dark:border-slate-500 shadow-hard-sm">
-                    <label for="input-p1" class="font-heading font-bold text-dark dark:text-white text-xs ml-1 block mb-2 uppercase tracking-wider">Team 1</label>
-                    <div class="space-y-3">
-                        <input type="text" id="input-p1" value="Team 1" placeholder="Enter name..."
-                            class="w-full bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl p-2.5 font-bold outline-none focus:ring-2 ring-blue/50 transition-all">
+            <div class="space-y-3.5">
+                <!-- Play Mode -->
+                <div class="setting-group">
+                    <div class="setting-label">Opponent Mode</div>
+                    <div class="seg-grid grid-cols-2" id="mode-toggle" role="group" aria-label="Opponent mode">
+                        <button type="button" class="seg-btn is-active" data-mode="pvp">
+                            <i data-lucide="users" class="w-4 h-4"></i>
+                            <span>2 Teams</span>
+                        </button>
+                        <button type="button" class="seg-btn" data-mode="ai">
+                            <i data-lucide="bot" class="w-4 h-4"></i>
+                            <span>vs Computer</span>
+                        </button>
+                    </div>
+                </div>
 
-                        <div class="flex flex-wrap gap-2 justify-center" id="color-picker-p1">
-                            <!-- JS will populate -->
+                <!-- AI Difficulty (shown when vs Computer) -->
+                <div id="ai-diff-group" class="setting-group is-hidden">
+                    <div class="setting-label">Computer Level</div>
+                    <div class="seg-grid grid-cols-3" id="ai-diff-toggle" role="group" aria-label="Computer difficulty">
+                        <button type="button" class="seg-btn" data-diff="easy">Easy</button>
+                        <button type="button" class="seg-btn is-active" data-diff="medium">Medium</button>
+                        <button type="button" class="seg-btn" data-diff="hard">Hard</button>
+                    </div>
+                </div>
+
+                <!-- Teams -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="setting-group">
+                        <label for="input-p1" class="setting-label">Team 1</label>
+                        <input type="text" id="input-p1" maxlength="20" value="Team 1" placeholder="Enter name..."
+                            class="setting-input" />
+                        <div class="color-picker-row mt-2.5" id="color-picker-p1" role="group" aria-label="Team 1 disc color"></div>
+                    </div>
+
+                    <div class="setting-group">
+                        <label for="input-p2" id="label-p2" class="setting-label">Team 2</label>
+                        <input type="text" id="input-p2" maxlength="20" value="Team 2" placeholder="Enter name..."
+                            class="setting-input" />
+                        <div class="color-picker-row mt-2.5" id="color-picker-p2" role="group" aria-label="Team 2 disc color"></div>
+                    </div>
+                </div>
+
+                <!-- Turn Rules -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="setting-group">
+                        <div class="setting-label">Turn Timer</div>
+                        <div class="seg-grid grid-cols-5" id="timer-toggle" role="group" aria-label="Turn timer">
+                            <button type="button" class="seg-btn is-active text-xs" data-timer="0">Off</button>
+                            <button type="button" class="seg-btn text-xs" data-timer="10">10s</button>
+                            <button type="button" class="seg-btn text-xs" data-timer="15">15s</button>
+                            <button type="button" class="seg-btn text-xs" data-timer="20">20s</button>
+                            <button type="button" class="seg-btn text-xs" data-timer="30">30s</button>
+                        </div>
+                    </div>
+
+                    <div class="setting-group">
+                        <div class="setting-label">Who Starts</div>
+                        <div class="seg-grid grid-cols-3" id="starter-toggle" role="group" aria-label="Who starts each round">
+                            <button type="button" class="seg-btn is-active text-xs" data-starter="alternate">Alternate</button>
+                            <button type="button" class="seg-btn text-xs" data-starter="p1">Team 1</button>
+                            <button type="button" class="seg-btn text-xs" data-starter="loser">Loser</button>
                         </div>
                     </div>
                 </div>
 
-                <div class="bg-chalk dark:bg-slate-900 p-4 rounded-2xl border-2 border-dark dark:border-slate-500 shadow-hard-sm">
-                    <label for="input-p2" class="font-heading font-bold text-dark dark:text-white text-xs ml-1 block mb-2 uppercase tracking-wider">Team 2</label>
-                    <div class="space-y-3">
-                        <input type="text" id="input-p2" value="Team 2" placeholder="Enter name..."
-                            class="w-full bg-white dark:bg-slate-800 border-2 border-dark dark:border-slate-500 rounded-xl p-2.5 font-bold outline-none focus:ring-2 ring-blue/50 transition-all">
-
-                        <div class="flex flex-wrap gap-2 justify-center" id="color-picker-p2">
-                            <!-- JS will populate -->
-                        </div>
-                    </div>
-                </div>
+                <!-- Display Option -->
+                <label class="toggle-row cursor-pointer">
+                    <span class="text-xs font-extrabold text-ink">Show column numbers (1–7) above board</span>
+                    <input type="checkbox" id="toggle-col-nums" class="sr-only peer" checked />
+                    <span class="toggle-track peer-checked:bg-green">
+                        <span class="toggle-thumb"></span>
+                    </span>
+                </label>
             </div>
 
-            <button onclick="Game.init(); SoundEngine.playClick()" type="button"
-                class="btn-chunky w-full mt-5 bg-blue text-white font-heading font-bold text-xl py-3.5 rounded-2xl border-4 border-dark dark:border-slate-500 shadow-hard">
-                START MATCH
-            </button>
-        </div>
-    </div>
-
-    <div id="winner-modal"
-        class="hidden fixed inset-0 bg-dark/80 backdrop-blur-xl z-[110] flex items-center justify-center p-4">
-        <div
-            class="bg-white dark:bg-slate-800 w-full max-w-md p-8 sm:p-10 rounded-3xl border-4 border-dark dark:border-slate-500 shadow-hard-xl text-center transform animate-pop-in">
-            <div id="winner-crown"
-                class="w-20 h-20 mx-auto mb-5 bg-orange rounded-2xl border-4 border-dark dark:border-slate-500 shadow-hard flex items-center justify-center rotate-6">
-                <i data-lucide="trophy" class="w-10 h-10 text-white"></i>
-            </div>
-            <h3 class="text-base font-heading font-bold opacity-50 uppercase mb-1">WINNER</h3>
-            <h2 id="winner-name" class="text-3xl sm:text-4xl font-heading font-bold text-pink mb-6 leading-tight tracking-tight">
-                PLAYER</h2>
-            <button onclick="Game.resetBoard(); SoundEngine.playClick()" type="button"
-                class="btn-chunky w-full bg-green text-dark font-heading font-bold py-3.5 rounded-2xl border-4 border-dark dark:border-slate-500 shadow-hard text-xl mb-3">
-                PLAY AGAIN
-            </button>
-            <button onclick="Game.closeWinnerModal(); SoundEngine.playClick()" type="button"
-                class="font-heading font-bold text-dark dark:text-white opacity-50 hover:opacity-100 transition-all uppercase tracking-widest text-xs">
-                View Board
-            </button>
-        </div>
-    </div>
-
-    <div id="draw-modal"
-        class="hidden fixed inset-0 bg-dark/80 backdrop-blur-xl z-[110] flex items-center justify-center p-4">
-        <div
-            class="bg-white dark:bg-slate-800 w-full max-w-md p-8 sm:p-10 rounded-3xl border-4 border-dark dark:border-slate-500 shadow-hard-xl text-center transform animate-pop-in">
-            <div
-                class="w-20 h-20 mx-auto mb-5 bg-blue rounded-2xl border-4 border-dark dark:border-slate-500 shadow-hard flex items-center justify-center -rotate-6">
-                <i data-lucide="scale" class="w-10 h-10 text-white"></i>
-            </div>
-            <h3 class="text-base font-heading font-bold opacity-50 uppercase mb-1">BOARD FULL</h3>
-            <h2 class="text-3xl sm:text-4xl font-heading font-bold text-blue mb-6 leading-tight tracking-tight">
-                IT'S A DRAW!</h2>
-            <button onclick="Game.resetBoard(); SoundEngine.playClick()" type="button"
-                class="btn-chunky w-full bg-green text-dark font-heading font-bold py-3.5 rounded-2xl border-4 border-dark dark:border-slate-500 shadow-hard text-xl mb-3">
-                PLAY AGAIN
-            </button>
-            <button onclick="Game.closeDrawModal(); SoundEngine.playClick()" type="button"
-                class="font-heading font-bold text-dark dark:text-white opacity-50 hover:opacity-100 transition-all uppercase tracking-widest text-xs">
-                View Board
-            </button>
-        </div>
-    </div>
-
-    <div id="reset-modal"
-        class="hidden fixed inset-0 bg-dark/80 backdrop-blur-xl z-[120] flex items-center justify-center p-4">
-        <div
-            class="bg-white dark:bg-slate-800 w-full max-w-md p-8 rounded-3xl border-4 border-dark dark:border-slate-500 shadow-hard-xl text-center animate-pop-in">
-            <div
-                class="w-20 h-20 mx-auto mb-5 bg-pink rounded-2xl border-4 border-dark dark:border-slate-500 shadow-hard flex items-center justify-center rotate-3">
-                <i data-lucide="alert-triangle" class="w-10 h-10 text-white"></i>
-            </div>
-            <h3 class="text-base font-heading font-bold opacity-50 uppercase mb-1">WARNING</h3>
-            <h2 class="text-2xl sm:text-3xl font-heading font-bold text-pink mb-3 leading-tight tracking-tight">
-                RESET BOARD?</h2>
-            <p class="text-sm font-bold opacity-70 mb-6 px-2">Clear all pieces from the current board, or start fresh with 0–0 scores.</p>
-            <div class="flex flex-col gap-3">
-                <button onclick="Game.resetBoard(); Game.hideResetModal(); SoundEngine.playClick()" type="button"
-                    class="btn-chunky w-full bg-pink text-white font-heading font-bold py-3.5 rounded-2xl border-4 border-dark dark:border-slate-500 shadow-hard text-lg">
-                    YES, RESET BOARD
+            <div class="flex flex-col sm:flex-row gap-2.5 mt-5">
+                <button type="button" id="apply-settings-btn"
+                    class="btn-chunky flex-1 bg-blue text-on-blue font-heading font-bold text-base py-2.5 rounded-xl">
+                    Apply Settings
                 </button>
-                <button onclick="Game.resetScoresAndBoard(); Game.hideResetModal(); SoundEngine.playClick()" type="button"
-                    class="btn-chunky w-full bg-orange text-white font-heading font-bold py-3 rounded-2xl border-4 border-dark dark:border-slate-500 shadow-hard text-base">
-                    RESET BOARD &amp; SCORES (0–0)
+                <button type="button" id="settings-reset-scores-btn"
+                    class="btn-chunky bg-card text-ink font-heading font-bold text-sm px-4 py-2.5 rounded-xl">
+                    Reset Scores
                 </button>
-                <button onclick="Game.hideResetModal(); SoundEngine.playClick()" type="button"
-                    class="font-heading font-bold text-dark dark:text-white opacity-50 hover:opacity-100 transition-all uppercase tracking-widest text-xs py-2">
+            </div>
+        </div>
+    </div>
+
+    <!-- RESULT MODAL (Winner / Draw) -->
+    <div id="result-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="result-title">
+        <div class="modal-card max-w-sm text-center animate-pop-in">
+            <div id="result-badge" class="result-badge mx-auto mb-4">
+                <span id="result-icon-slot" class="inline-flex items-center justify-center">
+                    <i data-lucide="trophy" class="w-9 h-9"></i>
+                </span>
+            </div>
+            <p id="result-kicker" class="font-mono text-xs font-bold uppercase tracking-widest text-ink-muted mb-1">Winner</p>
+            <h2 id="result-title" class="font-heading text-3xl sm:text-4xl font-bold leading-tight tracking-tight mb-2 text-ink">
+                Team 1
+            </h2>
+            <p id="result-subtitle" class="text-sm font-bold text-ink-muted mb-5">Four in a row!</p>
+            <button type="button" id="play-again-btn"
+                class="btn-chunky w-full bg-green text-on-green font-heading font-bold text-lg py-3 rounded-2xl mb-2.5">
+                Play Again
+            </button>
+            <button type="button" id="view-board-btn"
+                class="font-heading font-bold text-ink-muted hover:text-ink transition-colors uppercase tracking-widest text-xs py-1.5">
+                View Final Board
+            </button>
+        </div>
+    </div>
+
+    <!-- RESET CONFIRMATION MODAL -->
+    <div id="reset-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="reset-modal-title">
+        <div class="modal-card max-w-sm text-center animate-pop-in">
+            <div class="result-badge mx-auto mb-4 bg-pink text-on-pink rotate-3">
+                <i data-lucide="rotate-ccw" class="w-8 h-8"></i>
+            </div>
+            <h2 id="reset-modal-title" class="font-heading text-2xl font-bold text-ink mb-2">Start a New Round?</h2>
+            <p class="text-sm font-bold text-ink-muted mb-5">Clear the board for a new round, or reset the match scoreboard to 0–0.</p>
+            <div class="flex flex-col gap-2.5">
+                <button type="button" id="reset-board-confirm-btn"
+                    class="btn-chunky w-full bg-blue text-on-blue font-heading font-bold py-3 rounded-xl text-base">
+                    Clear Board (Keep Scores)
+                </button>
+                <button type="button" id="reset-all-confirm-btn"
+                    class="btn-chunky w-full bg-pink text-on-pink font-heading font-bold py-2.5 rounded-xl text-sm">
+                    Reset Board &amp; Scores (0–0)
+                </button>
+                <button type="button" id="reset-cancel-btn"
+                    class="font-heading font-bold text-ink-muted hover:text-ink transition-colors uppercase tracking-widest text-xs py-2">
                     Cancel
                 </button>
             </div>
         </div>
     </div>
 
-    <script>
-        const COLORS = {
-            pink: '#ff4785',
-            orange: '#ff7e33',
-            green: '#00d063',
-            blue: '#1ea7fd',
-            purple: '#a855f7',
-            yellow: '#facc15'
-        };
-
-        const SoundEngine = {
-            ctx: null,
-            muted: localStorage.getItem('sound_connect-four') === 'muted',
-            init() {
-                if (!this.ctx) {
-                    const Ctx = window.AudioContext || window.webkitAudioContext;
-                    if (Ctx) this.ctx = new Ctx();
-                }
-                if (this.ctx && this.ctx.state === 'suspended') {
-                    this.ctx.resume().catch(() => { });
-                }
-            },
-            playTone(freq, type, duration, vol = 0.1) {
-                if (this.muted) return;
-                this.init();
-                if (!this.ctx) return;
-                const osc = this.ctx.createOscillator();
-                const gain = this.ctx.createGain();
-                osc.type = type;
-                osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
-                gain.gain.setValueAtTime(vol, this.ctx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
-                osc.connect(gain);
-                gain.connect(this.ctx.destination);
-                osc.start();
-                osc.stop(this.ctx.currentTime + duration);
-            },
-            playDrop() {
-                this.playTone(150, 'triangle', 0.1, 0.35);
-                setTimeout(() => this.playTone(100, 'sine', 0.3, 0.45), 50);
-            },
-            playWin() {
-                if (this.muted) return;
-                this.init();
-                [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => setTimeout(() => this.playTone(f, 'square', 0.4, 0.12), i * 120));
-            },
-            playClick() { this.playTone(800, 'sine', 0.05, 0.08); },
-            toggleMute() {
-                this.muted = !this.muted;
-                localStorage.setItem('sound_connect-four', this.muted ? 'muted' : 'unmuted');
-                this.updateUI();
-                if (!this.muted) this.playClick();
-            },
-            updateUI() {
-                const btn = document.getElementById('sound-btn');
-                if (!btn) return;
-                btn.setAttribute('aria-pressed', String(!this.muted));
-                btn.title = this.muted ? 'Unmute Sound' : 'Mute Sound';
-                btn.innerHTML = `<i data-lucide="${this.muted ? 'volume-x' : 'volume-2'}" class="w-5 h-5 ${this.muted ? 'text-slate-400' : ''}"></i>`;
-                lucide.createIcons();
-            }
-        };
-
-        const Game = {
-            rows: 6,
-            cols: 7,
-            board: [],
-            currentPlayer: 1,
-            gameActive: false,
-            scores: { 1: 0, 2: 0 },
-            names: { 1: 'Team 1', 2: 'Team 2' },
-            colors: { 1: 'pink', 2: 'green' },
-            cells: [],
-            hoverCol: 3,
-            moveHistory: [],
-            gameOverTimeout: null,
-            dropTimeouts: [],
-
-            async init() {
-                SoundEngine.init();
-                const n1 = document.getElementById('input-p1').value.trim();
-                const n2 = document.getElementById('input-p2').value.trim();
-                this.names[1] = n1 || 'Team 1';
-                this.names[2] = n2 || 'Team 2';
-
-                this.validateColors();
-
-                document.getElementById('p1-name-display').textContent = this.names[1];
-                document.getElementById('p2-name-display').textContent = this.names[2];
-                document.getElementById('setup-modal').style.display = 'none';
-
-                this.applyThemeColors();
-                this.createHoles();
-                this.resetBoard();
-
-                syncToCloud();
-            },
-
-            openSetup() {
-                const closeBtn = document.getElementById('setup-close-btn');
-                if (closeBtn) {
-                    closeBtn.classList.toggle('hidden', this.cells.length === 0);
-                }
-                document.getElementById('setup-modal').style.display = 'flex';
-            },
-
-            closeSetup() {
-                if (this.cells.length === 0) return;
-                document.getElementById('setup-modal').style.display = 'none';
-            },
-
-            renderColorPickers() {
-                const p1Container = document.getElementById('color-picker-p1');
-                const p2Container = document.getElementById('color-picker-p2');
-
-                [p1Container, p2Container].forEach((container, playerIdx) => {
-                    const playerNum = playerIdx + 1;
-                    container.innerHTML = '';
-                    Object.keys(COLORS).forEach(colorName => {
-                        const btn = document.createElement('button');
-                        btn.type = 'button';
-                        const isSelected = this.colors[playerNum] === colorName;
-                        const isOtherSelected = this.colors[playerNum === 1 ? 2 : 1] === colorName;
-
-                        btn.setAttribute('aria-label', `Select ${colorName} for Team ${playerNum}`);
-                        btn.setAttribute('aria-pressed', String(isSelected));
-                        btn.className = `w-9 h-9 rounded-full border-3 border-dark dark:border-slate-500 transition-all transform hover:scale-110 active:scale-95 shadow-hard-sm ${isSelected ? 'scale-110 ring-4 ring-offset-2 ring-blue' : ''} ${isOtherSelected ? 'opacity-20 cursor-not-allowed grayscale' : 'cursor-pointer'}`;
-                        btn.style.backgroundColor = COLORS[colorName];
-                        btn.disabled = isOtherSelected;
-
-                        if (!isOtherSelected) {
-                            btn.onclick = () => {
-                                SoundEngine.playClick();
-                                this.colors[playerNum] = colorName;
-                                this.renderColorPickers();
-                            };
-                        }
-
-                        container.appendChild(btn);
-                    });
-                });
-            },
-
-            validateColors() {
-                if (this.colors[1] === this.colors[2]) {
-                    const available = Object.keys(COLORS).filter(c => c !== this.colors[1]);
-                    this.colors[2] = available[0];
-                }
-            },
-
-            applyThemeColors() {
-                const c1 = this.colors[1];
-                const c2 = this.colors[2];
-
-                const p1Card = document.getElementById('p1-icon-container');
-                p1Card.className = `absolute -top-6 bg-${c1} p-3.5 rounded-2xl border-4 border-dark dark:border-slate-500 shadow-hard text-white transition-colors`;
-                document.getElementById('p1-score').className = `text-5xl md:text-6xl lg:text-7xl font-black text-${c1} drop-shadow-sm transition-colors leading-none my-1`;
-                document.getElementById('p1-turn-bar').className = `h-full bg-${c1} w-0 transition-all duration-500`;
-
-                const p2Card = document.getElementById('p2-icon-container');
-                p2Card.className = `absolute -top-6 bg-${c2} p-3.5 rounded-2xl border-4 border-dark dark:border-slate-500 shadow-hard text-white transition-colors`;
-                document.getElementById('p2-score').className = `text-5xl md:text-6xl lg:text-7xl font-black text-${c2} drop-shadow-sm transition-colors leading-none my-1`;
-                document.getElementById('p2-turn-bar').className = `h-full bg-${c2} w-0 transition-all duration-500`;
-            },
-
-            createHoles() {
-                const grid = document.getElementById('game-grid');
-                grid.innerHTML = '';
-                this.cells = [];
-                for (let r = 0; r < this.rows; r++) {
-                    this.cells[r] = [];
-                    for (let c = 0; c < this.cols; c++) {
-                        const cell = document.createElement('div');
-                        cell.className = "w-10 h-10 sm:w-12 sm:h-12 md:w-14 md:h-14 lg:w-[60px] lg:h-[60px] 2xl:w-20 2xl:h-20 relative flex items-center justify-center";
-                        cell.setAttribute('role', 'button');
-                        cell.setAttribute('aria-label', `Drop disc in column ${c + 1}`);
-                        cell.onclick = () => this.handleMove(c);
-                        cell.onmouseenter = () => this.setHover(c);
-
-                        const back = document.createElement('div');
-                        back.className = "absolute inset-0.5 bg-blue-900/60 dark:bg-slate-950/75 rounded-full shadow-[inset_0_4px_6px_rgba(0,0,0,0.6)]";
-
-                        const pieceLayer = document.createElement('div');
-                        pieceLayer.className = "absolute inset-0 flex items-center justify-center z-10 pointer-events-none";
-
-                        const mask = document.createElement('div');
-                        mask.className = "hole-mask rounded-full";
-
-                        cell.appendChild(back);
-                        cell.appendChild(pieceLayer);
-                        cell.appendChild(mask);
-                        grid.appendChild(cell);
-                        this.cells[r][c] = pieceLayer;
-                    }
-                }
-            },
-
-            clearDropTimeouts() {
-                this.dropTimeouts.forEach(id => clearTimeout(id));
-                this.dropTimeouts = [];
-            },
-
-            resetBoard() {
-                if (this.gameOverTimeout) {
-                    clearTimeout(this.gameOverTimeout);
-                    this.gameOverTimeout = null;
-                }
-                this.clearDropTimeouts();
-                this.board = Array(this.rows).fill().map(() => Array(this.cols).fill(0));
-                this.currentPlayer = 1;
-                this.gameActive = true;
-                this.moveHistory = [];
-                this.cells.forEach(row => row.forEach(cell => cell.innerHTML = ''));
-                this.updateUI();
-                this.setHover(3);
-                document.getElementById('winner-modal').classList.add('hidden');
-                document.getElementById('draw-modal').classList.add('hidden');
-                syncToCloud();
-            },
-
-            resetScoresAndBoard() {
-                this.scores = { 1: 0, 2: 0 };
-                this.resetBoard();
-            },
-
-            showResetModal() { document.getElementById('reset-modal').classList.remove('hidden'); },
-            hideResetModal() { document.getElementById('reset-modal').classList.add('hidden'); },
-
-            closeWinnerModal() { document.getElementById('winner-modal').classList.add('hidden'); },
-            closeDrawModal() { document.getElementById('draw-modal').classList.add('hidden'); },
-
-            setHover(c) {
-                if (!this.gameActive) return;
-                this.hoverCol = c;
-                const activeColorHex = COLORS[this.colors[this.currentPlayer]];
-
-                for (let i = 0; i < 7; i++) {
-                    const el = document.getElementById(`ind-${i}`);
-                    if (!el) continue;
-                    if (i === c) {
-                        el.style.backgroundColor = activeColorHex;
-                        el.style.opacity = '1';
-                        el.style.transform = 'translateY(6px) scaleX(1.1)';
-                        el.classList.add('shadow-hard-sm');
-                    } else {
-                        el.style.backgroundColor = 'transparent';
-                        el.style.opacity = '0';
-                        el.style.transform = 'translateY(0) scaleX(1)';
-                        el.classList.remove('shadow-hard-sm');
-                    }
-                }
-            },
-
-            isModalOpen() {
-                const setupOpen = document.getElementById('setup-modal').style.display !== 'none';
-                const winnerOpen = !document.getElementById('winner-modal').classList.contains('hidden');
-                const drawOpen = !document.getElementById('draw-modal').classList.contains('hidden');
-                const resetOpen = !document.getElementById('reset-modal').classList.contains('hidden');
-                return setupOpen || winnerOpen || drawOpen || resetOpen;
-            },
-
-            handleKey(e) {
-                if (e.key === 'Escape') {
-                    if (!document.getElementById('reset-modal').classList.contains('hidden')) {
-                        this.hideResetModal();
-                        return;
-                    }
-                    if (!document.getElementById('winner-modal').classList.contains('hidden')) {
-                        this.closeWinnerModal();
-                        return;
-                    }
-                    if (!document.getElementById('draw-modal').classList.contains('hidden')) {
-                        this.closeDrawModal();
-                        return;
-                    }
-                    if (document.getElementById('setup-modal').style.display !== 'none' && this.cells.length > 0) {
-                        this.closeSetup();
-                        return;
-                    }
-                }
-
-                const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
-                if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) {
-                    return;
-                }
-                if (this.isModalOpen()) return;
-                if (e.ctrlKey || e.metaKey || e.altKey) return;
-
-                if (e.key === 'r' || e.key === 'R') {
-                    e.preventDefault();
-                    this.showResetModal();
-                    return;
-                }
-                if (e.key === 'z' || e.key === 'Z' || e.key === 'u' || e.key === 'U') {
-                    e.preventDefault();
-                    this.undoMove();
-                    return;
-                }
-
-                if (!this.gameActive) return;
-
-                if (e.key === 'ArrowLeft') {
-                    e.preventDefault();
-                    this.setHover(Math.max(0, this.hoverCol - 1));
-                } else if (e.key === 'ArrowRight') {
-                    e.preventDefault();
-                    this.setHover(Math.min(6, this.hoverCol + 1));
-                } else if (e.key === 'Enter' || e.key === ' ') {
-                    if (tag === 'BUTTON' || (e.target && e.target.getAttribute && e.target.getAttribute('role') === 'button')) {
-                        return;
-                    }
-                    e.preventDefault();
-                    this.handleMove(this.hoverCol);
-                } else if (e.key >= '1' && e.key <= '7') {
-                    e.preventDefault();
-                    const col = parseInt(e.key, 10) - 1;
-                    this.setHover(col);
-                    this.handleMove(col);
-                }
-            },
-
-            handleMove(c) {
-                if (!this.gameActive) return;
-                let targetRow = -1;
-                for (let r = this.rows - 1; r >= 0; r--) {
-                    if (this.board[r][c] === 0) { targetRow = r; break; }
-                }
-                if (targetRow === -1) return;
-
-                SoundEngine.playClick();
-                this.moveHistory.push({ row: targetRow, col: c, player: this.currentPlayer });
-
-                this.board[targetRow][c] = this.currentPlayer;
-                this.dropPiece(targetRow, c, this.currentPlayer);
-
-                const win = this.checkWin(targetRow, c);
-                if (win) {
-                    this.gameActive = false;
-                    this.gameOverTimeout = setTimeout(() => {
-                        this.highlightWin(win);
-                        SoundEngine.playWin();
-                        this.handleGameOver(true);
-                        this.gameOverTimeout = null;
-                    }, 600);
-                } else if (this.board[0].every(cell => cell !== 0)) {
-                    this.gameActive = false;
-                    this.gameOverTimeout = setTimeout(() => {
-                        this.handleGameOver(false);
-                        this.gameOverTimeout = null;
-                    }, 600);
-                } else {
-                    this.currentPlayer = this.currentPlayer === 1 ? 2 : 1;
-                    this.updateUI();
-                    this.setHover(c);
-                }
-                syncToCloud();
-            },
-
-            undoMove() {
-                if (this.moveHistory.length === 0 || !this.gameActive) return;
-                this.clearDropTimeouts();
-                const lastMove = this.moveHistory.pop();
-                const { row, col, player } = lastMove;
-
-                this.board[row][col] = 0;
-                const cellLayer = this.cells[row][col];
-                if (cellLayer.lastChild) {
-                    cellLayer.removeChild(cellLayer.lastChild);
-                }
-
-                this.currentPlayer = player;
-                this.updateUI();
-                this.setHover(col);
-                syncToCloud();
-            },
-
-            dropPiece(r, c, player) {
-                const layer = this.cells[r][c];
-                const piece = document.createElement('div');
-                const colorClass = `bg-${this.colors[player]}`;
-                const startY = -(r + 1.5) * 120;
-
-                piece.style.setProperty('--start-y', `${startY}%`);
-                piece.className = `piece ${colorClass} piece-drop-anim`;
-                layer.appendChild(piece);
-
-                const dropTid = setTimeout(() => {
-                    this.dropTimeouts = this.dropTimeouts.filter(id => id !== dropTid);
-                    SoundEngine.playDrop();
-                    const board = document.getElementById('board-shell');
-                    if (board) {
-                        board.classList.remove('shake-anim');
-                        void board.offsetWidth;
-                        board.classList.add('shake-anim');
-                    }
-                }, 450);
-                this.dropTimeouts.push(dropTid);
-            },
-
-            checkWin(row, col) {
-                const directions = [[[0, 1], [0, -1]], [[1, 0], [-1, 0]], [[1, 1], [-1, -1]], [[1, -1], [-1, 1]]];
-                for (let dir of directions) {
-                    let line = [[row, col]];
-                    for (let [dr, dc] of dir) {
-                        let r = row + dr, c = col + dc;
-                        while (r >= 0 && r < this.rows && c >= 0 && c < this.cols && this.board[r][c] === this.currentPlayer) {
-                            line.push([r, c]);
-                            r += dr; c += dc;
-                        }
-                    }
-                    if (line.length >= 4) return line;
-                }
-                return null;
-            },
-
-            highlightWin(sequence) {
-                sequence.forEach(([r, c]) => {
-                    const piece = this.cells[r][c].firstChild;
-                    if (piece) piece.classList.add('win-highlight');
-                });
-            },
-
-            updateUI() {
-                const p1 = document.getElementById('p1-card');
-                const p2 = document.getElementById('p2-card');
-                const status = document.getElementById('status-text');
-                const icon = document.getElementById('status-icon');
-                const bar1 = document.getElementById('p1-turn-bar');
-                const bar2 = document.getElementById('p2-turn-bar');
-                const undoBtn = document.getElementById('undo-btn');
-
-                const c1 = this.colors[1];
-                const c2 = this.colors[2];
-
-                document.getElementById('p1-score').textContent = this.scores[1];
-                document.getElementById('p2-score').textContent = this.scores[2];
-                if (undoBtn) {
-                    undoBtn.disabled = this.moveHistory.length === 0 || !this.gameActive;
-                    undoBtn.classList.toggle('opacity-50', undoBtn.disabled);
-                }
-
-                if (this.currentPlayer === 1) {
-                    p1.classList.remove('player-card-inactive');
-                    p1.classList.add('player-card-active');
-                    p1.style.setProperty('--active-color', COLORS[c1]);
-
-                    p2.classList.add('player-card-inactive');
-                    p2.classList.remove('player-card-active');
-
-                    status.textContent = `${this.names[1].toUpperCase()}'S TURN`;
-                    icon.className = `w-3.5 h-3.5 rounded-full bg-${c1} animate-ping`;
-
-                    bar1.style.width = '100%';
-                    bar2.style.width = '0%';
-                } else {
-                    p2.classList.remove('player-card-inactive');
-                    p2.classList.add('player-card-active');
-                    p2.style.setProperty('--active-color', COLORS[c2]);
-
-                    p1.classList.add('player-card-inactive');
-                    p1.classList.remove('player-card-active');
-
-                    status.textContent = `${this.names[2].toUpperCase()}'S TURN`;
-                    icon.className = `w-3.5 h-3.5 rounded-full bg-${c2} animate-ping`;
-
-                    bar1.style.width = '0%';
-                    bar2.style.width = '100%';
-                }
-            },
-
-            handleGameOver(hasWinner) {
-                if (hasWinner) {
-                    this.scores[this.currentPlayer]++;
-                    const name = this.names[this.currentPlayer].toUpperCase();
-                    const winColor = this.colors[this.currentPlayer];
-
-                    document.getElementById('winner-name').textContent = name;
-                    document.getElementById('winner-name').className = `text-3xl sm:text-4xl font-heading font-bold mb-6 leading-tight tracking-tight text-${winColor}`;
-                    document.getElementById('winner-crown').className = `w-20 h-20 mx-auto mb-5 rounded-2xl border-4 border-dark dark:border-slate-500 shadow-hard flex items-center justify-center rotate-6 bg-${winColor}`;
-
-                    document.getElementById('winner-modal').classList.remove('hidden');
-                    lucide.createIcons();
-                    this.updateUI();
-                    syncToCloud();
-                } else {
-                    document.getElementById('status-text').textContent = "MATCH DRAW!";
-                    document.getElementById('draw-modal').classList.remove('hidden');
-                    lucide.createIcons();
-                }
-            },
-
-            renderPersistedBoard() {
-                for (let r = 0; r < this.rows; r++) {
-                    for (let c = 0; c < this.cols; c++) {
-                        const player = this.board[r][c];
-                        if (player !== 0) {
-                            const layer = this.cells[r][c];
-                            const piece = document.createElement('div');
-                            piece.className = `piece bg-${this.colors[player]}`;
-                            layer.appendChild(piece);
-                        }
-                    }
-                }
-            }
-        };
-
-        function toggleTheme() {
-            const isDark = document.documentElement.classList.toggle('dark');
-            localStorage.setItem('theme_connect-four', isDark ? 'dark' : 'light');
-            lucide.createIcons();
-        }
-        lucide.createIcons();
-
-        let syncTimeout = null;
-        function syncToCloud() {
-            if (syncTimeout) clearTimeout(syncTimeout);
-            syncTimeout = setTimeout(() => {
-                saveProgress('connect_four', {
-                    names: Game.names,
-                    colors: Game.colors,
-                    scores: Game.scores,
-                    board: Game.board,
-                    currentPlayer: Game.currentPlayer,
-                    moveHistory: Game.moveHistory,
-                    gameActive: Game.gameActive
-                });
-            }, 1000);
-        }
-
-        window.onload = async () => {
-            await requireAuth();
-            SoundEngine.updateUI();
-
-            ['input-p1', 'input-p2'].forEach(id => {
-                const el = document.getElementById(id);
-                if (el) {
-                    el.addEventListener('keydown', (e) => {
-                        if (e.key === 'Enter') {
-                            e.preventDefault();
-                            Game.init();
-                            SoundEngine.playClick();
-                        }
-                    });
-                }
-            });
-
-            const setupModal = document.getElementById('setup-modal');
-            if (setupModal) {
-                setupModal.addEventListener('click', (e) => {
-                    if (e.target === setupModal && Game.cells.length > 0) {
-                        Game.closeSetup();
-                    }
-                });
-            }
-
-            const cloudData = await loadProgress('connect_four');
-            if (cloudData) {
-                if (cloudData.names) Game.names = cloudData.names;
-                if (cloudData.colors) Game.colors = cloudData.colors;
-                if (cloudData.scores) Game.scores = cloudData.scores;
-
-                if (Game.names[1]) document.getElementById('input-p1').value = Game.names[1];
-                if (Game.names[2]) document.getElementById('input-p2').value = Game.names[2];
-
-                Game.validateColors();
-                Game.renderColorPickers();
-
-                if (cloudData.gameActive && cloudData.board) {
-                    Game.board = cloudData.board;
-                    Game.currentPlayer = cloudData.currentPlayer || 1;
-                    Game.moveHistory = cloudData.moveHistory || [];
-                    Game.gameActive = true;
-
-                    Game.applyThemeColors();
-                    Game.createHoles();
-                    Game.renderPersistedBoard();
-                    Game.updateUI();
-                    Game.setHover(3);
-
-                    document.getElementById('setup-modal').style.display = 'none';
-                    document.getElementById('p1-name-display').textContent = Game.names[1];
-                    document.getElementById('p2-name-display').textContent = Game.names[2];
-                } else {
-                    Game.applyThemeColors();
-                    Game.updateUI();
-                }
-            } else {
-                Game.renderColorPickers();
-            }
-        };
-    </script>
 </body>
 
 </html>

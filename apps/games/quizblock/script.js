@@ -1,46 +1,31 @@
-// --- Tailwind Configuration ---
-if (typeof tailwind !== 'undefined') {
-    tailwind.config = {
-        darkMode: 'class',
-        theme: {
-            extend: {
-                colors: {
-                    brand: {
-                        pink: '#FF6B95',
-                        orange: '#FF8C42',
-                        green: '#00E676',
-                        blue: '#2979FF',
-                        purple: '#A855F7',
-                        yellow: '#FACC15',
-                        red: '#EF4444',
-                        slate: '#64748B',
-                        dark: '#1e293b',
-                        chalk: '#f8fafc',
-                    }
-                },
-                fontFamily: {
-                    sans: ['Nunito', 'sans-serif'],
-                    heading: ['Fredoka', 'sans-serif'],
-                },
-                boxShadow: {
-                    'neo': '4px 4px 0px 0px rgba(30, 41, 59, 1)',
-                    'neo-sm': '2px 2px 0px 0px rgba(30, 41, 59, 1)',
-                    'neo-lg': '8px 8px 0px 0px rgba(30, 41, 59, 1)',
-                }
-            }
-        }
-    };
-}
-
 // --- Quiz Block Game Logic ---
 const QuizBlock = (function() {
 
-    // --- Helper: Create fresh 2D questions array without shared object references ---
+    // --- Helper: Fast Deep Clone ---
+    function cloneData(obj) {
+        if (typeof structuredClone === 'function') {
+            try { return structuredClone(obj); } catch (_) {}
+        }
+        return JSON.parse(JSON.stringify(obj));
+    }
+
+    function safeSetStorage(key, value) {
+        try {
+            localStorage.setItem(key, value);
+            return true;
+        } catch (err) {
+            console.warn(`Storage write failed for "${key}":`, err);
+            return false;
+        }
+    }
+
+    // --- Helper: Create fresh 2D grids without shared references ---
     function createQuestionsGrid(rows, cols, pointMultiplier = 100) {
         return Array.from({ length: rows }, (_, r) =>
             Array.from({ length: cols }, () => ({
                 q: "Edit Me",
                 a: "Answer",
+                img: "",
                 points: (r + 1) * pointMultiplier,
                 bonus: false
             }))
@@ -53,7 +38,7 @@ const QuizBlock = (function() {
         );
     }
 
-    // --- Config & Default State ---
+    // --- Default State & Normalization ---
     function createDefaultState() {
         return {
             gameName: "Classroom Quiz",
@@ -71,7 +56,6 @@ const QuizBlock = (function() {
         };
     }
 
-    // Deep-normalize any loaded state so every cell is a distinct object and dimensions match
     function normalizeState(raw) {
         const fallback = createDefaultState();
         if (!raw || typeof raw !== 'object') return fallback;
@@ -96,16 +80,14 @@ const QuizBlock = (function() {
                     q: typeof src.q === 'string' ? src.q : "Edit Me",
                     a: typeof src.a === 'string' ? src.a : "Answer",
                     img: typeof src.img === 'string' ? src.img : "",
-                    points: typeof src.points === 'number' && !isNaN(src.points) ? src.points : defaultPts,
+                    points: typeof src.points === 'number' && !Number.isNaN(src.points) ? src.points : defaultPts,
                     bonus: Boolean(src.bonus)
                 };
             })
         );
 
         const visited = Array.from({ length: rows }, (_, r) =>
-            Array.from({ length: cols }, (__, c) => {
-                return Boolean(raw.visited && raw.visited[r] && raw.visited[r][c]);
-            })
+            Array.from({ length: cols }, (__, c) => Boolean(raw.visited && raw.visited[r] && raw.visited[r][c]))
         );
 
         const teams = Array.isArray(raw.teams) && raw.teams.length >= 1
@@ -113,7 +95,7 @@ const QuizBlock = (function() {
             : ["Team 1", "Team 2", "Team 3", "Team 4"];
 
         const scores = teams.map((_, i) => {
-            const val = raw.scores && typeof raw.scores[i] === 'number' && !isNaN(raw.scores[i])
+            const val = raw.scores && typeof raw.scores[i] === 'number' && !Number.isNaN(raw.scores[i])
                 ? raw.scores[i]
                 : 0;
             return val;
@@ -135,13 +117,25 @@ const QuizBlock = (function() {
         };
     }
 
-    // --- Storage Keys & State Initialization ---
+    // --- Storage Keys & Runtime State ---
     const STORAGE_KEY_STATE = 'kk_quiz_block_v3';
     const STORAGE_KEY_CUSTOM = 'quiz_block_custom_games';
     const STORAGE_KEY_PRESET_EDITS = 'quiz_block_preset_edits';
     const STORAGE_KEY_THEME = 'quiz_block_theme';
+    const STORAGE_KEY_MUTED = 'kk_quiz_block_muted';
     const SESSION_KEY_VIEW = 'quiz_block_active_view';
     const SESSION_KEY_EDIT = 'quiz_block_edit_mode';
+
+    const CAT_CLASSES = [
+        'qb-cat-pink', 'qb-cat-orange', 'qb-cat-green', 'qb-cat-blue',
+        'qb-cat-purple', 'qb-cat-amber', 'qb-cat-red', 'qb-cat-teal'
+    ];
+    const TOAST_DOT_MAP = {
+        green: 'qb-dot-green',
+        pink: 'qb-dot-pink',
+        orange: 'qb-dot-orange',
+        blue: 'qb-dot-blue'
+    };
 
     let presetEditsData = {};
     let setsLib = null;
@@ -155,17 +149,19 @@ const QuizBlock = (function() {
             });
         }
     } catch (e) {
-        console.warn("Failed to parse preset edits from localStorage:", e);
+        console.warn("Failed to parse saved starter edits:", e);
     }
 
     let state = createDefaultState();
-
     let isEditMode = sessionStorage.getItem(SESSION_KEY_EDIT) === 'true';
+    let isMuted = localStorage.getItem(STORAGE_KEY_MUTED) === 'true';
     let currentEdit = { r: 0, c: 0 };
     let currentPlayTile = { r: 0, c: 0, points: 100 };
-    let hasUserInteracted = false;
+    let currentEditImg = '';
+    let winnerShownForSession = false;
+
     let setupConfig = {
-        mode: 'new', // 'new' or 'configure'
+        mode: 'new',
         gameName: 'Classroom Quiz',
         cols: 5,
         rows: 5,
@@ -177,7 +173,67 @@ const QuizBlock = (function() {
     let presetsData = [];
     let timerInterval = null;
     let timerRemaining = 15;
+    let timerEndAt = null;
+    let timerPaused = false;
+    let lastTickSecond = -1;
     let toastTimeout = null;
+
+    // --- Lazy Web Audio SFX Engine ---
+    let audioCtx = null;
+
+    function getAudioCtx() {
+        if (isMuted || IS_PLAYER_WINDOW) return null;
+        if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return null;
+            audioCtx = new Ctx();
+        }
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+    }
+
+    function playTone(freq, duration, type = 'sine', gainVal = 0.08, delay = 0, freqEnd = null) {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const start = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, start);
+        if (freqEnd) osc.frequency.exponentialRampToValueAtTime(freqEnd, start + duration);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(gainVal, start + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + duration + 0.02);
+    }
+
+    const SFX = {
+        open:      () => { playTone(440, 0.1, 'triangle', 0.07, 0); playTone(587.33, 0.14, 'triangle', 0.07, 0.06); },
+        bonus:     () => { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.18, 'triangle', 0.09, i * 0.07)); },
+        tick:      () => { playTone(880, 0.05, 'sine', 0.05, 0); },
+        timeout:   () => { playTone(220, 0.28, 'sawtooth', 0.08, 0, 140); playTone(185, 0.35, 'sawtooth', 0.08, 0.18, 110); },
+        reveal:    () => { playTone(523.25, 0.12, 'triangle', 0.08, 0); playTone(783.99, 0.22, 'triangle', 0.08, 0.08); },
+        scoreUp:   () => { playTone(587.33, 0.09, 'sine', 0.08, 0); playTone(880, 0.16, 'sine', 0.08, 0.06); },
+        scoreDown: () => { playTone(293.66, 0.14, 'triangle', 0.07, 0, 200); },
+        win:       () => { [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.22, 'triangle', 0.09, i * 0.09)); }
+    };
+
+    function fireConfetti(opts = {}) {
+        if (typeof window.confetti !== 'function' || IS_PLAYER_WINDOW) return;
+        try {
+            window.confetti({
+                particleCount: opts.particleCount || 70,
+                spread: opts.spread || 65,
+                origin: opts.origin || { y: 0.65 },
+                disableForReducedMotion: true
+            });
+        } catch (_) {}
+    }
 
     // --- BroadcastChannel Student View ---
     const BROADCAST_CHANNEL = 'quiz-block-sync';
@@ -186,7 +242,6 @@ const QuizBlock = (function() {
     const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(BROADCAST_CHANNEL) : null;
     const SYNC_SESSION_ID = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     let syncSeq = 0;
-    let timerEndAt = null;
     let studentLastSid = null;
     let studentLastSeq = 0;
     let studentTimerInterval = null;
@@ -199,19 +254,22 @@ const QuizBlock = (function() {
         open: false,
         answerRevealed: false,
         timerRunning: false,
+        timerPaused: false,
         cat: '',
         points: 100,
         q: '',
         a: '',
+        img: '',
         bonus: false
     };
 
-    // --- DOM Elements ---
+    // --- Cached DOM Elements ---
     const els = {
         grid: document.getElementById('game-board'),
         cats: document.getElementById('category-row'),
         scores: document.getElementById('scoreboard-container'),
         status: document.getElementById('status-indicator'),
+        boardProgressPill: document.getElementById('board-progress-pill'),
         saveDot: document.getElementById('save-dot'),
         saveText: document.getElementById('save-text'),
         gameTitleText: document.getElementById('current-game-title-text'),
@@ -220,6 +278,8 @@ const QuizBlock = (function() {
         designProgressBadge: document.getElementById('design-progress-badge'),
         designColsCount: document.getElementById('design-cols-count'),
         designRowsCount: document.getElementById('design-rows-count'),
+        fsEnterIcon: document.getElementById('icon-fs-enter'),
+        fsExitIcon: document.getElementById('icon-fs-exit'),
         toast: {
             wrapper: document.getElementById('toast-notification'),
             dot: document.getElementById('toast-dot'),
@@ -231,8 +291,7 @@ const QuizBlock = (function() {
             presetsCount: document.getElementById('presets-count'),
             resumeBanner: document.getElementById('resume-game-banner'),
             resumeTitle: document.getElementById('resume-game-title'),
-            resumeMeta: document.getElementById('resume-game-meta'),
-            syncBadge: document.getElementById('landing-sync-badge')
+            resumeMeta: document.getElementById('resume-game-meta')
         },
         gameWrappers: [
             document.getElementById('game-header'),
@@ -241,9 +300,16 @@ const QuizBlock = (function() {
         ],
         modals: {
             play: document.getElementById('modal-play'),
+            playCard: document.getElementById('modal-play-card'),
             edit: document.getElementById('modal-edit'),
             system: document.getElementById('modal-system'),
-            setup: document.getElementById('modal-setup')
+            setup: document.getElementById('modal-setup'),
+            winner: document.getElementById('modal-winner')
+        },
+        winner: {
+            heading: document.getElementById('winner-heading'),
+            subtitle: document.getElementById('winner-subtitle'),
+            standings: document.getElementById('winner-standings')
         },
         play: {
             q: document.getElementById('view-question'),
@@ -258,6 +324,8 @@ const QuizBlock = (function() {
             timerBar: document.getElementById('timer-bar'),
             timerReadout: document.getElementById('play-timer-readout'),
             timerBtnLabel: document.getElementById('btn-timer-label'),
+            timerPauseBtn: document.getElementById('btn-timer-pause'),
+            timerPauseLabel: document.getElementById('btn-timer-pause-label'),
             awardPointsLabel: document.getElementById('play-award-points-label'),
             awardTeams: document.getElementById('play-award-teams')
         },
@@ -292,55 +360,73 @@ const QuizBlock = (function() {
         }
     };
 
-    function safeCreateIcons() {
+    function safeCreateIcons(root) {
         if (typeof window.lucide !== 'undefined' && typeof window.lucide.createIcons === 'function') {
             try {
-                window.lucide.createIcons();
+                if (root && root instanceof Element) {
+                    window.lucide.createIcons({ nameAttr: 'data-lucide', attrs: {}, root });
+                } else {
+                    window.lucide.createIcons();
+                }
             } catch (err) {
-                console.warn("Lucide icon render warning:", err);
+                console.warn("Icon render warning:", err);
             }
         }
     }
 
-    // --- Toast Notification ---
-    function showToast(message, colorClass = 'bg-brand-green') {
+    function showToast(message, tone = 'green') {
         if (!els.toast.wrapper) return;
         if (toastTimeout) clearTimeout(toastTimeout);
+        const dotClass = TOAST_DOT_MAP[tone] || (tone.startsWith('qb-dot-') ? tone : 'qb-dot-green');
         els.toast.text.textContent = message;
-        els.toast.dot.className = `w-3 h-3 rounded-full ${colorClass} border-2 border-brand-dark`;
+        els.toast.dot.className = `w-3 h-3 rounded-full ${dotClass} border-2 border-line`;
         els.toast.wrapper.classList.remove('hidden');
         toastTimeout = setTimeout(() => {
             els.toast.wrapper.classList.add('hidden');
         }, 2200);
     }
 
-    function updateSaveStatusUI(statusText, dotColor = 'bg-brand-green') {
-        if (els.saveText) els.saveText.textContent = statusText;
-        if (els.saveDot) els.saveDot.className = `w-1.5 h-1.5 rounded-full ${dotColor} inline-block`;
+    function syncSoundUI() {
+        document.querySelectorAll('.icon-sound-on').forEach(el => el.classList.toggle('hidden', isMuted));
+        document.querySelectorAll('.icon-sound-off').forEach(el => el.classList.toggle('hidden', !isMuted));
+    }
+
+    function toggleSound() {
+        isMuted = !isMuted;
+        safeSetStorage(STORAGE_KEY_MUTED, isMuted ? 'true' : 'false');
+        syncSoundUI();
+        showToast(isMuted ? 'Sound muted' : 'Sound on', isMuted ? 'orange' : 'green');
+        if (!isMuted) SFX.open();
+    }
+
+    function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen?.().catch(() => {});
+        } else {
+            document.exitFullscreen?.().catch(() => {});
+        }
+    }
+
+    function syncFullscreenUI() {
+        const isFs = Boolean(document.fullscreenElement);
+        if (els.fsEnterIcon) els.fsEnterIcon.classList.toggle('hidden', isFs);
+        if (els.fsExitIcon) els.fsExitIcon.classList.toggle('hidden', !isFs);
     }
 
     // --- BroadcastChannel Sync Helpers ---
     function publishStudentMessage(msg) {
         if (IS_PLAYER_WINDOW || !msg) return;
-        const envelope = {
-            ...msg,
-            _sid: SYNC_SESSION_ID,
-            _seq: ++syncSeq
-        };
+        const envelope = { ...msg, _sid: SYNC_SESSION_ID, _seq: ++syncSeq };
         if (bc) {
             try { bc.postMessage(envelope); } catch (_) {}
         }
-        try {
-            localStorage.setItem(STORAGE_KEY_STUDENT_SYNC, JSON.stringify(envelope));
-        } catch (_) {}
+        safeSetStorage(STORAGE_KEY_STUDENT_SYNC, JSON.stringify(envelope));
     }
 
     function broadcastState(options = {}) {
         if (IS_PLAYER_WINDOW) return;
-
         const now = performance.now();
         const minInterval = options.immediate ? 0 : 16;
-
         if (_broadcastThrottle) clearTimeout(_broadcastThrottle);
 
         const doBroadcast = () => {
@@ -365,6 +451,7 @@ const QuizBlock = (function() {
             type: 'state-update',
             view: isOnLanding ? 'landing' : 'board',
             isDark: document.documentElement.classList.contains('dark'),
+            theme: document.documentElement.getAttribute('data-theme') || '',
             gameName: state.gameName,
             categories: state.categories,
             teams: state.teams,
@@ -377,9 +464,10 @@ const QuizBlock = (function() {
                 open: playModalState.open,
                 answerRevealed: playModalState.answerRevealed,
                 timerRunning: playModalState.timerRunning,
+                timerPaused: playModalState.timerPaused,
                 timerRemaining,
                 timerTotal: duration,
-                timerEndAt: playModalState.timerRunning ? timerEndAt : null,
+                timerEndAt: playModalState.timerRunning && !playModalState.timerPaused ? timerEndAt : null,
                 cat: playModalState.cat,
                 points: playModalState.points,
                 q: playModalState.open ? playModalState.q : '',
@@ -396,9 +484,10 @@ const QuizBlock = (function() {
         publishStudentMessage({
             type: 'timer-tick',
             timerRunning: playModalState.timerRunning,
+            timerPaused: playModalState.timerPaused,
             timerRemaining,
             timerTotal: duration,
-            timerEndAt: playModalState.timerRunning ? timerEndAt : null,
+            timerEndAt: playModalState.timerRunning && !playModalState.timerPaused ? timerEndAt : null,
             answerRevealed: playModalState.answerRevealed
         });
     }
@@ -406,7 +495,7 @@ const QuizBlock = (function() {
     function openStudentView() {
         if (IS_PLAYER_WINDOW) return;
         if (typeof BroadcastChannel === 'undefined') {
-            showToast('Student View is not supported in this browser.', 'bg-brand-pink');
+            showToast('Student View is not supported in this browser.', 'pink');
             return;
         }
         window.open(
@@ -415,7 +504,7 @@ const QuizBlock = (function() {
             'width=1280,height=800,menubar=no,toolbar=no,location=no,status=no'
         );
         broadcastState({ immediate: true });
-        showToast('Opened Student View window', 'bg-brand-blue');
+        showToast('Opened Student View window', 'blue');
     }
 
     function setupStudentWindowUI() {
@@ -460,32 +549,33 @@ const QuizBlock = (function() {
     function applyStudentTimerUI(timerData) {
         if (!timerData) return;
         const total = Number(timerData.timerTotal) > 0 ? Number(timerData.timerTotal) : 15;
-        const rawRem = (timerData.timerRunning && timerData.timerEndAt)
+        const paused = Boolean(timerData.timerPaused);
+        const rawRem = (timerData.timerRunning && !paused && timerData.timerEndAt)
             ? Math.ceil((Number(timerData.timerEndAt) - Date.now()) / 1000)
             : Number(timerData.timerRemaining ?? total);
         const rem = Math.max(0, Math.min(total, Number.isFinite(rawRem) ? rawRem : total));
-        const running = Boolean(timerData.timerRunning && rem > 0);
+        const running = Boolean(timerData.timerRunning && !paused && rem > 0);
         const answerRevealed = Boolean(timerData.answerRevealed);
 
         if (els.play.timerReadout) {
-            if (rem <= 0 && !running && !answerRevealed && total > 0) {
+            if (rem <= 0 && !running && !paused && !answerRevealed && total > 0) {
                 els.play.timerReadout.textContent = "TIME'S UP!";
+            } else if (paused) {
+                els.play.timerReadout.textContent = `${rem}s ❚❚`;
             } else {
                 els.play.timerReadout.textContent = `${rem}s`;
             }
-            const urgent = rem > 0 ? (rem <= 5 && running) : (!answerRevealed && rem === 0);
-            els.play.timerReadout.classList.toggle('bg-brand-red', urgent);
-            els.play.timerReadout.classList.toggle('text-white', urgent);
+            const urgent = rem > 0 ? (rem <= 5 && running) : (!answerRevealed && !paused && rem === 0);
             els.play.timerReadout.classList.toggle('timer-urgent', urgent);
         }
 
         if (els.play.timerBar) {
-            const pct = running
+            const pct = (running || paused)
                 ? Math.max(0, Math.min(100, (rem / total) * 100))
                 : (rem === 0 && !answerRevealed ? 0 : 100);
-            els.play.timerBar.style.transition = running ? 'width 1s linear' : 'none';
+            els.play.timerBar.style.transition = running ? 'width 0.35s linear' : 'none';
             els.play.timerBar.style.width = `${pct}%`;
-            els.play.timerBar.className = `h-full w-full ${rem <= 5 && (running || (rem === 0 && !answerRevealed)) ? 'bg-brand-red' : 'bg-brand-orange'}`;
+            els.play.timerBar.classList.toggle('timer-bar-urgent', rem <= 5 && (running || (rem === 0 && !answerRevealed && !paused)));
         }
     }
 
@@ -494,11 +584,12 @@ const QuizBlock = (function() {
             clearInterval(studentTimerInterval);
             studentTimerInterval = null;
         }
-        if (timerData && timerData.timerRunning && timerData.timerEndAt) {
+        if (timerData && timerData.timerRunning && !timerData.timerPaused && timerData.timerEndAt) {
             studentTimerState = {
                 timerEndAt: Number(timerData.timerEndAt),
                 timerTotal: Number(timerData.timerTotal) || 15,
-                answerRevealed: Boolean(timerData.answerRevealed)
+                answerRevealed: Boolean(timerData.answerRevealed),
+                timerPaused: false
             };
             studentTimerInterval = setInterval(() => {
                 if (!studentTimerState) {
@@ -511,9 +602,7 @@ const QuizBlock = (function() {
                     timerRunning: rem > 0,
                     timerRemaining: rem
                 });
-                if (rem <= 0) {
-                    stopStudentTimer();
-                }
+                if (rem <= 0) stopStudentTimer();
             }, 250);
         } else {
             studentTimerState = null;
@@ -539,6 +628,9 @@ const QuizBlock = (function() {
         if (payload.type !== 'state-update') return;
 
         document.documentElement.classList.toggle('dark', Boolean(payload.isDark));
+        if (payload.theme) {
+            document.documentElement.setAttribute('data-theme', payload.theme);
+        }
 
         const waiting = document.getElementById('student-waiting-overlay');
         if (payload.view === 'landing') {
@@ -567,9 +659,10 @@ const QuizBlock = (function() {
 
         if (Array.isArray(payload.tilePoints)) {
             state.questions = payload.tilePoints.map((row, r) =>
-                row.map((cell, c) => ({
+                row.map(cell => ({
                     q: '',
                     a: '',
+                    img: '',
                     points: typeof cell?.points === 'number' ? cell.points : (r + 1) * state.pointMultiplier,
                     bonus: false
                 }))
@@ -578,10 +671,10 @@ const QuizBlock = (function() {
 
         if (els.gameTitleText) els.gameTitleText.textContent = state.gameName;
         if (els.status) {
-            els.status.textContent = 'Live Projection';
-            els.status.className = 'text-[10px] font-bold text-brand-blue uppercase tracking-widest';
+            els.status.textContent = 'Live View';
+            els.status.className = 'text-[10px] font-extrabold text-blue-ink uppercase tracking-widest';
         }
-        if (els.saveText) els.saveText.textContent = 'Synced with Host';
+        if (els.saveText) els.saveText.textContent = 'Connected';
 
         const boardSig = JSON.stringify([state.gameName, state.categories, state.visited, state.pointMultiplier, payload.tilePoints]);
         const scoreSig = JSON.stringify([state.teams, state.scores, state.pointMultiplier]);
@@ -607,9 +700,8 @@ const QuizBlock = (function() {
             els.play.text.classList.toggle('hidden', !qText && hasImg);
             els.play.answer.textContent = play.a || '';
             setPlayImage(play.img || '');
-            if (els.play.bonusBadge) {
-                els.play.bonusBadge.classList.toggle('hidden', !play.bonus);
-            }
+            if (els.play.bonusBadge) els.play.bonusBadge.classList.toggle('hidden', !play.bonus);
+            if (els.modals.playCard) els.modals.playCard.classList.toggle('modal-bonus-glow', Boolean(play.bonus));
 
             if (play.answerRevealed) {
                 els.play.q.classList.add('hidden');
@@ -623,26 +715,111 @@ const QuizBlock = (function() {
 
             applyStudentTimerUI(play);
             syncStudentTimerInterval(play);
-
             els.modals.play.classList.remove('hidden');
         } else {
             stopStudentTimer();
             els.modals.play.classList.add('hidden');
         }
+    }
 
-        if (boardChanged || scoreChanged) {
-            safeCreateIcons();
+    // --- Event Delegation Setup ---
+    function bindDelegatedEvents() {
+        if (els.cats) {
+            els.cats.addEventListener('click', (e) => {
+                if (!isEditMode || IS_PLAYER_WINDOW) return;
+                const catEl = e.target.closest('[data-cat-idx]');
+                if (!catEl) return;
+                const idx = parseInt(catEl.dataset.catIdx, 10);
+                if (Number.isNaN(idx)) return;
+                const cat = state.categories[idx];
+                showSystemModal({
+                    type: 'prompt',
+                    title: 'Rename Category',
+                    message: `Enter a new name for "${cat}":`,
+                    defaultValue: cat,
+                    onConfirm: (val) => {
+                        if (val && val.trim()) {
+                            state.categories[idx] = val.trim();
+                            save({ immediate: true, markEdited: true, toastMsg: 'Category renamed!' });
+                            renderBoard();
+                        }
+                    }
+                });
+            });
         }
+
+        if (els.grid) {
+            els.grid.addEventListener('click', (e) => {
+                if (IS_PLAYER_WINDOW) return;
+                const btn = e.target.closest('[data-tile-r]');
+                if (!btn || btn.disabled) return;
+                const r = parseInt(btn.dataset.tileR, 10);
+                const c = parseInt(btn.dataset.tileC, 10);
+                if (!Number.isNaN(r) && !Number.isNaN(c)) handleTileClick(r, c);
+            });
+        }
+
+        if (els.scores) {
+            els.scores.addEventListener('click', (e) => {
+                if (IS_PLAYER_WINDOW) return;
+                const btn = e.target.closest('[data-score-action]');
+                if (!btn) return;
+                const idx = parseInt(btn.dataset.teamIdx, 10);
+                if (Number.isNaN(idx)) return;
+                const action = btn.dataset.scoreAction;
+                if (action === 'rename') renameTeam(idx);
+                else if (action === 'edit') editScore(idx);
+                else if (action === 'mod') modScore(idx, parseInt(btn.dataset.delta, 10) || 0);
+            });
+        }
+
+        if (els.play.awardTeams) {
+            els.play.awardTeams.addEventListener('click', (e) => {
+                if (IS_PLAYER_WINDOW) return;
+                const btn = e.target.closest('[data-award-idx]');
+                if (!btn) return;
+                const idx = parseInt(btn.dataset.awardIdx, 10);
+                const delta = parseInt(btn.dataset.awardDelta, 10) || 0;
+                if (!Number.isNaN(idx)) modScore(idx, delta);
+            });
+        }
+
+        if (els.landing.presetsList) {
+            els.landing.presetsList.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-preset-action]');
+                if (!btn) return;
+                const id = btn.dataset.presetId;
+                const action = btn.dataset.presetAction;
+                if (!id) return;
+                if (action === 'load') loadPreset(id, false);
+                else if (action === 'edit') loadPreset(id, true);
+                else if (action === 'reset') resetPresetToDefault(id, btn.dataset.presetName || 'Starter Set');
+            });
+        }
+
+        // Clean teardown of timers and BroadcastChannel
+        window.addEventListener('pagehide', () => {
+            if (timerInterval) clearInterval(timerInterval);
+            if (studentTimerInterval) clearInterval(studentTimerInterval);
+            if (toastTimeout) clearTimeout(toastTimeout);
+            if (_broadcastThrottle) clearTimeout(_broadcastThrottle);
+            if (bc) {
+                try { bc.close(); } catch (_) {}
+            }
+        });
+
+        document.addEventListener('fullscreenchange', syncFullscreenUI);
     }
 
     // --- Core Init ---
     async function init() {
-        // Restore legacy theme preference if theme_quiz-block is unset
         if (!localStorage.getItem('theme_quiz-block') && localStorage.getItem(STORAGE_KEY_THEME)) {
             const legacy = localStorage.getItem(STORAGE_KEY_THEME);
-            localStorage.setItem('theme_quiz-block', legacy);
+            safeSetStorage('theme_quiz-block', legacy);
             if (window.KlassKitTheme) window.KlassKitTheme.applyMode(legacy === 'dark');
         }
+
+        syncSoundUI();
 
         if (IS_PLAYER_WINDOW) {
             setupStudentWindowUI();
@@ -683,14 +860,16 @@ const QuizBlock = (function() {
             };
         }
 
+        // Re-broadcast theme changes when user picks from 10-theme palette picker
+        window.addEventListener('klasskit:themechange', () => broadcastState({ immediate: true }));
+
         state = normalizeState(state);
+        bindDelegatedEvents();
         setupKeyboardShortcuts();
         bindEditImageEvents();
         safeCreateIcons();
 
-        // Fetch presets first
         await fetchPresets();
-
         initSetsLibrary();
 
         isHydrating = true;
@@ -706,7 +885,6 @@ const QuizBlock = (function() {
             isHydrating = false;
         }
 
-        // If the user refreshed the page while on the board, keep them on the board
         if (sessionStorage.getItem(SESSION_KEY_VIEW) === 'board') {
             hideLandingPage();
         } else {
@@ -714,7 +892,7 @@ const QuizBlock = (function() {
             showLandingPage();
         }
 
-        // Run legacy import & cloud auth/sync in background
+        // Auth guard & background cloud sync
         try {
             if (typeof requireAuth === 'function') {
                 await requireAuth();
@@ -731,7 +909,7 @@ const QuizBlock = (function() {
                 renderLandingPage();
             }
         } catch (e) {
-            console.warn("Cloud auth/load failed or bypassed in Sandbox mode.", e);
+            console.warn("Cloud sign-in/load skipped or unavailable:", e);
         }
     }
 
@@ -741,14 +919,14 @@ const QuizBlock = (function() {
             if (response.ok) {
                 presetsData = await response.json();
             } else {
-                console.warn('Failed to load presets.json');
+                console.warn('Failed to load starter sets');
             }
         } catch (error) {
-            console.error('Error fetching presets:', error);
+            console.error('Error loading starter sets:', error);
         }
     }
 
-    // --- KlassKitSets Standardized Persistence & Cloud Sync ---
+    // --- KlassKitSets Persistence & Cloud Sync ---
     function mergePresetEdits(localEdits, cloudEdits) {
         const merged = { ...(localEdits || {}) };
         if (cloudEdits && typeof cloudEdits === 'object') {
@@ -764,8 +942,8 @@ const QuizBlock = (function() {
     }
 
     function getQuizBlockWorkspace() {
-        const ws = normalizeState(JSON.parse(JSON.stringify(state)));
-        ws.presetEdits = JSON.parse(JSON.stringify(presetEditsData || {}));
+        const ws = normalizeState(cloneData(state));
+        ws.presetEdits = cloneData(presetEditsData || {});
         ws.updatedAt = state.updatedAt || Date.now();
         return ws;
     }
@@ -776,9 +954,10 @@ const QuizBlock = (function() {
             const src = ws && typeof ws === 'object' ? ws : {};
             if (src.presetEdits && typeof src.presetEdits === 'object') {
                 presetEditsData = mergePresetEdits(presetEditsData, src.presetEdits);
-                localStorage.setItem(STORAGE_KEY_PRESET_EDITS, JSON.stringify(presetEditsData));
+                safeSetStorage(STORAGE_KEY_PRESET_EDITS, JSON.stringify(presetEditsData));
             }
             state = normalizeState(src);
+            winnerShownForSession = false;
             if (ctx?.record?.title) {
                 state.gameName = ctx.record.title;
                 state.activeGameId = ctx.record.id;
@@ -823,31 +1002,19 @@ const QuizBlock = (function() {
             hydrateCloudSet: (rec) => {
                 const norm = normalizeState(rec?.state || rec);
                 const cleanTitle = rec?.title || rec?.name || norm.gameName || 'Custom Quiz';
-                return {
-                    ...rec,
-                    ...norm,
-                    id: rec?.id,
-                    title: cleanTitle,
-                    name: cleanTitle
-                };
+                return { ...rec, ...norm, id: rec?.id, title: cleanTitle, name: cleanTitle };
             },
-            onToast: (msg, type) => showToast(msg, type === 'error' ? 'bg-brand-pink' : (type === 'info' ? 'bg-brand-blue' : 'bg-brand-green')),
+            onToast: (msg, type) => showToast(msg, type === 'error' ? 'pink' : (type === 'info' ? 'blue' : 'green')),
             getWorkspace: getQuizBlockWorkspace,
             serializeSet: (ws, title) => {
-                const norm = normalizeState(JSON.parse(JSON.stringify(ws || {})));
+                const norm = normalizeState(cloneData(ws || {}));
                 norm.gameName = title;
-                norm.presetEdits = undefined;
                 delete norm.presetEdits;
-                return {
-                    ...norm,
-                    name: title,
-                    title,
-                    timestamp: Date.now()
-                };
+                return { ...norm, name: title, title, timestamp: Date.now() };
             },
             deserializeSet: (rec) => {
                 const rawState = (rec && rec.state && typeof rec.state === 'object') ? rec.state : rec;
-                const norm = normalizeState(JSON.parse(JSON.stringify(rawState || {})));
+                const norm = normalizeState(cloneData(rawState || {}));
                 norm.gameName = rec.title || rec.name || norm.gameName || 'Custom Quiz';
                 norm.activeGameId = rec.id || norm.activeGameId || null;
                 return norm;
@@ -868,6 +1035,7 @@ const QuizBlock = (function() {
                     state = createDefaultState();
                     state.hasCustomEdits = true;
                     isEditMode = true;
+                    winnerShownForSession = false;
                     hideLandingPage();
                 } finally {
                     isHydrating = false;
@@ -876,7 +1044,7 @@ const QuizBlock = (function() {
             onStateChange: (st) => {
                 if (els.saveCustomBtnLabel) {
                     const isLinked = st && st.currentId !== null && !st.hasUnsavedChanges;
-                    els.saveCustomBtnLabel.textContent = isLinked ? 'Saved ✓' : 'Save Game';
+                    els.saveCustomBtnLabel.textContent = isLinked ? 'Saved ✓' : 'Save';
                 }
                 if (st && st.currentId !== null && st.currentTitle) {
                     state.gameName = st.currentTitle;
@@ -894,14 +1062,15 @@ const QuizBlock = (function() {
                         if (!g || typeof g !== 'object') continue;
                         const norm = normalizeState(g.state || g);
                         const title = g.name || norm.gameName || 'Custom Quiz';
+                        const ts = g.timestamp || norm.updatedAt || Date.now();
                         importedSets.push({
                             ...norm,
                             id: g.id || ('legacy_qb_' + importedSets.length),
                             title,
                             name: title,
-                            createdAt: g.timestamp || norm.updatedAt || Date.now(),
-                            updated: g.timestamp || norm.updatedAt || Date.now(),
-                            updatedAt: g.timestamp || norm.updatedAt || Date.now()
+                            createdAt: ts,
+                            updated: ts,
+                            updatedAt: ts
                         });
                     }
                 };
@@ -920,7 +1089,7 @@ const QuizBlock = (function() {
                         }
                         if (parsed?.presetEdits && typeof parsed.presetEdits === 'object') {
                             presetEditsData = mergePresetEdits(presetEditsData, parsed.presetEdits);
-                            localStorage.setItem(STORAGE_KEY_PRESET_EDITS, JSON.stringify(presetEditsData));
+                            safeSetStorage(STORAGE_KEY_PRESET_EDITS, JSON.stringify(presetEditsData));
                         }
                         const normWs = normalizeState(parsed);
                         workspace = { ...normWs, presetEdits: presetEditsData, updatedAt: normWs.updatedAt || Date.now() };
@@ -936,7 +1105,7 @@ const QuizBlock = (function() {
                 if (!raw || typeof raw !== 'object') return {};
                 if (raw.presetEdits && typeof raw.presetEdits === 'object') {
                     presetEditsData = mergePresetEdits(presetEditsData, raw.presetEdits);
-                    localStorage.setItem(STORAGE_KEY_PRESET_EDITS, JSON.stringify(presetEditsData));
+                    safeSetStorage(STORAGE_KEY_PRESET_EDITS, JSON.stringify(presetEditsData));
                 }
                 if (raw.workspace || Array.isArray(raw.sets) || raw.meta || raw.deletedIds) {
                     return {
@@ -949,14 +1118,15 @@ const QuizBlock = (function() {
                 const mappedSets = Array.isArray(raw.customGames) ? raw.customGames.map((g, i) => {
                     const norm = normalizeState(g.state || g);
                     const title = g.name || norm.gameName || 'Custom Quiz';
+                    const ts = g.timestamp || norm.updatedAt || Date.now();
                     return {
                         ...norm,
                         id: g.id || `cloud_qb_${i}`,
                         title,
                         name: title,
-                        createdAt: g.timestamp || norm.updatedAt || Date.now(),
-                        updated: g.timestamp || norm.updatedAt || Date.now(),
-                        updatedAt: g.timestamp || norm.updatedAt || Date.now()
+                        createdAt: ts,
+                        updated: ts,
+                        updatedAt: ts
                     };
                 }) : [];
                 const normCloud = normalizeState(raw);
@@ -971,7 +1141,7 @@ const QuizBlock = (function() {
             },
             buildCloudPayload: ({ workspace, sets, meta, deletedIds, useToolSetsTable }) => {
                 const ws = normalizeState(workspace || state);
-                const editsClone = JSON.parse(JSON.stringify(presetEditsData || {}));
+                const editsClone = cloneData(presetEditsData || {});
                 if (useToolSetsTable) {
                     return {
                         workspace: workspace || ws,
@@ -1005,14 +1175,13 @@ const QuizBlock = (function() {
     function save(options = {}) {
         const { immediate = false, markEdited = false, toastMsg = null } = options;
         if (isHydrating) return;
-        hasUserInteracted = true;
         state.updatedAt = Date.now();
 
         if (markEdited) {
             state.hasCustomEdits = true;
             if (state.sourcePresetId) {
-                presetEditsData[state.sourcePresetId] = normalizeState(JSON.parse(JSON.stringify(state)));
-                localStorage.setItem(STORAGE_KEY_PRESET_EDITS, JSON.stringify(presetEditsData));
+                presetEditsData[state.sourcePresetId] = normalizeState(cloneData(state));
+                safeSetStorage(STORAGE_KEY_PRESET_EDITS, JSON.stringify(presetEditsData));
             }
         }
 
@@ -1020,13 +1189,10 @@ const QuizBlock = (function() {
         if (setsLib) {
             setsLib.markDirty({ immediateCloud: Boolean(immediate) });
         }
-
-        if (toastMsg) {
-            showToast(toastMsg, 'bg-brand-green');
-        }
+        if (toastMsg) showToast(toastMsg, 'green');
     }
 
-    // --- Helper: Board stats ---
+    // --- Board Stats ---
     function isTilePlaceholder(cell) {
         const hasText = Boolean(cell && cell.q && cell.q.trim() !== '' && cell.q.trim() !== 'Edit Me');
         const hasImg = Boolean(cell && cell.img && cell.img.trim());
@@ -1043,12 +1209,8 @@ const QuizBlock = (function() {
             for (let c = 0; c < cols; c++) {
                 total++;
                 const cell = targetState.questions[r] && targetState.questions[r][c];
-                if (!isTilePlaceholder(cell)) {
-                    edited++;
-                }
-                if (targetState.visited && targetState.visited[r] && targetState.visited[r][c]) {
-                    played++;
-                }
+                if (!isTilePlaceholder(cell)) edited++;
+                if (targetState.visited && targetState.visited[r] && targetState.visited[r][c]) played++;
             }
         }
         return { rows, cols, total, edited, played };
@@ -1061,23 +1223,23 @@ const QuizBlock = (function() {
         if (els.saveCustomBtnLabel) {
             const st = setsLib ? setsLib.getState() : null;
             const isLinked = st && st.currentId !== null && !st.hasUnsavedChanges;
-            els.saveCustomBtnLabel.textContent = isLinked ? 'Saved ✓' : 'Save Game';
+            els.saveCustomBtnLabel.textContent = isLinked ? 'Saved ✓' : 'Save';
         }
         const stats = getBoardStats(state);
+        if (els.boardProgressPill) {
+            els.boardProgressPill.textContent = `${stats.played}/${stats.total} played`;
+        }
         if (els.designProgressBadge) {
-            els.designProgressBadge.textContent = `${stats.edited} / ${stats.total} Tiles Ready`;
+            els.designProgressBadge.textContent = `${stats.edited} / ${stats.total} Ready`;
         }
-        if (els.designColsCount) {
-            els.designColsCount.textContent = String(stats.cols);
-        }
-        if (els.designRowsCount) {
-            els.designRowsCount.textContent = String(stats.rows);
-        }
+        if (els.designColsCount) els.designColsCount.textContent = String(stats.cols);
+        if (els.designRowsCount) els.designRowsCount.textContent = String(stats.rows);
     }
 
-    // --- Landing Page Logic ---
+    // --- Landing Page ---
     function showLandingPage() {
         stopTimer();
+        closeWinnerModal();
         sessionStorage.setItem(SESSION_KEY_VIEW, 'landing');
         renderLandingPage();
         els.landing.page.classList.remove('hidden');
@@ -1092,26 +1254,24 @@ const QuizBlock = (function() {
         sessionStorage.setItem(SESSION_KEY_VIEW, 'board');
         sessionStorage.setItem(SESSION_KEY_EDIT, isEditMode ? 'true' : 'false');
         els.landing.page.classList.add('hidden');
-        els.gameWrappers[0].classList.replace('hidden', 'flex'); // header
-        els.gameWrappers[1].classList.replace('hidden', 'flex'); // main
-        els.gameWrappers[2].classList.remove('hidden'); // footer
+        els.gameWrappers[0].classList.replace('hidden', 'flex');
+        els.gameWrappers[1].classList.replace('hidden', 'flex');
+        els.gameWrappers[2].classList.remove('hidden');
 
         updateHeaderTitleAndMeta();
         updateEditUI();
         renderBoard();
         renderScoreboard();
-        safeCreateIcons();
+        safeCreateIcons(els.gameWrappers[0]);
         broadcastState({ immediate: true });
     }
 
     function resumeCurrentGame(openInEditMode = false) {
-        hasUserInteracted = true;
         isEditMode = Boolean(openInEditMode);
         hideLandingPage();
     }
 
     function renderLandingPage() {
-        // 1. Resume Current Game Banner
         const stats = getBoardStats(state);
         const hasActiveSession = state.updatedAt > 0 || state.hasCustomEdits || stats.edited > 0 || stats.played > 0;
         if (els.landing.resumeBanner) {
@@ -1124,14 +1284,14 @@ const QuizBlock = (function() {
             }
         }
 
-        // 2. Render Built-in Presets
-        els.landing.presetsList.innerHTML = '';
         if (els.landing.presetsCount) {
             els.landing.presetsCount.textContent = String(presetsData.length);
         }
+
         if (presetsData.length === 0) {
-            els.landing.presetsList.innerHTML = '<div class="text-center text-sm font-bold text-slate-400 p-4">No presets found.</div>';
+            els.landing.presetsList.innerHTML = '<div class="text-center text-sm font-bold text-ink-muted p-4">No starter sets found.</div>';
         } else {
+            const frag = document.createDocumentFragment();
             presetsData.forEach(preset => {
                 const wrapper = document.createElement('div');
                 wrapper.className = "flex gap-1.5 w-full min-w-0 items-stretch";
@@ -1139,53 +1299,63 @@ const QuizBlock = (function() {
                 const hasPresetEdits = Boolean(presetEditsData[preset.id]);
                 const effectiveState = hasPresetEdits ? presetEditsData[preset.id] : preset.state;
                 const catCount = effectiveState && Array.isArray(effectiveState.categories) ? effectiveState.categories.length : 5;
+                const rowCount = effectiveState && Array.isArray(effectiveState.questions) ? effectiveState.questions.length : 5;
 
                 const btn = document.createElement('button');
-                btn.className = "btn-chunky flex-1 min-w-0 text-left p-2.5 bg-brand-chalk dark:bg-slate-700 rounded-xl border-2 border-brand-dark hover:bg-brand-blue hover:text-white transition-all group relative overflow-hidden";
+                btn.type = 'button';
+                btn.dataset.presetAction = 'load';
+                btn.dataset.presetId = preset.id;
+                btn.className = "btn-chunky flex-1 min-w-0 text-left p-2.5 bg-card rounded-xl border-2 border-line hover:bg-blue hover:text-on-blue transition-colors group relative overflow-hidden";
                 btn.innerHTML = `
                     <div class="flex items-center gap-2.5 min-w-0">
-                        <div class="p-2 bg-brand-blue/10 rounded-lg group-hover:bg-white/20 shrink-0">
-                            <i data-lucide="layout" class="w-4 h-4 text-brand-blue group-hover:text-white"></i>
+                        <div class="p-2 bg-surface-muted rounded-lg border border-line-muted group-hover:bg-card/20 shrink-0">
+                            <i data-lucide="layout-grid" class="w-4 h-4 text-blue-ink group-hover:text-on-blue"></i>
                         </div>
                         <div class="min-w-0 flex-1 overflow-hidden">
                             <div class="flex items-center justify-between gap-1.5">
-                                <h4 class="font-heading font-bold text-sm text-brand-dark dark:text-brand-chalk group-hover:text-white truncate">${escapeHtml(effectiveState.gameName || preset.name)}</h4>
-                                <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded ${hasPresetEdits ? 'bg-brand-pink text-white' : 'bg-brand-blue/10 text-brand-blue'} group-hover:bg-white/20 group-hover:text-white shrink-0">${hasPresetEdits ? 'Edited' : `${catCount} Cats`}</span>
+                                <h4 class="font-heading font-bold text-sm text-ink group-hover:text-on-blue truncate">${escapeHtml(effectiveState.gameName || preset.name)}</h4>
+                                <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded ${hasPresetEdits ? 'bg-pink text-on-pink' : 'bg-surface-muted text-ink-muted'} group-hover:bg-card/20 group-hover:text-on-blue shrink-0">${hasPresetEdits ? 'Edited' : `${catCount}×${rowCount}`}</span>
                             </div>
-                            <p class="text-[11px] opacity-65 group-hover:opacity-100 truncate">${escapeHtml(preset.description || 'Pre-made classroom quiz.')}</p>
+                            <p class="text-[11px] text-ink-muted group-hover:text-on-blue/90 truncate">${escapeHtml(preset.description || 'Ready-to-use classroom quiz.')}</p>
                         </div>
                     </div>
                 `;
-                btn.onclick = () => loadPreset(preset.id, false);
 
                 const editBtn = document.createElement('button');
-                editBtn.className = "btn-chunky px-2.5 bg-white dark:bg-slate-700 text-brand-dark dark:text-white rounded-xl border-2 border-brand-dark hover:bg-brand-pink hover:text-white transition-colors flex items-center justify-center shrink-0";
-                editBtn.title = "Open preset in Design Mode to customize";
+                editBtn.type = 'button';
+                editBtn.dataset.presetAction = 'edit';
+                editBtn.dataset.presetId = preset.id;
+                editBtn.className = "btn-chunky px-2.5 bg-card text-ink rounded-xl border-2 border-line hover:bg-pink hover:text-on-pink transition-colors flex items-center justify-center shrink-0";
+                editBtn.title = "Customize in Design Mode";
+                editBtn.setAttribute('aria-label', `Edit ${preset.name}`);
                 editBtn.innerHTML = `<i data-lucide="edit-3" class="w-4 h-4"></i>`;
-                editBtn.onclick = () => loadPreset(preset.id, true);
 
                 wrapper.appendChild(btn);
                 wrapper.appendChild(editBtn);
 
                 if (hasPresetEdits) {
-                    const resetPresetBtn = document.createElement('button');
-                    resetPresetBtn.className = "btn-chunky px-2 bg-slate-100 dark:bg-slate-600 text-slate-600 dark:text-slate-200 rounded-xl border-2 border-brand-dark hover:bg-brand-orange hover:text-white transition-colors flex items-center justify-center shrink-0";
-                    resetPresetBtn.title = "Restore default preset questions";
-                    resetPresetBtn.innerHTML = `<i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>`;
-                    resetPresetBtn.onclick = () => resetPresetToDefault(preset.id, preset.name);
-                    wrapper.appendChild(resetPresetBtn);
+                    const resetBtn = document.createElement('button');
+                    resetBtn.type = 'button';
+                    resetBtn.dataset.presetAction = 'reset';
+                    resetBtn.dataset.presetId = preset.id;
+                    resetBtn.dataset.presetName = preset.name || 'Starter Set';
+                    resetBtn.className = "btn-chunky px-2 bg-surface-muted text-ink-muted rounded-xl border-2 border-line hover:bg-orange hover:text-on-orange transition-colors flex items-center justify-center shrink-0";
+                    resetBtn.title = "Restore original questions";
+                    resetBtn.setAttribute('aria-label', `Restore ${preset.name}`);
+                    resetBtn.innerHTML = `<i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>`;
+                    wrapper.appendChild(resetBtn);
                 }
 
-                els.landing.presetsList.appendChild(wrapper);
+                frag.appendChild(wrapper);
             });
+            els.landing.presetsList.replaceChildren(frag);
         }
 
-        // 3. Render Sets Library Bar
         if (setsLib) setsLib.renderBar();
-        safeCreateIcons();
+        safeCreateIcons(els.landing.presetsList);
     }
 
-    // --- Game Setup & Board Configuration Modal ---
+    // --- Board Setup / Settings Modal ---
     function startNewBlankGame() {
         const count = setsLib ? setsLib.getSets().length : 0;
         setupConfig = {
@@ -1197,10 +1367,10 @@ const QuizBlock = (function() {
             timer: 15,
             points: 100
         };
-        if (els.setup.title) els.setup.title.textContent = "NEW GAME SETUP";
-        if (els.setup.subtitle) els.setup.subtitle.textContent = "Configure your board and build it in Design Mode";
+        if (els.setup.title) els.setup.title.textContent = "CREATE NEW BOARD";
+        if (els.setup.subtitle) els.setup.subtitle.textContent = "Choose your board size, teams, and timer";
         if (els.setup.nameInput) els.setup.nameInput.value = setupConfig.gameName;
-        if (els.setup.confirmBtn) els.setup.confirmBtn.textContent = "Create & Design";
+        if (els.setup.confirmBtn) els.setup.confirmBtn.textContent = "Create Board";
 
         updateSetupUI();
         els.modals.setup.classList.remove('hidden');
@@ -1218,7 +1388,7 @@ const QuizBlock = (function() {
             points: state.pointMultiplier || 100
         };
         if (els.setup.title) els.setup.title.textContent = "BOARD SETTINGS";
-        if (els.setup.subtitle) els.setup.subtitle.textContent = "Resize categories, rows, teams & timer (keeps existing questions)";
+        if (els.setup.subtitle) els.setup.subtitle.textContent = "Resize categories, rows, teams & timer (keeps existing questions & images)";
         if (els.setup.nameInput) els.setup.nameInput.value = setupConfig.gameName;
         if (els.setup.confirmBtn) els.setup.confirmBtn.textContent = "Apply Settings";
 
@@ -1231,26 +1401,24 @@ const QuizBlock = (function() {
         updateSetupUI();
     }
 
-    function updateSetupButtonGroup(selector, activeVal, activeColorClass) {
+    function updateSetupButtonGroup(selector, activeVal, activeClasses) {
+        const clsList = activeClasses.split(' ');
         document.querySelectorAll(selector).forEach(btn => {
             const val = parseInt(btn.dataset.val, 10);
             const isActive = val === activeVal;
             btn.classList.toggle('active', isActive);
-            btn.classList.remove('bg-brand-orange', 'bg-brand-blue', 'bg-brand-pink', 'bg-brand-green', 'bg-brand-purple', 'text-white', 'bg-white', 'dark:bg-slate-700', 'dark:text-white');
-            if (isActive) {
-                btn.classList.add(activeColorClass, 'text-white');
-            } else {
-                btn.classList.add('bg-white', 'dark:bg-slate-700', 'dark:text-white');
-            }
+            btn.classList.remove('bg-orange', 'text-on-orange', 'bg-blue', 'text-on-blue', 'bg-pink', 'text-on-pink', 'bg-green', 'text-on-green', 'bg-surface-muted', 'text-ink');
+            if (isActive) btn.classList.add(...clsList);
+            else btn.classList.add('bg-surface-muted', 'text-ink');
         });
     }
 
     function updateSetupUI() {
-        updateSetupButtonGroup('.setup-btn-cols', setupConfig.cols, 'bg-brand-orange');
-        updateSetupButtonGroup('.setup-btn-rows', setupConfig.rows, 'bg-brand-pink');
-        updateSetupButtonGroup('.setup-btn-teams', setupConfig.teams, 'bg-brand-blue');
-        updateSetupButtonGroup('.setup-btn-timer', setupConfig.timer, 'bg-brand-purple');
-        updateSetupButtonGroup('.setup-btn-points', setupConfig.points, 'bg-brand-green');
+        updateSetupButtonGroup('.setup-btn-cols', setupConfig.cols, 'bg-orange text-on-orange');
+        updateSetupButtonGroup('.setup-btn-rows', setupConfig.rows, 'bg-pink text-on-pink');
+        updateSetupButtonGroup('.setup-btn-teams', setupConfig.teams, 'bg-blue text-on-blue');
+        updateSetupButtonGroup('.setup-btn-timer', setupConfig.timer, 'bg-orange text-on-orange');
+        updateSetupButtonGroup('.setup-btn-points', setupConfig.points, 'bg-green text-on-green');
     }
 
     function closeSetupModal() {
@@ -1261,7 +1429,6 @@ const QuizBlock = (function() {
         const oldPointStep = state.pointMultiplier || 100;
         state.pointMultiplier = pointStep;
 
-        // 1. Categories
         while (state.categories.length < targetCols) {
             state.categories.push(`Category ${state.categories.length + 1}`);
         }
@@ -1269,7 +1436,6 @@ const QuizBlock = (function() {
             state.categories = state.categories.slice(0, targetCols);
         }
 
-        // 2. Questions & Visited rows/cols
         const newQuestions = Array.from({ length: targetRows }, (_, r) =>
             Array.from({ length: targetCols }, (__, c) => {
                 const existing = state.questions[r] && state.questions[r][c];
@@ -1279,32 +1445,24 @@ const QuizBlock = (function() {
                     return {
                         q: existing.q,
                         a: existing.a,
+                        img: typeof existing.img === 'string' ? existing.img : "",
                         points: existing.points === defaultOldPts ? defaultNewPts : existing.points,
                         bonus: Boolean(existing.bonus)
                     };
                 }
-                return {
-                    q: "Edit Me",
-                    a: "Answer",
-                    points: defaultNewPts,
-                    bonus: false
-                };
+                return { q: "Edit Me", a: "Answer", img: "", points: defaultNewPts, bonus: false };
             })
         );
 
         const newVisited = Array.from({ length: targetRows }, (_, r) =>
-            Array.from({ length: targetCols }, (__, c) => {
-                return Boolean(state.visited[r] && state.visited[r][c]);
-            })
+            Array.from({ length: targetCols }, (__, c) => Boolean(state.visited[r] && state.visited[r][c]))
         );
 
         state.questions = newQuestions;
         state.visited = newVisited;
 
-        // 3. Teams & Scores
         while (state.teams.length < targetTeams) {
-            const idx = state.teams.length + 1;
-            state.teams.push(`Team ${idx}`);
+            state.teams.push(`Team ${state.teams.length + 1}`);
             state.scores.push(0);
         }
         if (state.teams.length > targetTeams) {
@@ -1321,6 +1479,7 @@ const QuizBlock = (function() {
             state.gameName = enteredName;
             state.timerDuration = timer;
             applyBoardResizeNonDestructive(cols, rows, teams, points);
+            winnerShownForSession = false;
             save({ immediate: true, markEdited: true, toastMsg: 'Board settings updated!' });
             closeSetupModal();
             renderBoard();
@@ -1342,15 +1501,15 @@ const QuizBlock = (function() {
             visited: createVisitedGrid(rows, cols),
             scores: Array.from({ length: teams }, () => 0)
         };
+        winnerShownForSession = false;
 
         if (setsLib) {
             setsLib.detachActiveSet();
             setsLib.setActive(null, enteredName, true);
         }
 
-        // Open blank games directly in Design Mode so the teacher can immediately edit tiles
         isEditMode = true;
-        save({ immediate: true, markEdited: true, toastMsg: 'New game created in Design Mode!' });
+        save({ immediate: true, markEdited: true, toastMsg: 'New board ready to edit!' });
         closeSetupModal();
         hideLandingPage();
     }
@@ -1370,7 +1529,7 @@ const QuizBlock = (function() {
         }
 
         applyBoardResizeNonDestructive(nextCols, nextRows, state.teams.length, state.pointMultiplier || 100);
-        save({ immediate: true, markEdited: true, toastMsg: `Board resized to ${nextCols}×${nextRows}` });
+        save({ immediate: true, markEdited: true, toastMsg: `Board size: ${nextCols}×${nextRows}` });
         renderBoard();
     }
 
@@ -1383,7 +1542,7 @@ const QuizBlock = (function() {
             onConfirm: (val) => {
                 if (val && val.trim()) {
                     state.gameName = val.trim();
-                    save({ immediate: true, markEdited: true, toastMsg: 'Quiz title saved!' });
+                    save({ immediate: true, markEdited: true, toastMsg: 'Title updated!' });
                 }
             }
         });
@@ -1393,18 +1552,18 @@ const QuizBlock = (function() {
         const preset = presetsData.find(p => p.id === id);
         if (!preset) return;
 
-        // If the user previously edited this preset, load their saved edits for this preset!
         if (presetEditsData[id]) {
-            state = normalizeState(JSON.parse(JSON.stringify(presetEditsData[id])));
+            state = normalizeState(cloneData(presetEditsData[id]));
             state.sourcePresetId = id;
             state.activeGameId = null;
         } else {
-            state = normalizeState(JSON.parse(JSON.stringify(preset.state)));
+            state = normalizeState(cloneData(preset.state));
             state.gameName = preset.name || state.gameName;
             state.sourcePresetId = id;
             state.activeGameId = null;
             state.hasCustomEdits = false;
         }
+        winnerShownForSession = false;
 
         if (setsLib) {
             setsLib.detachActiveSet();
@@ -1419,14 +1578,14 @@ const QuizBlock = (function() {
     function resetPresetToDefault(presetId, presetName) {
         showSystemModal({
             type: 'confirm',
-            title: 'Restore Default Preset?',
-            message: `Reset "${presetName}" back to its original built-in questions?`,
+            title: 'Restore Original Set?',
+            message: `Reset "${presetName}" back to its original questions?`,
             onConfirm: () => {
                 delete presetEditsData[presetId];
-                localStorage.setItem(STORAGE_KEY_PRESET_EDITS, JSON.stringify(presetEditsData));
+                safeSetStorage(STORAGE_KEY_PRESET_EDITS, JSON.stringify(presetEditsData));
                 if (setsLib) setsLib.markDirty({ immediateCloud: true });
                 renderLandingPage();
-                showToast('Preset restored to default!', 'bg-brand-blue');
+                showToast('Original set restored!', 'blue');
             }
         });
     }
@@ -1443,14 +1602,17 @@ const QuizBlock = (function() {
     function showSystemModal(options) {
         const { type, title, message, defaultValue, onConfirm, extraActions } = options;
 
-        els.sys.title.textContent = title || "Notification";
+        els.sys.title.textContent = title || "Notice";
         els.sys.msg.textContent = message || "";
         els.sys.input.value = defaultValue !== undefined ? defaultValue : "";
         els.sys.input.classList.add('hidden');
-        els.sys.actions.innerHTML = '';
 
-        const colors = { alert: 'bg-brand-blue', confirm: 'bg-brand-orange', prompt: 'bg-brand-pink' };
-        els.sys.header.className = `p-4 border-b-4 border-brand-dark ${colors[type] || 'bg-brand-dark'}`;
+        const headerClasses = {
+            alert: 'bg-blue text-on-blue',
+            confirm: 'bg-orange text-on-orange',
+            prompt: 'bg-pink text-on-pink'
+        };
+        els.sys.header.className = `p-4 border-b-4 border-line ${headerClasses[type] || 'bg-blue text-on-blue'}`;
 
         const triggerConfirm = () => {
             const val = els.sys.input.value;
@@ -1474,36 +1636,42 @@ const QuizBlock = (function() {
             }, 60);
         }
 
-        const btnCancel = document.createElement('button');
-        btnCancel.className = "btn-neo px-5 py-2 rounded-xl font-bold border-2 border-brand-dark bg-slate-200 dark:bg-slate-700 text-brand-dark dark:text-white font-heading";
-        btnCancel.textContent = type === 'alert' ? "Close" : "Cancel";
-        btnCancel.onclick = () => els.modals.system.classList.add('hidden');
-
-        if (type !== 'alert') els.sys.actions.appendChild(btnCancel);
+        const frag = document.createDocumentFragment();
+        if (type !== 'alert') {
+            const btnCancel = document.createElement('button');
+            btnCancel.type = 'button';
+            btnCancel.className = "btn-neo px-4 py-2 rounded-xl font-bold border-2 border-line bg-surface-muted text-ink font-heading text-sm";
+            btnCancel.textContent = "Cancel";
+            btnCancel.onclick = () => els.modals.system.classList.add('hidden');
+            frag.appendChild(btnCancel);
+        }
 
         if (Array.isArray(extraActions)) {
             extraActions.forEach(action => {
                 const b = document.createElement('button');
-                b.className = `btn-neo px-5 py-2 rounded-xl font-bold border-2 border-brand-dark font-heading ${action.className || 'bg-brand-blue text-white'}`;
+                b.type = 'button';
+                b.className = `btn-neo px-4 py-2 rounded-xl font-bold border-2 border-line font-heading text-sm ${action.className || 'bg-blue text-on-blue'}`;
                 b.textContent = action.label;
                 b.onclick = () => {
                     els.modals.system.classList.add('hidden');
                     if (action.onClick) action.onClick();
                 };
-                els.sys.actions.appendChild(b);
+                frag.appendChild(b);
             });
         }
 
         const btnConfirm = document.createElement('button');
-        btnConfirm.className = "btn-neo px-5 py-2 rounded-xl font-bold border-2 border-brand-dark bg-brand-green text-white font-heading";
+        btnConfirm.type = 'button';
+        btnConfirm.className = "btn-neo px-5 py-2 rounded-xl font-bold border-2 border-line bg-green text-on-green font-heading text-sm";
         btnConfirm.textContent = options.confirmLabel || "Confirm";
         btnConfirm.onclick = triggerConfirm;
+        frag.appendChild(btnConfirm);
 
-        els.sys.actions.appendChild(btnConfirm);
+        els.sys.actions.replaceChildren(frag);
         els.modals.system.classList.remove('hidden');
     }
 
-    // --- Escape HTML helper for safe rendering ---
+    // --- Escape HTML helper ---
     function escapeHtml(str) {
         return String(str ?? '')
             .replace(/&/g, '&amp;')
@@ -1512,142 +1680,101 @@ const QuizBlock = (function() {
             .replace(/"/g, '&quot;');
     }
 
-    // --- Render Logic ---
+    // --- Render Board (Batched + Delegated) ---
     function renderBoard() {
-        els.cats.innerHTML = '';
-        els.grid.innerHTML = '';
-
         const cols = state.categories.length;
         const rows = state.questions.length;
+        const gridCols = `repeat(${cols}, minmax(0, 1fr))`;
 
-        const gridStyle = `grid-template-columns: repeat(${cols}, minmax(0, 1fr));`;
-        els.cats.style = gridStyle;
-        els.grid.style = gridStyle + ` grid-template-rows: repeat(${rows}, minmax(0, 1fr));`;
+        els.cats.style.gridTemplateColumns = gridCols;
+        els.grid.style.gridTemplateColumns = gridCols;
+        els.grid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
 
         // Categories
-        const catColors = ['bg-brand-pink', 'bg-brand-orange', 'bg-brand-green', 'bg-brand-blue', 'bg-brand-purple', 'bg-brand-yellow', 'bg-brand-red', 'bg-brand-slate'];
+        const catsFrag = document.createDocumentFragment();
         state.categories.forEach((cat, idx) => {
             const div = document.createElement('div');
-            div.className = `${catColors[idx % catColors.length]} text-white border-4 border-brand-dark rounded-xl min-h-[46px] sm:min-h-[54px] px-2 py-1.5 flex items-center justify-center shadow-neo relative select-none transition-transform ${isEditMode ? 'cursor-pointer hover:scale-[1.01] active:scale-95' : ''}`;
-            div.innerHTML = `<span class="font-heading font-bold uppercase text-center leading-[1.1] drop-shadow-md tracking-wide line-clamp-2" style="font-size: clamp(0.8rem, 1.6vw, 1.2rem);">${escapeHtml(cat)}</span>`;
-
-            if (isEditMode) {
-                div.innerHTML += `<div class="absolute -top-1.5 -right-1.5 bg-white dark:bg-slate-800 text-brand-dark dark:text-white border-2 border-brand-dark rounded-full p-1 shadow-neo-sm"><i data-lucide="edit-2" class="w-3 h-3"></i></div>`;
-                div.onclick = () => {
-                    showSystemModal({
-                        type: 'prompt',
-                        title: 'Rename Category',
-                        message: `Enter new name for "${cat}":`,
-                        defaultValue: cat,
-                        onConfirm: (val) => {
-                            if (val && val.trim()) {
-                                state.categories[idx] = val.trim();
-                                save({ immediate: true, markEdited: true, toastMsg: 'Category renamed!' });
-                                renderBoard();
-                            }
-                        }
-                    });
-                };
-            }
-            els.cats.appendChild(div);
+            div.dataset.catIdx = String(idx);
+            div.className = `${CAT_CLASSES[idx % CAT_CLASSES.length]} border-3 border-line rounded-xl min-h-[46px] sm:min-h-[54px] px-2 py-1.5 flex items-center justify-center shadow-hard-sm relative select-none transition-transform ${isEditMode ? 'cursor-pointer hover:scale-[1.01] active:scale-95' : ''}`;
+            div.innerHTML = `<span class="font-heading font-bold uppercase text-center leading-[1.1] tracking-wide line-clamp-2" style="font-size: clamp(0.82rem, 1.5vw, 1.2rem);">${escapeHtml(cat)}</span>${isEditMode ? '<div class="absolute -top-1.5 -right-1.5 bg-card text-ink border-2 border-line rounded-full p-1 shadow-hard-xs"><i data-lucide="edit-2" class="w-3 h-3"></i></div>' : ''}`;
+            catsFrag.appendChild(div);
         });
+        els.cats.replaceChildren(catsFrag);
 
         // Grid Cells
         const pointMult = state.pointMultiplier || 100;
+        const gridFrag = document.createDocumentFragment();
         for (let r = 0; r < rows; r++) {
             for (let c = 0; c < cols; c++) {
                 const cell = state.questions[r][c];
                 const visited = state.visited[r][c];
-                const points = typeof cell.points === 'number' && !isNaN(cell.points) ? cell.points : (r + 1) * pointMult;
+                const points = typeof cell.points === 'number' && !Number.isNaN(cell.points) ? cell.points : (r + 1) * pointMult;
                 const hasText = Boolean(cell && cell.q && cell.q.trim() !== '' && cell.q.trim() !== 'Edit Me');
                 const hasImg = Boolean(cell && cell.img && cell.img.trim());
                 const isPlaceholder = !hasText && !hasImg;
 
                 const btn = document.createElement('button');
-                let cls = "tile-card w-full h-full min-h-[46px] rounded-xl border-4 border-brand-dark flex flex-col items-center justify-center font-heading font-bold shadow-neo btn-chunky transition-all relative overflow-hidden px-2.5 py-1.5 ";
+                btn.type = 'button';
+                btn.dataset.tileR = String(r);
+                btn.dataset.tileC = String(c);
 
+                let cls = "tile-card w-full h-full min-h-[46px] rounded-xl border-3 flex flex-col items-center justify-center font-heading font-bold btn-chunky transition-all relative overflow-hidden px-2.5 py-1.5 ";
                 if (visited && !isEditMode) {
-                    cls += "bg-slate-200 dark:bg-slate-800/50 text-slate-400 dark:text-slate-600 cursor-not-allowed shadow-none border-slate-300 dark:border-slate-700 opacity-60";
+                    cls += "bg-surface-muted/60 text-ink-muted/50 cursor-not-allowed border-line-muted opacity-55";
                     btn.disabled = true;
+                } else if (isEditMode && isPlaceholder) {
+                    cls += "bg-card text-blue-ink border-dashed border-pink hover:z-10";
                 } else {
-                    cls += "bg-gradient-to-br from-white to-brand-chalk text-brand-blue hover:z-10 dark:from-slate-800 dark:to-slate-900 dark:text-brand-blue";
+                    cls += "bg-card text-blue-ink border-line hover:z-10";
                 }
-
-                if (isEditMode && isPlaceholder) {
-                    cls += " bg-red-50/90 dark:bg-red-950/30 border-dashed border-brand-pink";
-                }
-
                 btn.className = cls;
 
                 if (isEditMode) {
                     const statusBadge = isPlaceholder
-                        ? `<span class="text-[9px] font-sans font-black uppercase px-1.5 py-0.5 rounded bg-brand-pink/20 text-brand-pink border border-brand-pink/40">Needs Edit</span>`
-                        : `<span class="text-[9px] font-sans font-black uppercase px-1.5 py-0.5 rounded bg-brand-green/20 text-emerald-700 dark:text-brand-green border border-brand-green/40">Ready ✓</span>`;
-
+                        ? '<span class="text-[9px] font-body font-black uppercase px-1.5 py-0.5 rounded bg-pink/15 text-pink-ink border border-pink/40">Empty</span>'
+                        : '<span class="text-[9px] font-body font-black uppercase px-1.5 py-0.5 rounded bg-green/20 text-green-ink border border-green/40">Ready ✓</span>';
                     const bonusIcon = cell.bonus
-                        ? `<span class="text-[10px] bg-brand-yellow text-brand-dark font-black px-1.5 py-0.5 rounded border border-brand-dark" title="Bonus Tile">★</span>`
+                        ? '<span class="text-[10px] bg-orange text-on-orange font-black px-1.5 py-0.5 rounded border border-line" title="Bonus Tile">★</span>'
                         : '';
-
                     const visitedBadge = visited
-                        ? `<span class="text-[9px] bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-black px-1.5 py-0.5 rounded">Played</span>`
+                        ? '<span class="text-[9px] bg-surface-muted text-ink-muted font-black px-1.5 py-0.5 rounded border border-line-muted">Played</span>'
                         : '';
-
                     const imgBadge = hasImg
-                        ? `<span class="text-[9px] bg-brand-blue/15 text-brand-blue font-black px-1 py-0.5 rounded border border-brand-blue/30" title="Has image"><i data-lucide="image" class="w-2.5 h-2.5 inline"></i></span>`
+                        ? '<span class="text-[9px] bg-blue/15 text-blue-ink font-black px-1 py-0.5 rounded border border-blue/30" title="Has image"><i data-lucide="image" class="w-2.5 h-2.5 inline"></i></span>'
                         : '';
 
                     btn.innerHTML = `
                         <div class="w-full flex items-center justify-between gap-1 z-10">
-                            <span class="font-heading font-black text-xs sm:text-sm text-brand-blue dark:text-brand-blue leading-none">$${points}</span>
-                            <div class="flex items-center gap-1">
-                                ${bonusIcon}
-                                ${imgBadge}
-                                ${visitedBadge}
-                                ${statusBadge}
-                            </div>
+                            <span class="font-mono font-bold text-xs sm:text-sm text-blue-ink leading-none">$${points}</span>
+                            <div class="flex items-center gap-1">${bonusIcon}${imgBadge}${visitedBadge}${statusBadge}</div>
                         </div>
                         <div class="w-full text-left z-10 flex-1 flex flex-col justify-center min-h-0 mt-0.5">
-                            <p class="font-sans font-bold text-xs text-brand-dark dark:text-white truncate leading-tight">${escapeHtml(isPlaceholder ? 'Click to write question...' : (hasText ? cell.q : '🖼 Image question'))}</p>
-                            <p class="font-sans font-semibold text-[10px] text-slate-400 dark:text-slate-400 truncate leading-tight">A: ${escapeHtml(cell.a || '...')}</p>
+                            <p class="font-body font-bold text-xs text-ink truncate leading-tight">${escapeHtml(isPlaceholder ? 'Click to write question...' : (hasText ? cell.q : 'Image question'))}</p>
+                            <p class="font-body font-semibold text-[10px] text-ink-muted truncate leading-tight">A: ${escapeHtml(cell.a || '...')}</p>
                         </div>
                     `;
                 } else {
-                    btn.innerHTML = `<span class="relative z-10 leading-none" style="font-size: clamp(1.25rem, min(3.4vw, 4.2vh), 2.75rem);">$${points}</span>`;
-                    if (!visited) {
-                        btn.innerHTML += `<div class="absolute -bottom-4 -right-4 w-12 h-12 bg-slate-100 dark:bg-slate-700 rounded-full z-0"></div>`;
-                    }
+                    btn.innerHTML = `<span class="relative z-10 font-mono font-bold leading-none" style="font-size: clamp(1.25rem, min(3.4vw, 4.4vh), 2.8rem);">$${points}</span>${visited ? '' : '<div class="absolute -bottom-4 -right-4 w-12 h-12 bg-surface-muted rounded-full z-0"></div>'}`;
                 }
 
-                if (IS_PLAYER_WINDOW) {
-                    btn.style.pointerEvents = 'none';
-                } else {
-                    btn.onclick = () => handleTileClick(r, c);
-                }
-                els.grid.appendChild(btn);
+                if (IS_PLAYER_WINDOW) btn.style.pointerEvents = 'none';
+                gridFrag.appendChild(btn);
             }
         }
+        els.grid.replaceChildren(gridFrag);
         updateHeaderTitleAndMeta();
-        safeCreateIcons();
+        if (isEditMode) {
+            safeCreateIcons(els.cats);
+            safeCreateIcons(els.grid);
+        }
         broadcastState();
     }
 
-    // Complete static Tailwind class map so CDN JIT never drops dynamic team colors
-    const TEAM_COLOR_STYLES = [
-        { bar: 'bg-brand-pink', textHover: 'hover:text-brand-pink', badge: 'bg-brand-pink' },
-        { bar: 'bg-brand-orange', textHover: 'hover:text-brand-orange', badge: 'bg-brand-orange' },
-        { bar: 'bg-brand-blue', textHover: 'hover:text-brand-blue', badge: 'bg-brand-blue' },
-        { bar: 'bg-brand-green', textHover: 'hover:text-brand-green', badge: 'bg-brand-green' },
-        { bar: 'bg-brand-purple', textHover: 'hover:text-brand-purple', badge: 'bg-brand-purple' },
-        { bar: 'bg-brand-yellow', textHover: 'hover:text-brand-yellow', badge: 'bg-brand-yellow' },
-        { bar: 'bg-brand-red', textHover: 'hover:text-brand-red', badge: 'bg-brand-red' },
-        { bar: 'bg-brand-slate', textHover: 'hover:text-brand-slate', badge: 'bg-brand-slate' }
-    ];
-
+    // --- Render Scoreboard (Batched + Delegated) ---
     function renderScoreboard() {
-        els.scores.innerHTML = '';
         const teamCount = state.scores.length;
         const step = state.pointMultiplier || 100;
-        const maxScore = Math.max(...state.scores);
+        const maxScore = teamCount > 0 ? Math.max(...state.scores) : 0;
         const hasLeader = maxScore > 0;
 
         if (teamCount <= 2) {
@@ -1660,51 +1787,41 @@ const QuizBlock = (function() {
             els.scores.className = "grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2";
         }
 
+        const frag = document.createDocumentFragment();
         state.scores.forEach((score, idx) => {
-            const style = TEAM_COLOR_STYLES[idx % TEAM_COLOR_STYLES.length];
+            const barClass = CAT_CLASSES[idx % CAT_CLASSES.length];
             const teamName = state.teams[idx] || `Team ${idx + 1}`;
             const isLeader = hasLeader && score === maxScore;
 
             const div = document.createElement('div');
-            div.className = "bg-white dark:bg-slate-800 border-[3px] border-brand-dark shadow-neo-sm rounded-xl px-2.5 py-1.5 flex flex-col items-center relative overflow-hidden transition-all group";
+            div.className = `bg-card border-3 border-line shadow-hard-sm rounded-xl px-2.5 py-1.5 flex flex-col items-center relative overflow-hidden transition-colors ${isLeader ? 'team-card-leader' : ''}`;
 
             div.innerHTML = IS_PLAYER_WINDOW
                 ? `
-                <div class="absolute top-0 left-0 w-full h-1.5 ${style.bar} border-b-2 border-brand-dark"></div>
-                <div class="flex items-center justify-center gap-1 mt-1 max-w-full z-10">
-                    ${isLeader ? '<span class="text-xs" title="Current Leader">👑</span>' : ''}
-                    <span class="font-heading font-bold text-xs sm:text-sm dark:text-white truncate max-w-full opacity-90">
-                        ${escapeHtml(teamName)}
-                    </span>
-                </div>
-                <div class="flex items-center justify-center w-full mt-1 z-10 px-0.5">
-                    <span class="text-lg sm:text-xl font-black font-sans text-brand-dark dark:text-brand-chalk leading-none px-1.5">
-                        ${score}
-                    </span>
-                </div>
-            `
+                    <div class="absolute top-0 left-0 w-full h-1.5 ${barClass} border-b border-line"></div>
+                    <div class="flex items-center justify-center gap-1 mt-1 max-w-full z-10">
+                        ${isLeader ? '<span class="text-xs" title="Current Leader">👑</span>' : ''}
+                        <span class="font-heading font-bold text-xs sm:text-sm text-ink truncate max-w-full">${escapeHtml(teamName)}</span>
+                    </div>
+                    <div class="flex items-center justify-center w-full mt-1 z-10">
+                        <span class="text-lg sm:text-xl font-mono font-bold text-ink leading-none">${score}</span>
+                    </div>
+                `
                 : `
-                <div class="absolute top-0 left-0 w-full h-1.5 ${style.bar} border-b-2 border-brand-dark"></div>
-                
-                <div class="flex items-center justify-center gap-1 mt-1 max-w-full z-10">
-                    ${isLeader ? '<span class="text-xs" title="Current Leader">👑</span>' : ''}
-                    <button onclick="QuizBlock.renameTeam(${idx})" class="font-heading font-bold text-xs sm:text-sm dark:text-white ${style.textHover} hover:underline decoration-2 underline-offset-2 truncate max-w-full opacity-90" title="Click to rename team">
-                        ${escapeHtml(teamName)}
-                    </button>
-                </div>
-                
-                <div class="flex items-center justify-between w-full mt-1 z-10 px-0.5">
-                    <button onclick="QuizBlock.modScore(${idx}, -${step})" class="btn-chunky w-7 h-7 shrink-0 rounded-md bg-brand-pink text-white border-2 border-brand-dark font-bold text-xs sm:text-sm shadow-sm flex items-center justify-center hover:bg-pink-400 leading-none" title="Subtract ${step}">-</button>
-                    
-                    <button onclick="QuizBlock.editScore(${idx})" class="text-lg sm:text-xl font-black font-sans text-brand-dark dark:text-brand-chalk hover:scale-110 transition-transform cursor-pointer leading-none px-1.5" title="Click to set score manually">
-                        ${score}
-                    </button>
-                    
-                    <button onclick="QuizBlock.modScore(${idx}, ${step})" class="btn-chunky w-7 h-7 shrink-0 rounded-md bg-brand-green text-white border-2 border-brand-dark font-bold text-xs sm:text-sm shadow-sm flex items-center justify-center hover:bg-green-400 leading-none" title="Add ${step}">+</button>
-                </div>
-            `;
-            els.scores.appendChild(div);
+                    <div class="absolute top-0 left-0 w-full h-1.5 ${barClass} border-b border-line"></div>
+                    <div class="flex items-center justify-center gap-1 mt-1 max-w-full z-10">
+                        ${isLeader ? '<span class="text-xs" title="Current Leader">👑</span>' : ''}
+                        <button type="button" data-score-action="rename" data-team-idx="${idx}" class="font-heading font-bold text-xs sm:text-sm text-ink hover:text-blue-ink hover:underline decoration-2 underline-offset-2 truncate max-w-full" title="Click to rename team">${escapeHtml(teamName)}</button>
+                    </div>
+                    <div class="flex items-center justify-between w-full mt-1 z-10 px-0.5">
+                        <button type="button" data-score-action="mod" data-team-idx="${idx}" data-delta="-${step}" class="btn-chunky w-7 h-7 shrink-0 rounded-md bg-pink text-on-pink border-2 border-line font-mono font-bold text-sm flex items-center justify-center leading-none" title="Subtract ${step}">-</button>
+                        <button type="button" data-score-action="edit" data-team-idx="${idx}" class="text-lg sm:text-xl font-mono font-bold text-ink hover:scale-110 transition-transform cursor-pointer leading-none px-1.5" title="Click to edit score">${score}</button>
+                        <button type="button" data-score-action="mod" data-team-idx="${idx}" data-delta="${step}" class="btn-chunky w-7 h-7 shrink-0 rounded-md bg-green text-on-green border-2 border-line font-mono font-bold text-sm flex items-center justify-center leading-none" title="Add ${step}">+</button>
+                    </div>
+                `;
+            frag.appendChild(div);
         });
+        els.scores.replaceChildren(frag);
         broadcastState();
     }
 
@@ -1712,23 +1829,23 @@ const QuizBlock = (function() {
     function handleTileClick(r, c) {
         if (isEditMode) {
             openEditModalForTile(r, c);
-        } else {
-            const cell = state.questions[r][c];
-            const pointMult = state.pointMultiplier || 100;
-            const points = typeof cell.points === 'number' && !isNaN(cell.points) ? cell.points : (r + 1) * pointMult;
-            state.visited[r][c] = true;
-            currentPlayTile = { r, c, points };
-            save({ immediate: false });
-            renderBoard();
-            openPlayModal(cell, state.categories[c], points);
+            return;
         }
+        const cell = state.questions[r][c];
+        const pointMult = state.pointMultiplier || 100;
+        const points = typeof cell.points === 'number' && !Number.isNaN(cell.points) ? cell.points : (r + 1) * pointMult;
+        state.visited[r][c] = true;
+        currentPlayTile = { r, c, points };
+        save({ immediate: false });
+        renderBoard();
+        openPlayModal(cell, state.categories[c], points);
     }
 
     function openEditModalForTile(r, c) {
         currentEdit = { r, c };
         const cell = state.questions[r][c];
         const pointMult = state.pointMultiplier || 100;
-        const points = typeof cell.points === 'number' && !isNaN(cell.points) ? cell.points : (r + 1) * pointMult;
+        const points = typeof cell.points === 'number' && !Number.isNaN(cell.points) ? cell.points : (r + 1) * pointMult;
 
         els.inputs.q.value = cell.q === "Edit Me" ? "" : cell.q;
         els.inputs.a.value = cell.a === "Answer" ? "" : cell.a;
@@ -1747,6 +1864,7 @@ const QuizBlock = (function() {
         }
 
         els.modals.edit.classList.remove('hidden');
+        safeCreateIcons(els.modals.edit);
         setTimeout(() => els.inputs.q.focus(), 50);
     }
 
@@ -1758,12 +1876,11 @@ const QuizBlock = (function() {
         const rawA = els.inputs.a.value.trim();
         const rawPts = els.inputs.points ? parseInt(els.inputs.points.value, 10) : defaultPts;
 
-        // Assign a brand-new object so no shared reference can ever exist
         state.questions[r][c] = {
             q: rawQ || (currentEditImg ? "" : "Edit Me"),
             a: rawA || "Answer",
             img: currentEditImg || "",
-            points: !isNaN(rawPts) && rawPts >= 0 ? rawPts : defaultPts,
+            points: !Number.isNaN(rawPts) && rawPts >= 0 ? rawPts : defaultPts,
             bonus: Boolean(els.inputs.bonus && els.inputs.bonus.checked)
         };
 
@@ -1791,7 +1908,7 @@ const QuizBlock = (function() {
     function saveEdit() {
         if (!validatePendingImageUrl()) return;
         commitCurrentEditFields();
-        save({ immediate: true, markEdited: true, toastMsg: 'Question saved locally & synced!' });
+        save({ immediate: true, markEdited: true, toastMsg: 'Tile saved!' });
         renderBoard();
         closeEditModal();
     }
@@ -1799,7 +1916,7 @@ const QuizBlock = (function() {
     function navigateEditTile(direction) {
         if (!validatePendingImageUrl()) return;
         commitCurrentEditFields();
-        save({ immediate: true, markEdited: true, toastMsg: 'Saved tile!' });
+        save({ immediate: true, markEdited: true, toastMsg: 'Tile saved!' });
         renderBoard();
 
         const rows = state.questions.length;
@@ -1807,13 +1924,8 @@ const QuizBlock = (function() {
         const total = rows * cols;
         const currentFlat = currentEdit.r * cols + currentEdit.c;
         const nextFlat = (currentFlat + direction + total) % total;
-        const nextR = Math.floor(nextFlat / cols);
-        const nextC = nextFlat % cols;
-
-        openEditModalForTile(nextR, nextC);
+        openEditModalForTile(Math.floor(nextFlat / cols), nextFlat % cols);
     }
-
-    let currentEditImg = '';
 
     function setPlayImage(url) {
         if (!els.play.imgWrap || !els.play.img) return;
@@ -1836,18 +1948,14 @@ const QuizBlock = (function() {
     function setEditImage(url, { syncUrlInput = true } = {}) {
         const clean = typeof url === 'string' ? url.trim() : '';
         currentEditImg = clean;
-        if (els.inputs.imgError) {
-            els.inputs.imgError.classList.add('hidden');
-        }
+        if (els.inputs.imgError) els.inputs.imgError.classList.add('hidden');
         if (els.inputs.imgUrl && syncUrlInput) {
             els.inputs.imgUrl.value = clean.startsWith('data:') ? '' : clean;
             els.inputs.imgUrl.placeholder = clean.startsWith('data:')
                 ? 'Uploaded image attached (paste a link to replace)'
                 : 'Or paste an image link (https://...)...';
         }
-        if (els.inputs.imgClearBtn) {
-            els.inputs.imgClearBtn.classList.toggle('hidden', !clean);
-        }
+        if (els.inputs.imgClearBtn) els.inputs.imgClearBtn.classList.toggle('hidden', !clean);
         if (els.inputs.imgPreviewWrap && els.inputs.imgPreview) {
             if (clean) {
                 els.inputs.imgPreviewWrap.classList.remove('hidden');
@@ -1875,7 +1983,7 @@ const QuizBlock = (function() {
         if (btn) {
             btn.disabled = true;
             btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Uploading...';
-            safeCreateIcons();
+            safeCreateIcons(btn);
         }
         try {
             const url = await window.KlassKitMediaInput.uploadFile(file, {
@@ -1883,15 +1991,15 @@ const QuizBlock = (function() {
                 setId: state.activeGameId || (setsLib?.getActiveId && setsLib.getActiveId()) || null
             });
             setEditImage(url);
-            showToast(successToast, 'bg-brand-green');
+            showToast(successToast, 'green');
         } catch (err) {
             console.error('Image upload failed:', err);
-            showToast(err.message || 'Could not upload image.', 'bg-brand-pink');
+            showToast(err.message || 'Could not upload image.', 'pink');
         } finally {
             if (btn) {
                 btn.disabled = false;
                 btn.innerHTML = origHTML;
-                safeCreateIcons();
+                safeCreateIcons(btn);
             }
         }
     }
@@ -1940,7 +2048,7 @@ const QuizBlock = (function() {
         showSystemModal({
             type: 'prompt',
             title: 'Rename Team',
-            message: `Enter name for Team ${idx + 1}:`,
+            message: `Enter a name for Team ${idx + 1}:`,
             defaultValue: state.teams[idx],
             onConfirm: (val) => {
                 if (val && val.trim()) {
@@ -1955,11 +2063,11 @@ const QuizBlock = (function() {
     function editScore(idx) {
         showSystemModal({
             type: 'prompt',
-            title: 'Adjust Score',
-            message: `Manually set score for ${state.teams[idx]}:`,
+            title: 'Set Score',
+            message: `Enter score for ${state.teams[idx]}:`,
             defaultValue: state.scores[idx],
             onConfirm: (val) => {
-                if (val !== null && val !== '' && !isNaN(val)) {
+                if (val !== null && val !== '' && !Number.isNaN(Number(val))) {
                     state.scores[idx] = parseInt(val, 10);
                     save({ immediate: true });
                     renderScoreboard();
@@ -1970,12 +2078,14 @@ const QuizBlock = (function() {
 
     function modScore(idx, val) {
         state.scores[idx] += val;
+        if (val > 0) SFX.scoreUp();
+        else if (val < 0) SFX.scoreDown();
         save({ immediate: false });
         renderScoreboard();
         renderPlayAwardBar();
     }
 
-    // --- Play Mode ---
+    // --- Play Mode & Drift-Free Timer ---
     function openPlayModal(data, cat, points) {
         els.play.q.classList.remove('hidden');
         els.play.a.classList.add('hidden');
@@ -1983,6 +2093,8 @@ const QuizBlock = (function() {
 
         const qText = (data.q || '').trim();
         const hasImg = Boolean(data.img && data.img.trim());
+        const isBonus = Boolean(data.bonus);
+
         els.play.cat.textContent = cat;
         els.play.points.textContent = `$${points}`;
         els.play.text.textContent = data.q || '';
@@ -1990,57 +2102,101 @@ const QuizBlock = (function() {
         els.play.answer.textContent = data.a;
         setPlayImage(data.img || '');
 
-        if (els.play.bonusBadge) {
-            els.play.bonusBadge.classList.toggle('hidden', !data.bonus);
-        }
+        if (els.play.bonusBadge) els.play.bonusBadge.classList.toggle('hidden', !isBonus);
+        if (els.modals.playCard) els.modals.playCard.classList.toggle('modal-bonus-glow', isBonus);
 
         playModalState = {
             open: true,
             answerRevealed: false,
             timerRunning: false,
+            timerPaused: false,
             cat,
             points,
             q: data.q,
             a: data.a,
             img: data.img || '',
-            bonus: Boolean(data.bonus)
+            bonus: isBonus
         };
 
         stopTimer();
         renderPlayAwardBar();
         els.modals.play.classList.remove('hidden');
-        safeCreateIcons();
+        safeCreateIcons(els.modals.play);
+
+        if (isBonus) {
+            SFX.bonus();
+            fireConfetti({ particleCount: 45, spread: 55, origin: { y: 0.4 } });
+        } else {
+            SFX.open();
+        }
         broadcastState({ immediate: true });
     }
 
     function renderPlayAwardBar() {
         if (!els.play.awardTeams) return;
         const pts = currentPlayTile.points || 100;
-        if (els.play.awardPointsLabel) {
-            els.play.awardPointsLabel.textContent = `$${pts}`;
-        }
-        els.play.awardTeams.innerHTML = '';
+        if (els.play.awardPointsLabel) els.play.awardPointsLabel.textContent = `$${pts}`;
 
+        const frag = document.createDocumentFragment();
         state.teams.forEach((teamName, idx) => {
             const score = state.scores[idx] || 0;
             const card = document.createElement('div');
-            card.className = "bg-slate-50 dark:bg-slate-700/80 border-2 border-brand-dark rounded-xl p-2 flex flex-col items-center gap-1";
+            card.className = "bg-surface-muted border-2 border-line rounded-xl p-2 flex flex-col items-center gap-1";
             card.innerHTML = `
-                <div class="flex items-center justify-between w-full px-1">
-                    <span class="font-heading font-bold text-xs text-brand-dark dark:text-white truncate">${escapeHtml(teamName)}</span>
-                    <span class="font-mono font-black text-xs text-brand-blue dark:text-brand-chalk">${score}</span>
+                <div class="flex items-center justify-between w-full px-1 gap-1">
+                    <span class="font-heading font-bold text-xs text-ink truncate">${escapeHtml(teamName)}</span>
+                    <span class="font-mono font-bold text-xs text-blue-ink shrink-0">${score}</span>
                 </div>
                 <div class="flex gap-1.5 w-full">
-                    <button onclick="QuizBlock.modScore(${idx}, -${pts})" class="btn-chunky flex-1 py-1 bg-brand-pink text-white rounded-lg border-2 border-brand-dark font-heading font-bold text-xs">
-                        -${pts}
-                    </button>
-                    <button onclick="QuizBlock.modScore(${idx}, ${pts})" class="btn-chunky flex-1 py-1 bg-brand-green text-white rounded-lg border-2 border-brand-dark font-heading font-bold text-xs">
-                        +${pts}
-                    </button>
+                    <button type="button" data-award-idx="${idx}" data-award-delta="-${pts}" class="btn-chunky flex-1 py-1 bg-pink text-on-pink rounded-lg border-2 border-line font-mono font-bold text-xs">-${pts}</button>
+                    <button type="button" data-award-idx="${idx}" data-award-delta="${pts}" class="btn-chunky flex-1 py-1 bg-green text-on-green rounded-lg border-2 border-line font-mono font-bold text-xs">+${pts}</button>
                 </div>
             `;
-            els.play.awardTeams.appendChild(card);
+            frag.appendChild(card);
         });
+        els.play.awardTeams.replaceChildren(frag);
+    }
+
+    function runTimerLoop() {
+        if (timerInterval) clearInterval(timerInterval);
+        const duration = Number(state.timerDuration) > 0 ? Number(state.timerDuration) : 15;
+        timerInterval = setInterval(() => {
+            if (!timerEndAt || timerPaused) return;
+            const rem = Math.max(0, Math.ceil((timerEndAt - Date.now()) / 1000));
+            const pct = Math.max(0, Math.min(100, ((timerEndAt - Date.now()) / (duration * 1000)) * 100));
+            timerRemaining = rem;
+
+            if (els.play.timerBar) {
+                els.play.timerBar.style.transition = 'width 0.2s linear';
+                els.play.timerBar.style.width = `${pct}%`;
+                els.play.timerBar.classList.toggle('timer-bar-urgent', rem <= 5);
+            }
+
+            if (rem !== lastTickSecond) {
+                lastTickSecond = rem;
+                if (rem > 0) {
+                    if (els.play.timerReadout) {
+                        els.play.timerReadout.textContent = `${rem}s`;
+                        els.play.timerReadout.classList.toggle('timer-urgent', rem <= 5);
+                    }
+                    if (rem <= 5) SFX.tick();
+                    broadcastTimerTick();
+                } else {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                    timerEndAt = null;
+                    playModalState.timerRunning = false;
+                    playModalState.timerPaused = false;
+                    if (els.play.timerReadout) {
+                        els.play.timerReadout.textContent = "TIME'S UP!";
+                        els.play.timerReadout.classList.add('timer-urgent');
+                    }
+                    if (els.play.timerPauseBtn) els.play.timerPauseBtn.classList.add('hidden');
+                    SFX.timeout();
+                    broadcastTimerTick();
+                }
+            }
+        }, 150);
     }
 
     function startTimer() {
@@ -2048,48 +2204,53 @@ const QuizBlock = (function() {
         stopTimer();
 
         timerRemaining = duration;
-        if (els.play.timerReadout) {
-            els.play.timerReadout.textContent = `${timerRemaining}s`;
-            els.play.timerReadout.classList.remove('bg-brand-red', 'text-white', 'timer-urgent');
-        }
-        if (els.play.timerBtnLabel) {
-            els.play.timerBtnLabel.textContent = "Restart Timer";
-        }
-
-        els.play.timerBar.style.transition = 'none';
-        els.play.timerBar.style.width = '100%';
-        els.play.timerBar.className = 'h-full bg-brand-orange w-full';
-        void els.play.timerBar.offsetWidth;
-
-        els.play.timerBar.style.transition = `width ${duration}s linear`;
-        els.play.timerBar.style.width = '0%';
+        lastTickSecond = duration;
+        timerPaused = false;
         timerEndAt = Date.now() + duration * 1000;
         playModalState.timerRunning = true;
-        broadcastState({ immediate: true });
+        playModalState.timerPaused = false;
 
-        timerInterval = setInterval(() => {
-            timerRemaining -= 1;
-            if (timerRemaining > 0) {
-                if (els.play.timerReadout) {
-                    els.play.timerReadout.textContent = `${timerRemaining}s`;
-                    if (timerRemaining <= 5) {
-                        els.play.timerReadout.classList.add('bg-brand-red', 'text-white', 'timer-urgent');
-                        els.play.timerBar.classList.replace('bg-brand-orange', 'bg-brand-red');
-                    }
-                }
-                broadcastTimerTick();
-            } else {
+        if (els.play.timerReadout) {
+            els.play.timerReadout.textContent = `${duration}s`;
+            els.play.timerReadout.classList.remove('timer-urgent');
+        }
+        if (els.play.timerBtnLabel) els.play.timerBtnLabel.textContent = "Restart";
+        if (els.play.timerPauseBtn) {
+            els.play.timerPauseBtn.classList.remove('hidden');
+            if (els.play.timerPauseLabel) els.play.timerPauseLabel.textContent = "Pause";
+        }
+        if (els.play.timerBar) {
+            els.play.timerBar.style.transition = 'none';
+            els.play.timerBar.style.width = '100%';
+            els.play.timerBar.classList.remove('timer-bar-urgent');
+        }
+
+        broadcastState({ immediate: true });
+        runTimerLoop();
+    }
+
+    function togglePauseTimer() {
+        if (!playModalState.timerRunning) return;
+        if (!timerPaused) {
+            timerPaused = true;
+            playModalState.timerPaused = true;
+            timerRemaining = Math.max(0, Math.ceil((timerEndAt - Date.now()) / 1000));
+            if (timerInterval) {
                 clearInterval(timerInterval);
                 timerInterval = null;
-                timerEndAt = null;
-                playModalState.timerRunning = false;
-                if (els.play.timerReadout) {
-                    els.play.timerReadout.textContent = "TIME'S UP!";
-                    els.play.timerReadout.classList.add('bg-brand-red', 'text-white', 'timer-urgent');
-                }
-                broadcastTimerTick();
             }
-        }, 1000);
+            if (els.play.timerReadout) els.play.timerReadout.textContent = `${timerRemaining}s ❚❚`;
+            if (els.play.timerPauseLabel) els.play.timerPauseLabel.textContent = "Resume";
+            broadcastTimerTick();
+        } else {
+            timerPaused = false;
+            playModalState.timerPaused = false;
+            timerEndAt = Date.now() + timerRemaining * 1000;
+            lastTickSecond = -1;
+            if (els.play.timerPauseLabel) els.play.timerPauseLabel.textContent = "Pause";
+            broadcastTimerTick();
+            runTimerLoop();
+        }
     }
 
     function stopTimer() {
@@ -2098,21 +2259,23 @@ const QuizBlock = (function() {
             timerInterval = null;
         }
         timerEndAt = null;
+        timerPaused = false;
+        lastTickSecond = -1;
         playModalState.timerRunning = false;
+        playModalState.timerPaused = false;
         const duration = Number(state.timerDuration) > 0 ? Number(state.timerDuration) : 15;
         timerRemaining = duration;
         if (els.play.timerBar) {
             els.play.timerBar.style.transition = 'none';
             els.play.timerBar.style.width = '100%';
-            els.play.timerBar.className = 'h-full bg-brand-orange w-full';
+            els.play.timerBar.classList.remove('timer-bar-urgent');
         }
         if (els.play.timerReadout) {
             els.play.timerReadout.textContent = `${duration}s`;
-            els.play.timerReadout.classList.remove('bg-brand-red', 'text-white', 'timer-urgent');
+            els.play.timerReadout.classList.remove('timer-urgent');
         }
-        if (els.play.timerBtnLabel) {
-            els.play.timerBtnLabel.textContent = "Start Timer";
-        }
+        if (els.play.timerBtnLabel) els.play.timerBtnLabel.textContent = "Start Timer";
+        if (els.play.timerPauseBtn) els.play.timerPauseBtn.classList.add('hidden');
     }
 
     function revealAnswer() {
@@ -2122,7 +2285,8 @@ const QuizBlock = (function() {
         els.play.a.classList.remove('hidden');
         els.play.a.classList.add('flex');
         renderPlayAwardBar();
-        safeCreateIcons();
+        safeCreateIcons(els.play.a);
+        SFX.reveal();
         broadcastState({ immediate: true });
     }
 
@@ -2140,9 +2304,73 @@ const QuizBlock = (function() {
         playModalState.answerRevealed = false;
         els.modals.play.classList.add('hidden');
         broadcastState({ immediate: true });
+
+        // Celebrate when every tile has been played
+        if (!isEditMode && !IS_PLAYER_WINDOW && !winnerShownForSession) {
+            const stats = getBoardStats(state);
+            if (stats.total > 0 && stats.played >= stats.total) {
+                winnerShownForSession = true;
+                showWinnerModal();
+            }
+        }
     }
 
-    // --- Edit Mode Toggle ---
+    // --- Winner / Board Complete Modal ---
+    function showWinnerModal() {
+        if (!els.modals.winner || !els.winner.standings) return;
+        const ranked = state.teams
+            .map((name, idx) => ({ name: name || `Team ${idx + 1}`, score: state.scores[idx] || 0, idx }))
+            .sort((a, b) => b.score - a.score);
+
+        const topScore = ranked.length > 0 ? ranked[0].score : 0;
+        const winners = ranked.filter(r => r.score === topScore);
+
+        if (els.winner.heading) {
+            els.winner.heading.textContent = winners.length > 1
+                ? "It's a Tie!"
+                : `${winners[0]?.name || 'Team'} Wins!`;
+        }
+        if (els.winner.subtitle) {
+            els.winner.subtitle.textContent = `All ${getBoardStats(state).total} tiles played • Final Standings`;
+        }
+
+        const medals = ['🥇', '🥈', '🥉'];
+        const frag = document.createDocumentFragment();
+        ranked.forEach((entry, rank) => {
+            const row = document.createElement('div');
+            const isTop = entry.score === topScore;
+            row.className = `flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border-2 border-line ${isTop ? 'bg-orange/15' : 'bg-surface-muted'}`;
+            row.innerHTML = `
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="text-lg shrink-0">${medals[rank] || `#${rank + 1}`}</span>
+                    <span class="font-heading font-bold text-base text-ink truncate">${escapeHtml(entry.name)}</span>
+                </div>
+                <span class="font-mono font-bold text-lg text-ink shrink-0">${entry.score}</span>
+            `;
+            frag.appendChild(row);
+        });
+        els.winner.standings.replaceChildren(frag);
+        els.modals.winner.classList.remove('hidden');
+        safeCreateIcons(els.modals.winner);
+        SFX.win();
+        fireConfetti({ particleCount: 110, spread: 80, origin: { y: 0.55 } });
+    }
+
+    function closeWinnerModal() {
+        if (els.modals.winner) els.modals.winner.classList.add('hidden');
+    }
+
+    function replayBoardResetAll() {
+        closeWinnerModal();
+        winnerShownForSession = false;
+        state.visited = createVisitedGrid(state.questions.length, state.categories.length);
+        state.scores = state.scores.map(() => 0);
+        save({ immediate: true, toastMsg: 'Board & scores reset!' });
+        renderBoard();
+        renderScoreboard();
+    }
+
+    // --- Design Mode Toggle ---
     function toggleEditMode() {
         isEditMode = !isEditMode;
         sessionStorage.setItem(SESSION_KEY_EDIT, isEditMode ? 'true' : 'false');
@@ -2157,19 +2385,23 @@ const QuizBlock = (function() {
 
         if (isEditMode) {
             document.body.classList.add('edit-active');
-            track.classList.replace('bg-slate-300', 'bg-brand-green');
-            dot.style.transform = 'translateX(100%)';
-            els.status.textContent = "DESIGN MODE ACTIVE";
-            els.status.className = "text-[10px] font-bold text-brand-pink uppercase tracking-widest animate-pulse";
-            btn.classList.add('bg-slate-100', 'dark:bg-slate-600');
+            if (track) track.classList.add('bg-green');
+            if (dot) dot.style.transform = 'translateX(14px)';
+            if (els.status) {
+                els.status.textContent = "DESIGN MODE";
+                els.status.className = "text-[10px] font-extrabold text-pink-ink uppercase tracking-widest";
+            }
+            if (btn) btn.classList.add('bg-pink/15');
             if (els.designToolbar) els.designToolbar.classList.remove('hidden');
         } else {
             document.body.classList.remove('edit-active');
-            track.classList.replace('bg-brand-green', 'bg-slate-300');
-            dot.style.transform = 'translateX(0)';
-            els.status.textContent = "Ready to Play";
-            els.status.className = "text-[10px] font-bold text-brand-green uppercase tracking-widest";
-            btn.classList.remove('bg-slate-100', 'dark:bg-slate-600');
+            if (track) track.classList.remove('bg-green');
+            if (dot) dot.style.transform = 'translateX(0)';
+            if (els.status) {
+                els.status.textContent = "Ready to Play";
+                els.status.className = "text-[10px] font-extrabold text-green-ink uppercase tracking-widest";
+            }
+            if (btn) btn.classList.remove('bg-pink/15');
             if (els.designToolbar) els.designToolbar.classList.add('hidden');
         }
     }
@@ -2177,23 +2409,18 @@ const QuizBlock = (function() {
     function resetBoardState() {
         showSystemModal({
             type: 'confirm',
-            title: 'Reset Game State',
-            message: "Choose whether to reset visited tiles only, or reset both visited tiles and team scores:",
+            title: 'Reset Board or Scores',
+            message: "Choose whether to mark all tiles unplayed, or reset both tiles and team scores:",
             confirmLabel: "Reset Tiles Only",
             extraActions: [
                 {
                     label: "Reset Tiles + Scores",
-                    className: "bg-brand-pink text-white",
-                    onClick: () => {
-                        state.visited = createVisitedGrid(state.questions.length, state.categories.length);
-                        state.scores = state.scores.map(() => 0);
-                        save({ immediate: true, toastMsg: 'Board & scores reset!' });
-                        renderBoard();
-                        renderScoreboard();
-                    }
+                    className: "bg-pink text-on-pink",
+                    onClick: replayBoardResetAll
                 }
             ],
             onConfirm: () => {
+                winnerShownForSession = false;
                 state.visited = createVisitedGrid(state.questions.length, state.categories.length);
                 save({ immediate: true, toastMsg: 'All tiles marked unplayed!' });
                 renderBoard();
@@ -2204,74 +2431,13 @@ const QuizBlock = (function() {
     function toggleTheme() {
         const isDark = document.documentElement.classList.toggle('dark');
         const val = isDark ? 'dark' : 'light';
-        localStorage.setItem('theme_quiz-block', val);
-        localStorage.setItem(STORAGE_KEY_THEME, val);
+        safeSetStorage('theme_quiz-block', val);
+        safeSetStorage(STORAGE_KEY_THEME, val);
         broadcastState({ immediate: true });
     }
 
     // --- Guided Bulk Import (Plain Text -> Quiz Board) ---
     let bulkImportModal = null;
-    let bulkImportSource = 'landing';
-
-    const QUIZ_BLOCK_IMPORT_TEMPLATE = [
-        '// ============================================================',
-        '//  KLASSKIT QUIZ BLOCK (JEOPARDY-STYLE CATEGORY BOARD) TEMPLATE',
-        '//  Interactive Jeopardy-style team quiz board with categories & point tiles.',
-        '//  Lines starting with // or single # are ignored comments.',
-        '// ============================================================',
-        '//',
-        '// Optional Header:',
-        '// ## Board Title',
-        '// @points 100  @timer 15  @teams 4',
-        '//',
-        '// Format per Category Column (2–6 columns, 3–6 rows recommended):',
-        '// == Category Name',
-        '// - Question prompt (add *bonus or @500 anywhere on line if desired)',
-        '// = Answer',
-        '',
-        '## Classroom Review Challenge',
-        '@points 100  @timer 15  @teams 4',
-        '',
-        '== Grammar',
-        '- Rewrite in the past simple: "She goes to school by bus."',
-        '= She went to school by bus.',
-        '- Choose the correct word: "There isn\'t ___ milk left." (many / much)',
-        '= much',
-        '- Correct the mistake: "He don\'t like spicy food."',
-        '= He doesn\'t like spicy food.',
-        '- Form a polite question using "Could you..." to ask for the menu. *bonus @500',
-        '= Could you bring me the menu, please? (or equivalent)',
-        '',
-        '== Vocabulary',
-        '- What is the opposite of "ancient"?',
-        '= Modern / new',
-        '- Name three vegetables that grow underground.',
-        '= Carrots, potatoes, onions (any 3 valid answers)',
-        '- A person whose job is to fix water pipes and sinks.',
-        '= Plumber',
-        '- Give two synonyms for "delicious". @400',
-        '= Tasty, yummy, flavorful (any 2 valid answers)',
-        '',
-        '== World & Culture',
-        '- Which continent has the most countries?',
-        '= Africa (54 countries)',
-        '- What currency is used in Japan?',
-        '= Japanese Yen',
-        '- Which planet is known as the Red Planet?',
-        '= Mars',
-        '- Name two countries that speak Portuguese as an official language. *bonus',
-        '= Brazil, Portugal, Angola, Mozambique (any 2)',
-        '',
-        '== Quick Brainteasers',
-        '- What has keys that open no locks?',
-        '= A piano / keyboard',
-        '- Spell the day of the week that comes after Tuesday.',
-        '= W-E-D-N-E-S-D-A-Y',
-        '- Unscramble the travel word: "S A P S T R O P".',
-        '= Passport',
-        '- Name four English words that start with "QU". @500',
-        '= Queen, quiet, question, quick (any 4 valid answers)'
-    ].join('\n');
 
     const QUIZ_BLOCK_IMPORT_SAMPLE = [
         '## Classroom Review Challenge',
@@ -2318,6 +2484,18 @@ const QuizBlock = (function() {
         '= Queen, quiet, question, quick (any 4 valid answers)'
     ].join('\n');
 
+    const QUIZ_BLOCK_IMPORT_TEMPLATE = [
+        '// ============================================================',
+        '//  KLASSKIT QUIZ BLOCK TEMPLATE',
+        '//  Lines starting with // or single # are ignored comments.',
+        '//  Optional header: ## Board Title  |  @points 100  @timer 15  @teams 4',
+        '//  Categories: == Category Name (2–6 columns, 3–6 rows recommended)',
+        '//  Tiles: - Question (optional *bonus or @500)  |  = Answer',
+        '// ============================================================',
+        '',
+        QUIZ_BLOCK_IMPORT_SAMPLE
+    ].join('\n');
+
     function parseQuizBlockImport(rawText) {
         const lines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
         let gameName = '';
@@ -2340,12 +2518,10 @@ const QuizBlock = (function() {
 
         const stripInlineMeta = (str, tile) => {
             let clean = str;
-            // Detect *bonus or [bonus] or ★
             if (/(?:^|\s)(?:\*bonus|\[bonus\]|★)(?=$|\s)/i.test(clean)) {
                 tile.bonus = true;
                 clean = clean.replace(/(?:^|\s)(?:\*bonus|\[bonus\]|★)(?=$|\s)/ig, ' ');
             }
-            // Detect explicit points tag like @300 or @250pts (preserves prices like $20 inside questions)
             clean = clean.replace(/(?:^|\s)@(\d+)(?:pts?)?(?=$|\s)/ig, (_, numStr) => {
                 const pts = parseInt(numStr, 10);
                 if (pts > 0) tile.points = pts;
@@ -2358,9 +2534,7 @@ const QuizBlock = (function() {
             if (!currentTile) return;
             currentTile.q = currentTile.q.trim();
             currentTile.a = currentTile.a.trim();
-            if (currentTile.q || currentTile.a) {
-                currentCol.items.push(currentTile);
-            }
+            if (currentTile.q || currentTile.a) currentCol.items.push(currentTile);
             currentTile = null;
             inAnswer = false;
         };
@@ -2368,15 +2542,11 @@ const QuizBlock = (function() {
         lines.forEach((rawLine) => {
             const line = rawLine.trim();
             if (!line) {
-                // Blank line cleanly closes the open tile while staying in the same category
                 flushTile();
                 return;
             }
-            if (line.startsWith('//') || (line.startsWith('#') && !line.startsWith('##'))) {
-                return;
-            }
+            if (line.startsWith('//') || (line.startsWith('#') && !line.startsWith('##'))) return;
 
-            // Board title: ## Game Title
             const titleMatch = line.match(/^##+\s*(.+)$/);
             if (titleMatch) {
                 flushTile();
@@ -2384,15 +2554,11 @@ const QuizBlock = (function() {
                 return;
             }
 
-            // Board-level settings line: @points 100 @timer 20 @teams 4
             if (/^@(?:points|timer|teams)\b/i.test(line)) {
                 const ptsM = line.match(/@points\s+(\d+)\b/i);
                 const tmrM = line.match(/@timer\s+(\d+)\b/i);
                 const tmM = line.match(/@teams\s+(\d+)\b/i);
-                if (ptsM) {
-                    const pVal = parseInt(ptsM[1], 10);
-                    if (pVal >= 10) pointMultiplier = pVal;
-                }
+                if (ptsM && parseInt(ptsM[1], 10) >= 10) pointMultiplier = parseInt(ptsM[1], 10);
                 if (tmrM) {
                     const tVal = parseInt(tmrM[1], 10);
                     if (tVal >= 5 && tVal <= 120) timerDuration = tVal;
@@ -2404,11 +2570,8 @@ const QuizBlock = (function() {
                 return;
             }
 
-            // Category header: == Category Name or [Category Name]
             const catHeaderEq = line.match(/^==+\s*(.+)$/);
-            const catHeaderBracket = line.match(/^\[([^\]]+)\]$/) && !/^\[bonus\]$/i.test(line)
-                ? line.match(/^\[([^\]]+)\]$/)
-                : null;
+            const catHeaderBracket = (!/^\[bonus\]$/i.test(line)) ? line.match(/^\[([^\]]+)\]$/) : null;
             const catMatch = catHeaderEq || catHeaderBracket;
             if (catMatch) {
                 flushTile();
@@ -2417,20 +2580,16 @@ const QuizBlock = (function() {
                 return;
             }
 
-            // Explicit answer starter: = Answer or A: Answer
             const ansMatch = line.match(/^(?:=\s*|a(?:nswer)?\s*:\s*)(.*)$/i);
             if (ansMatch) {
                 ensureColumn();
-                if (!currentTile) {
-                    currentTile = { q: 'Edit Me', a: '', points: null, bonus: false };
-                }
+                if (!currentTile) currentTile = { q: 'Edit Me', a: '', points: null, bonus: false };
                 const cleanedA = stripInlineMeta(ansMatch[1], currentTile);
                 currentTile.a = currentTile.a ? `${currentTile.a}\n${cleanedA}` : cleanedA;
                 inAnswer = true;
                 return;
             }
 
-            // Explicit question starter: - Q, Q: Q, or numbered 1. Q
             const qMatch = line.match(/^(?:-\s+|q(?:uestion)?\s*:\s*|\d+[.)]\s+)(.+)$/i);
             if (qMatch) {
                 flushTile();
@@ -2441,7 +2600,6 @@ const QuizBlock = (function() {
                 return;
             }
 
-            // Fallback line inside a category
             ensureColumn();
             if (!currentTile) {
                 currentTile = { q: '', a: '', points: null, bonus: false };
@@ -2459,18 +2617,14 @@ const QuizBlock = (function() {
 
         const warnings = [];
         const activeCols = columns.filter(c => c.name || c.items.length > 0);
-        if (activeCols.length === 0) {
-            return { items: [], warnings, badges: [], board: null };
-        }
+        if (activeCols.length === 0) return { items: [], warnings, badges: [], board: null };
 
         const totalParsedTiles = [];
         let missingAnswers = 0;
         let bonusCount = 0;
 
         activeCols.forEach((col, colIdx) => {
-            if (col.items.length === 0) {
-                warnings.push(`Category "${col.name || 'Category ' + (colIdx + 1)}" has no questions yet.`);
-            }
+            if (col.items.length === 0) warnings.push(`Category "${col.name || 'Category ' + (colIdx + 1)}" has no questions yet.`);
             col.items.forEach(item => {
                 if (!item.q) item.q = 'Edit Me';
                 if (!item.a) {
@@ -2484,39 +2638,28 @@ const QuizBlock = (function() {
 
         if (activeCols.length === 1) {
             activeCols.push({ name: 'Category 2', items: [] });
-            warnings.push('Only 1 category found — added a placeholder 2nd category so the board has at least 2 columns.');
+            warnings.push('Only 1 category found — added a 2nd category so the board has at least 2 columns.');
         }
 
         const numCols = activeCols.length;
-        const maxColLen = Math.max(1, ...activeCols.map(c => c.items.length));
-        const numRows = maxColLen;
+        const numRows = Math.max(1, ...activeCols.map(c => c.items.length));
 
-        if (numCols > 6) {
-            warnings.push(`${numCols} categories found — Quiz Block layouts fit best with 2–6 columns.`);
+        if (numCols > 6) warnings.push(`${numCols} categories found — Quiz Block layouts fit best with 2–6 columns.`);
+        if (numRows > 6) warnings.push(`${numRows} rows detected — Quiz Block boards work best with 3–6 rows.`);
+        if (activeCols.some(c => c.items.length < numRows)) {
+            warnings.push(`Uneven category lengths — shorter columns padded with blank tiles to fill ${numCols}×${numRows}.`);
         }
-        if (numRows > 6) {
-            warnings.push(`${numRows} rows detected — Quiz Block boards work best with 3–6 rows.`);
-        }
+        if (missingAnswers > 0) warnings.push(`${missingAnswers} question(s) are missing an "= Answer" line.`);
 
-        const hasUneven = activeCols.some(c => c.items.length < numRows);
-        if (hasUneven) {
-            warnings.push(`Uneven category lengths — shorter columns padded with "Edit Me" tiles to complete ${numCols}×${numRows} grid.`);
-        }
-        if (missingAnswers > 0) {
-            warnings.push(`${missingAnswers} question(s) are missing an "= Answer" line (filled with "Answer").`);
-        }
-
-        // Transpose column lists into row-major questions[row][col]
         const questions = Array.from({ length: numRows }, (_, r) =>
             Array.from({ length: numCols }, (__, c) => {
                 const rawItem = activeCols[c].items[r];
                 const defaultPts = (r + 1) * pointMultiplier;
-                if (!rawItem) {
-                    return { q: 'Edit Me', a: 'Answer', points: defaultPts, bonus: false };
-                }
+                if (!rawItem) return { q: 'Edit Me', a: 'Answer', img: '', points: defaultPts, bonus: false };
                 return {
                     q: rawItem.q,
                     a: rawItem.a,
+                    img: '',
                     points: typeof rawItem.points === 'number' ? rawItem.points : defaultPts,
                     bonus: Boolean(rawItem.bonus)
                 };
@@ -2558,19 +2701,19 @@ const QuizBlock = (function() {
         bulkImportModal = window.KlassKitBulkImport.create({
             id: 'qb-bulk-import-overlay',
             title: 'PASTE QUIZ BOARD',
-            subtitle: 'Paste plain text or AI-generated categories & Q/A pairs to build a full Quiz Block board instantly.',
+            subtitle: 'Paste plain text or AI-generated categories & Q/A pairs to build a full board instantly.',
             accentColor: 'pink',
             unitLabel: 'tile',
             unitLabelPlural: 'tiles',
             guideItems: [
-                { label: 'Board Title', syntax: '## My Quiz Title', color: 'blue', desc: 'Optional board title & optional @points 100 @timer 20 @teams 4.' },
-                { label: 'Category Column', syntax: '== Category Name', color: 'pink', desc: 'Starts a new board column (2–6 recommended). [Name] also works.' },
-                { label: 'Question & Answer', syntax: '- Question\n= Answer', color: 'green', desc: 'One pair per tile. Q:/A: or numbered 1. lines also supported.' },
-                { label: 'Points & Bonus', syntax: '@400 or *bonus', color: 'orange', desc: 'Optional custom points or ★ surprise bonus tile anywhere on the line.' }
+                { label: 'Board Title', syntax: '## My Quiz Title', color: 'blue', desc: 'Optional board title & @points 100 @timer 20 @teams 4.' },
+                { label: 'Category Column', syntax: '== Category Name', color: 'pink', desc: 'Starts a new board column (2–6 recommended).' },
+                { label: 'Question & Answer', syntax: '- Question\n= Answer', color: 'green', desc: 'One pair per tile. Q:/A: or numbered lines also work.' },
+                { label: 'Points & Bonus', syntax: '@400 or *bonus', color: 'orange', desc: 'Optional custom points or ★ surprise bonus tile.' }
             ],
             tips: [
-                '<strong>AI Prompt Shortcut:</strong> Ask any AI to output a 4×4 quiz board using <code class="px-1 rounded bg-slate-200 dark:bg-slate-700 font-mono">== Category</code> headings, <code class="px-1 rounded bg-slate-200 dark:bg-slate-700 font-mono">- Question</code>, and <code class="px-1 rounded bg-slate-200 dark:bg-slate-700 font-mono">= Answer</code>.',
-                'Row points default automatically to <code class="px-1 rounded bg-slate-200 dark:bg-slate-700 font-mono">$100, $200, $300...</code> unless you override a tile with <code class="px-1 rounded bg-slate-200 dark:bg-slate-700 font-mono">@500</code>.'
+                '<strong>AI Prompt Tip:</strong> Ask any AI to output a 4×4 quiz using <code class="px-1 rounded bg-surface-muted font-mono">== Category</code>, <code class="px-1 rounded bg-surface-muted font-mono">- Question</code>, and <code class="px-1 rounded bg-surface-muted font-mono">= Answer</code>.',
+                'Row points default to <code class="px-1 rounded bg-surface-muted font-mono">$100, $200, $300...</code> unless overridden with <code class="px-1 rounded bg-surface-muted font-mono">@500</code>.'
             ],
             placeholder: '## Classroom Review\n\n== Grammar\n- Past tense of "go"?\n= Went\n\n== Vocabulary\n- Opposite of "hot"?\n= Cold *bonus',
             template: QUIZ_BLOCK_IMPORT_TEMPLATE,
@@ -2581,21 +2724,18 @@ const QuizBlock = (function() {
             ],
             confirmText: 'Import Quiz Board',
             parse: parseQuizBlockImport,
-            onCopyTemplate: () => {
-                showToast('Template copied to clipboard!', 'bg-brand-orange');
-            },
+            onCopyTemplate: () => showToast('Template copied!', 'orange'),
             onImport: (result, opts) => {
                 if (!result || !result.board) return false;
                 const b = result.board;
                 const targetTeamsCount = b.teamsCount || (state.teams && state.teams.length) || 4;
                 const nextTeams = Array.from({ length: targetTeamsCount }, (_, i) => `Team ${i + 1}`);
-                const nextScores = nextTeams.map(() => 0);
 
                 state = normalizeState({
                     gameName: b.gameName,
-                    activeGameId: opts.saveToLibrary ? ('custom-' + Date.now()) : null,
+                    activeGameId: null,
                     sourcePresetId: null,
-                    hasCustomEdits: Boolean(opts.saveToLibrary),
+                    hasCustomEdits: true,
                     updatedAt: Date.now(),
                     timerDuration: b.timerDuration,
                     pointMultiplier: b.pointMultiplier,
@@ -2603,15 +2743,24 @@ const QuizBlock = (function() {
                     teams: nextTeams,
                     questions: b.questions,
                     visited: createVisitedGrid(b.numRows, b.numCols),
-                    scores: nextScores
+                    scores: nextTeams.map(() => 0)
                 });
+                winnerShownForSession = false;
+
+                if (setsLib) {
+                    setsLib.detachActiveSet();
+                    setsLib.setActive(null, b.gameName, true);
+                }
 
                 isEditMode = Boolean(opts.openInDesign);
                 save({
                     immediate: true,
-                    markEdited: Boolean(opts.saveToLibrary),
+                    markEdited: true,
                     toastMsg: `Imported ${b.numCols}×${b.numRows} board (${result.items.length} tiles)!`
                 });
+                if (opts.saveToLibrary && setsLib && typeof setsLib.saveSetWithTitle === 'function') {
+                    setsLib.saveSetWithTitle(b.gameName);
+                }
                 hideLandingPage();
                 return true;
             }
@@ -2619,11 +2768,10 @@ const QuizBlock = (function() {
         return bulkImportModal;
     }
 
-    function openBulkImport(source = 'landing') {
-        bulkImportSource = source;
+    function openBulkImport() {
         const modal = ensureBulkImportModal();
         if (!modal) {
-            showToast('Paste Board is not ready yet.', 'bg-brand-pink');
+            showToast('Paste Board is not ready yet.', 'pink');
             return;
         }
         modal.open();
@@ -2633,32 +2781,68 @@ const QuizBlock = (function() {
     function setupKeyboardShortcuts() {
         window.addEventListener('keydown', (e) => {
             if (document.querySelector('.kk-import-overlay.open, .kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open')) return;
+
+            const tag = document.activeElement?.tagName;
+            const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || document.activeElement?.isContentEditable;
+
+            if (e.key === 'Escape') {
+                if (!els.modals.system.classList.contains('hidden')) {
+                    e.preventDefault();
+                    els.modals.system.classList.add('hidden');
+                    return;
+                }
+                if (els.modals.winner && !els.modals.winner.classList.contains('hidden')) {
+                    e.preventDefault();
+                    closeWinnerModal();
+                    return;
+                }
+                if (!els.modals.edit.classList.contains('hidden')) {
+                    e.preventDefault();
+                    closeEditModal();
+                    return;
+                }
+                if (!els.modals.play.classList.contains('hidden')) {
+                    e.preventDefault();
+                    closePlayModal();
+                    return;
+                }
+                if (!els.modals.setup.classList.contains('hidden')) {
+                    e.preventDefault();
+                    closeSetupModal();
+                    return;
+                }
+            }
+
             if (!els.modals.edit.classList.contains('hidden')) {
                 if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
                     e.preventDefault();
                     saveEdit();
-                } else if (e.key === 'Escape') {
-                    e.preventDefault();
-                    closeEditModal();
                 }
                 return;
             }
 
             if (!els.modals.play.classList.contains('hidden')) {
-                if (e.key === 'Escape') {
-                    e.preventDefault();
-                    closePlayModal();
-                } else if (e.key === ' ' && document.activeElement.tagName !== 'BUTTON') {
+                if (e.key === ' ' && tag !== 'BUTTON' && !isTyping) {
                     e.preventDefault();
                     if (!els.play.q.classList.contains('hidden')) {
-                        startTimer();
+                        if (playModalState.timerRunning) togglePauseTimer();
+                        else startTimer();
+                    }
+                } else if ((e.key === 'r' || e.key === 'R' || e.key === 'Enter') && tag !== 'BUTTON' && !isTyping) {
+                    if (!els.play.q.classList.contains('hidden')) {
+                        e.preventDefault();
+                        revealAnswer();
                     }
                 }
                 return;
             }
 
-            if (!els.modals.setup.classList.contains('hidden') && e.key === 'Escape') {
-                closeSetupModal();
+            if (!isTyping && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                if (e.key === 'm' || e.key === 'M') {
+                    toggleSound();
+                } else if (e.key === 'f' || e.key === 'F') {
+                    toggleFullscreen();
+                }
             }
         });
     }
@@ -2679,8 +2863,11 @@ const QuizBlock = (function() {
         revealAnswer,
         showQuestionView,
         startTimer,
+        togglePauseTimer,
         resetBoardState,
         toggleTheme,
+        toggleSound,
+        toggleFullscreen,
         showLandingPage,
         resumeCurrentGame,
         startNewBlankGame,
@@ -2693,9 +2880,10 @@ const QuizBlock = (function() {
         setSetupVal,
         confirmSetup,
         closeSetupModal,
+        closeWinnerModal,
+        replayBoardResetAll,
         openStudentView
     };
 })();
 
-// Initialize Game
 QuizBlock.init();

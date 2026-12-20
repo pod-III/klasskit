@@ -1,123 +1,169 @@
-/* --- Global Backgrounds (Graph Paper) --- */
+/* ============================================
+   QUIZ BLOCK - Soft Brutalism + 10-Theme Styles
+   ============================================ */
+
+/* --- Global Graph Paper Background (Theme-Aware) --- */
 body {
-    background-color: #f8fafc;
-    background-image: 
-        linear-gradient(rgba(30, 41, 59, 0.07) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(30, 41, 59, 0.07) 1px, transparent 1px);
-    background-size: 40px 40px;
-}
-.dark body {
-    background-color: #0f172a;
-    background-image: 
-        linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+    background-color: var(--bg-canvas);
+    background-image:
+        linear-gradient(var(--grid-color, rgba(30, 41, 59, 0.07)) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-color, rgba(30, 41, 59, 0.07)) 1px, transparent 1px);
+    background-size: 36px 36px;
+    color: var(--ink-primary);
 }
 
-/* --- Neo-Brutalism Interactions --- */
+/* --- Glassmorphic Surface Chrome --- */
+.qb-glass {
+    background: var(--surface-glass, color-mix(in srgb, var(--bg-surface) 88%, transparent));
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 3px solid var(--border-ink);
+    box-shadow: var(--shadow-hard-sm);
+}
+
+/* --- Soft Brutalism Buttons --- */
 .btn-neo {
-    transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.14s ease;
+    box-shadow: 3px 3px 0 var(--shadow-color);
 }
 .btn-neo:hover:not(:disabled) {
-    transform: translate(-2px, -2px);
-    box-shadow: 6px 6px 0px 0px var(--border-primary, #1e293b);
+    transform: translate(-1px, -1px);
+    box-shadow: 5px 5px 0 var(--shadow-color);
 }
 .btn-neo:active:not(:disabled) {
-    transform: translate(4px, 4px) !important;
-    box-shadow: 0px 0px 0px 0px var(--border-primary, #1e293b) !important;
+    transform: translate(3px, 3px) !important;
+    box-shadow: 0 0 0 var(--shadow-color) !important;
 }
 .btn-neo:disabled {
-    opacity: 0.6;
+    opacity: 0.5;
     cursor: not-allowed;
-    background-color: #cbd5e1;
-    color: #94a3b8;
     box-shadow: none;
-    border-color: #94a3b8;
     transform: none;
 }
 
 :where(.btn-chunky) {
-    transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 0 4px 0 var(--border-primary, #1e293b);
+    transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.14s ease, filter 0.14s ease;
+    box-shadow: 0 4px 0 var(--shadow-color);
 }
 .btn-chunky:hover:not(:disabled) {
     transform: translateY(-2px);
-    box-shadow: 0 6px 0 var(--border-primary, #1e293b);
+    box-shadow: 0 6px 0 var(--shadow-color);
 }
 .btn-chunky:active:not(:disabled) {
-    transform: translateY(4px) !important;
-    box-shadow: 0 0 0 var(--border-primary, #1e293b) !important;
+    transform: translateY(3px) !important;
+    box-shadow: 0 1px 0 var(--shadow-color) !important;
 }
 .btn-chunky:disabled {
     cursor: not-allowed;
+    opacity: 0.55;
     transform: none;
     box-shadow: none;
 }
 
-/* Animations */
+/* Subtle hover lift for board tiles */
+.tile-card {
+    will-change: transform;
+}
+.tile-card:not(:disabled):hover {
+    filter: brightness(1.03);
+}
+.tile-card:disabled {
+    box-shadow: none !important;
+    transform: none !important;
+}
+
+/* Accent color utility helpers backed by semantic tokens (for categories & teams) */
+.qb-cat-pink   { background-color: var(--color-pink);   color: var(--on-pink); }
+.qb-cat-orange { background-color: var(--color-orange); color: var(--on-orange); }
+.qb-cat-green  { background-color: var(--color-green);  color: var(--on-green); }
+.qb-cat-blue   { background-color: var(--color-blue);   color: var(--on-blue); }
+.qb-cat-purple { background-color: #7c3aed; color: #ffffff; }
+.qb-cat-amber  { background-color: #eab308; color: #18181b; }
+.qb-cat-red    { background-color: #dc2626; color: #ffffff; }
+.qb-cat-teal   { background-color: #0d9488; color: #ffffff; }
+
+.qb-dot-pink   { background-color: var(--color-pink); }
+.qb-dot-orange { background-color: var(--color-orange); }
+.qb-dot-green  { background-color: var(--color-green); }
+.qb-dot-blue   { background-color: var(--color-blue); }
+
+/* --- Bonus Spotlight Glow --- */
+@keyframes bonusGlow {
+    0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, #facc15 55%, transparent), var(--shadow-lg); }
+    50%      { box-shadow: 0 0 0 10px color-mix(in srgb, #facc15 0%, transparent), var(--shadow-lg); }
+}
+.modal-bonus-glow {
+    animation: popIn 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards, bonusGlow 1.6s ease-in-out infinite;
+    border-color: #facc15 !important;
+}
+
+/* --- Animations --- */
 @keyframes popIn {
-    0% { transform: scale(0.95); opacity: 0; }
+    0%   { transform: scale(0.95); opacity: 0; }
     100% { transform: scale(1); opacity: 1; }
 }
 .animate-pop-in {
-    animation: popIn 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    animation: popIn 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
 }
 
 @keyframes shakeUrgent {
     0%, 100% { transform: translateX(0); }
-    25% { transform: translateX(-3px); }
-    75% { transform: translateX(3px); }
+    25%      { transform: translateX(-3px); }
+    75%      { transform: translateX(3px); }
 }
 .timer-urgent {
+    background-color: #dc2626 !important;
+    color: #ffffff !important;
+    border-color: #991b1b !important;
     animation: shakeUrgent 0.35s ease-in-out infinite;
 }
 
-/* --- Edit Mode Pulse --- */
+.timer-bar-urgent {
+    background-color: #dc2626 !important;
+}
+
+/* --- Design Mode Pulse --- */
 .edit-active .tile-card {
     border-style: dashed !important;
 }
 .edit-active .tile-card:hover {
-    background-color: #fff1f2;
-    animation: pulse-border 1.5s infinite;
-}
-.dark .edit-active .tile-card:hover {
-    background-color: rgba(255, 107, 149, 0.14);
-    animation: pulse-border 1.5s infinite;
+    background-color: color-mix(in srgb, var(--color-pink) 10%, var(--bg-surface));
+    animation: pulse-border 1.4s ease-in-out infinite;
 }
 @keyframes pulse-border {
-    0% { border-color: #1e293b; }
-    50% { border-color: #FF6B95; }
-    100% { border-color: #1e293b; }
+    0%, 100% { border-color: var(--border-ink); }
+    50%      { border-color: var(--color-pink); }
 }
 
-/* --- Utilities --- */
+/* --- Landing Pattern --- */
+.qb-hero-pattern {
+    background-image: radial-gradient(color-mix(in srgb, var(--border-ink) 28%, transparent) 1.5px, transparent 1.5px);
+    background-size: 24px 24px;
+}
+
+/* --- Theme-Aware Scrollbars --- */
 .custom-scrollbar::-webkit-scrollbar {
-    height: 10px;
-    width: 10px;
+    height: 8px;
+    width: 8px;
 }
 .custom-scrollbar::-webkit-scrollbar-track {
-    background: #f1f5f9;
+    background: var(--bg-tertiary);
     border-radius: 6px;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb {
-    background-color: #1e293b;
+    background-color: var(--border-ink);
     border-radius: 6px;
-    border: 2px solid #f1f5f9;
-}
-.dark .custom-scrollbar::-webkit-scrollbar-track {
-    background: #1e293b;
-}
-.dark .custom-scrollbar::-webkit-scrollbar-thumb {
-    background-color: #64748b;
-    border: 2px solid #1e293b;
+    border: 2px solid var(--bg-tertiary);
 }
 
-/* Setup Modal Specifics */
+/* --- Setup Modal Option Buttons --- */
 .setup-btn-cols,
 .setup-btn-rows,
 .setup-btn-teams,
 .setup-btn-timer,
 .setup-btn-points {
-    transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.14s ease;
+    box-shadow: 0 2px 0 var(--shadow-color);
 }
 .setup-btn-cols.active,
 .setup-btn-rows.active,
@@ -125,22 +171,21 @@ body {
 .setup-btn-timer.active,
 .setup-btn-points.active {
     transform: translateY(-2px);
-    box-shadow: 0 5px 0 var(--shadow-color, #1e293b);
+    box-shadow: 0 5px 0 var(--shadow-color);
 }
 
-.dark .border-brand-dark {
-    border-color: #64748b;
+/* --- Leader Card Highlight --- */
+.team-card-leader {
+    border-color: var(--color-orange) !important;
+    background-color: color-mix(in srgb, var(--color-orange) 8%, var(--bg-surface)) !important;
 }
 
-.dark .setup-btn-cols.active,
-.dark .setup-btn-rows.active,
-.dark .setup-btn-teams.active,
-.dark .setup-btn-timer.active,
-.dark .setup-btn-points.active {
-    box-shadow: 0 5px 0 #000000;
+/* --- Student View Tweaks --- */
+body.student-view .host-only {
+    display: none !important;
 }
 
-/* Line clamping helper for tile previews */
+/* --- Line Clamping --- */
 .line-clamp-2 {
     display: -webkit-box;
     -webkit-line-clamp: 2;

@@ -1,8 +1,72 @@
 // --- 1. HELPERS ---
-function refreshLucideIcons() {
-    if (typeof lucide !== 'undefined' && lucide && typeof lucide.createIcons === 'function') {
-        lucide.createIcons();
+function refreshLucideIcons(root) {
+    if (typeof lucide === 'undefined' || !lucide || typeof lucide.createIcons !== 'function') return;
+    if (root && root !== document && root.nodeType === 1) {
+        try {
+            lucide.createIcons({ root });
+            return;
+        } catch (_) {}
     }
+    lucide.createIcons();
+}
+
+function getCardLenClass(len) {
+    if (len <= 4) return 'card-len-2xs';
+    if (len <= 8) return 'card-len-xs';
+    if (len <= 16) return 'card-len-sm';
+    if (len <= 32) return 'card-len-md';
+    if (len <= 60) return 'card-len-lg';
+    return 'card-len-xl';
+}
+
+function computeOptimalGrid(width, height, count) {
+    const gap = Math.round(Math.max(8, Math.min(16, Math.min(width, height) * 0.016)));
+    const minW = 76;
+    const minH = 64;
+    const targetRatio = 1.35;
+    const exact = [];
+    const near = [];
+
+    for (let cols = 1; cols <= count; cols++) {
+        const rows = Math.ceil(count / cols);
+        const cellW = (width - gap * (cols - 1)) / cols;
+        const cellH = (height - gap * (rows - 1)) / rows;
+        if (cellW < minW || cellH < minH) continue;
+
+        const ratio = cellW / cellH;
+        const empty = cols * rows - count;
+        const aspectPenalty = Math.abs(Math.log(ratio / targetRatio));
+        const stretchPenalty = ratio > 2.25
+            ? (ratio - 2.25) * 2.0
+            : (ratio < 0.72 ? (0.72 - ratio) * 2.5 : 0);
+        const entry = {
+            cols,
+            rows,
+            gap,
+            cellW,
+            cellH,
+            aspectScore: aspectPenalty + stretchPenalty,
+            nearScore: aspectPenalty + stretchPenalty + empty * 0.35 + (empty / (cols * rows)) * 2.0
+        };
+        if (empty === 0 && ratio >= 0.72 && ratio <= 2.35) exact.push(entry);
+        near.push(entry);
+    }
+
+    if (exact.length > 0) {
+        exact.sort((a, b) => a.aspectScore - b.aspectScore);
+        return exact[0];
+    }
+    if (near.length > 0) {
+        near.sort((a, b) => a.nearScore - b.nearScore);
+        return near[0];
+    }
+    return null;
+}
+
+function prefersReducedMotion() {
+    return typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 function escapeHTML(str) {
@@ -873,20 +937,25 @@ function getCmModeLibrary(mode) {
 
 // --- 5. APP LOGIC ---
 const TEAM_COLORS = [
-    { name: 'Blue', dot: 'bg-blue', text: 'text-blue-ink' },
-    { name: 'Pink', dot: 'bg-pink', text: 'text-pink-ink' },
-    { name: 'Orange', dot: 'bg-orange', text: 'text-orange' },
-    { name: 'Green', dot: 'bg-green', text: 'text-green-ink' }
+    { name: 'Blue', dot: 'bg-blue', text: 'text-blue-ink', badgeClass: 'team-blue' },
+    { name: 'Pink', dot: 'bg-pink', text: 'text-pink-ink', badgeClass: 'team-pink' },
+    { name: 'Orange', dot: 'bg-orange', text: 'text-orange', badgeClass: 'team-orange' },
+    { name: 'Green', dot: 'bg-green', text: 'text-green-ink', badgeClass: 'team-green' }
 ];
 
 const app = {
     _initialized: false,
+    _cardEls: [],
+    _gridCols: 4,
+    _gridResizeObserver: null,
+    _fitRafId: 0,
+    _elapsedBeforePause: 0,
+    _timerPaused: false,
     currentMode: 'text-definition',
     pairs: [],
     roundPairs: [],
     activePresetId: 'workspace',
     starterLabel: '',
-    presetToDeleteCallback: null,
     toastTimeout: null,
     resolveTimeout: null,
     mismatchTimeout: null,
@@ -902,7 +971,8 @@ const app = {
         turnRule: 'keep',
         roundSize: 0,
         peekDuration: 0,
-        ttsMode: 'off'
+        ttsMode: 'off',
+        showNumbers: true
     },
     gameState: {
         active: false,
@@ -910,6 +980,7 @@ const app = {
         flipped: [],
         matched: [],
         moves: 0,
+        streak: 0,
         startTime: null,
         timerInterval: null,
         teamScores: [0, 0, 0, 0],
@@ -962,6 +1033,7 @@ const app = {
                 this.settings.roundSize = [0, 6, 8, 10, 12].includes(Number(parsed.roundSize)) ? Number(parsed.roundSize) : 0;
                 this.settings.peekDuration = [0, 3, 5].includes(Number(parsed.peekDuration)) ? Number(parsed.peekDuration) : 0;
                 this.settings.ttsMode = ['off', 'flip', 'match'].includes(parsed.ttsMode) ? parsed.ttsMode : 'off';
+                this.settings.showNumbers = parsed.showNumbers !== false;
             }
         } catch (_) {}
     },
@@ -970,6 +1042,12 @@ const app = {
         try {
             localStorage.setItem(CM_SETTINGS_KEY, JSON.stringify(this.settings));
         } catch (_) {}
+    },
+
+    updateSetting: function (key, value) {
+        this.settings[key] = value;
+        this.saveSettings();
+        this.renderSettingsUI();
     },
 
     renderSettingsUI: function () {
@@ -988,56 +1066,62 @@ const app = {
         document.querySelectorAll('[data-tts-mode]').forEach((btn) => {
             btn.classList.toggle('active', btn.dataset.ttsMode === this.settings.ttsMode);
         });
+        const numToggle = document.getElementById('show-numbers-toggle');
+        if (numToggle) numToggle.checked = this.settings.showNumbers !== false;
 
         const teamPanel = document.getElementById('team-config-panel');
         const namesGrid = document.getElementById('team-name-inputs');
         if (teamPanel && namesGrid) {
             teamPanel.classList.toggle('is-hidden', this.settings.teamCount <= 1);
-            namesGrid.innerHTML = '';
+            const frag = document.createDocumentFragment();
             for (let i = 0; i < this.settings.teamCount; i++) {
                 const input = document.createElement('input');
                 input.type = 'text';
                 input.maxLength = 18;
                 input.value = this.settings.teamNames[i] || `Team ${i + 1}`;
                 input.placeholder = `Team ${i + 1}`;
+                input.setAttribute('aria-label', `Team ${i + 1} name`);
                 input.className = 'w-full bg-canvas border-2 border-line-muted rounded-lg px-2.5 py-1.5 text-xs font-bold text-ink focus:outline-none focus:border-blue';
                 input.addEventListener('input', (e) => {
                     this.settings.teamNames[i] = e.target.value.trim() || `Team ${i + 1}`;
                     this.saveSettings();
                 });
-                namesGrid.appendChild(input);
+                frag.appendChild(input);
             }
+            namesGrid.replaceChildren(frag);
         }
     },
 
-    setTeamCount: function (count) {
-        this.settings.teamCount = count;
+    setTeamCount: function (count) { this.updateSetting('teamCount', count); },
+    setTurnRule: function (rule) { this.updateSetting('turnRule', rule); },
+    setRoundSize: function (size) { this.updateSetting('roundSize', size); },
+    setPeekDuration: function (sec) { this.updateSetting('peekDuration', sec); },
+    setTtsMode: function (mode) { this.updateSetting('ttsMode', mode); },
+    setShowNumbers: function (enabled) {
+        this.settings.showNumbers = Boolean(enabled);
         this.saveSettings();
-        this.renderSettingsUI();
-    },
-
-    setTurnRule: function (rule) {
-        this.settings.turnRule = rule;
-        this.saveSettings();
-        this.renderSettingsUI();
-    },
-
-    setRoundSize: function (size) {
-        this.settings.roundSize = size;
-        this.saveSettings();
-        this.renderSettingsUI();
-    },
-
-    setPeekDuration: function (sec) {
-        this.settings.peekDuration = sec;
-        this.saveSettings();
-        this.renderSettingsUI();
-    },
-
-    setTtsMode: function (mode) {
-        this.settings.ttsMode = mode;
-        this.saveSettings();
-        this.renderSettingsUI();
+        // Sync live card corner numbers immediately without shuffling
+        const show = this.settings.showNumbers;
+        this._cardEls.forEach((el, idx) => {
+            const front = el?.querySelector('.card-front');
+            if (!front) return;
+            const corner = front.querySelector('.kk-cb-corner');
+            if (show) {
+                if (corner) {
+                    corner.textContent = String(idx + 1);
+                } else {
+                    const cb = front.querySelector('.kk-cb');
+                    if (cb) {
+                        const span = document.createElement('span');
+                        span.className = 'kk-cb-corner';
+                        span.textContent = String(idx + 1);
+                        cb.appendChild(span);
+                    }
+                }
+            } else if (corner) {
+                corner.remove();
+            }
+        });
     },
 
     openLibrary: function () {
@@ -1047,21 +1131,45 @@ const app = {
     openSetup: function () {
         const modal = document.getElementById('setup-modal');
         if (!modal) return;
+        if (this.gameState.active && !this._timerPaused && this.gameState.startTime) {
+            this._elapsedBeforePause += Date.now() - this.gameState.startTime;
+            this.gameState.startTime = null;
+            this._timerPaused = true;
+            if (this.gameState.timerInterval) {
+                clearInterval(this.gameState.timerInterval);
+                this.gameState.timerInterval = null;
+            }
+        }
         modal.classList.add('is-open');
         if (_cmSetsLib) _cmSetsLib.renderBar();
         this.renderSettingsUI();
-        refreshLucideIcons();
+        refreshLucideIcons(modal);
     },
 
     closeSetup: function () {
         const modal = document.getElementById('setup-modal');
         if (!modal) return;
         modal.classList.remove('is-open');
+        if (this.gameState.active && this._timerPaused) {
+            this._timerPaused = false;
+            this.gameState.startTime = Date.now();
+            this.gameState.timerInterval = setInterval(() => this.updateTimer(), 1000);
+        }
+        if (document.body.classList.contains('in-game-viewport')) {
+            this.scheduleGridFit();
+        }
     },
 
     showModeSelection: function () {
         this.clearPendingTimers();
         this.gameState.active = false;
+        this._timerPaused = false;
+        this._elapsedBeforePause = 0;
+        if (this._fitRafId) {
+            cancelAnimationFrame(this._fitRafId);
+            this._fitRafId = 0;
+        }
+        document.body.classList.remove('in-game-viewport');
         document.getElementById('win-modal')?.classList.remove('is-open');
         document.getElementById('mode-selection')?.classList.remove('is-hidden');
         document.getElementById('game-screen')?.classList.add('is-hidden');
@@ -1070,13 +1178,15 @@ const app = {
         if (subtitleEl) subtitleEl.textContent = 'Choose a mode to start';
         const modePill = document.getElementById('header-mode-pill');
         if (modePill) modePill.textContent = '4 Modes';
-        refreshLucideIcons();
+        refreshLucideIcons(document.getElementById('mode-selection'));
     },
 
     showGameStage: function () {
+        document.body.classList.add('in-game-viewport');
         document.getElementById('mode-selection')?.classList.add('is-hidden');
         document.getElementById('game-screen')?.classList.remove('is-hidden');
         document.getElementById('modes-btn')?.classList.remove('is-hidden');
+        this.scheduleGridFit();
     },
 
     applyAndPlay: function () {
@@ -1286,7 +1396,7 @@ const app = {
         if (!slot) return;
         const isDark = document.documentElement.classList.contains('dark');
         slot.innerHTML = `<i data-lucide="${isDark ? 'sun' : 'moon'}" class="w-4 h-4 ${isDark ? 'text-orange' : ''}"></i>`;
-        refreshLucideIcons();
+        refreshLucideIcons(slot);
     },
 
     toggleSound: function () {
@@ -1303,7 +1413,7 @@ const app = {
         btn.setAttribute('aria-pressed', String(!AudioEngine.muted));
         btn.title = AudioEngine.muted ? 'Unmute Sound (M)' : 'Mute Sound (M)';
         slot.innerHTML = `<i data-lucide="${AudioEngine.muted ? 'volume-x' : 'volume-2'}" class="w-4 h-4 ${AudioEngine.muted ? 'text-ink-muted' : 'text-green-ink'}"></i>`;
-        refreshLucideIcons();
+        refreshLucideIcons(slot);
     },
 
     toggleFullscreen: function () {
@@ -1321,8 +1431,9 @@ const app = {
         const slot = document.getElementById('fullscreen-icon-slot');
         if (slot) {
             slot.innerHTML = `<i data-lucide="${isFs ? 'minimize-2' : 'maximize-2'}" class="w-4 h-4"></i>`;
-            refreshLucideIcons();
+            refreshLucideIcons(slot);
         }
+        this.scheduleGridFit();
     },
 
     clearPendingTimers: function () {
@@ -1372,6 +1483,76 @@ const app = {
 
         document.addEventListener('fullscreenchange', () => this.syncFullscreenUI());
 
+        // Delegated card grid interactions (click, speak button, Enter/Space, Arrow nav)
+        const grid = document.getElementById('game-grid');
+        if (grid) {
+            grid.addEventListener('click', (e) => {
+                const speakBtn = e.target.closest('.card-speak-btn');
+                if (speakBtn) {
+                    e.stopPropagation();
+                    const cardEl = speakBtn.closest('.game-card');
+                    if (cardEl && cardEl.dataset.text) speakText(cardEl.dataset.text);
+                    return;
+                }
+                const cardEl = e.target.closest('.game-card');
+                if (cardEl) this.handleCardClick(Number(cardEl.dataset.index));
+            });
+
+            grid.addEventListener('keydown', (e) => {
+                const cardEl = e.target.closest('.game-card');
+                if (!cardEl) return;
+                const idx = Number(cardEl.dataset.index);
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    this.handleCardClick(idx);
+                    return;
+                }
+                const cols = Math.max(1, this._gridCols || 1);
+                const total = this._cardEls.length;
+                let next = -1;
+                if (e.key === 'ArrowRight') next = Math.min(total - 1, idx + 1);
+                else if (e.key === 'ArrowLeft') next = Math.max(0, idx - 1);
+                else if (e.key === 'ArrowDown') next = idx + cols < total ? idx + cols : idx;
+                else if (e.key === 'ArrowUp') next = idx - cols >= 0 ? idx - cols : idx;
+                if (next >= 0 && next !== idx && this._cardEls[next]) {
+                    e.preventDefault();
+                    this._cardEls[next].focus();
+                }
+            });
+        }
+
+        // Delegated team scoreboard turn switching (click any team pill to set active turn)
+        const teamBoard = document.getElementById('team-scoreboard');
+        if (teamBoard) {
+            teamBoard.addEventListener('click', (e) => {
+                const pill = e.target.closest('[data-team-idx]');
+                if (!pill || !this.gameState.active || this.gameState.flipped.length > 0) return;
+                const nextTeam = Number(pill.dataset.teamIdx);
+                if (nextTeam >= 0 && nextTeam < this.settings.teamCount && nextTeam !== this.gameState.currentTeam) {
+                    this.gameState.currentTeam = nextTeam;
+                    this.updateHudUI();
+                }
+            });
+        }
+
+        // Delegated review speaker button in win modal
+        const reviewEl = document.getElementById('win-pairs-review');
+        if (reviewEl) {
+            reviewEl.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-speak-review]');
+                if (btn) speakText(btn.getAttribute('data-speak-review'));
+            });
+        }
+
+        // Auto-fit card grid whenever stage container resizes
+        const gridWrap = document.getElementById('game-grid-wrap');
+        if (gridWrap && typeof ResizeObserver === 'function') {
+            this._gridResizeObserver = new ResizeObserver(() => this.scheduleGridFit());
+            this._gridResizeObserver.observe(gridWrap);
+        } else {
+            window.addEventListener('resize', () => this.scheduleGridFit(), { passive: true });
+        }
+
         document.addEventListener('paste', async (e) => {
             const setupModal = document.getElementById('setup-modal');
             if (!setupModal || !setupModal.classList.contains('is-open')) return;
@@ -1405,15 +1586,15 @@ const app = {
                 return;
             }
 
-            const confirmModal = document.getElementById('confirmModal');
+            const inputModal = document.getElementById('universalInputModal');
             const winModal = document.getElementById('win-modal');
             const setupModal = document.getElementById('setup-modal');
-            const isConfirmOpen = confirmModal && !confirmModal.classList.contains('hidden');
+            const isInputOpen = inputModal && !inputModal.classList.contains('hidden');
             const isWinOpen = winModal && winModal.classList.contains('is-open');
             const isSetupOpen = setupModal && setupModal.classList.contains('is-open');
 
             if (e.key === 'Escape') {
-                if (isConfirmOpen) { this.closeConfirmModal(false); return; }
+                if (isInputOpen && typeof window.hideInputModal === 'function') { window.hideInputModal(); return; }
                 if (isWinOpen) { winModal.classList.remove('is-open'); return; }
                 if (isSetupOpen) { this.closeSetup(); return; }
             }
@@ -1422,7 +1603,7 @@ const app = {
             if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) {
                 return;
             }
-            if (isConfirmOpen || isWinOpen || isSetupOpen) return;
+            if (isInputOpen || isWinOpen || isSetupOpen) return;
             if (e.ctrlKey || e.metaKey || e.altKey) return;
 
             const key = String(e.key || '').toLowerCase();
@@ -1469,7 +1650,7 @@ const app = {
                     replacement.className = icon.className.baseVal || icon.className;
                     icon.replaceWith(replacement);
                 }
-                refreshLucideIcons();
+                refreshLucideIcons(drop);
             }
         });
 
@@ -1517,7 +1698,7 @@ const app = {
                     const f = document.getElementById('mixed-file');
                     if (f) f.value = '';
                     this.markDropZoneUrl('mixed-drop', 'Image ready');
-                    this.toast('Assigned image to Mixed Pair slot', 'success');
+                    this.toast('Assigned image to Text ↔ Image slot', 'success');
                 } else {
                     const targetSlot = !this.pendingDualUrls?.[1] ? 1 : (!this.pendingDualUrls?.[2] ? 2 : 1);
                     this.pendingDualUrls[targetSlot] = src;
@@ -1533,6 +1714,8 @@ const app = {
                 for (const item of pool) {
                     if (this.pairs.length >= MAX_DECK_PAIRS) break;
                     this.pairs.push({
+                        id: generatePairId(),
+                        type: 'image-image',
                         item1: { type: 'image', content: item.src },
                         item2: { type: 'image', content: item.src }
                     });
@@ -1563,7 +1746,7 @@ const app = {
             replacement.className = icon.className.baseVal || icon.className;
             icon.replaceWith(replacement);
         }
-        refreshLucideIcons();
+        refreshLucideIcons(drop);
     },
 
     resetDropZone: function (dropId, originalText, originalIcon) {
@@ -1581,7 +1764,7 @@ const app = {
             icon.replaceWith(replacement);
         }
         drop.classList.remove('border-blue', 'drag-over');
-        refreshLucideIcons();
+        refreshLucideIcons(drop);
     },
 
     switchTab: function (tabName) {
@@ -1748,7 +1931,22 @@ const app = {
         this.pendingDualUrls[slotNum] = url;
         const fileInput = document.getElementById(`img${slotNum}-file`);
         if (fileInput) fileInput.value = '';
-        this.markDropZoneUrl(`img${slotNum}-drop`, 'URL ready');
+        this.markDropZoneUrl(`img${slotNum}-drop`, 'Image link ready');
+    },
+
+    withButtonBusy: async function (btn, task) {
+        if (!btn) return task();
+        const originalHTML = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Adding...</span>';
+        refreshLucideIcons(btn);
+        try {
+            return await task();
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = originalHTML;
+            refreshLucideIcons(btn);
+        }
     },
 
     processImageUpload: async function (file) {
@@ -1784,35 +1982,28 @@ const app = {
             return this.toast('Please provide both text and an image.', 'error');
         }
 
-        const originalHTML = btn.innerHTML;
-        btn.disabled = true;
-        btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Adding...</span>';
-        refreshLucideIcons();
+        await this.withButtonBusy(btn, async () => {
+            try {
+                const imgSource = file ? await this.processImageUpload(file) : urlVal;
+                this.pairs.push({
+                    id: generatePairId(),
+                    type: 'text-image',
+                    item1: { type: 'text', content: textVal },
+                    item2: { type: 'image', content: imgSource }
+                });
 
-        try {
-            const imgSource = file ? await this.processImageUpload(file) : urlVal;
-            this.pairs.push({
-                id: generatePairId(),
-                type: 'text-image',
-                item1: { type: 'text', content: textVal },
-                item2: { type: 'image', content: imgSource }
-            });
-
-            if (txtInput) txtInput.value = '';
-            if (imgInput) imgInput.value = '';
-            this.pendingMixedUrl = '';
-            this.starterLabel = '';
-            this.resetDropZone('mixed-drop', 'Click, drag, or paste image here', 'upload-cloud');
-            this.saveAndRender();
-            this.toast('Text ↔ Image pair added!', 'success');
-        } catch (err) {
-            console.error('Mixed Pair Add Failed:', err);
-            this.toast(`Upload failed: ${err.message || 'Unknown error'}`, 'error');
-        } finally {
-            btn.disabled = false;
-            btn.innerHTML = originalHTML;
-            refreshLucideIcons();
-        }
+                if (txtInput) txtInput.value = '';
+                if (imgInput) imgInput.value = '';
+                this.pendingMixedUrl = '';
+                this.starterLabel = '';
+                this.resetDropZone('mixed-drop', 'Click, drag, or paste image here', 'upload-cloud');
+                this.saveAndRender();
+                this.toast('Text ↔ Image pair added!', 'success');
+            } catch (err) {
+                console.error('Mixed Pair Add Failed:', err);
+                this.toast(`Upload failed: ${err.message || 'Unknown error'}`, 'error');
+            }
+        });
     },
 
     addImagePair: async function () {
@@ -1828,38 +2019,31 @@ const app = {
             return this.toast('Please provide both images.', 'error');
         }
 
-        const originalHTML = btn.innerHTML;
-        btn.disabled = true;
-        btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Adding...</span>';
-        refreshLucideIcons();
+        await this.withButtonBusy(btn, async () => {
+            try {
+                const src1 = f1 ? await this.processImageUpload(f1) : u1;
+                const src2 = f2 ? await this.processImageUpload(f2) : u2;
 
-        try {
-            const src1 = f1 ? await this.processImageUpload(f1) : u1;
-            const src2 = f2 ? await this.processImageUpload(f2) : u2;
+                this.pairs.push({
+                    id: generatePairId(),
+                    type: 'image-image',
+                    item1: { type: 'image', content: src1 },
+                    item2: { type: 'image', content: src2 }
+                });
 
-            this.pairs.push({
-                id: generatePairId(),
-                type: 'image-image',
-                item1: { type: 'image', content: src1 },
-                item2: { type: 'image', content: src2 }
-            });
-
-            document.getElementById('img1-file').value = '';
-            document.getElementById('img2-file').value = '';
-            this.pendingDualUrls = { 1: '', 2: '' };
-            this.starterLabel = '';
-            this.resetDropZone('img1-drop', 'Card 1', 'image');
-            this.resetDropZone('img2-drop', 'Card 2', 'image');
-            this.saveAndRender();
-            this.toast('Image pair added!', 'success');
-        } catch (err) {
-            console.error('Image Pair Add Failed:', err);
-            this.toast(`Upload failed: ${err.message || 'Unknown error'}`, 'error');
-        } finally {
-            btn.disabled = false;
-            btn.innerHTML = originalHTML;
-            refreshLucideIcons();
-        }
+                document.getElementById('img1-file').value = '';
+                document.getElementById('img2-file').value = '';
+                this.pendingDualUrls = { 1: '', 2: '' };
+                this.starterLabel = '';
+                this.resetDropZone('img1-drop', 'Card 1', 'image');
+                this.resetDropZone('img2-drop', 'Card 2', 'image');
+                this.saveAndRender();
+                this.toast('Image pair added!', 'success');
+            } catch (err) {
+                console.error('Image Pair Add Failed:', err);
+                this.toast(`Upload failed: ${err.message || 'Unknown error'}`, 'error');
+            }
+        });
     },
 
     editPair: async function (idx) {
@@ -1867,12 +2051,20 @@ const app = {
         if (!pair || pair.item1?.type !== 'text' || pair.item2?.type !== 'text') return;
         const current = `${pair.item1.content} | ${pair.item2.content}`;
         let nextVal = null;
-        if (window.KlassKitInputModal && typeof window.KlassKitInputModal.prompt === 'function') {
-            nextVal = await window.KlassKitInputModal.prompt({
-                title: 'Edit Pair',
-                label: 'Format: Term | Match',
-                defaultValue: current,
-                placeholder: 'Hot | Cold'
+        if (typeof window.showInputModal === 'function') {
+            nextVal = await new Promise((resolve) => {
+                window.showInputModal({
+                    title: 'Edit Pair',
+                    description: 'Separate the two cards with | or a comma.',
+                    placeholder: 'Hot | Cold',
+                    defaultValue: current,
+                    confirmText: 'Save Pair',
+                    cancelText: 'Cancel',
+                    icon: 'pencil',
+                    iconColor: 'blue',
+                    onConfirm: (val) => resolve(val),
+                    onCancel: () => resolve(null)
+                });
             });
         } else {
             nextVal = window.prompt('Edit pair (Term | Match):', current);
@@ -1911,63 +2103,26 @@ const app = {
         }
     },
 
-    clearPairs: function () {
+    clearPairs: async function () {
         if (this.pairs.length === 0) return;
-        this.showConfirmModal({
-            title: 'Clear Active Deck?',
-            message: `Remove all ${this.pairs.length} pairs from this deck?`,
-            confirmText: 'Clear All',
-            callback: () => {
-                const mediaUrls = collectCmMediaUrlsFromPairs(this.pairs);
-                this.pairs = [];
-                this.starterLabel = '';
-                this.saveAndRender();
-                void cleanupOrphanedCmMedia(mediaUrls, null);
-                this.toast('All pairs cleared!', 'success');
-            }
-        });
-    },
+        const message = `Remove all ${this.pairs.length} pairs from this deck?`;
+        const confirmed = typeof window.showConfirmModal === 'function'
+            ? await window.showConfirmModal(message, {
+                title: 'Clear Active Deck?',
+                confirmText: 'Clear All',
+                cancelText: 'Cancel',
+                icon: 'trash-2',
+                iconColor: 'pink'
+            })
+            : window.confirm(message);
+        if (!confirmed) return;
 
-    showConfirmModal: function (configOrCallback) {
-        const modal = document.getElementById('confirmModal');
-        const content = document.getElementById('confirmModalContent');
-        const titleEl = document.getElementById('confirmModalTitle');
-        const msgEl = document.getElementById('confirmModalMessage');
-        const actionBtn = document.getElementById('confirmModalActionBtn');
-        if (!modal || !content) return;
-
-        if (typeof configOrCallback === 'function') {
-            this.presetToDeleteCallback = configOrCallback;
-            if (titleEl) titleEl.textContent = 'Delete Preset?';
-            if (msgEl) msgEl.textContent = 'Are you sure you want to delete this preset? This cannot be undone.';
-            if (actionBtn) actionBtn.textContent = 'Delete';
-        } else {
-            this.presetToDeleteCallback = configOrCallback.callback;
-            if (titleEl) titleEl.textContent = configOrCallback.title || 'Confirm?';
-            if (msgEl) msgEl.textContent = configOrCallback.message || 'Are you sure?';
-            if (actionBtn) actionBtn.textContent = configOrCallback.confirmText || 'Confirm';
-        }
-
-        modal.classList.remove('hidden');
-        requestAnimationFrame(() => {
-            modal.classList.remove('opacity-0');
-            content.classList.add('scale-100');
-            content.classList.remove('scale-95');
-        });
-    },
-
-    closeConfirmModal: function (confirmed) {
-        const modal = document.getElementById('confirmModal');
-        const content = document.getElementById('confirmModalContent');
-        if (!modal || !content) return;
-        modal.classList.add('opacity-0');
-        content.classList.remove('scale-100');
-        content.classList.add('scale-95');
-        setTimeout(() => { modal.classList.add('hidden'); }, 200);
-
-        const cb = this.presetToDeleteCallback;
-        this.presetToDeleteCallback = null;
-        if (confirmed && cb) cb();
+        const mediaUrls = collectCmMediaUrlsFromPairs(this.pairs);
+        this.pairs = [];
+        this.starterLabel = '';
+        this.saveAndRender();
+        void cleanupOrphanedCmMedia(mediaUrls, null);
+        this.toast('All pairs cleared!', 'success');
     },
 
     saveAndRender: async function () {
@@ -1983,7 +2138,6 @@ const app = {
         const container = document.getElementById('pairs-list');
         const countBadge = document.getElementById('pair-count');
         if (!container || !countBadge) return;
-        container.innerHTML = '';
         countBadge.innerText = `${this.pairs.length} ${this.pairs.length === 1 ? 'pair' : 'pairs'}`;
 
         if (this.pairs.length === 0) {
@@ -1993,22 +2147,23 @@ const app = {
                     <p class="font-bold uppercase tracking-widest text-[11px]">Deck is empty (add at least 2 pairs)</p>
                 </div>
             `;
-            refreshLucideIcons();
+            refreshLucideIcons(container);
             return;
         }
+
+        const frag = document.createDocumentFragment();
+        const renderItem = (item) => {
+            if (item.type === 'text') {
+                const safeText = escapeHTML(item.content);
+                return `<span class="px-2 py-0.5 bg-surface-muted border border-line-muted rounded-md text-xs font-bold text-ink truncate max-w-[115px]" title="${safeText}">${safeText}</span>`;
+            }
+            const safeUrl = escapeHTML(item.content);
+            return `<div class="w-8 h-8 rounded-lg border border-line overflow-hidden card-preview shrink-0"><img src="${safeUrl}" alt="Card preview" class="w-full h-full object-cover"></div>`;
+        };
 
         this.pairs.forEach((pair, idx) => {
             const div = document.createElement('div');
             div.className = 'flex items-center justify-between bg-card p-2 rounded-xl border-2 border-line shadow-hard-sm gap-2';
-
-            const renderItem = (item) => {
-                if (item.type === 'text') {
-                    const safeText = escapeHTML(item.content);
-                    return `<span class="px-2 py-0.5 bg-surface-muted border border-line-muted rounded-md text-xs font-bold text-ink truncate max-w-[115px]" title="${safeText}">${safeText}</span>`;
-                }
-                const safeUrl = escapeHTML(item.content);
-                return `<div class="w-8 h-8 rounded-lg border border-line overflow-hidden card-preview shrink-0"><img src="${safeUrl}" alt="Card preview" class="w-full h-full object-cover"></div>`;
-            };
 
             const isBothText = pair.item1?.type === 'text' && pair.item2?.type === 'text';
             const icon = pair.type === 'text-text' ? 'type' : pair.type === 'image-image' ? 'copy' : 'image-plus';
@@ -2032,19 +2187,28 @@ const app = {
                     </button>
                 </div>
             `;
-            container.appendChild(div);
+            frag.appendChild(div);
         });
-        this.hydrateThumbnails();
-        refreshLucideIcons();
+        container.replaceChildren(frag);
+        this.hydrateThumbnails(container);
+        refreshLucideIcons(container);
     },
 
-    async hydrateThumbnails() {
-        const cloudThumbs = Array.from(document.querySelectorAll('.card-preview img, #game-grid img'))
-            .filter((img) => img.src && (img.src.includes('klasskit-media') || img.src.startsWith('kkmedia://')));
+    async hydrateThumbnails(rootEl) {
+        const scope = rootEl || document;
+        const cloudThumbs = Array.from(scope.querySelectorAll('.card-preview img, #game-grid img'))
+            .filter((img) => {
+                const rawSrc = img.getAttribute('src') || '';
+                return rawSrc.includes('klasskit-media') || rawSrc.startsWith('kkmedia://');
+            });
         if (cloudThumbs.length === 0) return;
-        const signedUrls = (typeof resolveMediaUrls === 'function')
-            ? await resolveMediaUrls(cloudThumbs.map((img) => img.src))
-            : await Promise.all(cloudThumbs.map((img) => resolveMediaUrl(img.src)));
+        const hasBatch = typeof resolveMediaUrls === 'function';
+        const hasSingle = typeof resolveMediaUrl === 'function';
+        if (!hasBatch && !hasSingle) return;
+        const srcs = cloudThumbs.map((img) => img.getAttribute('src') || '');
+        const signedUrls = hasBatch
+            ? await resolveMediaUrls(srcs)
+            : await Promise.all(srcs.map((s) => resolveMediaUrl(s)));
         cloudThumbs.forEach((img, idx) => {
             if (signedUrls[idx]) img.src = signedUrls[idx];
         });
@@ -2060,7 +2224,46 @@ const app = {
         }
     },
 
-    // --- GAME LOGIC ---
+    // --- GAME LOGIC & AUTO-FIT GRID ---
+    scheduleGridFit: function () {
+        if (this._fitRafId) cancelAnimationFrame(this._fitRafId);
+        this._fitRafId = requestAnimationFrame(() => {
+            this._fitRafId = 0;
+            this.fitGameGrid();
+        });
+    },
+
+    fitGameGrid: function () {
+        const grid = document.getElementById('game-grid');
+        const wrap = document.getElementById('game-grid-wrap');
+        if (!grid || !wrap) return;
+        const count = this._cardEls.length;
+        if (count === 0) return;
+
+        // Read container dimensions once before writing CSS custom properties
+        const width = wrap.clientWidth;
+        const height = wrap.clientHeight;
+        if (width < 40 || height < 40) return;
+
+        const isMobile = window.innerWidth < 768;
+        const best = isMobile ? null : computeOptimalGrid(width, height, count);
+
+        if (!best) {
+            grid.classList.add('is-scrollable');
+            this._gridCols = Math.max(2, Math.floor((width + 10) / 106));
+            grid.style.setProperty('--cm-gap', '10px');
+            return;
+        }
+
+        grid.classList.remove('is-scrollable');
+        this._gridCols = best.cols;
+        grid.style.setProperty('--cm-cols', String(best.cols));
+        grid.style.setProperty('--cm-rows', String(best.rows));
+        grid.style.setProperty('--cm-gap', `${best.gap}px`);
+        grid.style.setProperty('--cm-card-w', `${Math.floor(best.cellW)}px`);
+        grid.style.setProperty('--cm-card-h', `${Math.floor(best.cellH)}px`);
+    },
+
     startGame: async function () {
         if (this.pairs.length < 2) {
             this.toast('Need at least 2 pairs!', 'error');
@@ -2082,10 +2285,11 @@ const app = {
         });
 
         const imageCards = cards.filter((c) => c.type === 'image');
-        if (imageCards.length > 0) {
-            const signedUrls = (typeof resolveMediaUrls === 'function')
-                ? await resolveMediaUrls(imageCards.map((c) => c.content))
-                : await Promise.all(imageCards.map((c) => resolveMediaUrl(c.content)));
+        if (imageCards.length > 0 && (typeof resolveMediaUrls === 'function' || typeof resolveMediaUrl === 'function')) {
+            const srcs = imageCards.map((c) => c.content);
+            const signedUrls = typeof resolveMediaUrls === 'function'
+                ? await resolveMediaUrls(srcs)
+                : await Promise.all(srcs.map((s) => resolveMediaUrl(s)));
             imageCards.forEach((card, idx) => {
                 if (signedUrls[idx]) card.content = signedUrls[idx];
             });
@@ -2095,24 +2299,16 @@ const app = {
 
         const grid = document.getElementById('game-grid');
         if (!grid) return;
-        grid.innerHTML = '';
-        grid.className = 'grid gap-3 sm:gap-4 w-full mx-auto';
+        grid.className = 'cm-card-grid';
 
-        const count = cards.length;
-        if (count <= 8) {
-            grid.classList.add('grid-cols-2', 'sm:grid-cols-4', 'max-w-4xl');
-        } else if (count <= 12) {
-            grid.classList.add('grid-cols-3', 'sm:grid-cols-4', 'max-w-5xl');
-        } else if (count <= 16) {
-            grid.classList.add('grid-cols-4', 'sm:grid-cols-4', 'max-w-5xl', 'grid-compact');
-        } else {
-            grid.classList.add('grid-cols-4', 'sm:grid-cols-6', 'max-w-6xl', 'grid-compact');
-        }
+        const frag = document.createDocumentFragment();
+        const cardEls = [];
+        const showNumbers = this.settings.showNumbers !== false;
 
         cards.forEach((card, index) => {
             const el = document.createElement('div');
             el.className = 'game-card';
-            el.dataset.index = index;
+            el.dataset.index = String(index);
             el.dataset.matchId = card.matchId;
             el.dataset.type = card.type;
             el.dataset.text = card.type === 'text' ? card.content : '';
@@ -2120,18 +2316,16 @@ const app = {
             el.setAttribute('tabindex', '0');
             el.setAttribute('aria-label', `Card ${index + 1}`);
 
-            const len = card.content.length;
-            const sizeClass = len > 60 ? 'text-xs sm:text-sm' : len > 28 ? 'text-sm sm:text-base' : len > 12 ? 'text-base sm:text-xl' : 'text-xl sm:text-2xl';
-
             let innerContent = '';
             if (card.type === 'image') {
                 const safeSrc = escapeHTML(card.content);
-                innerContent = `<div class="w-full h-full p-2 flex items-center justify-center"><img src="${safeSrc}" alt="Memory card" class="w-full h-full object-contain rounded-lg"></div>`;
+                innerContent = `<div class="card-face-media"><img src="${safeSrc}" alt="Memory card" draggable="false"></div>`;
             } else {
                 const safeText = escapeHTML(card.content);
+                const lenClass = getCardLenClass(card.content.length);
                 innerContent = `
-                    <div class="w-full h-full flex items-center justify-center p-3 text-center leading-[1.08] overflow-hidden">
-                        <span class="${sizeClass} font-black text-ink break-words uppercase font-heading tracking-tight w-full">${safeText}</span>
+                    <div class="card-face-text-wrap">
+                        <span class="card-face-text ${lenClass}">${safeText}</span>
                     </div>
                     <button type="button" class="card-speak-btn" aria-label="Speak ${safeText}" title="Speak">
                         <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
@@ -2140,8 +2334,8 @@ const app = {
             }
 
             const cardBackHtml = window.KlassKitCardBack
-                ? window.KlassKitCardBack.render({ number: index + 1 })
-                : `<span class="font-heading font-bold text-ink">${index + 1}</span>`;
+                ? window.KlassKitCardBack.render(showNumbers ? { number: index + 1 } : {})
+                : (showNumbers ? `<span class="font-heading font-bold text-ink">${index + 1}</span>` : '');
 
             el.innerHTML = `
                 <div class="card-inner">
@@ -2149,37 +2343,31 @@ const app = {
                         ${cardBackHtml}
                     </div>
                     <div class="card-back">
+                        <span class="card-match-badge" aria-hidden="true">
+                            <i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>
+                        </span>
                         ${innerContent}
                     </div>
                 </div>
             `;
 
-            const speakBtn = el.querySelector('.card-speak-btn');
-            if (speakBtn) {
-                speakBtn.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    speakText(card.content);
-                });
-            }
-
-            el.onclick = () => this.handleCardClick(index);
-            el.onkeydown = (e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    this.handleCardClick(index);
-                }
-            };
-            grid.appendChild(el);
+            cardEls.push(el);
+            frag.appendChild(el);
         });
 
-        refreshLucideIcons();
+        this._cardEls = cardEls;
+        grid.replaceChildren(frag);
+        refreshLucideIcons(grid);
 
+        this._elapsedBeforePause = 0;
+        this._timerPaused = false;
         this.gameState = {
             active: true,
             isPeeking: false,
             flipped: [],
             matched: [],
             moves: 0,
+            streak: 0,
             startTime: Date.now(),
             timerInterval: null,
             teamScores: [0, 0, 0, 0],
@@ -2187,7 +2375,9 @@ const app = {
         };
 
         this.updateHudUI();
+        this.updateTimer();
         this.updateHeaderContext();
+        this.fitGameGrid();
 
         if (this.settings.peekDuration > 0) {
             this.runStartPeek(this.settings.peekDuration);
@@ -2201,7 +2391,7 @@ const app = {
     runStartPeek: function (seconds) {
         this.gameState.isPeeking = true;
         this.gameState.active = false;
-        const cards = document.querySelectorAll('.game-card');
+        const cards = this._cardEls;
         cards.forEach((c) => c.classList.add('flipped'));
         AudioEngine.playPeek();
 
@@ -2228,6 +2418,7 @@ const app = {
             cards.forEach((c) => c.classList.remove('flipped'));
             this.gameState.isPeeking = false;
             this.gameState.active = true;
+            this._elapsedBeforePause = 0;
             this.gameState.startTime = Date.now();
             this.gameState.timerInterval = setInterval(() => this.updateTimer(), 1000);
             AudioEngine.playFlip();
@@ -2237,7 +2428,7 @@ const app = {
     peekCards: function () {
         if (!this.gameState.active || this.gameState.isPeeking || this.gameState.flipped.length > 0) return;
         this.gameState.isPeeking = true;
-        const unMatched = Array.from(document.querySelectorAll('.game-card:not(.matched)'));
+        const unMatched = this._cardEls.filter((c) => !c.classList.contains('matched'));
         if (unMatched.length === 0) {
             this.gameState.isPeeking = false;
             return;
@@ -2254,7 +2445,7 @@ const app = {
 
     handleCardClick: function (index) {
         const { flipped, active, isPeeking } = this.gameState;
-        const cardEl = document.querySelector(`.game-card[data-index="${index}"]`);
+        const cardEl = this._cardEls[index];
         if (!cardEl || !active || isPeeking) return;
         if (flipped.includes(index) || cardEl.classList.contains('matched')) return;
         if (flipped.length >= 2) return;
@@ -2276,8 +2467,8 @@ const app = {
 
     checkMatch: function () {
         const [idx1, idx2] = this.gameState.flipped;
-        const card1 = document.querySelector(`.game-card[data-index="${idx1}"]`);
-        const card2 = document.querySelector(`.game-card[data-index="${idx2}"]`);
+        const card1 = this._cardEls[idx1];
+        const card2 = this._cardEls[idx2];
         if (!card1 || !card2) return;
 
         const match1 = card1.dataset.matchId;
@@ -2294,6 +2485,7 @@ const app = {
                 card2.classList.add('matched');
                 this.gameState.matched.push(match1);
                 this.gameState.flipped = [];
+                this.gameState.streak++;
 
                 if (this.settings.ttsMode === 'match') {
                     const textToSpeak = card1.dataset.text || card2.dataset.text;
@@ -2301,6 +2493,11 @@ const app = {
                 }
 
                 if (this.settings.teamCount > 1) {
+                    const teamColor = TEAM_COLORS[this.gameState.currentTeam % TEAM_COLORS.length];
+                    if (teamColor?.badgeClass) {
+                        card1.querySelector('.card-match-badge')?.classList.add(teamColor.badgeClass);
+                        card2.querySelector('.card-match-badge')?.classList.add(teamColor.badgeClass);
+                    }
                     this.gameState.teamScores[this.gameState.currentTeam]++;
                     if (this.settings.turnRule === 'alternate') {
                         this.gameState.currentTeam = (this.gameState.currentTeam + 1) % this.settings.teamCount;
@@ -2313,6 +2510,7 @@ const app = {
                 }
             } else {
                 AudioEngine.playMismatch();
+                this.gameState.streak = 0;
                 card1.classList.add('mismatch');
                 card2.classList.add('mismatch');
                 this.mismatchTimeout = setTimeout(() => {
@@ -2322,8 +2520,8 @@ const app = {
                     this.mismatchTimeout = null;
                     if (this.settings.teamCount > 1) {
                         this.gameState.currentTeam = (this.gameState.currentTeam + 1) % this.settings.teamCount;
-                        this.updateHudUI();
                     }
+                    this.updateHudUI();
                     AudioEngine.playFlip();
                 }, 700);
             }
@@ -2395,18 +2593,24 @@ const app = {
                 return `
                     <div class="flex items-center justify-between gap-2 bg-card border border-line-muted rounded-lg px-2.5 py-1.5 text-xs">
                         <span class="font-bold text-ink truncate">${escapeHTML(t1)} <span class="text-ink-muted mx-1">↔</span> ${escapeHTML(t2)}</span>
-                        ${speakVal ? `<button type="button" data-speak-review="${escapeHTML(speakVal)}" class="text-blue-ink hover:underline shrink-0 font-bold"><i data-lucide="volume-2" class="w-3.5 h-3.5"></i></button>` : ''}
+                        ${speakVal ? `<button type="button" data-speak-review="${escapeHTML(speakVal)}" class="text-blue-ink hover:underline shrink-0 font-bold" aria-label="Speak ${escapeHTML(speakVal)}"><i data-lucide="volume-2" class="w-3.5 h-3.5"></i></button>` : ''}
                     </div>
                 `;
             }).join('');
-            reviewEl.querySelectorAll('[data-speak-review]').forEach((btn) => {
-                btn.addEventListener('click', () => speakText(btn.getAttribute('data-speak-review')));
-            });
-            refreshLucideIcons();
+            refreshLucideIcons(reviewEl);
         }
 
-        if (typeof confetti === 'function') {
-            confetti({ particleCount: 120, spread: 70, origin: { y: 0.6 }, colors: ['#ff4785', '#ff7e33', '#00d063', '#1ea7fd'] });
+        if (typeof confetti === 'function' && !prefersReducedMotion()) {
+            const styles = getComputedStyle(document.documentElement);
+            const colors = ['--color-pink', '--color-orange', '--color-green', '--color-blue']
+                .map((v) => styles.getPropertyValue(v).trim())
+                .filter(Boolean);
+            confetti({
+                particleCount: 110,
+                spread: 70,
+                origin: { y: 0.6 },
+                colors: colors.length ? colors : undefined
+            });
         }
 
         this.winTimeout = setTimeout(() => {
@@ -2416,7 +2620,8 @@ const app = {
     },
 
     updateTimer: function () {
-        const diff = Math.floor((Date.now() - this.gameState.startTime) / 1000);
+        const runningMs = this.gameState.startTime ? (Date.now() - this.gameState.startTime) : 0;
+        const diff = Math.max(0, Math.floor((this._elapsedBeforePause + runningMs) / 1000));
         const m = Math.floor(diff / 60).toString().padStart(2, '0');
         const s = (diff % 60).toString().padStart(2, '0');
         const str = `${m}:${s}`;
@@ -2434,11 +2639,18 @@ const app = {
         const movesEl = document.getElementById('moves');
         const pairsEl = document.getElementById('pairs-progress');
         const teamPairsEl = document.getElementById('team-pairs-badge');
+        const streakEl = document.getElementById('streak-badge');
         if (movesEl) movesEl.innerText = String(this.gameState.moves);
         if (pairsEl) pairsEl.innerText = pairsStr;
         if (teamPairsEl) teamPairsEl.innerText = pairsStr;
 
         const isTeam = this.settings.teamCount > 1;
+        if (streakEl) {
+            const showStreak = !isTeam && this.gameState.streak >= 2;
+            streakEl.classList.toggle('is-hidden', !showStreak);
+            if (showStreak) streakEl.textContent = `${this.gameState.streak} Streak!`;
+        }
+
         const teamBoard = document.getElementById('team-scoreboard');
         const soloStats = document.getElementById('solo-stats');
         const teamCompact = document.getElementById('team-compact-stats');
@@ -2448,11 +2660,15 @@ const app = {
         if (teamCompact) teamCompact.classList.toggle('is-hidden', !isTeam);
 
         if (isTeam && teamBoard) {
-            teamBoard.innerHTML = '';
+            const frag = document.createDocumentFragment();
             for (let i = 0; i < this.settings.teamCount; i++) {
                 const c = TEAM_COLORS[i % TEAM_COLORS.length];
                 const isTurn = this.gameState.currentTeam === i;
-                const pill = document.createElement('div');
+                const pill = document.createElement('button');
+                pill.type = 'button';
+                pill.dataset.teamIdx = String(i);
+                pill.title = 'Click to switch active turn';
+                pill.setAttribute('aria-pressed', String(isTurn));
                 pill.className = `team-pill ${isTurn ? 'is-active-turn' : ''}`;
                 pill.innerHTML = `
                     <span class="team-dot ${c.dot}"></span>
@@ -2460,8 +2676,9 @@ const app = {
                     <span class="px-1.5 py-0.5 rounded-md bg-surface-muted font-mono text-xs">${this.gameState.teamScores[i] || 0}</span>
                     ${isTurn ? '<span class="text-[9px] uppercase tracking-wider text-orange font-black">TURN</span>' : ''}
                 `;
-                teamBoard.appendChild(pill);
+                frag.appendChild(pill);
             }
+            teamBoard.replaceChildren(frag);
         }
     },
 
@@ -2478,25 +2695,25 @@ const app = {
         const container = el.querySelector('div');
         if (!container) return;
 
-        const oldIcon = container.querySelector('i, svg');
-        if (oldIcon) oldIcon.remove();
-
-        const icon = document.createElement('i');
         txt.innerText = msg;
-
-        if (type === 'success') {
-            icon.setAttribute('data-lucide', 'check-circle');
-            icon.className = 'w-4 h-4 text-green-ink shrink-0';
-        } else if (type === 'error') {
-            icon.setAttribute('data-lucide', 'alert-circle');
-            icon.className = 'w-4 h-4 text-pink-ink shrink-0';
-        } else {
-            icon.setAttribute('data-lucide', 'info');
-            icon.className = 'w-4 h-4 text-blue-ink shrink-0';
+        if (container.dataset.toastType !== type) {
+            container.dataset.toastType = type;
+            const oldIcon = container.querySelector('i, svg');
+            if (oldIcon) oldIcon.remove();
+            const icon = document.createElement('i');
+            if (type === 'success') {
+                icon.setAttribute('data-lucide', 'check-circle');
+                icon.className = 'w-4 h-4 text-green-ink shrink-0';
+            } else if (type === 'error') {
+                icon.setAttribute('data-lucide', 'alert-circle');
+                icon.className = 'w-4 h-4 text-pink-ink shrink-0';
+            } else {
+                icon.setAttribute('data-lucide', 'info');
+                icon.className = 'w-4 h-4 text-blue-ink shrink-0';
+            }
+            container.prepend(icon);
+            refreshLucideIcons(container);
         }
-
-        container.prepend(icon);
-        refreshLucideIcons();
 
         if (this.toastTimeout) clearTimeout(this.toastTimeout);
         el.classList.remove('opacity-0', 'translate-y-24');
