@@ -39,9 +39,11 @@
         presentSimple: {
             cat: 'Present',
             color: 'green',
+            cefr: 'A1',
             title: 'Simple Present',
             shortFormula: 'V1 (s/es)',
             desc: 'Used for facts, habits, daily routines, and fixed schedules that stay generally true.',
+            related: ['presentCont', 'sva-basics', 'adverbs-freq-manner', 'pastSimple'],
             formulas: {
                 pos: 'S + V1 (s/es)',
                 neg: 'S + do/does + not + V1',
@@ -90,9 +92,11 @@
         presentCont: {
             cat: 'Present',
             color: 'green',
+            cefr: 'A1',
             title: 'Present Continuous',
             shortFormula: 'am/is/are + V-ing',
             desc: 'Actions happening right now at this moment, or temporary situations around the present.',
+            related: ['presentSimple', 'pastCont', 'presentPerfectCont', 'verbs-main-aux'],
             formulas: {
                 pos: 'S + am/is/are + V-ing',
                 neg: 'S + am/is/are + not + V-ing',
@@ -136,9 +140,11 @@
         presentPerfect: {
             cat: 'Present',
             color: 'green',
+            cefr: 'A2',
             title: 'Present Perfect',
             shortFormula: 'have/has + V3',
             desc: 'Past actions or experiences with an unspecified time that connect directly to a present result.',
+            related: ['pastSimple', 'presentPerfectCont', 'prep-for-since-during', 'passive-tenses'],
             formulas: {
                 pos: 'S + have/has + V3',
                 neg: 'S + have/has + not + V3',
@@ -183,9 +189,11 @@
         presentPerfectCont: {
             cat: 'Present',
             color: 'green',
+            cefr: 'B1',
             title: 'Present Perf. Cont.',
             shortFormula: 'have/has been + V-ing',
             desc: 'Activities that started in the past, continued through time, and are still going or just stopped.',
+            related: ['presentPerfect', 'pastPerfectCont', 'prep-for-since-during', 'presentCont'],
             formulas: {
                 pos: 'S + have/has + been + V-ing',
                 neg: 'S + have/has + not + been + V-ing',
@@ -230,9 +238,11 @@
         pastSimple: {
             cat: 'Past',
             color: 'pink',
+            cefr: 'A1',
             title: 'Simple Past',
             shortFormula: 'V2 / did + V1',
             desc: 'Completed actions at a definite, finished time before now.',
+            related: ['presentPerfect', 'pastCont', 'pastPerfect', 'used-to-family'],
             formulas: {
                 pos: 'S + V2',
                 neg: 'S + did + not + V1',
@@ -277,9 +287,11 @@
         pastCont: {
             cat: 'Past',
             color: 'pink',
+            cefr: 'A2',
             title: 'Past Continuous',
             shortFormula: 'was/were + V-ing',
             desc: 'An action that was in progress at a specific moment in the past or interrupted by another event.',
+            related: ['pastSimple', 'presentCont', 'prep-for-since-during', 'pastPerfectCont'],
             formulas: {
                 pos: 'S + was/were + V-ing',
                 neg: 'S + was/were + not + V-ing',
@@ -324,9 +336,11 @@
         pastPerfect: {
             cat: 'Past',
             color: 'pink',
+            cefr: 'B1',
             title: 'Past Perfect',
             shortFormula: 'had + V3',
             desc: 'The earlier of two past actions — "the past before the past".',
+            related: ['pastSimple', 'pastPerfectCont', 'cond-third', 'reported-statements'],
             formulas: {
                 pos: 'S + had + V3',
                 neg: 'S + had + not + V3',
@@ -371,9 +385,11 @@
         pastPerfectCont: {
             cat: 'Past',
             color: 'pink',
+            cefr: 'B2',
             title: 'Past Perf. Cont.',
             shortFormula: 'had been + V-ing',
             desc: 'An ongoing activity with duration leading right up to a second point in the past.',
+            related: ['pastPerfect', 'presentPerfectCont', 'pastCont', 'prep-for-since-during'],
             formulas: {
                 pos: 'S + had + been + V-ing',
                 neg: 'S + had + not + been + V-ing',
@@ -418,9 +434,11 @@
         futureSimple: {
             cat: 'Future',
             color: 'blue',
+            cefr: 'A2',
             title: 'Simple Future',
             shortFormula: 'will + V1',
             desc: 'Decisions made right now, promises, offers, and predictions about what will happen later.',
+            related: ['futureCont', 'futurePerfect', 'cond-first', 'modals-deduction'],
             formulas: {
                 pos: 'S + will + V1',
                 neg: 'S + will + not + V1',
@@ -465,9 +483,11 @@
         futureCont: {
             cat: 'Future',
             color: 'blue',
+            cefr: 'B1',
             title: 'Future Continuous',
             shortFormula: 'will be + V-ing',
             desc: 'An action that will already be in progress around a specific time in the future.',
+            related: ['futureSimple', 'futurePerfectCont', 'presentCont', 'pastCont'],
             formulas: {
                 pos: 'S + will + be + V-ing',
                 neg: 'S + will + not + be + V-ing',
@@ -511,9 +531,11 @@
         futurePerfect: {
             cat: 'Future',
             color: 'blue',
+            cefr: 'B2',
             title: 'Future Perfect',
             shortFormula: 'will have + V3',
             desc: 'Looking back from a future deadline at an action that will already be completed by then.',
+            related: ['futureSimple', 'futurePerfectCont', 'prep-by-until', 'passive-tenses'],
             formulas: {
                 pos: 'S + will + have + V3',
                 neg: 'S + will + not + have + V3',
@@ -557,9 +579,11 @@
         futurePerfectCont: {
             cat: 'Future',
             color: 'blue',
+            cefr: 'C1',
             title: 'Future Perf. Cont.',
             shortFormula: 'will have been + V-ing',
             desc: 'Measures how long an activity will have continued when reaching a future milestone.',
+            related: ['futurePerfect', 'futureCont', 'presentPerfectCont', 'prep-by-until'],
             formulas: {
                 pos: 'S + will + have + been + V-ing',
                 neg: 'S + will + not + have + been + V-ing',
@@ -603,9 +627,11 @@
         pastFutureSimple: {
             cat: 'Past Future',
             color: 'orange',
+            cefr: 'B1',
             title: 'Past Future Simple',
             shortFormula: 'would + V1',
             desc: 'Plans or predictions looked ahead from a past viewpoint, plus Conditionals Type 2.',
+            related: ['cond-second', 'reported-statements', 'pastFuturePerfect', 'futureSimple'],
             formulas: {
                 pos: 'S + would + V1',
                 neg: 'S + would + not + V1',
@@ -650,9 +676,11 @@
         pastFutureCont: {
             cat: 'Past Future',
             color: 'orange',
+            cefr: 'B2',
             title: 'Past Future Cont.',
             shortFormula: 'would be + V-ing',
             desc: 'An action imagined or expected to be in progress at a time after a past starting point.',
+            related: ['pastFutureSimple', 'futureCont', 'cond-second', 'reported-statements'],
             formulas: {
                 pos: 'S + would + be + V-ing',
                 neg: 'S + would + not + be + V-ing',
@@ -695,9 +723,11 @@
         pastFuturePerfect: {
             cat: 'Past Future',
             color: 'orange',
+            cefr: 'B2',
             title: 'Past Future Perfect',
             shortFormula: 'would have + V3',
             desc: 'Unreal or missed past outcomes that did not actually happen (Conditional Type 3).',
+            related: ['cond-third', 'cond-mixed', 'pastFutureSimple', 'modals-past'],
             formulas: {
                 pos: 'S + would + have + V3',
                 neg: 'S + would + not + have + V3',
@@ -706,7 +736,7 @@
             examples: {
                 pos: 'I would have helped if I had known.',
                 neg: 'I would not have left so early.',
-                q: 'Would you have come if we invited you?'
+                q: 'Would you have come if we had invited you?'
             },
             usage: [
                 { title: 'Conditional Type 3 (Regrets)', detail: 'Imagining a different outcome for a finished past event.' }
@@ -740,9 +770,11 @@
         pastFuturePerfectCont: {
             cat: 'Past Future',
             color: 'orange',
+            cefr: 'C1',
             title: 'Past Future Perf. Cont.',
             shortFormula: 'would have been + V-ing',
             desc: 'Imagined ongoing duration in the past that never took place under different conditions.',
+            related: ['pastFuturePerfect', 'cond-third', 'futurePerfectCont', 'pastPerfectCont'],
             formulas: {
                 pos: 'S + would + have + been + V-ing',
                 neg: 'S + would + not + have + been + V-ing',
@@ -909,47 +941,141 @@
         return expected.includes(p2);
     }
 
+    const STATIVE_VERBS = new Set([
+        'agree', 'appear', 'be', 'believe', 'belong', 'doubt', 'feel', 'hate',
+        'hear', 'hope', 'include', 'know', 'like', 'love', 'mean', 'need',
+        'own', 'prefer', 'remember', 'seem', 'sound', 'understand', 'want',
+        'wish', 'wonder'
+    ]);
+
+    const CONTINUOUS_TENSES = new Set([
+        'presentCont', 'presentPerfectCont', 'pastCont', 'pastPerfectCont',
+        'futureCont', 'futurePerfectCont', 'pastFutureCont', 'pastFuturePerfectCont'
+    ]);
+
+    function isStativeVerb(base) {
+        return STATIVE_VERBS.has(String(base || '').trim().toLowerCase());
+    }
+
     const LAB_DEFAULT_VERB_IDS = [
         'play', 'study', 'work', 'read', 'write', 'eat',
         'go', 'watch', 'make', 'run', 'speak', 'cook'
     ];
 
-    const VERBS = VERB_ROWS.map(([base, v2, v3]) => ({
-        id: base,
-        label: base,
-        base,
-        v1s: thirdPersonSingular(base),
-        v2,
-        v3,
-        ving: presentParticiple(base),
-        obj: '',
-        type: isRegularVerb(base, v2, v3) ? 'regular' : 'irregular',
-        category: 'Common'
-    }));
+    const VERBS = VERB_ROWS.map(([base, v2, v3]) => {
+        const v1s = thirdPersonSingular(base);
+        const ving = presentParticiple(base);
+        const type = isRegularVerb(base, v2, v3) ? 'regular' : 'irregular';
+        const stative = isStativeVerb(base);
+        return {
+            id: base,
+            label: base,
+            base,
+            v1s,
+            v2,
+            v3,
+            ving,
+            obj: '',
+            type,
+            stative,
+            category: 'Common',
+            _search: `${base} ${v2} ${v3} ${v1s} ${ving} ${type}${stative ? ' stative' : ''}`.toLowerCase()
+        };
+    });
+
+    const SUBJECTS_BY_ID = new Map(SUBJECTS.map((s) => [s.id, s]));
+    const BUILTIN_VERBS_BY_ID = new Map(VERBS.map((v) => [v.id, v]));
+
+    let _verbCacheVersion = 0;
+    let _cachedCustomRef = null;
+    let _cachedCustomLen = -1;
+    let _cachedCustomVersion = -1;
+    let _cachedAllVerbs = VERBS;
+    let _cachedVerbsById = BUILTIN_VERBS_BY_ID;
+
+    function invalidateVerbCache() {
+        _verbCacheVersion += 1;
+        _cachedCustomRef = null;
+    }
+
+    function ensureVerbCache(customVerbs) {
+        const custom = Array.isArray(customVerbs) ? customVerbs : [];
+        if (
+            _cachedCustomRef === custom &&
+            _cachedCustomLen === custom.length &&
+            _cachedCustomVersion === _verbCacheVersion
+        ) {
+            return;
+        }
+        _cachedCustomRef = custom;
+        _cachedCustomLen = custom.length;
+        _cachedCustomVersion = _verbCacheVersion;
+
+        if (!custom.length) {
+            _cachedAllVerbs = VERBS;
+            _cachedVerbsById = BUILTIN_VERBS_BY_ID;
+            return;
+        }
+
+        const customIds = new Set();
+        const byId = new Map();
+        const combined = [];
+        for (let i = 0; i < custom.length; i += 1) {
+            const v = custom[i];
+            if (!v || !v.id) continue;
+            customIds.add(v.id);
+            byId.set(v.id, v);
+            combined.push(v);
+        }
+        for (let i = 0; i < VERBS.length; i += 1) {
+            const v = VERBS[i];
+            if (!customIds.has(v.id)) {
+                byId.set(v.id, v);
+                combined.push(v);
+            }
+        }
+        _cachedAllVerbs = combined;
+        _cachedVerbsById = byId;
+    }
 
     function capFirst(word) {
         if (!word) return '';
         return word.charAt(0).toUpperCase() + word.slice(1);
     }
 
-    function buildSentenceResult(parts) {
+    function buildSentenceResult(parts, note) {
         const cleanParts = parts.filter((p) => p && p.text);
         const full = cleanParts.map((p) => p.text).join('');
-        return { full, segments: cleanParts };
+        return note ? { full, segments: cleanParts, note } : { full, segments: cleanParts };
     }
 
     function getAllVerbs(customVerbs) {
-        const custom = Array.isArray(customVerbs) ? customVerbs : [];
-        const customIds = new Set(custom.map((v) => v.id));
-        return custom.concat(VERBS.filter((v) => !customIds.has(v.id)));
+        ensureVerbCache(customVerbs);
+        return _cachedAllVerbs;
+    }
+
+    function getVerbById(verbId, customVerbs) {
+        ensureVerbCache(customVerbs);
+        return _cachedVerbsById.get(verbId) || VERBS[0];
     }
 
     function conjugateTense(tenseKey, subjectId, verbId, form, customVerbs) {
-        const s = SUBJECTS.find((x) => x.id === subjectId) || SUBJECTS[0];
-        const v = getAllVerbs(customVerbs).find((x) => x.id === verbId) || VERBS[0];
+        const s = SUBJECTS_BY_ID.get(subjectId) || SUBJECTS[0];
+        const v = getVerbById(verbId, customVerbs);
         const f = (form === 'neg' || form === 'q') ? form : 'pos';
         const baseLow = String(v.base || '').toLowerCase();
-        const infBase = baseLow === 'can' ? 'be able' : v.base;
+        const isContinuous = CONTINUOUS_TENSES.has(tenseKey);
+        const isModalCan = baseLow === 'can';
+        const infBase = isModalCan ? 'be able to help' : v.base;
+        let note = '';
+
+        if (isModalCan && isContinuous) {
+            note = 'Modal "can" has no -ing form. Use "be able to" in simple or perfect tenses instead.';
+        } else if (isModalCan && (tenseKey === 'presentPerfect' || tenseKey === 'pastPerfect' || tenseKey === 'futurePerfect' || tenseKey === 'pastFuturePerfect')) {
+            note = 'Modal "can" uses "been able to" in perfect tenses.';
+        } else if (isContinuous && isStativeVerb(baseLow)) {
+            note = `"${v.base}" is usually a stative verb (state, not action) and rarely uses -ing in standard English.`;
+        }
 
         function assemble(aux1, verbHighlight, tail) {
             const endPunct = f === 'q' ? '?' : '.';
@@ -959,7 +1085,7 @@
                 const segs = [{ text: `${capFirst(aux1)}`, highlight: true }, { text: ` ${s.low}`, highlight: false }];
                 if (verbHighlight) segs.push({ text: ` ${verbHighlight}`, highlight: true });
                 segs.push({ text: tailText, highlight: false });
-                return buildSentenceResult(segs);
+                return buildSentenceResult(segs, note);
             }
             if (f === 'neg') {
                 const phrase = verbHighlight ? `${aux1} not ${verbHighlight}` : `${aux1} not`;
@@ -967,14 +1093,25 @@
                     { text: `${s.cap} `, highlight: false },
                     { text: phrase, highlight: true },
                     { text: tailText, highlight: false }
-                ]);
+                ], note);
             }
             const phrase = aux1 ? (verbHighlight ? `${aux1} ${verbHighlight}` : aux1) : verbHighlight;
             return buildSentenceResult([
                 { text: `${s.cap} `, highlight: false },
                 { text: phrase, highlight: true },
                 { text: tailText, highlight: false }
-            ]);
+            ], note);
+        }
+
+        if (isModalCan && isContinuous) {
+            if (tenseKey === 'presentCont') return assemble(s.bePres, 'able to help', 'right now');
+            if (tenseKey === 'pastCont') return assemble(s.bePast, 'able to help', 'at 8 PM');
+            if (tenseKey === 'presentPerfectCont') return assemble(s.haveAux, 'been able to help', 'for two hours');
+            if (tenseKey === 'pastPerfectCont') return assemble('had', 'been able to help', 'for hours');
+            if (tenseKey === 'futureCont') return assemble('will', 'be able to help', 'at 8 PM tomorrow');
+            if (tenseKey === 'futurePerfectCont') return assemble('will', 'have been able to help', 'by noon');
+            if (tenseKey === 'pastFutureCont') return assemble('would', 'be able to help', 'at that time');
+            return assemble('would', 'have been able to help', 'all afternoon');
         }
 
         switch (tenseKey) {
@@ -983,7 +1120,7 @@
                     if (f === 'pos') return assemble('', s.bePres, 'here every day');
                     return assemble(s.bePres, '', 'here every day');
                 }
-                if (baseLow === 'can') {
+                if (isModalCan) {
                     if (f === 'pos') return assemble('', 'can help', 'every day');
                     return assemble('can', 'help', 'every day');
                 }
@@ -994,7 +1131,7 @@
                 return assemble(s.bePres, v.ving, 'right now');
 
             case 'presentPerfect':
-                return assemble(s.haveAux, v.v3, '');
+                return assemble(s.haveAux, isModalCan ? 'been able to help' : v.v3, '');
 
             case 'presentPerfectCont':
                 return assemble(s.haveAux, `been ${v.ving}`, 'for two hours');
@@ -1004,7 +1141,7 @@
                     if (f === 'pos') return assemble('', s.bePast, 'here yesterday');
                     return assemble(s.bePast, '', 'here yesterday');
                 }
-                if (baseLow === 'can') {
+                if (isModalCan) {
                     if (f === 'pos') return assemble('', 'could help', 'yesterday');
                     return assemble('could', 'help', 'yesterday');
                 }
@@ -1015,7 +1152,7 @@
                 return assemble(s.bePast, v.ving, 'at 8 PM');
 
             case 'pastPerfect':
-                return assemble('had', v.v3, 'before 6 PM');
+                return assemble('had', isModalCan ? 'been able to help' : v.v3, 'before 6 PM');
 
             case 'pastPerfectCont':
                 return assemble('had', `been ${v.ving}`, 'for hours');
@@ -1027,7 +1164,7 @@
                 return assemble('will', `be ${v.ving}`, 'at 8 PM tomorrow');
 
             case 'futurePerfect':
-                return assemble('will', `have ${v.v3}`, 'by 5 PM');
+                return assemble('will', `have ${isModalCan ? 'been able to help' : v.v3}`, 'by 5 PM');
 
             case 'futurePerfectCont':
                 return assemble('will', `have been ${v.ving}`, 'for hours by noon');
@@ -1039,7 +1176,7 @@
                 return assemble('would', `be ${v.ving}`, 'at that time');
 
             case 'pastFuturePerfect':
-                return assemble('would', `have ${v.v3}`, 'if possible');
+                return assemble('would', `have ${isModalCan ? 'been able to help' : v.v3}`, 'if possible');
 
             case 'pastFuturePerfectCont':
                 return assemble('would', `have been ${v.ving}`, 'all afternoon');
@@ -1100,9 +1237,14 @@
         TENSES,
         SUBJECTS,
         VERBS,
+        VERBS_BY_ID: BUILTIN_VERBS_BY_ID,
+        STATIVE_VERBS,
         LAB_DEFAULT_VERB_IDS,
         COMPARE_PAIRS,
         getAllVerbs,
+        getVerbById,
+        invalidateVerbCache,
+        isStativeVerb,
         thirdPersonSingular,
         presentParticiple,
         isRegularVerb,
