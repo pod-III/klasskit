@@ -1658,5 +1658,20 @@
 
     document.addEventListener('DOMContentLoaded', () => {
         App.init();
+        // Safe public-only broadcast: never sends secret words or role assignments.
+        document.getElementById('svUndercoverBroadcastBtn')?.addEventListener('click', () => {
+            if (!window.KlassKitStudentView) return;
+            window.KlassKitStudentView.broadcast({
+                appId: 'undercover',
+                appTitle: 'Undercover',
+                data: {
+                    mode: 'card',
+                    badge: 'Undercover · Class Screen',
+                    title: 'Eyes on the Discussion!',
+                    subtitle: 'Keep your secret word hidden.',
+                    body: 'Listen closely, give one clever clue, and decide who does not fit in.'
+                }
+            });
+        });
     });
 })();

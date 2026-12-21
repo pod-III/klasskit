@@ -284,6 +284,7 @@ function rollAll() {
     // Save to history
     setTimeout(() => {
         saveToHistory(currentRollResults);
+        broadcastStoryDice(currentRollResults);
         isRolling = false;
     }, 1500 + (diceCount * 150));
 }
@@ -353,6 +354,7 @@ function setDiceCount(n) {
     });
     initBoard();
     syncToCloud();
+    broadcastStoryDice();
 }
 
 function toggleLabels() {
@@ -368,6 +370,7 @@ function toggleLabels() {
         btn.classList.remove('bg-green', 'text-white');
     }
     syncToCloud();
+    broadcastStoryDice();
 }
 
 function toggleSound() {
@@ -385,9 +388,64 @@ function toggleTheme() {
     localStorage.setItem('theme_story-dice', isDark ? 'dark' : 'light');
 }
 
+const IS_SV_PLAYER = new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv');
+const sdBc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('storydice-sync') : null;
+let lastRollItems = [];
+
+function broadcastStoryDice(items) {
+    if (Array.isArray(items) && items.length) lastRollItems = items;
+    if (!sdBc || IS_SV_PLAYER) return;
+    try {
+        sdBc.postMessage({
+            type: 'state-update',
+            diceCount,
+            showLabels,
+            items: lastRollItems
+        });
+    } catch (_) {}
+}
+
 window.onload = async () => {
     await requireAuth();
     initBoard();
     await loadFromCloud();
     lucide.createIcons();
+    if (sdBc) {
+        if (IS_SV_PLAYER) {
+            let retryId = null;
+            sdBc.onmessage = (evt) => {
+                const d = evt && evt.data;
+                if (!d || d.type !== 'state-update') return;
+                if (retryId) { clearInterval(retryId); retryId = null; }
+                if (typeof d.diceCount === 'number' && d.diceCount !== diceCount) {
+                    diceCount = d.diceCount;
+                    initBoard();
+                }
+                showLabels = d.showLabels !== false;
+                if (Array.isArray(d.items) && d.items.length) {
+                    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+                    const container = document.getElementById('dice-container');
+                    if (container) {
+                        container.innerHTML = d.items.map((item) => `
+                            <div class="w-40 h-40 sm:w-48 sm:h-48 rounded-3xl border-4 border-dark dark:border-slate-500 shadow-hard bg-white dark:bg-slate-800 flex flex-col items-center justify-center gap-3 p-4">
+                                <i data-lucide="${esc(item.icon)}" class="w-16 h-16 ${esc(item.color || '')}"></i>
+                                <span class="label-text font-heading font-bold text-xl uppercase text-dark dark:text-white ${showLabels ? '' : 'hidden'}">${esc(item.label || '')}</span>
+                            </div>
+                        `).join('');
+                        lucide.createIcons();
+                    }
+                }
+            };
+            const ping = () => { try { sdBc.postMessage({ type: 'player-ready' }); } catch (_) {} };
+            ping();
+            retryId = setInterval(ping, 700);
+        } else {
+            sdBc.onmessage = (evt) => {
+                if (evt.data?.type === 'player-ready') broadcastStoryDice();
+            };
+            document.querySelector('[data-kk-sv-broadcast]')?.addEventListener('click', () => {
+                setTimeout(() => broadcastStoryDice(), 250);
+            });
+        }
+    }
 };

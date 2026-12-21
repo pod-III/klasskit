@@ -1404,4 +1404,59 @@
     } else {
         Game.init();
     }
+
+    const IS_SV_PLAYER = new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv');
+    const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('cardmemory-sync') : null;
+    if (bc) {
+        let raf = null;
+        const pushSnapshot = () => {
+            if (IS_SV_PLAYER) return;
+            const grid = document.getElementById('game-grid');
+            const board = document.getElementById('pairs-scoreboard');
+            if (!grid) return;
+            try {
+                bc.postMessage({
+                    type: 'stage-snapshot',
+                    gridClass: grid.className,
+                    gridStyle: grid.getAttribute('style') || '',
+                    gridHtml: grid.innerHTML,
+                    boardHidden: board ? board.classList.contains('is-hidden') : true,
+                    boardHtml: board ? board.innerHTML : ''
+                });
+            } catch (_) {}
+        };
+        const schedulePush = () => {
+            if (raf) return;
+            raf = requestAnimationFrame(() => { raf = null; pushSnapshot(); });
+        };
+        if (IS_SV_PLAYER) {
+            let retryId = null;
+            bc.onmessage = (evt) => {
+                const d = evt && evt.data;
+                if (!d || d.type !== 'stage-snapshot') return;
+                if (retryId) { clearInterval(retryId); retryId = null; }
+                const grid = document.getElementById('game-grid');
+                const board = document.getElementById('pairs-scoreboard');
+                if (grid) {
+                    if (d.gridClass) grid.className = d.gridClass;
+                    if (d.gridStyle) grid.setAttribute('style', d.gridStyle);
+                    grid.innerHTML = d.gridHtml || '';
+                }
+                if (board) {
+                    board.classList.toggle('is-hidden', Boolean(d.boardHidden));
+                    board.innerHTML = d.boardHtml || '';
+                }
+            };
+            const ping = () => { try { bc.postMessage({ type: 'player-ready' }); } catch (_) {} };
+            ping();
+            retryId = setInterval(ping, 700);
+        } else {
+            bc.onmessage = (evt) => { if (evt.data?.type === 'player-ready') pushSnapshot(); };
+            const target = document.getElementById('stageMain');
+            if (target && typeof MutationObserver !== 'undefined') {
+                new MutationObserver(schedulePush).observe(target, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+            }
+            document.querySelector('[data-kk-sv-broadcast]')?.addEventListener('click', () => setTimeout(pushSnapshot, 250));
+        }
+    }
 })();

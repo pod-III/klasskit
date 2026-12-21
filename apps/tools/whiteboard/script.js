@@ -1298,6 +1298,23 @@ function captureUndoSnapshot() {
     };
 }
 
+const IS_SV_PLAYER = new URLSearchParams(location.search).has("player") || new URLSearchParams(location.search).has("sv");
+const wbBc = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("whiteboard-sync") : null;
+
+function broadcastWhiteboard() {
+    if (!wbBc || IS_SV_PLAYER) return;
+    try {
+        wbBc.postMessage({
+            type: "state-update",
+            paths: clonePaths(boardPaths),
+            hasLegacyBitmap: Boolean(drawLayer && drawLayer.findOne(".wb-legacy-bitmap")),
+            panX: state.panX,
+            panY: state.panY,
+            scale: state.scale,
+        });
+    } catch (_) {}
+}
+
 function saveState() {
     hasUserModifiedCanvas = true;
     if (undoIndex < undoStack.length - 1) {
@@ -1311,6 +1328,7 @@ function saveState() {
     }
     updateUndoRedoButtons();
     persistBoardDebounced();
+    broadcastWhiteboard();
 }
 
 function restoreSnapshot(snap) {
@@ -1319,6 +1337,7 @@ function restoreSnapshot(snap) {
     renderBoardPathsToKonva(boardPaths, snap.hasLegacyBitmap);
     hasUserModifiedCanvas = true;
     persistBoardDebounced();
+    broadcastWhiteboard();
 }
 
 function undo() {
@@ -1860,4 +1879,30 @@ window.onload = async () => {
     updateUndoRedoButtons();
     hideAuthOverlay();
     refreshIcons();
+    if (wbBc) {
+        if (IS_SV_PLAYER) {
+            wbBc.onmessage = (evt) => {
+                const d = evt && evt.data;
+                if (!d || d.type !== "state-update" || !Array.isArray(d.paths)) return;
+                boardPaths = clonePaths(d.paths);
+                renderBoardPathsToKonva(boardPaths, Boolean(d.hasLegacyBitmap));
+                if (typeof d.scale === "number" && Number.isFinite(d.scale) && typeof stage !== "undefined" && stage) {
+                    state.scale = d.scale;
+                    state.panX = Number(d.panX) || 0;
+                    state.panY = Number(d.panY) || 0;
+                    stage.position({ x: state.panX, y: state.panY });
+                    stage.scale({ x: state.scale, y: state.scale });
+                    stage.batchDraw();
+                }
+            };
+            wbBc.postMessage({ type: "player-ready" });
+        } else {
+            wbBc.onmessage = (evt) => {
+                if (evt.data?.type === "player-ready") broadcastWhiteboard();
+            };
+            document.querySelector("[data-kk-sv-broadcast]")?.addEventListener("click", () => {
+                setTimeout(broadcastWhiteboard, 250);
+            });
+        }
+    }
 };

@@ -76,6 +76,23 @@
     <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/Sortable.min.js"></script>
     <script defer src="../../../components/sets-library.js"></script>
+    <script defer src="../../../components/student-view.js"></script>
+    <style>
+        .sv-player-mode #topBar,
+        .sv-player-mode #emptyState,
+        .sv-player-mode #hintBtn,
+        .sv-player-mode #reshuffleBtn,
+        .sv-player-mode #revealBtn,
+        .sv-player-mode #checkBtn,
+        .sv-player-mode #nextBtn { display: none !important; }
+        .sv-player-mode #gameArea { display: flex !important; }
+        .sv-player-mode #stageCard { pointer-events: none; }
+    </style>
+    <script>
+        if (new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv')) {
+            document.documentElement.classList.add('sv-player-mode');
+        }
+    </script>
     <script defer src="./script.js?v=3"></script>
     <script defer src="/js/analytics.js"></script>
 </head>
@@ -106,6 +123,17 @@
             </div>
 
             <div class="flex items-center gap-2 shrink-0">
+                <button
+                    type="button"
+                    data-kk-sv-broadcast
+                    data-app-id="sentence-unscrambler"
+                    data-app-title="Sentence Unscrambler"
+                    title="Broadcast to Student View"
+                    aria-label="Broadcast to Student View"
+                    class="btn-chunky w-9 h-9 bg-card text-green-ink rounded-xl inline-flex items-center justify-center"
+                >
+                    <i data-lucide="cast" class="w-4 h-4"></i>
+                </button>
                 <button
                     id="speakBtn"
                     type="button"

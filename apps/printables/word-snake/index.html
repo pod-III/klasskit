@@ -29,6 +29,7 @@
     <script src="../../../components/bulk-import-modal.js"></script>
     <script src="../../../components/media-input.js"></script>
     <script src="../../../components/sets-library.js"></script>
+    <script defer src="../../../components/student-view.js"></script>
 
     <!-- Shared KlassKit Styles -->
     <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
@@ -3059,6 +3060,14 @@ CRAYON`,
                 }
                 $('btn-open-player')?.addEventListener('click', () => {
                     Sound.click();
+                    if (window.KlassKitStudentView) {
+                        window.KlassKitStudentView.broadcast({
+                            appId: 'word-snake',
+                            appTitle: 'Word Snake',
+                            url: location.href
+                        });
+                        return;
+                    }
                     window.open(location.pathname + '?player=1', 'word-snake-student', 'width=1280,height=800,menubar=no,toolbar=no,location=no,status=no');
                 });
                 if (window.lucide) window.lucide.createIcons();

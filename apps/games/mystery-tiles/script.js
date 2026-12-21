@@ -3212,6 +3212,14 @@ Describe your favorite weekend activity.`;
 
     function openStudentView() {
         if (IS_PLAYER_WINDOW) return;
+        if (window.KlassKitStudentView) {
+            window.KlassKitStudentView.broadcast({
+                appId: 'mystery-tiles',
+                appTitle: 'Mystery Tiles',
+                url: location.href
+            });
+            return;
+        }
         const win = window.open('index.html?player=1', 'klasskit_mystery_tiles_player', 'noopener');
         if (!win) {
             showToast('Popup blocked — allow popups for Student View', 'error');

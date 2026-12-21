@@ -75,6 +75,19 @@
     <script defer src="https://unpkg.com/lucide@1.16.0"></script>
     <script defer src="./script.js?v=2"></script>
     <script defer src="/js/analytics.js"></script>
+    <script defer src="../../../components/student-view.js"></script>
+    <style>
+        .sv-player-mode #appHeader,
+        .sv-player-mode #panelControls,
+        .sv-player-mode #immersiveControls,
+        .sv-player-mode #btnManualToggle,
+        .sv-player-mode #btnStopFloat { display: none !important; }
+    </style>
+    <script>
+        if (new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv')) {
+            document.documentElement.classList.add('sv-player-mode');
+        }
+    </script>
 </head>
 
 <body class="h-screen w-screen overflow-hidden font-body text-dark dark:text-slate-100 flex flex-col">
@@ -104,6 +117,10 @@
                     <span id="roundBadge">Round 0</span>
                 </div>
 
+                <button type="button" data-kk-sv-broadcast data-app-id="freezedance" data-app-title="Freeze Dance" title="Broadcast to Student View" aria-label="Broadcast to Student View"
+                    class="btn-chunky w-9 h-9 bg-card text-green-ink rounded-xl inline-flex items-center justify-center">
+                    <i data-lucide="cast" class="w-4 h-4"></i>
+                </button>
                 <button type="button" id="sfxToggleBtn" onclick="App.toggleSfx()" aria-label="Toggle sound effects"
                     class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5">
                     <span id="sfxIconSlot" class="inline-flex items-center justify-center"><i data-lucide="volume-2" class="w-4 h-4 text-green"></i></span>

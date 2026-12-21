@@ -2468,5 +2468,46 @@
         _getState: function () { return state; }
     };
 
-    document.addEventListener('DOMContentLoaded', init);
+    document.addEventListener('DOMContentLoaded', function () {
+        init();
+        var IS_SV_PLAYER = new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv');
+        var bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('fillit-sync') : null;
+        if (!bc) return;
+        var raf = null;
+        function pushSnapshot() {
+            if (IS_SV_PLAYER) return;
+            var main = document.getElementById('stageMain');
+            if (!main) return;
+            try {
+                bc.postMessage({ type: 'stage-snapshot', html: main.innerHTML });
+            } catch (_) {}
+        }
+        function schedulePush() {
+            if (raf) return;
+            raf = requestAnimationFrame(function () { raf = null; pushSnapshot(); });
+        }
+        if (IS_SV_PLAYER) {
+            var retryId = null;
+            bc.onmessage = function (evt) {
+                var d = evt && evt.data;
+                if (!d || d.type !== 'stage-snapshot') return;
+                if (retryId) { clearInterval(retryId); retryId = null; }
+                var main = document.getElementById('stageMain');
+                if (main && typeof d.html === 'string') {
+                    main.innerHTML = d.html;
+                    if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+                }
+            };
+            var ping = function () { try { bc.postMessage({ type: 'player-ready' }); } catch (_) {} };
+            ping();
+            retryId = setInterval(ping, 700);
+        } else {
+            bc.onmessage = function (evt) { if (evt.data && evt.data.type === 'player-ready') pushSnapshot(); };
+            var main = document.getElementById('stageMain');
+            if (main && typeof MutationObserver !== 'undefined') {
+                new MutationObserver(schedulePush).observe(main, { childList: true, subtree: true, attributes: true, characterData: true });
+            }
+            document.querySelector('[data-kk-sv-broadcast]')?.addEventListener('click', function () { setTimeout(pushSnapshot, 250); });
+        }
+    });
 })();

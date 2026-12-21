@@ -38,6 +38,24 @@
     <script src="../../../components/app-bootstrap.js"></script>
     <script src="../../../components/modal-toast.js"></script>
     <script src="../../../components/sets-library.js"></script>
+    <script defer src="../../../components/student-view.js"></script>
+    <style>
+        .sv-player-mode aside,
+        .sv-player-mode #btn-expand-sidebar,
+        .sv-player-mode #btn-fullscreen,
+        .sv-player-mode #btn-prev-item,
+        .sv-player-mode #btn-next-item,
+        .sv-player-mode #btn-undo,
+        .sv-player-mode #btn-redo,
+        .sv-player-mode #btn-clear-tray,
+        .sv-player-mode [data-kk-sv-broadcast] { display: none !important; }
+        .sv-player-mode #board-surface { pointer-events: none; }
+    </style>
+    <script>
+        if (new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv')) {
+            document.documentElement.classList.add('sv-player-mode');
+        }
+    </script>
 
     <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -242,6 +260,10 @@
 
                     <!-- TOP RIGHT: FULLSCREEN -->
                     <div class="absolute top-3 right-3 flex items-center gap-2 z-20 pointer-events-auto">
+                        <button type="button" data-kk-sv-broadcast data-app-id="tracer-whiteboard" data-app-title="Tracer Whiteboard" title="Broadcast to Student View" aria-label="Broadcast to Student View"
+                            class="btn-tracer bg-card text-green-ink p-2 rounded-xl">
+                            <i data-lucide="cast" class="w-4 h-4"></i>
+                        </button>
                         <button type="button" id="btn-fullscreen" title="Toggle Fullscreen" aria-label="Toggle Fullscreen"
                             class="btn-tracer bg-card text-ink p-2 rounded-xl">
                             <i data-lucide="maximize-2" id="fullscreen-icon" class="w-4 h-4"></i>

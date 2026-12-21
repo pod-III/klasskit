@@ -43,6 +43,17 @@
 
     <script src="../../../components/app-bootstrap.js"></script>
     <script src="../../../components/modal-toast.js"></script>
+    <script defer src="../../../components/student-view.js"></script>
+    <style>
+        .sv-player-mode .sidebar,
+        .sv-player-mode .top-bar { display: none !important; }
+        .sv-player-mode #canvas-wrapper { pointer-events: none; }
+    </style>
+    <script>
+        if (new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv')) {
+            document.documentElement.classList.add('sv-player-mode');
+        }
+    </script>
     <script defer src="/js/analytics.js"></script>
 </head>
 
@@ -190,6 +201,12 @@
                     title="Toggle Dark Mode">
                     <i data-lucide="sun" id="theme-icon-sun" class="w-4 h-4 hidden dark:block"></i>
                     <i data-lucide="moon" id="theme-icon-moon" class="w-4 h-4 block dark:hidden"></i>
+                </button>
+
+                <button type="button" data-kk-sv-broadcast data-app-id="whiteboard" data-app-title="Whiteboard" aria-label="Broadcast to Student View"
+                    class="flex items-center justify-center w-9 h-9 rounded-xl font-heading font-bold text-green-ink hover:bg-surface-muted border-2 border-transparent hover:border-line-muted transition-all active:scale-95"
+                    title="Broadcast to Student View">
+                    <i data-lucide="cast" class="w-4 h-4"></i>
                 </button>
 
                 <button type="button" onclick="openShortcutsModal()" aria-label="Keyboard shortcuts"

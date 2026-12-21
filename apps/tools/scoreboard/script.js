@@ -52,6 +52,16 @@
     let confettiRaf = null;
     let confettiParticles = [];
 
+    const IS_PLAYER_WINDOW = new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv');
+    const svBc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('scoreboard-sync') : null;
+
+    function broadcastScoreboard() {
+        if (!svBc || IS_PLAYER_WINDOW) return;
+        try {
+            svBc.postMessage({ type: 'state-update', state: serializeState() });
+        } catch (_) {}
+    }
+
     // Cached DOM refs
     const els = {};
 
@@ -287,6 +297,7 @@
             // Storage quota / private mode
         }
         scheduleCloudSave(payload);
+        broadcastScoreboard();
     }
 
     function scheduleCloudSave(payload) {
@@ -1388,5 +1399,25 @@
         updateUndoUI();
         renderGrid();
         await loadFromCloud();
+        if (svBc) {
+            if (IS_PLAYER_WINDOW) {
+                svBc.onmessage = (evt) => {
+                    const d = evt && evt.data;
+                    if (!d || d.type !== 'state-update' || !d.state) return;
+                    if (applyLoadedData(d.state)) {
+                        syncSettingsUI();
+                        renderGrid();
+                    }
+                };
+                svBc.postMessage({ type: 'player-ready' });
+            } else {
+                svBc.onmessage = (evt) => {
+                    if (evt.data?.type === 'player-ready') broadcastScoreboard();
+                };
+                document.querySelector('[data-kk-sv-broadcast]')?.addEventListener('click', () => {
+                    setTimeout(broadcastScoreboard, 250);
+                });
+            }
+        }
     });
 })();

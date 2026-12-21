@@ -562,4 +562,45 @@
     }
 
     initGame();
+
+    const IS_SV_PLAYER = new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv');
+    const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('guesswho-sync') : null;
+    if (bc) {
+        let raf = null;
+        const pushPublicGrid = () => {
+            if (IS_SV_PLAYER) return;
+            const grid = document.getElementById('card-grid');
+            if (!grid) return;
+            // Public board ONLY — never transmit the teacher's secret identity card.
+            try { bc.postMessage({ type: 'grid-snapshot', html: grid.innerHTML, cls: grid.className }); } catch (_) {}
+        };
+        const schedulePush = () => {
+            if (raf) return;
+            raf = requestAnimationFrame(() => { raf = null; pushPublicGrid(); });
+        };
+        if (IS_SV_PLAYER) {
+            let retryId = null;
+            document.getElementById('pick-modal')?.classList.add('hidden');
+            bc.onmessage = (evt) => {
+                const d = evt && evt.data;
+                if (!d || d.type !== 'grid-snapshot') return;
+                if (retryId) { clearInterval(retryId); retryId = null; }
+                const grid = document.getElementById('card-grid');
+                if (grid) {
+                    if (d.cls) grid.className = d.cls;
+                    grid.innerHTML = d.html || '';
+                }
+            };
+            const ping = () => { try { bc.postMessage({ type: 'player-ready' }); } catch (_) {} };
+            ping();
+            retryId = setInterval(ping, 700);
+        } else {
+            bc.onmessage = (evt) => { if (evt.data?.type === 'player-ready') pushPublicGrid(); };
+            const grid = document.getElementById('card-grid');
+            if (grid && typeof MutationObserver !== 'undefined') {
+                new MutationObserver(schedulePush).observe(grid, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+            }
+            document.querySelector('[data-kk-sv-broadcast]')?.addEventListener('click', () => setTimeout(pushPublicGrid, 250));
+        }
+    }
 })();

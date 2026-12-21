@@ -37,6 +37,21 @@
     <script defer src="../../../components/picture-bank.js"></script>
     <script defer src="../../../components/theme-picker.js"></script>
     <script defer src="../../../components/card-back.js"></script>
+    <script defer src="../../../components/student-view.js"></script>
+    <style>
+        .sv-player-mode #topBar,
+        .sv-player-mode #mode-selection,
+        .sv-player-mode #peek-btn,
+        .sv-player-mode #restart-btn,
+        .sv-player-mode #setup-modal { display: none !important; }
+        .sv-player-mode #game-screen { display: flex !important; }
+        .sv-player-mode #game-grid { pointer-events: none; }
+    </style>
+    <script>
+        if (new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv')) {
+            document.documentElement.classList.add('sv-player-mode');
+        }
+    </script>
     <script defer src="./script.js?v=7"></script>
     <script defer src="/js/analytics.js"></script>
 </head>
@@ -68,6 +83,10 @@
 
             <!-- Controls -->
             <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 justify-end">
+                <button type="button" data-kk-sv-broadcast data-app-id="cardmatch" data-app-title="Card Match" title="Broadcast to Student View" aria-label="Broadcast to Student View"
+                    class="btn-chunky w-9 h-9 bg-card text-green-ink rounded-xl inline-flex items-center justify-center">
+                    <i data-lucide="cast" class="w-4 h-4"></i>
+                </button>
                 <button type="button" id="modes-btn" onclick="app.showModeSelection()" title="All Match Modes"
                     class="is-hidden btn-chunky bg-card text-ink rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5">
                     <i data-lucide="layout-grid" class="w-4 h-4 text-blue-ink"></i>

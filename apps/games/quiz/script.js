@@ -1591,6 +1591,14 @@ What is the capital of France?
 
         function openStudentView() {
             if (IS_PLAYER_WINDOW) return;
+            if (window.KlassKitStudentView) {
+                window.KlassKitStudentView.broadcast({
+                    appId: 'quiz',
+                    appTitle: 'Quiz Maker',
+                    url: location.href
+                });
+                return;
+            }
             window.open('index.html?player=1', 'klasskit_quiz_maker_player', 'noopener');
         }
 

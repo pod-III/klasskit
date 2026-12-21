@@ -1706,6 +1706,14 @@
         }
 
         document.getElementById('btn-open-player')?.addEventListener('click', () => {
+            if (window.KlassKitStudentView) {
+                window.KlassKitStudentView.broadcast({
+                    appId: 'wordanimator',
+                    appTitle: 'Word Animator',
+                    url: location.href
+                });
+                return;
+            }
             window.open(
                 location.pathname + '?player=1',
                 'word-animator-student-view',

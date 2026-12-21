@@ -32,6 +32,28 @@
     <script defer src="../../../components/theme-picker.js"></script>
     <script defer src="../../../components/sets-library.js"></script>
     <script defer src="../../../components/bulk-import-modal.js"></script>
+    <script defer src="../../../components/student-view.js"></script>
+    <style>
+        .sv-player-mode #topBar,
+        .sv-player-mode #manageModal,
+        .sv-player-mode #stageCluesBtn,
+        .sv-player-mode #fontDownBtn,
+        .sv-player-mode #fontUpBtn,
+        .sv-player-mode #resetPassageBtn,
+        .sv-player-mode #prevBtn,
+        .sv-player-mode #nextBtn,
+        .sv-player-mode #listenPassageBtn,
+        .sv-player-mode #hintBtn,
+        .sv-player-mode #revealBtn,
+        .sv-player-mode #checkBtn,
+        .sv-player-mode #skipBtn { display: none !important; }
+        .sv-player-mode #stageMain { pointer-events: none; }
+    </style>
+    <script>
+        if (new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv')) {
+            document.documentElement.classList.add('sv-player-mode');
+        }
+    </script>
     <script defer src="./script.js?v=5"></script>
     <script defer src="/js/analytics.js"></script>
 </head>
@@ -69,6 +91,10 @@
                     1 / 3
                 </div>
 
+                <button type="button" data-kk-sv-broadcast data-app-id="fillit" data-app-title="Fill It" title="Broadcast to Student View" aria-label="Broadcast to Student View"
+                    class="btn-chunky w-9 h-9 bg-card text-green-ink rounded-xl inline-flex items-center justify-center">
+                    <i data-lucide="cast" class="w-4 h-4"></i>
+                </button>
                 <button type="button" id="manageBtn" onclick="App.openManageModal()" title="Passage Setup &amp; Game Options"
                     class="btn-chunky bg-orange text-on-orange rounded-xl px-3 py-1.5 text-xs sm:text-sm flex items-center gap-1.5">
                     <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>

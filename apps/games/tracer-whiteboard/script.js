@@ -1410,5 +1410,65 @@
         }
         await initApp();
         hideAuthOverlay();
+
+        const IS_SV_PLAYER = new URLSearchParams(location.search).has("player") || new URLSearchParams(location.search).has("sv");
+        const bc = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("tracer-whiteboard-sync") : null;
+        if (!bc) return;
+
+        function pushFrame() {
+            if (IS_SV_PLAYER) return;
+            const host = document.getElementById("konva-stage");
+            const canvases = host ? host.querySelectorAll("canvas") : [];
+            if (!canvases.length) return;
+            try {
+                const w = canvases[0].width;
+                const h = canvases[0].height;
+                const out = document.createElement("canvas");
+                out.width = w;
+                out.height = h;
+                const ctx = out.getContext("2d");
+                canvases.forEach((c) => { try { ctx.drawImage(c, 0, 0, w, h); } catch (_) {} });
+                bc.postMessage({
+                    type: "canvas-frame",
+                    dataUrl: out.toDataURL("image/png"),
+                    badge: document.getElementById("guide-badge-text")?.textContent || ""
+                });
+            } catch (_) {}
+        }
+
+        if (IS_SV_PLAYER) {
+            let mirrorImg = null;
+            let retryId = null;
+            bc.onmessage = (evt) => {
+                const d = evt && evt.data;
+                if (!d || d.type !== "canvas-frame" || !d.dataUrl) return;
+                if (retryId) { clearInterval(retryId); retryId = null; }
+                const surface = document.getElementById("board-surface");
+                if (!surface) return;
+                if (!mirrorImg) {
+                    mirrorImg = document.createElement("img");
+                    mirrorImg.alt = "Tracer Whiteboard Live View";
+                    mirrorImg.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:15;background:var(--surface-card,#fff);";
+                    surface.appendChild(mirrorImg);
+                }
+                mirrorImg.src = d.dataUrl;
+                if (d.badge && document.getElementById("guide-badge-text")) {
+                    document.getElementById("guide-badge-text").textContent = d.badge;
+                }
+            };
+            const ping = () => { try { bc.postMessage({ type: "player-ready" }); } catch (_) {} };
+            ping();
+            retryId = setInterval(ping, 700);
+        } else {
+            bc.onmessage = (evt) => { if (evt.data?.type === "player-ready") pushFrame(); };
+            let timer = null;
+            const schedulePush = () => {
+                if (timer) clearTimeout(timer);
+                timer = setTimeout(pushFrame, 90);
+            };
+            window.addEventListener("pointerup", schedulePush, { passive: true });
+            document.addEventListener("click", schedulePush, { passive: true });
+            document.querySelector("[data-kk-sv-broadcast]")?.addEventListener("click", () => setTimeout(pushFrame, 250));
+        }
     });
 })();

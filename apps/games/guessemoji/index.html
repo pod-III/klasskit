@@ -19,6 +19,25 @@
     <script src="../../../components/input-modal.js"></script>
     <script src="../../../components/bulk-import-modal.js"></script>
     <script src="../../../components/sets-library.js"></script>
+    <script defer src="../../../components/student-view.js"></script>
+    <style>
+        .sv-player-mode header,
+        .sv-player-mode #welcome-view,
+        .sv-player-mode #btn-prev,
+        .sv-player-mode #btn-timer,
+        .sv-player-mode #btn-hint,
+        .sv-player-mode #btn-reveal,
+        .sv-player-mode #btn-next,
+        .sv-player-mode #btn-skip,
+        .sv-player-mode #btn-show-bonus { display: none !important; }
+        .sv-player-mode #stage-panel { display: flex !important; }
+        .sv-player-mode #game-card { pointer-events: none; }
+    </style>
+    <script>
+        if (new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv')) {
+            document.documentElement.classList.add('sv-player-mode');
+        }
+    </script>
 
     <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
     <link rel="stylesheet" href="../../../css/base.css" />
@@ -75,6 +94,10 @@
 
             <!-- Right Controls -->
             <div class="flex items-center gap-2 shrink-0">
+                <button type="button" data-kk-sv-broadcast data-app-id="guessemoji" data-app-title="Guess the Emoji" title="Broadcast to Student View" aria-label="Broadcast to Student View"
+                    class="btn-chunky w-9 h-9 bg-card text-green-ink rounded-xl inline-flex items-center justify-center">
+                    <i data-lucide="cast" class="w-4 h-4"></i>
+                </button>
                 <button id="btn-scoreboard" onclick="Scoreboard.toggle()" title="Toggle Team Scoreboard"
                     aria-label="Toggle Team Scoreboard" aria-pressed="false"
                     class="hidden btn-chunky bg-card text-ink w-10 h-10 md:w-11 md:h-11 rounded-xl border-3 border-line shadow-hard-sm flex items-center justify-center">

@@ -32,6 +32,22 @@
     <script defer src="../../../components/input-modal.js"></script>
     <script defer src="../../../components/sets-library.js"></script>
     <script defer src="../../../components/bulk-import-modal.js"></script>
+    <script defer src="../../../components/student-view.js"></script>
+    <style>
+        .sv-player-mode #topBar,
+        .sv-player-mode #prev-story-btn,
+        .sv-player-mode #next-story-btn,
+        .sv-player-mode #read-story-btn,
+        .sv-player-mode #hint-btn,
+        .sv-player-mode #reveal-btn,
+        .sv-player-mode #check-btn { display: none !important; }
+        .sv-player-mode #game-section-el { pointer-events: none; }
+    </style>
+    <script>
+        if (new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv')) {
+            document.documentElement.classList.add('sv-player-mode');
+        }
+    </script>
     <script defer src="./script.js?v=4"></script>
     <script defer src="/js/analytics.js"></script>
 </head>
@@ -68,6 +84,10 @@
                     <span id="moves-text">0 moves</span>
                 </div>
 
+                <button type="button" data-kk-sv-broadcast data-app-id="story-ordering" data-app-title="Story Ordering" title="Broadcast to Student View" aria-label="Broadcast to Student View"
+                    class="btn-chunky w-9 h-9 bg-card text-green-ink rounded-xl inline-flex items-center justify-center">
+                    <i data-lucide="cast" class="w-4 h-4"></i>
+                </button>
                 <button type="button" id="settings-btn" title="Edit Stories &amp; Presets"
                     class="btn-chunky bg-orange text-on-orange rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5">
                     <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>

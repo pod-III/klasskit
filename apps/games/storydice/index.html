@@ -20,6 +20,17 @@
     <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
     <script src="https://unpkg.com/lucide@1.16.0"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <script defer src="../../../components/student-view.js"></script>
+    <style>
+        .sv-player-mode header,
+        .sv-player-mode footer,
+        .sv-player-mode #history-modal { display: none !important; }
+    </style>
+    <script>
+        if (new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv')) {
+            document.documentElement.classList.add('sv-player-mode');
+        }
+    </script>
 
 
     <style>
@@ -173,6 +184,9 @@
                     <i data-lucide="history" class="w-5 h-5"></i>
                 </button>
 
+                <button type="button" data-kk-sv-broadcast data-app-id="storydice" data-app-title="Story Dice" class="btn-chunky w-11 h-11 flex items-center justify-center rounded-xl bg-green text-white" title="Broadcast to Student View" aria-label="Broadcast to Student View">
+                    <i data-lucide="cast" class="w-5 h-5"></i>
+                </button>
                 <button onclick="toggleLabels()" id="btn-labels" class="btn-chunky w-11 h-11 flex items-center justify-center rounded-xl bg-green text-white" title="Toggle Words">
                     <i data-lucide="type" class="w-5 h-5"></i>
                 </button>

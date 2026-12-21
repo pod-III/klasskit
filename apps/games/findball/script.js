@@ -1499,6 +1499,14 @@
         });
 
         dom['btn-open-player']?.addEventListener('click', () => {
+            if (window.KlassKitStudentView) {
+                window.KlassKitStudentView.broadcast({
+                    appId: 'findball',
+                    appTitle: 'Magic Cups',
+                    url: location.href
+                });
+                return;
+            }
             window.open(
                 window.location.pathname + '?player=1',
                 'find-the-ball-student-view',

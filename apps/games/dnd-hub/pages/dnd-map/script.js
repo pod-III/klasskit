@@ -515,6 +515,14 @@ window.addEventListener('load', async () => {
 
     // Wire the "Open Player View" button
     $('btn-open-player')?.addEventListener('click', () => {
+        if (window.KlassKitStudentView) {
+            window.KlassKitStudentView.broadcast({
+                appId: 'dnd-map',
+                appTitle: 'Arcane VTT Map',
+                url: location.href
+            });
+            return;
+        }
         window.open(location.pathname + '?player=1', 'arcane-player-view',
             'width=1280,height=800,menubar=no,toolbar=no,location=no,status=no');
     });

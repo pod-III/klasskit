@@ -21,6 +21,20 @@
     <script src="../../../components/input-modal.js"></script>
     <script src="../../../components/sets-library.js"></script>
     <script src="../../../components/bulk-import-modal.js"></script>
+    <script defer src="../../../components/student-view.js"></script>
+    <style>
+        .sv-player-mode header,
+        .sv-player-mode #view-setup,
+        .sv-player-mode #controls-standard,
+        .sv-player-mode #controls-intermission { display: none !important; }
+        .sv-player-mode #view-game { display: flex !important; }
+        .sv-player-mode #word-card { pointer-events: none; }
+    </style>
+    <script>
+        if (new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv')) {
+            document.documentElement.classList.add('sv-player-mode');
+        }
+    </script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -77,6 +91,10 @@
 
         <!-- Right: Global & Stage Controls -->
         <div class="flex items-center gap-2 shrink-0">
+            <button type="button" data-kk-sv-broadcast data-app-id="hotseat" data-app-title="Hotseat" title="Broadcast to Student View" aria-label="Broadcast to Student View"
+                class="btn-chunky bg-card text-green-ink w-10 h-10 md:w-11 md:h-11 rounded-xl border-3 border-line shadow-hard-sm flex items-center justify-center">
+                <i data-lucide="cast" class="w-5 h-5"></i>
+            </button>
             <button type="button" id="btn-undo" onclick="undoLastAction()" disabled title="Undo Last Word" aria-label="Undo Last Word"
                 class="hidden btn-chunky bg-card text-ink w-10 h-10 md:w-11 md:h-11 rounded-xl border-3 border-line shadow-hard-sm items-center justify-center">
                 <i data-lucide="undo-2" class="w-5 h-5"></i>

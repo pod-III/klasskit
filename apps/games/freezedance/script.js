@@ -871,6 +871,9 @@
 
         var eq = $('beatVisualizer');
         if (eq) eq.classList.toggle('is-hidden', phaseClass !== 'stage-dance');
+        if (typeof broadcastFreezePhase === 'function') {
+            broadcastFreezePhase(phaseClass, iconName, iconColorClass, headline, subtext);
+        }
     }
 
     function setIdleStageCopy() {
@@ -1200,7 +1203,55 @@
         _getState: function () { return state; }
     };
 
+    var IS_SV_PLAYER = new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv');
+    var fdBc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('freezedance-sync') : null;
+
+    var lastFreezePhase = { phaseClass: 'stage-idle', iconName: 'music', iconColorClass: 'text-green', headline: 'Ready!', subtext: 'Waiting for teacher...' };
+
+    function broadcastFreezePhase(phaseClass, iconName, iconColorClass, headline, subtext) {
+        lastFreezePhase = { phaseClass: phaseClass, iconName: iconName, iconColorClass: iconColorClass, headline: headline, subtext: subtext };
+        if (!fdBc || IS_SV_PLAYER) return;
+        try {
+            fdBc.postMessage({
+                type: 'state-update',
+                isRunning: state.isRunning,
+                phaseClass: phaseClass,
+                iconName: iconName,
+                iconColorClass: iconColorClass,
+                headline: headline,
+                subtext: subtext
+            });
+        } catch (_) {}
+    }
+
+    function broadcastFreezeState() {
+        broadcastFreezePhase(lastFreezePhase.phaseClass, lastFreezePhase.iconName, lastFreezePhase.iconColorClass, lastFreezePhase.headline, lastFreezePhase.subtext);
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         init();
+        if (fdBc) {
+            if (IS_SV_PLAYER) {
+                var retryId = null;
+                fdBc.onmessage = function (evt) {
+                    var d = evt && evt.data;
+                    if (!d || d.type !== 'state-update') return;
+                    if (retryId) { clearInterval(retryId); retryId = null; }
+                    $('panelControls')?.classList.add('is-hidden', 'hidden');
+                    $('panelGame')?.classList.remove('is-hidden', 'hidden');
+                    setStageAppearance(d.phaseClass || 'stage-dance', d.iconName || 'music', d.iconColorClass || 'text-green', d.headline || 'Dance!', d.subtext || '');
+                };
+                var ping = function () { try { fdBc.postMessage({ type: 'player-ready' }); } catch (_) {} };
+                ping();
+                retryId = setInterval(ping, 700);
+            } else {
+                fdBc.onmessage = function (evt) {
+                    if (evt.data && evt.data.type === 'player-ready') broadcastFreezeState();
+                };
+                document.querySelector('[data-kk-sv-broadcast]')?.addEventListener('click', function () {
+                    setTimeout(broadcastFreezeState, 250);
+                });
+            }
+        }
     });
 })();

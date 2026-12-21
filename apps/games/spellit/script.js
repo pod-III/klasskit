@@ -1539,6 +1539,14 @@
     }
 
     function openStudentView() {
+        if (window.KlassKitStudentView) {
+            window.KlassKitStudentView.broadcast({
+                appId: 'spellit',
+                appTitle: 'Spell It',
+                url: location.href
+            });
+            return;
+        }
         var path = window.location ? window.location.pathname : '';
         window.open(path + '?player=1', 'spell-student', 'width=1280,height=800,menubar=no,toolbar=no,location=no,status=no');
     }

@@ -30,6 +30,20 @@
     <script src="https://unpkg.com/lucide@1.16.0"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <script src="../../../components/input-modal.js"></script>
+    <script defer src="../../../components/student-view.js"></script>
+    <style>
+        .sv-player-mode header,
+        .sv-player-mode #startScreen,
+        .sv-player-mode #prevSlideBtn,
+        .sv-player-mode #nextSlideBtn,
+        .sv-player-mode #voteModeBtn,
+        .sv-player-mode #timerToggleBtn { display: none !important; }
+    </style>
+    <script>
+        if (new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv')) {
+            document.documentElement.classList.add('sv-player-mode');
+        }
+    </script>
     <script src="../../../components/sets-library.js"></script>
     <script src="../../../components/bulk-import-modal.js"></script>
     <script src="../../../components/media-input.js"></script>
@@ -230,6 +244,10 @@
         </div>
 
         <div class="flex gap-2 md:gap-2.5 shrink-0">
+            <button type="button" data-kk-sv-broadcast data-app-id="this-or-that" data-app-title="This or That" title="Broadcast to Student View" aria-label="Broadcast to Student View"
+                class="btn-chunky w-9 h-9 bg-card text-green-ink rounded-xl inline-flex items-center justify-center">
+                <i data-lucide="cast" class="w-4 h-4"></i>
+            </button>
             <button onclick="toggleFullscreen()" id="fullscreenBtn" title="Toggle Fullscreen (F)" aria-label="Toggle Fullscreen"
                 class="btn-chunky bg-card text-ink w-10 h-10 md:w-11 md:h-11 rounded-xl border-3 border-line shadow-hard-sm flex items-center justify-center">
                 <i data-lucide="maximize-2" class="w-5 h-5"></i>
@@ -2686,6 +2704,69 @@
         });
 
         init();
+
+        (function () {
+            const IS_SV_PLAYER = new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv');
+            const totBc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('this-or-that-sync') : null;
+            if (!totBc) return;
+
+            function broadcastTot() {
+                if (IS_SV_PLAYER) return;
+                const inGame = !document.getElementById('gameScreen')?.classList.contains('hidden');
+                try {
+                    totBc.postMessage({
+                        type: 'state-update',
+                        inGame,
+                        questions,
+                        currentIndex,
+                        slideVotes,
+                        selectedOptionIndex
+                    });
+                } catch (_) {}
+            }
+
+            if (IS_SV_PLAYER) {
+                let retryId = null;
+                totBc.onmessage = (evt) => {
+                    const d = evt && evt.data;
+                    if (!d || d.type !== 'state-update') return;
+                    if (retryId) { clearInterval(retryId); retryId = null; }
+                    if (Array.isArray(d.questions)) questions = d.questions;
+                    if (typeof d.currentIndex === 'number') currentIndex = d.currentIndex;
+                    if (questions.length) {
+                        document.getElementById('startScreen')?.classList.add('hidden');
+                        document.getElementById('gameScreen')?.classList.remove('hidden');
+                        renderSlide();
+                        if (Array.isArray(d.slideVotes)) {
+                            slideVotes = d.slideVotes;
+                            if (typeof renderSlideVotes === 'function') renderSlideVotes();
+                        }
+                    }
+                };
+                const ping = () => { try { totBc.postMessage({ type: 'player-ready' }); } catch (_) {} };
+                ping();
+                retryId = setInterval(ping, 700);
+            } else {
+                const origRenderSlide = renderSlide;
+                renderSlide = function () {
+                    const r = origRenderSlide.apply(this, arguments);
+                    broadcastTot();
+                    return r;
+                };
+                const origRenderVotes = renderSlideVotes;
+                renderSlideVotes = function () {
+                    const r = origRenderVotes.apply(this, arguments);
+                    broadcastTot();
+                    return r;
+                };
+                totBc.onmessage = (evt) => {
+                    if (evt.data?.type === 'player-ready') broadcastTot();
+                };
+                document.querySelector('[data-kk-sv-broadcast]')?.addEventListener('click', () => {
+                    setTimeout(broadcastTot, 250);
+                });
+            }
+        })();
     </script>
 </body>
 

@@ -75,6 +75,18 @@
     <script defer src="https://unpkg.com/lucide@1.16.0"></script>
     <script defer src="./script.js?v=2"></script>
     <script defer src="/js/analytics.js"></script>
+    <script defer src="../../../components/student-view.js"></script>
+    <style>
+        .sv-player-mode #topBar,
+        .sv-player-mode #gameActionBtns,
+        .sv-player-mode #wrongAccusationModal,
+        .sv-player-mode #confirmModal { display: none !important; }
+    </style>
+    <script>
+        if (new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv')) {
+            document.documentElement.classList.add('sv-player-mode');
+        }
+    </script>
 </head>
 
 <body class="h-screen w-screen overflow-hidden font-body text-dark dark:text-slate-100 flex flex-col">
@@ -109,6 +121,10 @@
                     <span id="timerDisplay" class="font-heading text-xl sm:text-2xl font-bold tracking-wider leading-none">10:00</span>
                 </div>
 
+                <button type="button" data-kk-sv-broadcast data-app-id="dg" data-app-title="Detective Game" title="Broadcast to Student View" aria-label="Broadcast to Student View"
+                    class="btn-chunky w-9 h-9 bg-card text-green-ink rounded-xl inline-flex items-center justify-center">
+                    <i data-lucide="cast" class="w-4 h-4"></i>
+                </button>
                 <button type="button" id="pauseBtn" onclick="App.togglePause()" aria-label="Pause or resume investigation"
                     class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white rounded-xl w-9 h-9 p-0 flex-shrink-0">
                     <span id="pauseBtnIconSlot" class="inline-flex items-center justify-center"><i data-lucide="pause" class="w-4 h-4"></i></span>

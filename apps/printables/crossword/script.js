@@ -2736,6 +2736,14 @@ window.onload = async () => {
         bc.onmessage = (evt) => { if (evt.data?.type === 'player-ready') broadcastFullState(); };
     }
     document.getElementById('btn-open-player')?.addEventListener('click', () => {
+        if (window.KlassKitStudentView) {
+            window.KlassKitStudentView.broadcast({
+                appId: 'crossword',
+                appTitle: 'Crossword',
+                url: location.href
+            });
+            return;
+        }
         window.open(location.pathname + '?player=1', 'crossword-student', 'width=1280,height=800,menubar=no,toolbar=no,location=no,status=no');
     });
 

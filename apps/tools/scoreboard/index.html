@@ -28,6 +28,22 @@
     <script defer src="https://unpkg.com/lucide@1.16.0"></script>
     <script defer src="../../../components/modal-toast.js"></script>
     <script defer src="../../../components/input-modal.js"></script>
+    <script defer src="../../../components/student-view.js"></script>
+    <style>
+        .sv-player-mode #appHeader,
+        .sv-player-mode #toolbarWrap,
+        .sv-player-mode #focusExitBtn,
+        .sv-player-mode #settingsPanel,
+        .sv-player-mode .sb-btn-plus,
+        .sv-player-mode .sb-btn-minus,
+        .sv-player-mode .sb-remove-btn { display: none !important; }
+        .sv-player-mode #mainStage { align-items: center !important; padding-top: 1.5rem !important; }
+    </style>
+    <script>
+        if (new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv')) {
+            document.documentElement.classList.add('sv-player-mode');
+        }
+    </script>
     <script defer src="./script.js"></script>
     <script defer src="/js/analytics.js"></script>
 </head>
@@ -47,6 +63,9 @@
             </div>
 
             <div class="flex items-center gap-2 shrink-0">
+                <button type="button" data-kk-sv-broadcast data-app-id="scoreboard" data-app-title="Scoreboard" class="sb-icon-btn w-9 h-9 sm:w-10 sm:h-10 text-green-ink" title="Broadcast to Student View" aria-label="Broadcast to Student View">
+                    <i data-lucide="cast" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                </button>
                 <button type="button" onclick="toggleFocusMode()" id="focusBtn" class="sb-icon-btn w-9 h-9 sm:w-10 sm:h-10" title="Focus View (F)" aria-label="Toggle focus view">
                     <i data-lucide="maximize-2" class="w-4 h-4 sm:w-5 sm:h-5"></i>
                 </button>

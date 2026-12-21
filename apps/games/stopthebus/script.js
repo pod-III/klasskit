@@ -198,6 +198,7 @@
         } else if (typeof window.saveProgress === 'function') {
             window.saveProgress('stop_the_bus', payload);
         }
+        broadcastStopBus();
     }
 
     function getWorkspace() {
@@ -624,6 +625,7 @@
         renderScores();
         renderHistory();
         updateLettersMeta();
+        broadcastStopBus();
     }
 
     function updateLettersMeta() {
@@ -1016,6 +1018,64 @@
         await initSetsLibrary();
         renderAll();
         refreshIcons();
+        initStopBusBroadcast();
+    }
+
+    var IS_SV_PLAYER = new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv');
+    var stbBc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('stopthebus-sync') : null;
+
+    function broadcastStopBus() {
+        if (!stbBc || IS_SV_PLAYER) return;
+        try {
+            stbBc.postMessage({
+                type: 'state-update',
+                categories: state.categories,
+                scores: state.scores,
+                teamNames: state.teamNames,
+                usedLetters: state.usedLetters,
+                checkedCategories: state.checkedCategories,
+                currentLetter: state.currentLetter,
+                roundNumber: state.roundNumber,
+                timerText: $('timer-display')?.textContent || ''
+            });
+        } catch (_) {}
+    }
+
+    function initStopBusBroadcast() {
+        if (!stbBc) return;
+        if (IS_SV_PLAYER) {
+            var retryId = null;
+            stbBc.onmessage = function (evt) {
+                var d = evt && evt.data;
+                if (!d || d.type !== 'state-update') return;
+                if (retryId) { clearInterval(retryId); retryId = null; }
+                if (Array.isArray(d.categories)) state.categories = d.categories;
+                if (Array.isArray(d.scores)) state.scores = d.scores;
+                if (Array.isArray(d.teamNames)) state.teamNames = d.teamNames;
+                if (Array.isArray(d.usedLetters)) state.usedLetters = d.usedLetters;
+                if (d.checkedCategories) state.checkedCategories = d.checkedCategories;
+                if (d.currentLetter) {
+                    state.currentLetter = d.currentLetter;
+                    if ($('letter-char')) $('letter-char').textContent = d.currentLetter;
+                }
+                if (typeof d.roundNumber === 'number') state.roundNumber = d.roundNumber;
+                if (d.timerText && $('timer-display')) $('timer-display').textContent = d.timerText;
+                renderCategories();
+                renderScores();
+                renderHistory();
+                updateLettersMeta();
+            };
+            var ping = function () { try { stbBc.postMessage({ type: 'player-ready' }); } catch (_) {} };
+            ping();
+            retryId = setInterval(ping, 700);
+        } else {
+            stbBc.onmessage = function (evt) {
+                if (evt.data && evt.data.type === 'player-ready') broadcastStopBus();
+            };
+            document.querySelector('[data-kk-sv-broadcast]')?.addEventListener('click', function () {
+                setTimeout(broadcastStopBus, 250);
+            });
+        }
     }
 
     window.Game = {

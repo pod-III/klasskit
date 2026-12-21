@@ -1103,4 +1103,43 @@
     } else {
         init();
     }
+
+    const IS_SV_PLAYER = new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv');
+    const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('story-ordering-sync') : null;
+    if (bc) {
+        let raf = null;
+        const pushSnapshot = () => {
+            if (IS_SV_PLAYER) return;
+            const stage = document.getElementById('stageMain');
+            if (!stage) return;
+            try { bc.postMessage({ type: 'stage-snapshot', html: stage.innerHTML }); } catch (_) {}
+        };
+        const schedulePush = () => {
+            if (raf) return;
+            raf = requestAnimationFrame(() => { raf = null; pushSnapshot(); });
+        };
+        if (IS_SV_PLAYER) {
+            let retryId = null;
+            bc.onmessage = (evt) => {
+                const d = evt && evt.data;
+                if (!d || d.type !== 'stage-snapshot') return;
+                if (retryId) { clearInterval(retryId); retryId = null; }
+                const stage = document.getElementById('stageMain');
+                if (stage && typeof d.html === 'string') {
+                    stage.innerHTML = d.html;
+                    if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+                }
+            };
+            const ping = () => { try { bc.postMessage({ type: 'player-ready' }); } catch (_) {} };
+            ping();
+            retryId = setInterval(ping, 700);
+        } else {
+            bc.onmessage = (evt) => { if (evt.data?.type === 'player-ready') pushSnapshot(); };
+            const stage = document.getElementById('stageMain');
+            if (stage && typeof MutationObserver !== 'undefined') {
+                new MutationObserver(schedulePush).observe(stage, { childList: true, subtree: true, attributes: true, characterData: true });
+            }
+            document.querySelector('[data-kk-sv-broadcast]')?.addEventListener('click', () => setTimeout(pushSnapshot, 250));
+        }
+    }
 })();

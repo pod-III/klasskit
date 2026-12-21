@@ -32,6 +32,18 @@
     <script defer src="../../../components/input-modal.js"></script>
     <script defer src="../../../components/sets-library.js"></script>
     <script defer src="../../../components/bulk-import-modal.js"></script>
+    <script defer src="../../../components/student-view.js"></script>
+    <style>
+        /* Never expose teacher roles/words inside Student View */
+        .sv-player-mode #topBar,
+        .sv-player-mode #teacherViewBtn,
+        .sv-player-mode #teacherModal { display: none !important; }
+    </style>
+    <script>
+        if (new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv')) {
+            document.documentElement.classList.add('sv-player-mode');
+        }
+    </script>
     <script defer src="./script.js?v=4"></script>
     <script defer src="/js/analytics.js"></script>
 </head>
@@ -61,6 +73,10 @@
 
             <!-- Controls -->
             <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                <button type="button" id="svUndercoverBroadcastBtn" title="Show neutral public screen in Student View (no secret words)" aria-label="Broadcast to Student View"
+                    class="btn-chunky w-9 h-9 bg-card text-green-ink rounded-xl inline-flex items-center justify-center">
+                    <i data-lucide="cast" class="w-4 h-4"></i>
+                </button>
                 <button type="button" id="rulesBtn" onclick="App.toggleRulesModal(true)" title="How to Play &amp; Roles"
                     class="btn-chunky bg-card text-ink rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5">
                     <i data-lucide="help-circle" class="w-4 h-4 text-blue-ink"></i>

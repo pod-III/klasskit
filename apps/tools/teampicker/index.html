@@ -29,6 +29,21 @@
   <script defer src="../../../components/modal-toast.js"></script>
   <script defer src="../../../components/input-modal.js"></script>
   <script defer src="../../../components/sets-library.js"></script>
+  <script defer src="../../../components/student-view.js"></script>
+  <style>
+    .sv-player-mode #controls,
+    .sv-player-mode #roster-panel,
+    .sv-player-mode #main-area > header,
+    .sv-player-mode #quick-setup-card,
+    .sv-player-mode #quick-empty-state,
+    .sv-player-mode #empty-state { display: none !important; }
+    .sv-player-mode #quick-panel > div { grid-template-columns: 1fr !important; }
+  </style>
+  <script>
+    if (new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv')) {
+      document.documentElement.classList.add('sv-player-mode');
+    }
+  </script>
   <script defer src="./script.js"></script>
   <script defer src="/js/analytics.js"></script>
 </head>
@@ -168,6 +183,9 @@
           <button type="button" id="copy-btn" onclick="app.copyToClipboard()" class="tp-icon-btn px-3 h-10 gap-1.5 text-xs font-heading font-bold" title="Copy Teams">
             <i data-lucide="copy" class="w-4 h-4 text-blue-ink"></i>
             <span class="hidden md:inline">Copy</span>
+          </button>
+          <button type="button" data-kk-sv-broadcast data-app-id="teampicker" data-app-title="Team Picker" class="tp-icon-btn w-10 h-10 text-green-ink" title="Broadcast to Student View" aria-label="Broadcast to Student View">
+            <i data-lucide="cast" class="w-4 h-4"></i>
           </button>
           <button type="button" id="btn-focus-view" onclick="app.toggleFocusView()" class="tp-icon-btn w-10 h-10 hidden xl:inline-flex" title="Focus View (Hide Sidebars)">
             <i data-lucide="maximize-2" class="w-4 h-4"></i>
@@ -420,6 +438,77 @@
       </div>
     </div>
   </div>
+  <script>
+    (function () {
+      var IS_PLAYER = document.documentElement.classList.contains('sv-player-mode');
+      var bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('teampicker-sync') : null;
+
+      function broadcastTeams() {
+        if (!bc || IS_PLAYER || !window.app) return;
+        try {
+          bc.postMessage({
+            type: 'state-update',
+            appMode: window.app.appMode || 'quick',
+            quickTeams: window.app.quickTeams || [],
+            customTeams: window.app.customTeams || [],
+            teamNames: window.app.teamNames || {},
+            captains: window.app.captains || {}
+          });
+        } catch (_) {}
+      }
+
+      window.addEventListener('load', function () {
+        if (!bc || !window.app) return;
+        if (IS_PLAYER) {
+          bc.onmessage = function (evt) {
+            var d = evt && evt.data;
+            if (!d || d.type !== 'state-update') return;
+            window.app.quickTeams = Array.isArray(d.quickTeams) ? d.quickTeams : [];
+            window.app.customTeams = Array.isArray(d.customTeams) ? d.customTeams : [];
+            window.app.teamNames = d.teamNames || {};
+            window.app.captains = d.captains || {};
+            if (typeof window.app.setAppMode === 'function') {
+              window.app.setAppMode(d.appMode === 'custom' ? 'custom' : 'quick', { skipSave: true });
+            }
+            if (d.appMode === 'custom' && typeof window.app._rerenderResults === 'function') {
+              document.getElementById('view-results')?.classList.remove('hidden');
+              document.getElementById('empty-state')?.classList.add('hidden');
+              window.app._rerenderResults('custom');
+            } else if (typeof window.app.renderQuickResults === 'function') {
+              document.getElementById('quick-results')?.classList.remove('hidden');
+              document.getElementById('quick-empty-state')?.classList.add('hidden');
+              window.app.renderQuickResults();
+            }
+          };
+          bc.postMessage({ type: 'player-ready' });
+          return;
+        }
+
+        if (typeof window.app._rerenderResults === 'function') {
+          var origRerender = window.app._rerenderResults.bind(window.app);
+          window.app._rerenderResults = function () {
+            var res = origRerender.apply(this, arguments);
+            broadcastTeams();
+            return res;
+          };
+        }
+        if (typeof window.app.renderQuickResults === 'function') {
+          var origQuick = window.app.renderQuickResults.bind(window.app);
+          window.app.renderQuickResults = function () {
+            var res = origQuick.apply(this, arguments);
+            broadcastTeams();
+            return res;
+          };
+        }
+        bc.onmessage = function (evt) {
+          if (evt.data && evt.data.type === 'player-ready') broadcastTeams();
+        };
+        document.querySelector('[data-kk-sv-broadcast]')?.addEventListener('click', function () {
+          setTimeout(broadcastTeams, 250);
+        });
+      });
+    })();
+  </script>
 </body>
 
 </html>

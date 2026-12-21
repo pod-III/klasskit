@@ -917,6 +917,7 @@
         }
 
         updateStatusText();
+        broadcastTttState();
     }
 
     function updateStatusText() {
@@ -1404,6 +1405,78 @@
         updateThemeUi();
         updateFullscreenUi();
         startNewGame({ resetRound: true });
+        initTttBroadcast();
+    }
+
+    const IS_SV_PLAYER = new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv');
+    const tttBc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('tictactoe-sync') : null;
+
+    function broadcastTttState() {
+        if (!tttBc || IS_SV_PLAYER) return;
+        try {
+            tttBc.postMessage({
+                type: 'state-update',
+                gridSize: state.gridSize,
+                winLength: state.winLength,
+                ruleMode: state.ruleMode,
+                markPairId: state.markPairId,
+                showNumbers: state.showNumbers,
+                names: state.names,
+                scores: state.scores,
+                round: state.round,
+                currentPlayer: state.currentPlayer,
+                board: state.board,
+                markQueues: state.markQueues,
+                isActive: state.isActive,
+                winner: state.winner,
+                winPath: state.winPath,
+                lastIndex: state.lastIndex
+            });
+        } catch (_) {}
+    }
+
+    function initTttBroadcast() {
+        if (!tttBc) return;
+        if (IS_SV_PLAYER) {
+            let retryId = null;
+            tttBc.onmessage = (evt) => {
+                const d = evt && evt.data;
+                if (!d || d.type !== 'state-update' || !Array.isArray(d.board)) return;
+                if (retryId) { clearInterval(retryId); retryId = null; }
+                const sizeChanged = state.gridSize !== d.gridSize;
+                state.gridSize = d.gridSize || 3;
+                state.winLength = d.winLength || sizeToWin(state.gridSize);
+                state.ruleMode = d.ruleMode || 'classic';
+                state.markPairId = d.markPairId || 'xo';
+                state.showNumbers = d.showNumbers !== false;
+                if (d.names) state.names = d.names;
+                if (d.scores) state.scores = d.scores;
+                if (typeof d.round === 'number') state.round = d.round;
+                state.currentPlayer = d.currentPlayer === 'O' ? 'O' : 'X';
+                state.board = d.board;
+                if (d.markQueues) state.markQueues = d.markQueues;
+                state.isActive = Boolean(d.isActive);
+                state.winner = d.winner || null;
+                state.winPath = d.winPath || null;
+                state.lastIndex = typeof d.lastIndex === 'number' ? d.lastIndex : -1;
+                if (sizeChanged || !dom['game-grid']?.children.length) renderGrid();
+                syncAllCells();
+                syncBoardState();
+                if (typeof updateScoreboard === 'function') updateScoreboard();
+                if (state.winPath) drawWinLine(state.winPath);
+                else hideWinLine();
+            };
+            const ping = () => { try { tttBc.postMessage({ type: 'player-ready' }); } catch (_) {} };
+            ping();
+            retryId = setInterval(ping, 700);
+        } else {
+            tttBc.onmessage = (evt) => {
+                if (evt.data?.type === 'player-ready') broadcastTttState();
+            };
+            document.querySelector('[data-kk-sv-broadcast]')?.addEventListener('click', () => {
+                setTimeout(broadcastTttState, 250);
+            });
+        }
     }
 
     const Game = {

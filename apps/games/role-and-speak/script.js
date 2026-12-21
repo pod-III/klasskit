@@ -313,6 +313,7 @@
             localStorage.setItem(STATE_KEY, JSON.stringify(payload));
         } catch (e) {}
         syncToCloud();
+        broadcastRas();
     }
 
     function loadGameState() {
@@ -590,6 +591,7 @@
                 Sfx.play('reveal');
                 renderBoardColumns();
                 updateComboBanner();
+                broadcastRas();
             }
         }, 55);
     }
@@ -602,6 +604,7 @@
         updateDiceFacesUI(rolled.d1, rolled.d2, rolled.d3, false);
         renderBoardColumns();
         updateComboBanner();
+        broadcastRas();
     }
 
     // --- Main Screens & Boards ---
@@ -700,6 +703,7 @@
         updateComboBanner();
         renderBoardColumns();
         saveGameState();
+        broadcastRas();
     }
 
     function changeRound(delta) {
@@ -1233,7 +1237,54 @@
         _getState: function () { return { rounds: rounds, currentRoundIdx: currentRoundIdx, teams: teams, rolled: rolled }; }
     };
 
+    var IS_SV_PLAYER = new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv');
+    var rasBc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('role-and-speak-sync') : null;
+
+    function broadcastRas() {
+        if (!rasBc || IS_SV_PLAYER) return;
+        try {
+            rasBc.postMessage({
+                type: 'state-update',
+                rounds: rounds,
+                currentRoundIdx: currentRoundIdx,
+                rolled: rolled,
+                teams: teams
+            });
+        } catch (_) {}
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         init();
+        if (rasBc) {
+            if (IS_SV_PLAYER) {
+                var retryId = null;
+                rasBc.onmessage = function (evt) {
+                    var d = evt && evt.data;
+                    if (!d || d.type !== 'state-update') return;
+                    if (retryId) { clearInterval(retryId); retryId = null; }
+                    if (Array.isArray(d.rounds)) rounds = d.rounds;
+                    if (typeof d.currentRoundIdx === 'number') currentRoundIdx = d.currentRoundIdx;
+                    if (d.rolled) rolled = d.rolled;
+                    if (Array.isArray(d.teams)) teams = d.teams;
+                    $('startScreen')?.classList.add('is-hidden');
+                    $('gameScreen')?.classList.remove('is-hidden');
+                    if ($('roundDisplay')) $('roundDisplay').textContent = 'ROUND ' + (currentRoundIdx + 1) + ' / ' + rounds.length;
+                    updateDiceFacesUI(rolled.d1 || 1, rolled.d2 || 6, rolled.d3 || 3, false);
+                    updateComboBanner();
+                    renderBoardColumns();
+                    renderTeams();
+                };
+                var ping = function () { try { rasBc.postMessage({ type: 'player-ready' }); } catch (_) {} };
+                ping();
+                retryId = setInterval(ping, 700);
+            } else {
+                rasBc.onmessage = function (evt) {
+                    if (evt.data && evt.data.type === 'player-ready') broadcastRas();
+                };
+                document.querySelector('[data-kk-sv-broadcast]')?.addEventListener('click', function () {
+                    setTimeout(broadcastRas, 250);
+                });
+            }
+        }
     });
 })();

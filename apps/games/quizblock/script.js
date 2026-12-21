@@ -498,6 +498,15 @@ const QuizBlock = (function() {
             showToast('Student View is not supported in this browser.', 'pink');
             return;
         }
+        if (window.KlassKitStudentView) {
+            window.KlassKitStudentView.broadcast({
+                appId: 'quizblock',
+                appTitle: 'Quiz Block',
+                url: location.href
+            });
+            broadcastState({ immediate: true });
+            return;
+        }
         window.open(
             location.pathname + '?player=1',
             'quiz-block-student',

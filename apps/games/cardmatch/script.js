@@ -2729,3 +2729,69 @@ if (document.readyState === 'loading') {
 } else {
     app.init();
 }
+
+(function () {
+    const IS_SV_PLAYER = new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv');
+    const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('cardmatch-sync') : null;
+    if (!bc) return;
+    let raf = null;
+
+    function pushSnapshot() {
+        if (IS_SV_PLAYER) return;
+        const grid = document.getElementById('game-grid');
+        const screen = document.getElementById('game-screen');
+        const board = document.getElementById('team-scoreboard');
+        if (!grid || !screen) return;
+        try {
+            bc.postMessage({
+                type: 'stage-snapshot',
+                inGame: !screen.classList.contains('is-hidden'),
+                gridClass: grid.className,
+                gridStyle: grid.getAttribute('style') || '',
+                gridHtml: grid.innerHTML,
+                boardHidden: board ? board.classList.contains('is-hidden') : true,
+                boardHtml: board ? board.innerHTML : ''
+            });
+        } catch (_) {}
+    }
+
+    function schedulePush() {
+        if (raf) return;
+        raf = requestAnimationFrame(() => { raf = null; pushSnapshot(); });
+    }
+
+    if (IS_SV_PLAYER) {
+        document.body.classList.add('in-game-viewport');
+        let retryId = null;
+        bc.onmessage = (evt) => {
+            const d = evt && evt.data;
+            if (!d || d.type !== 'stage-snapshot') return;
+            if (retryId) { clearInterval(retryId); retryId = null; }
+            document.body.classList.add('in-game-viewport');
+            document.getElementById('mode-selection')?.classList.add('is-hidden');
+            const screen = document.getElementById('game-screen');
+            const grid = document.getElementById('game-grid');
+            const board = document.getElementById('team-scoreboard');
+            if (screen) screen.classList.remove('is-hidden');
+            if (grid) {
+                if (d.gridClass) grid.className = d.gridClass;
+                if (d.gridStyle) grid.setAttribute('style', d.gridStyle);
+                grid.innerHTML = d.gridHtml || '';
+            }
+            if (board) {
+                board.classList.toggle('is-hidden', Boolean(d.boardHidden));
+                board.innerHTML = d.boardHtml || '';
+            }
+        };
+        const ping = () => { try { bc.postMessage({ type: 'player-ready' }); } catch (_) {} };
+        ping();
+        retryId = setInterval(ping, 700);
+    } else {
+        bc.onmessage = (evt) => { if (evt.data?.type === 'player-ready') pushSnapshot(); };
+        const target = document.getElementById('game-screen');
+        if (target && typeof MutationObserver !== 'undefined') {
+            new MutationObserver(schedulePush).observe(target, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+        }
+        document.querySelector('[data-kk-sv-broadcast]')?.addEventListener('click', () => setTimeout(pushSnapshot, 250));
+    }
+})();

@@ -35,6 +35,18 @@
     <script defer src="../../../components/bulk-import-modal.js"></script>
     <script defer src="../../../components/media-input.js"></script>
     <script defer src="../../../components/picture-bank.js"></script>
+    <script defer src="../../../components/student-view.js"></script>
+    <style>
+        .sv-player-mode #topBar,
+        .sv-player-mode #replay-btn,
+        .sv-player-mode #start-btn { display: none !important; }
+        .sv-player-mode #pad-grid { pointer-events: none; }
+    </style>
+    <script>
+        if (new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv')) {
+            document.documentElement.classList.add('sv-player-mode');
+        }
+    </script>
     <script defer src="./script.js?v=4"></script>
     <script defer src="/js/analytics.js"></script>
 </head>
@@ -61,6 +73,10 @@
 
             <!-- Utilities -->
             <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
+                <button type="button" data-kk-sv-broadcast data-app-id="simon-memory" data-app-title="Simon Memory" title="Broadcast to Student View" aria-label="Broadcast to Student View"
+                    class="btn-chunky w-9 h-9 bg-card text-green-ink rounded-xl inline-flex items-center justify-center">
+                    <i data-lucide="cast" class="w-4 h-4"></i>
+                </button>
                 <button type="button" id="customize-btn" onclick="openSetup()" title="Setup, Pads &amp; Modes"
                     class="btn-chunky bg-orange text-on-orange rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5">
                     <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>

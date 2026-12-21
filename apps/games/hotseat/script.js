@@ -1211,4 +1211,54 @@ document.addEventListener('keydown', (e) => {
     }
 });
 
-window.onload = init;
+window.onload = () => {
+    init();
+    const IS_SV_PLAYER = new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv');
+    const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('hotseat-sync') : null;
+    if (!bc) return;
+    let raf = null;
+    const pushSnapshot = () => {
+        if (IS_SV_PLAYER) return;
+        const card = document.getElementById('word-card');
+        if (!card) return;
+        const viewGame = document.getElementById('view-game');
+        const inGame = viewGame ? !viewGame.classList.contains('hidden') : false;
+        const timerBar = document.getElementById('timer-bar');
+        try {
+            bc.postMessage({
+                type: 'stage-snapshot',
+                inGame,
+                cardHtml: card.innerHTML,
+                timerStyle: timerBar ? timerBar.getAttribute('style') || '' : ''
+            });
+        } catch (_) {}
+    };
+    const schedulePush = () => {
+        if (raf) return;
+        raf = requestAnimationFrame(() => { raf = null; pushSnapshot(); });
+    };
+    if (IS_SV_PLAYER) {
+        let retryId = null;
+        bc.onmessage = (evt) => {
+            const d = evt && evt.data;
+            if (!d || d.type !== 'stage-snapshot') return;
+            if (retryId) { clearInterval(retryId); retryId = null; }
+            document.getElementById('view-setup')?.classList.add('hidden');
+            document.getElementById('view-game')?.classList.remove('hidden');
+            const card = document.getElementById('word-card');
+            if (card && typeof d.cardHtml === 'string') card.innerHTML = d.cardHtml;
+            const timerBar = document.getElementById('timer-bar');
+            if (timerBar && d.timerStyle) timerBar.setAttribute('style', d.timerStyle);
+        };
+        const ping = () => { try { bc.postMessage({ type: 'player-ready' }); } catch (_) {} };
+        ping();
+        retryId = setInterval(ping, 700);
+    } else {
+        bc.onmessage = (evt) => { if (evt.data?.type === 'player-ready') pushSnapshot(); };
+        const watch = document.getElementById('view-game') || document.body;
+        if (watch && typeof MutationObserver !== 'undefined') {
+            new MutationObserver(schedulePush).observe(watch, { childList: true, subtree: true, attributes: true, characterData: true });
+        }
+        document.querySelector('[data-kk-sv-broadcast]')?.addEventListener('click', () => setTimeout(pushSnapshot, 250));
+    }
+};

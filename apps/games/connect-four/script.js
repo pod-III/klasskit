@@ -990,6 +990,7 @@
                 dom['status-text'].textContent = `${activeName}'s turn`;
                 dom['status-text'].style.color = COLORS[this.colors[this.currentPlayer]].hex;
             }
+            this.broadcastState?.();
         },
 
         renderPersistedBoard() {
@@ -1320,6 +1321,72 @@
             }
 
             this.startTurnTimer();
+            const isSvPlayer = new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv');
+            const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('connect-four-sync') : null;
+            this.broadcastState = () => {
+                if (!bc || isSvPlayer) return;
+                try {
+                    bc.postMessage({
+                        type: 'state-update',
+                        board: this.board,
+                        currentPlayer: this.currentPlayer,
+                        scores: this.scores,
+                        draws: this.draws,
+                        round: this.round,
+                        names: this.names,
+                        colors: this.colors,
+                        lastMove: this.lastMove,
+                        moveCount: this.moveHistory.length,
+                        gameActive: this.gameActive,
+                        statusText: dom['status-text']?.textContent || '',
+                        statusColor: dom['status-text']?.style.color || ''
+                    });
+                } catch (_) {}
+            };
+            if (bc) {
+                if (isSvPlayer) {
+                    let retryId = null;
+                    bc.onmessage = (evt) => {
+                        const d = evt && evt.data;
+                        if (!d || d.type !== 'state-update' || !Array.isArray(d.board)) return;
+                        if (retryId) { clearInterval(retryId); retryId = null; }
+                        this.board = d.board;
+                        this.currentPlayer = d.currentPlayer === 2 ? 2 : 1;
+                        if (d.scores) this.scores = d.scores;
+                        if (typeof d.draws === 'number') this.draws = d.draws;
+                        if (typeof d.round === 'number') this.round = d.round;
+                        if (d.names) this.names = d.names;
+                        if (d.colors) this.colors = d.colors;
+                        this.lastMove = d.lastMove || null;
+                        this.gameActive = Boolean(d.gameActive);
+                        this.applyTeamVisuals();
+                        this.renderPersistedBoard();
+                        if (dom['p1-score']) dom['p1-score'].textContent = String(this.scores[1]);
+                        if (dom['p2-score']) dom['p2-score'].textContent = String(this.scores[2]);
+                        if (dom['draws-score']) dom['draws-score'].textContent = String(this.draws);
+                        if (dom['round-badge']) dom['round-badge'].textContent = `Round ${this.round}`;
+                        if (dom['move-count-badge']) dom['move-count-badge'].textContent = `${d.moveCount || 0} ${(d.moveCount || 0) === 1 ? 'move' : 'moves'}`;
+                        if (dom['status-text'] && d.statusText) {
+                            dom['status-text'].textContent = d.statusText;
+                            if (d.statusColor) dom['status-text'].style.color = d.statusColor;
+                        }
+                        dom['p1-card']?.classList.toggle('is-active', this.gameActive && this.currentPlayer === 1);
+                        dom['p2-card']?.classList.toggle('is-active', this.gameActive && this.currentPlayer === 2);
+                        dom['p1-card']?.classList.toggle('is-dimmed', this.gameActive && this.currentPlayer !== 1);
+                        dom['p2-card']?.classList.toggle('is-dimmed', this.gameActive && this.currentPlayer !== 2);
+                    };
+                    const ping = () => { try { bc.postMessage({ type: 'player-ready' }); } catch (_) {} };
+                    ping();
+                    retryId = setInterval(ping, 700);
+                } else {
+                    bc.onmessage = (evt) => {
+                        if (evt.data?.type === 'player-ready') this.broadcastState();
+                    };
+                    document.querySelector('[data-kk-sv-broadcast]')?.addEventListener('click', () => {
+                        setTimeout(() => this.broadcastState(), 250);
+                    });
+                }
+            }
         }
     };
 

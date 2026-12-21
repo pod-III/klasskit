@@ -1572,6 +1572,14 @@ window.addEventListener('DOMContentLoaded', async () => {
         };
     }
     document.getElementById('btn-open-player')?.addEventListener('click', () => {
+        if (window.KlassKitStudentView) {
+            window.KlassKitStudentView.broadcast({
+                appId: 'fixem',
+                appTitle: "Fix 'Em",
+                url: location.href
+            });
+            return;
+        }
         window.open(location.pathname + '?player=1', 'fixem-student', 'width=1280,height=800,menubar=no,toolbar=no,location=no,status=no');
     });
 });

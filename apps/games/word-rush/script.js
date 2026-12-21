@@ -1084,6 +1084,14 @@
             if ($('teamConfigRow')) $('teamConfigRow').classList.toggle('is-hidden', !checked);
         });
         $('btn-open-player')?.addEventListener('click', function () {
+            if (window.KlassKitStudentView) {
+                window.KlassKitStudentView.broadcast({
+                    appId: 'word-rush',
+                    appTitle: 'Word Rush',
+                    url: window.location.href
+                });
+                return;
+            }
             window.open(window.location.pathname + '?player=1', 'rush-student', 'width=1280,height=800,menubar=no,toolbar=no,location=no,status=no');
         });
 

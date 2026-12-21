@@ -2327,6 +2327,15 @@ function bindEvents() {
 
     // Open Student View button
     document.getElementById('btn-open-player')?.addEventListener('click', () => {
+        if (window.KlassKitStudentView) {
+            window.KlassKitStudentView.broadcast({
+                appId: 'reveal-picture-game',
+                appTitle: 'Reveal Picture',
+                url: location.href
+            });
+            setTimeout(() => broadcastFullState(), 400);
+            return;
+        }
         const url = new URL(location.href);
         url.searchParams.set('player', '1');
         window.open(url.toString(), 'reveal-picture-player', 'width=1280,height=800');

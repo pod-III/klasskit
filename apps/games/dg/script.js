@@ -1248,7 +1248,59 @@
         _getState: function () { return state; }
     };
 
+    var IS_SV_PLAYER = new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv');
+    var dgBc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('dg-sync') : null;
+
+    function broadcastDg() {
+        if (!dgBc || IS_SV_PLAYER) return;
+        try {
+            dgBc.postMessage({
+                type: 'state-update',
+                caseId: state.currentCase ? state.currentCase.id : null,
+                foundClues: Array.isArray(state.foundClues) ? state.foundClues : []
+            });
+        } catch (_) {}
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         init();
+        if (dgBc) {
+            if (IS_SV_PLAYER) {
+                var retryId = null;
+                dgBc.onmessage = function (evt) {
+                    var d = evt && evt.data;
+                    if (!d || d.type !== 'state-update') return;
+                    if (retryId) { clearInterval(retryId); retryId = null; }
+                    if (d.caseId && (!state.currentCase || state.currentCase.id !== d.caseId)) {
+                        loadCase(d.caseId);
+                        $('startOverlay')?.classList.add('is-hidden');
+                    }
+                    if (Array.isArray(d.foundClues)) {
+                        state.foundClues = d.foundClues.slice();
+                        renderEvidenceList();
+                    }
+                };
+                var ping = function () { try { dgBc.postMessage({ type: 'player-ready' }); } catch (_) {} };
+                ping();
+                retryId = setInterval(ping, 700);
+            } else {
+                ['loadCase', 'handleClueClick', 'showMenu', 'replayCurrentCase'].forEach(function (fnName) {
+                    var orig = window.App && window.App[fnName];
+                    if (typeof orig === 'function') {
+                        window.App[fnName] = function () {
+                            var res = orig.apply(this, arguments);
+                            setTimeout(broadcastDg, 60);
+                            return res;
+                        };
+                    }
+                });
+                dgBc.onmessage = function (evt) {
+                    if (evt.data && evt.data.type === 'player-ready') broadcastDg();
+                };
+                document.querySelector('[data-kk-sv-broadcast]')?.addEventListener('click', function () {
+                    setTimeout(broadcastDg, 250);
+                });
+            }
+        }
     });
 })();

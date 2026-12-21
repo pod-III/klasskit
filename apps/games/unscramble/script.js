@@ -998,6 +998,14 @@
 
     function openStudentView() {
         playTone('click');
+        if (window.KlassKitStudentView) {
+            window.KlassKitStudentView.broadcast({
+                appId: 'unscramble',
+                appTitle: 'Unscramble',
+                url: location.href
+            });
+            return;
+        }
         window.open(
             location.pathname + '?player=1',
             'unscramble-student',
