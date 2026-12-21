@@ -120,6 +120,7 @@
             .kk-toast-item.kk-toast-leaving {
                 opacity: 0;
                 transform: translateY(16px) scale(0.96);
+                pointer-events: none;
             }
 
             .kk-modal-backdrop {
