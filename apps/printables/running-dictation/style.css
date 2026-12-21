@@ -920,7 +920,10 @@ html[data-orient="landscape"] .a4-sheet {
         width: 297mm !important;
     }
 
-    body > :not(#print-area) {
+    body > :not(#print-area),
+    body[data-mode="quick"] #ws-quick-panel.quick-sidebar,
+    body[data-mode="custom"] #sidebar,
+    .no-print {
         display: none !important;
     }
 
