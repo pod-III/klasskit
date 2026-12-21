@@ -1665,46 +1665,94 @@ const GameLogic = {
 };
 
 window.onload = () => {
-    GameLogic.init();
     const IS_SV_PLAYER = new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv');
+    if (IS_SV_PLAYER) {
+        document.documentElement.classList.add('sv-player-mode');
+        const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('guessemoji-sync') : null;
+        if (!bc) return;
+        let retryId = null;
+        const setWaiting = (show) => {
+            let waitEl = document.getElementById('sv-waiting-screen');
+            if (show) {
+                if (!waitEl) {
+                    waitEl = document.createElement('div');
+                    waitEl.id = 'sv-waiting-screen';
+                    waitEl.className = 'fixed inset-0 z-30 flex flex-col items-center justify-center bg-canvas text-center p-6';
+                    waitEl.innerHTML =
+                        '<div class="neo-card bg-card px-8 py-7 max-w-md w-full border-4 border-line shadow-hard">' +
+                        '<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-green text-on-green border-2 border-line font-heading text-xs font-bold uppercase tracking-widest mb-4">Ready</div>' +
+                        '<h2 class="font-heading text-3xl text-ink mb-2">Guess the Emoji</h2>' +
+                        '<p class="text-ink-muted font-bold text-sm">Waiting for teacher to start the game...</p>' +
+                        '</div>';
+                    document.body.appendChild(waitEl);
+                }
+                waitEl.classList.remove('hidden');
+            } else if (waitEl) {
+                waitEl.classList.add('hidden');
+            }
+        };
+        setWaiting(true);
+        bc.onmessage = (evt) => {
+            const d = evt && evt.data;
+            if (!d || d.type !== 'stage-snapshot') return;
+            if (retryId) { clearInterval(retryId); retryId = null; }
+            document.getElementById('welcome-view')?.classList.add('hidden');
+            document.getElementById('editor-modal')?.classList.add('hidden');
+            const stage = document.getElementById('stage-panel');
+            if (d.hidden) {
+                if (stage) stage.classList.add('hidden');
+                setWaiting(true);
+            } else {
+                setWaiting(false);
+                if (stage && typeof d.html === 'string') {
+                    stage.classList.remove('hidden');
+                    stage.innerHTML = d.html;
+                    if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+                }
+            }
+            const gameOver = document.getElementById('game-over-view');
+            if (gameOver && typeof d.gameOver === 'boolean') {
+                gameOver.classList.toggle('hidden', !d.gameOver);
+                const summary = document.getElementById('game-over-summary');
+                if (summary && d.gameOverSummary) summary.textContent = d.gameOverSummary;
+            }
+        };
+        const ping = () => { try { bc.postMessage({ type: 'player-ready' }); } catch (_) {} };
+        ping();
+        retryId = setInterval(ping, 700);
+        return;
+    }
+
+    GameLogic.init();
     const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('guessemoji-sync') : null;
     if (!bc) return;
     let raf = null;
     const pushSnapshot = () => {
-        if (IS_SV_PLAYER) return;
         const stage = document.getElementById('stage-panel');
+        const gameOver = document.getElementById('game-over-view');
         if (!stage) return;
         try {
-            bc.postMessage({ type: 'stage-snapshot', html: stage.innerHTML, hidden: stage.classList.contains('hidden') });
+            bc.postMessage({
+                type: 'stage-snapshot',
+                html: stage.innerHTML,
+                hidden: stage.classList.contains('hidden'),
+                gameOver: gameOver ? !gameOver.classList.contains('hidden') : false,
+                gameOverSummary: document.getElementById('game-over-summary')?.textContent || ''
+            });
         } catch (_) {}
     };
     const schedulePush = () => {
         if (raf) return;
         raf = requestAnimationFrame(() => { raf = null; pushSnapshot(); });
     };
-    if (IS_SV_PLAYER) {
-        let retryId = null;
-        bc.onmessage = (evt) => {
-            const d = evt && evt.data;
-            if (!d || d.type !== 'stage-snapshot') return;
-            if (retryId) { clearInterval(retryId); retryId = null; }
-            document.getElementById('welcome-view')?.classList.add('hidden');
-            const stage = document.getElementById('stage-panel');
-            if (stage && typeof d.html === 'string') {
-                stage.classList.remove('hidden');
-                stage.innerHTML = d.html;
-                if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
-            }
-        };
-        const ping = () => { try { bc.postMessage({ type: 'player-ready' }); } catch (_) {} };
-        ping();
-        retryId = setInterval(ping, 700);
-    } else {
-        bc.onmessage = (evt) => { if (evt.data?.type === 'player-ready') pushSnapshot(); };
-        const stage = document.getElementById('stage-panel');
-        if (stage && typeof MutationObserver !== 'undefined') {
-            new MutationObserver(schedulePush).observe(stage, { childList: true, subtree: true, attributes: true, characterData: true });
-        }
-        document.querySelector('[data-kk-sv-broadcast]')?.addEventListener('click', () => setTimeout(pushSnapshot, 250));
+    bc.onmessage = (evt) => { if (evt.data?.type === 'player-ready') pushSnapshot(); };
+    const stage = document.getElementById('stage-panel');
+    if (stage && typeof MutationObserver !== 'undefined') {
+        new MutationObserver(schedulePush).observe(stage, { childList: true, subtree: true, attributes: true, characterData: true });
     }
+    const gameOver = document.getElementById('game-over-view');
+    if (gameOver && typeof MutationObserver !== 'undefined') {
+        new MutationObserver(schedulePush).observe(gameOver, { attributes: true, attributeFilter: ['class'] });
+    }
+    document.querySelector('[data-kk-sv-broadcast]')?.addEventListener('click', () => setTimeout(pushSnapshot, 250));
 };

@@ -23,14 +23,17 @@
     <style>
         .sv-player-mode header,
         .sv-player-mode #welcome-view,
-        .sv-player-mode #btn-prev,
-        .sv-player-mode #btn-timer,
-        .sv-player-mode #btn-hint,
-        .sv-player-mode #btn-reveal,
-        .sv-player-mode #btn-next,
-        .sv-player-mode #btn-skip,
+        .sv-player-mode #editor-modal,
+        .sv-player-mode #scoreboard-strip button,
+        .sv-player-mode #stage-controls,
+        .sv-player-mode #stage-hints,
         .sv-player-mode #btn-show-bonus { display: none !important; }
-        .sv-player-mode #stage-panel { display: flex !important; }
+        .sv-player-mode #stage-panel:not(.hidden) {
+            display: flex !important;
+            justify-content: center !important;
+            width: 100% !important;
+            height: 100% !important;
+        }
         .sv-player-mode #game-card { pointer-events: none; }
     </style>
     <script>
@@ -327,7 +330,7 @@
                 </div>
 
                 <!-- Stage Action Controls -->
-                <div class="w-full max-w-4xl grid grid-cols-12 gap-2.5 md:gap-3">
+                <div id="stage-controls" class="w-full max-w-4xl grid grid-cols-12 gap-2.5 md:gap-3">
                     <div class="col-span-4 sm:col-span-3 flex gap-2">
                         <button onclick="GameLogic.prevQuestion()" id="btn-prev" title="Previous Question (←)"
                             aria-label="Previous Question"
@@ -365,7 +368,7 @@
                 </div>
 
                 <!-- Keyboard Hints -->
-                <div
+                <div id="stage-hints"
                     class="flex flex-wrap justify-center gap-x-5 gap-y-1.5 text-ink-muted text-[10px] font-mono uppercase tracking-[0.18em] select-none">
                     <span class="flex items-center gap-1.5"><kbd
                             class="bg-card border border-line-muted rounded px-1.5 py-0.5 font-bold text-ink">SPACE</kbd>
