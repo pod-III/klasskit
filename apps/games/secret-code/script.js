@@ -99,6 +99,11 @@
     ];
 
     // ==================== STATE ====================
+    const IS_CAESAR_ONLY = document.body?.dataset?.cipherLock === 'caesar';
+    function normalizeCipherMode(mode) {
+        if (IS_CAESAR_ONLY) return 'caesar';
+        return (mode === 'caesar' || mode === 'number' || mode === 'atbash') ? mode : 'caesar';
+    }
     let cipherMode = 'caesar'; // 'caesar' | 'number' | 'atbash'
     let currentShift = 3;
     let missions = []; // [{ text: string, clue: string }]
@@ -489,11 +494,7 @@
         isHydrating = true;
         try {
             const src = ws && typeof ws === 'object' ? ws : {};
-            if (src.cipherMode === 'caesar' || src.cipherMode === 'number' || src.cipherMode === 'atbash') {
-                cipherMode = src.cipherMode;
-            } else {
-                cipherMode = 'caesar';
-            }
+            cipherMode = normalizeCipherMode(src.cipherMode);
             const parsedShift = Number(src.shift);
             if (Number.isFinite(parsedShift) && parsedShift >= 1 && parsedShift <= 25) {
                 currentShift = parsedShift;
@@ -731,7 +732,7 @@
     }
 
     function loadStarterPack(pack) {
-        cipherMode = pack.cipherMode || 'caesar';
+        cipherMode = normalizeCipherMode(pack.cipherMode);
         if (pack.shift) currentShift = pack.shift;
         syncCipherControls();
         applyMissions(pack.missions, { syncQuick: true, resetRound: true });
@@ -952,9 +953,7 @@
         reader.onload = () => {
             try {
                 const data = JSON.parse(String(reader.result || '{}'));
-                if (data.cipherMode === 'caesar' || data.cipherMode === 'number' || data.cipherMode === 'atbash') {
-                    cipherMode = data.cipherMode;
-                }
+                cipherMode = normalizeCipherMode(data.cipherMode);
                 if (Number.isFinite(Number(data.shift)) && data.shift >= 1 && data.shift <= 25) {
                     currentShift = Number(data.shift);
                 }
@@ -1067,6 +1066,7 @@
     }
 
     function setCipherMode(nextMode) {
+        if (IS_CAESAR_ONLY) return;
         if (nextMode !== 'caesar' && nextMode !== 'number' && nextMode !== 'atbash') return;
         cipherMode = nextMode;
         activeHighlightCode = null;
