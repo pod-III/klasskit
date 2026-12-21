@@ -707,6 +707,32 @@
         postStatus('sv-pong');
       }
 
+      function sanitizeHtml(rawHtml) {
+        var doc = new DOMParser().parseFromString(String(rawHtml || ''), 'text/html');
+        var blocked = doc.querySelectorAll('script, iframe, frame, frameset, object, embed, link, meta, base, form, style, noscript');
+        for (var i = 0; i < blocked.length; i++) {
+          if (blocked[i].parentNode) blocked[i].parentNode.removeChild(blocked[i]);
+        }
+        var urlAttrs = { href: 1, src: 1, 'xlink:href': 1, action: 1, formaction: 1, srcset: 1 };
+        var all = doc.querySelectorAll('*');
+        for (var j = 0; j < all.length; j++) {
+          var el = all[j];
+          var attrs = el.attributes;
+          for (var k = attrs.length - 1; k >= 0; k--) {
+            var name = attrs[k].name.toLowerCase();
+            var val = String(attrs[k].value || '').trim().toLowerCase();
+            if (name.indexOf('on') === 0) {
+              el.removeAttribute(attrs[k].name);
+            } else if (urlAttrs[name]) {
+              var isBad = val.indexOf('javascript:') === 0 || val.indexOf('vbscript:') === 0 ||
+                (val.indexOf('data:') === 0 && !(name === 'src' && val.indexOf('data:image/') === 0));
+              if (isBad) el.removeAttribute(attrs[k].name);
+            }
+          }
+        }
+        return doc.body.innerHTML;
+      }
+
       function showDirectContent(payload) {
         if (payload && payload.mode === 'youtube' && payload.videoId) {
           showYoutubeVideo(payload);
@@ -741,7 +767,7 @@
           html += '<img class="sv-direct-image" src="' + escapeHtml(payload.image) + '" alt="' + escapeHtml(payload.title || 'Broadcast image') + '">';
         }
         if (!html && payload.html) {
-          html = payload.html;
+          html = sanitizeHtml(payload.html);
         }
         directCardEl.innerHTML = html;
 
@@ -822,6 +848,9 @@
             try { window.close(); } catch (_) {}
           }
         });
+        setInterval(function () {
+          postStatus('sv-pong');
+        }, 5000);
       }
 
       window.addEventListener('beforeunload', function () {

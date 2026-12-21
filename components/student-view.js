@@ -5,6 +5,10 @@
  * Teachers click "Student View" once to open student-view.html on a projector/second screen.
  * From any app, clicking "Broadcast" sends that app (or a lightweight payload) to the
  * SAME already-open Student View window over BroadcastChannel('klasskit-student-view').
+ *
+ * NOTE: Load this script before app scripts that create or cache Audio / AudioContext
+ * (when using defer, place it before the app's deferred scripts) so the mute guard
+ * can intercept them inside Student View windows.
  */
 (function (global) {
   'use strict';
@@ -13,6 +17,8 @@
   var WINDOW_NAME = 'klasskit-student-view';
   var STYLE_ID = 'kk-student-view-styles';
   var PING_TIMEOUT_MS = 350;
+  var RECENT_PONG_MS = 12000;
+  var READY_TIMEOUT_MS = 10000;
   var LAST_STATE_KEY = 'kk_sv_last_target';
 
   var _channel = null;
@@ -20,6 +26,12 @@
   var _popupRef = null;
   var _connected = false;
   var _lastPongAt = 0;
+  var _knownClosed = false;
+  var _awaitingReady = false;
+  var _awaitTimer = null;
+  var _outbox = [];
+  var _wiredBindings = [];
+  var _trackedContexts = [];
   var _activeStatus = {
     connected: false,
     appId: '',
@@ -127,9 +139,9 @@
 
   function inferAppTitle() {
     if (typeof document === 'undefined') return 'KlassKit App';
-    var h1 = document.querySelector('h1');
     var docTitle = (document.title || '').replace(/\s*[-|—•]\s*KlassKit.*$/i, '').trim();
     if (docTitle) return docTitle;
+    var h1 = document.querySelector('h1');
     if (h1 && h1.textContent) return h1.textContent.trim();
     return 'KlassKit App';
   }
@@ -138,8 +150,13 @@
     if (typeof global.location === 'undefined') return 'app';
     try {
       var path = global.location.pathname || '';
-      var match = path.match(/\/apps\/[^/]+\/([^/]+)/);
-      if (match && match[1]) return match[1];
+      var match = path.match(/\/apps\/[^/]+\/([^/]+)(?:\/pages\/([^/]+))?/);
+      if (match && match[1]) {
+        if (match[2]) {
+          return match[1] + '-' + match[2].replace(/\.html$/i, '');
+        }
+        return match[1];
+      }
       var file = path.split('/').filter(Boolean).pop() || 'hub';
       return file.replace(/\.html$/i, '');
     } catch (_) {
@@ -169,10 +186,84 @@
     });
   }
 
+  function isRecentlyConnected() {
+    return _connected && (Date.now() - _lastPongAt < RECENT_PONG_MS);
+  }
+
+  function markAwaitingReady() {
+    _awaitingReady = true;
+    if (_awaitTimer) clearTimeout(_awaitTimer);
+    _awaitTimer = setTimeout(function () {
+      _awaitTimer = null;
+      _awaitingReady = false;
+      dropOutbox();
+    }, READY_TIMEOUT_MS);
+  }
+
+  function flushOutbox() {
+    _awaitingReady = false;
+    if (_awaitTimer) {
+      clearTimeout(_awaitTimer);
+      _awaitTimer = null;
+    }
+    if (!_outbox.length) return;
+    var items = _outbox.slice();
+    _outbox.length = 0;
+    var ch = ensureChannel();
+    items.forEach(function (item) {
+      if (item.timer) clearTimeout(item.timer);
+      var sent = false;
+      if (ch) {
+        try {
+          ch.postMessage(item.msg);
+          sent = true;
+        } catch (_) {}
+      }
+      if (typeof item.resolve === 'function') item.resolve(sent);
+    });
+  }
+
+  function dropOutbox() {
+    if (!_outbox.length) return;
+    var items = _outbox.slice();
+    _outbox.length = 0;
+    items.forEach(function (item) {
+      if (item.timer) clearTimeout(item.timer);
+      if (typeof item.resolve === 'function') item.resolve(false);
+    });
+  }
+
+  function post(msg) {
+    var ch = ensureChannel();
+    if (!ch) return false;
+    if (_awaitingReady) {
+      var item = { msg: msg, resolve: null, timer: null };
+      item.timer = setTimeout(function () {
+        var idx = _outbox.indexOf(item);
+        if (idx !== -1) _outbox.splice(idx, 1);
+      }, READY_TIMEOUT_MS);
+      _outbox.push(item);
+      return true;
+    }
+    try {
+      ch.postMessage(msg);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   function setStatus(patch) {
-    _activeStatus = Object.assign({}, _activeStatus, patch || {});
+    var next = Object.assign({}, _activeStatus, patch || {});
+    var changed = next.connected !== _activeStatus.connected ||
+      next.appId !== _activeStatus.appId ||
+      next.appTitle !== _activeStatus.appTitle ||
+      next.url !== _activeStatus.url ||
+      next.mode !== _activeStatus.mode ||
+      next.blanked !== _activeStatus.blanked;
+    _activeStatus = next;
     _connected = !!_activeStatus.connected;
-    emitStatus();
+    if (changed) emitStatus();
   }
 
   function attachChannelListener() {
@@ -184,6 +275,7 @@
 
       if (data.type === 'sv-pong' || data.type === 'sv-ready') {
         _lastPongAt = Date.now();
+        _knownClosed = false;
         setStatus({
           connected: true,
           appId: data.appId || '',
@@ -197,7 +289,10 @@
           _pendingPingResolvers.length = 0;
           resolvers.forEach(function (fn) { fn(true); });
         }
+        flushOutbox();
       } else if (data.type === 'sv-closed') {
+        _lastPongAt = 0;
+        _knownClosed = false;
         setStatus({
           connected: false,
           mode: 'standby',
@@ -230,10 +325,16 @@
         settled = true;
         var idx = _pendingPingResolvers.indexOf(done);
         if (idx !== -1) _pendingPingResolvers.splice(idx, 1);
-        if (!isPopupAlive() && Date.now() - _lastPongAt > 1200) {
-          setStatus({ connected: false });
+        var alive = isPopupAlive();
+        if (alive) {
+          markAwaitingReady();
+        } else {
+          _knownClosed = true;
+          if (Date.now() - _lastPongAt > 1200) {
+            setStatus({ connected: false });
+          }
         }
-        resolve(isPopupAlive());
+        resolve(alive);
       }, wait);
 
       function done(ok) {
@@ -277,7 +378,13 @@
     return shell.href;
   }
 
+  /**
+   * Open or reuse the shared Student View window.
+   * Returns the window reference when opened/owned by this tab, or null when
+   * reusing a window owned by another tab, deciding asynchronously, or blocked.
+   */
   function open(options) {
+    if (isPlayerWindow()) return null;
     var opts = options || {};
     ensureChannel();
 
@@ -293,48 +400,63 @@
 
     var features = opts.features || 'width=1280,height=800,menubar=no,toolbar=no,location=no,status=no,resizable=yes';
 
-    if (isPopupAlive()) {
-      try { _popupRef.focus(); } catch (_) {}
+    function sendTarget() {
       if (hasTarget && targetUrl) {
-        sendLoad({
-          appId: appId,
-          appTitle: appTitle,
-          url: targetUrl,
-          forceReload: !!opts.forceReload,
-          blanked: opts.blanked
-        });
-      }
-      return _popupRef;
-    }
-
-    try {
-      // Open named reusable window; if already open in another tab, browser reuses it.
-      _popupRef = global.open(popupUrl, WINDOW_NAME, features);
-      if (_popupRef && typeof _popupRef.focus === 'function') {
-        _popupRef.focus();
-      }
-    } catch (_) {
-      _popupRef = null;
-    }
-
-    if (hasTarget && targetUrl) {
-      saveLastTarget({ appId: appId, appTitle: appTitle, url: targetUrl });
-      // Also send over BroadcastChannel in case the named window was already loaded
-      // from another tab (so it updates immediately without full navigation).
-      setTimeout(function () {
         sendLoad({
           appId: appId,
           appTitle: appTitle,
           url: targetUrl,
           forceReload: !!opts.forceReload
         });
-      }, 60);
+      }
     }
 
-    return _popupRef;
+    function openWindow() {
+      try {
+        _popupRef = global.open(popupUrl, WINDOW_NAME, features);
+        if (_popupRef && typeof _popupRef.focus === 'function') {
+          _popupRef.focus();
+        }
+        if (_popupRef) {
+          _knownClosed = false;
+          markAwaitingReady();
+        }
+      } catch (_) {
+        _popupRef = null;
+      }
+      if (hasTarget && targetUrl) {
+        saveLastTarget({ appId: appId, appTitle: appTitle, url: targetUrl });
+      }
+      return _popupRef;
+    }
+
+    if (isPopupAlive()) {
+      try { _popupRef.focus(); } catch (_) {}
+      sendTarget();
+      return _popupRef;
+    }
+
+    if (isRecentlyConnected()) {
+      sendTarget();
+      return null;
+    }
+
+    if (_knownClosed) {
+      return openWindow();
+    }
+
+    ping(PING_TIMEOUT_MS).then(function (alive) {
+      if (alive) {
+        sendTarget();
+      } else {
+        openWindow();
+      }
+    });
+    return null;
   }
 
   function sendLoad(payload) {
+    if (isPlayerWindow()) return false;
     var ch = ensureChannel();
     if (!ch || !payload) return false;
     var url = payload.url ? normalizeTargetUrl(payload.url, { addPlayerParam: payload.addPlayerParam !== false }) : '';
@@ -348,41 +470,33 @@
       ts: Date.now()
     };
     saveLastTarget(msg);
-    try {
-      ch.postMessage(msg);
-      return true;
-    } catch (_) {
-      return false;
-    }
+    return post(msg);
   }
 
   function sendUpdate(payload) {
+    if (isPlayerWindow()) return false;
     var ch = ensureChannel();
     if (!ch || !payload) return false;
-    try {
-      ch.postMessage(Object.assign({}, payload, {
-        type: 'sv-update',
-        appId: payload.appId || inferAppId(),
-        appTitle: payload.appTitle || inferAppTitle(),
-        mode: payload.mode || 'card',
-        title: payload.title || '',
-        subtitle: payload.subtitle || '',
-        body: payload.body || '',
-        html: payload.html || '',
-        image: payload.image || '',
-        badge: payload.badge || '',
-        ts: Date.now()
-      }));
-      return true;
-    } catch (_) {
-      return false;
-    }
+    return post(Object.assign({}, payload, {
+      type: 'sv-update',
+      appId: payload.appId || inferAppId(),
+      appTitle: payload.appTitle || inferAppTitle(),
+      mode: payload.mode || 'card',
+      title: payload.title || '',
+      subtitle: payload.subtitle || '',
+      body: payload.body || '',
+      html: payload.html || '',
+      image: payload.image || '',
+      badge: payload.badge || '',
+      ts: Date.now()
+    }));
   }
 
   function broadcast(options) {
+    if (isPlayerWindow()) return Promise.resolve(false);
     var opts = options || {};
     var openIfClosed = opts.openIfClosed !== false;
-    var isDirectPayload = !!opts.data || !!(opts.title || opts.body || opts.html || opts.image);
+    var isDirectPayload = !!opts.data || !!(opts.title || opts.body || opts.html || opts.image || opts.videoId || (opts.mode && opts.mode !== 'iframe'));
     var appId = opts.appId || inferAppId();
     var appTitle = opts.appTitle || inferAppTitle();
     var targetUrl = opts.url || (!isDirectPayload ? global.location.href : '');
@@ -405,8 +519,22 @@
       return false;
     };
 
-    if (isPopupAlive() || (_connected && Date.now() - _lastPongAt < 15000)) {
+    if (isPopupAlive() || isRecentlyConnected()) {
       return Promise.resolve(dispatch());
+    }
+
+    if (_knownClosed && openIfClosed) {
+      open({
+        url: isDirectPayload ? '' : normalizedUrl,
+        appId: appId,
+        appTitle: appTitle,
+        autoBroadcast: !isDirectPayload,
+        addPlayerParam: false
+      });
+      if (isDirectPayload) {
+        dispatch();
+      }
+      return Promise.resolve(true);
     }
 
     return ping(PING_TIMEOUT_MS).then(function (alive) {
@@ -422,7 +550,7 @@
           addPlayerParam: false
         });
         if (isDirectPayload) {
-          setTimeout(dispatch, 300);
+          dispatch();
         }
         return true;
       }
@@ -431,30 +559,24 @@
   }
 
   function setBlank(blanked) {
-    var ch = ensureChannel();
-    if (!ch) return false;
-    try {
-      ch.postMessage({ type: 'sv-blank', blanked: !!blanked, ts: Date.now() });
-      return true;
-    } catch (_) {
-      return false;
-    }
+    if (isPlayerWindow()) return false;
+    var ok = post({ type: 'sv-blank', blanked: !!blanked, ts: Date.now() });
+    if (ok) setStatus({ blanked: !!blanked });
+    return ok;
   }
 
   function toggleBlank() {
+    if (isPlayerWindow()) return false;
     return setBlank(!_activeStatus.blanked);
   }
 
   function standby() {
-    var ch = ensureChannel();
-    if (!ch) return false;
-    try {
-      ch.postMessage({ type: 'sv-standby', ts: Date.now() });
+    if (isPlayerWindow()) return false;
+    var ok = post({ type: 'sv-standby', ts: Date.now() });
+    if (ok) {
       setStatus({ mode: 'standby', appId: '', appTitle: '', url: '', blanked: false });
-      return true;
-    } catch (_) {
-      return false;
     }
+    return ok;
   }
 
   function stop() {
@@ -468,9 +590,33 @@
   function silenceMediaElement(el) {
     if (!el || !_audioMuted) return;
     try {
+      if (!el.__kkSvPrev) {
+        el.__kkSvPrev = { muted: el.muted, volume: el.volume };
+      }
       el.muted = true;
       el.defaultMuted = true;
       if (typeof el.volume === 'number') el.volume = 0;
+    } catch (_) {}
+  }
+
+  function restoreMediaElement(el) {
+    if (!el || !el.__kkSvPrev) return;
+    try {
+      el.muted = el.__kkSvPrev.muted;
+      if (typeof el.__kkSvPrev.volume === 'number') el.volume = el.__kkSvPrev.volume;
+      delete el.__kkSvPrev;
+    } catch (_) {}
+  }
+
+  function silenceYoutubeIframe(el) {
+    if (!el || !_audioMuted || el.tagName !== 'IFRAME') return;
+    try {
+      var src = el.getAttribute('src') || '';
+      if (!/youtube(-nocookie)?\.com\/embed\//i.test(src)) return;
+      var parsed = new URL(src, global.location.href);
+      if (parsed.searchParams.get('mute') === '1') return;
+      parsed.searchParams.set('mute', '1');
+      el.src = parsed.href;
     } catch (_) {}
   }
 
@@ -478,9 +624,13 @@
     if (typeof document === 'undefined' || !_audioMuted) return;
     try {
       var scope = root || document;
-      var nodes = scope.querySelectorAll('audio, video');
+      var nodes = scope.querySelectorAll('audio, video, iframe');
       for (var i = 0; i < nodes.length; i++) {
-        silenceMediaElement(nodes[i]);
+        if (nodes[i].tagName === 'IFRAME') {
+          silenceYoutubeIframe(nodes[i]);
+        } else {
+          silenceMediaElement(nodes[i]);
+        }
       }
     } catch (_) {}
   }
@@ -494,7 +644,11 @@
     if (typeof HTMLMediaElement !== 'undefined' && HTMLMediaElement.prototype && typeof HTMLMediaElement.prototype.play === 'function') {
       var origPlay = HTMLMediaElement.prototype.play;
       HTMLMediaElement.prototype.play = function () {
-        silenceMediaElement(this);
+        if (_audioMuted) {
+          silenceMediaElement(this);
+        } else if (this.__kkSvPrev) {
+          restoreMediaElement(this);
+        }
         return origPlay.apply(this, arguments);
       };
     }
@@ -515,17 +669,21 @@
     ['AudioContext', 'webkitAudioContext'].forEach(function (name) {
       var OrigCtx = window[name];
       if (typeof OrigCtx !== 'function') return;
+      var origProtoResume = OrigCtx.prototype && typeof OrigCtx.prototype.resume === 'function'
+        ? OrigCtx.prototype.resume
+        : null;
+      if (origProtoResume) {
+        OrigCtx.prototype.resume = function () {
+          if (_audioMuted) return Promise.resolve();
+          return origProtoResume.apply(this, arguments);
+        };
+      }
       var WrappedCtx = function () {
-        var ctx = new OrigCtx();
+        var ctx = Reflect.construct(OrigCtx, Array.prototype.slice.call(arguments));
+        ctx.__kkSvResume = origProtoResume;
+        _trackedContexts.push(ctx);
         if (_audioMuted && typeof ctx.suspend === 'function') {
           try { ctx.suspend().catch(function () {}); } catch (_) {}
-          var origResume = typeof ctx.resume === 'function' ? ctx.resume.bind(ctx) : null;
-          if (origResume) {
-            ctx.resume = function () {
-              if (_audioMuted) return Promise.resolve();
-              return origResume();
-            };
-          }
         }
         return ctx;
       };
@@ -533,30 +691,41 @@
       try { window[name] = WrappedCtx; } catch (_) {}
     });
 
-    // 4. Silence speechSynthesis TTS
+    // 4. Silence speechSynthesis TTS (keep volume=0 so onend/onboundary still fire)
     try {
       if (window.speechSynthesis && typeof window.speechSynthesis.speak === 'function') {
         var origSpeak = window.speechSynthesis.speak.bind(window.speechSynthesis);
         window.speechSynthesis.speak = function (utterance) {
-          if (_audioMuted) return;
+          if (_audioMuted && utterance) {
+            try { utterance.volume = 0; } catch (_) {}
+          }
           return origSpeak(utterance);
         };
       }
     } catch (_) {}
 
-    // 5. Watch dynamically added <audio>/<video> elements
+    // 5. Watch dynamically added <audio>/<video>/<iframe> elements and iframe src changes
     if (typeof document !== 'undefined') {
       silenceAllMediaElements(document);
       if (typeof MutationObserver !== 'undefined') {
         var obs = new MutationObserver(function (mutations) {
           if (!_audioMuted) return;
           for (var i = 0; i < mutations.length; i++) {
-            var added = mutations[i].addedNodes;
+            var m = mutations[i];
+            if (m.type === 'attributes') {
+              if (m.target && m.target.tagName === 'IFRAME') {
+                silenceYoutubeIframe(m.target);
+              }
+              continue;
+            }
+            var added = m.addedNodes;
             for (var j = 0; j < added.length; j++) {
               var node = added[j];
               if (!node || node.nodeType !== 1) continue;
               if (node.tagName === 'AUDIO' || node.tagName === 'VIDEO') {
                 silenceMediaElement(node);
+              } else if (node.tagName === 'IFRAME') {
+                silenceYoutubeIframe(node);
               } else if (node.querySelectorAll) {
                 silenceAllMediaElements(node);
               }
@@ -565,7 +734,12 @@
         });
         var startObserve = function () {
           if (document.documentElement) {
-            obs.observe(document.documentElement, { childList: true, subtree: true });
+            obs.observe(document.documentElement, {
+              childList: true,
+              subtree: true,
+              attributes: true,
+              attributeFilter: ['src']
+            });
           }
         };
         if (document.documentElement) startObserve();
@@ -579,11 +753,29 @@
     if (_audioMuted) {
       installAudioMuteGuard();
       silenceAllMediaElements(document);
+    } else {
+      if (typeof document !== 'undefined') {
+        try {
+          var media = document.querySelectorAll('audio, video');
+          for (var i = 0; i < media.length; i++) {
+            if (media[i].__kkSvPrev) restoreMediaElement(media[i]);
+          }
+        } catch (_) {}
+      }
+      _trackedContexts.forEach(function (ctx) {
+        if (ctx && typeof ctx.__kkSvResume === 'function') {
+          try {
+            var p = ctx.__kkSvResume.call(ctx);
+            if (p && typeof p.catch === 'function') p.catch(function () {});
+          } catch (_) {}
+        }
+      });
     }
     return _audioMuted;
   }
 
   function close() {
+    if (isPlayerWindow()) return;
     var ch = ensureChannel();
     if (ch) {
       try { ch.postMessage({ type: 'sv-close', ts: Date.now() }); } catch (_) {}
@@ -592,6 +784,14 @@
       try { _popupRef.close(); } catch (_) {}
     }
     _popupRef = null;
+    _knownClosed = true;
+    _lastPongAt = 0;
+    _awaitingReady = false;
+    if (_awaitTimer) {
+      clearTimeout(_awaitTimer);
+      _awaitTimer = null;
+    }
+    dropOutbox();
     setStatus({ connected: false, mode: 'standby', blanked: false });
   }
 
@@ -653,6 +853,9 @@
       '}',
       '.kk-sv-btn:hover { transform: translate(-1px, -1px); }',
       '.kk-sv-btn:active { transform: translate(1px, 1px); box-shadow: none; }',
+      '.kk-sv-btn:focus-visible { outline: 3px solid var(--color-blue); outline-offset: 2px; }',
+      '.kk-sv-btn:disabled { opacity: 0.45; cursor: not-allowed; }',
+      '.kk-sv-btn:disabled:hover, .kk-sv-btn:disabled:active { transform: none; box-shadow: var(--shadow-sm); }',
       '.kk-sv-btn--broadcast {',
       '  background: var(--color-green, #00e676);',
       '  color: var(--on-green, #0f172a);',
@@ -697,6 +900,11 @@
   function mount(target, options) {
     var container = typeof target === 'string' ? document.querySelector(target) : target;
     if (!container) return null;
+    for (var c = _mountedControllers.length - 1; c >= 0; c--) {
+      if (_mountedControllers[c].container === container) {
+        try { _mountedControllers[c].destroy(); } catch (_) {}
+      }
+    }
     ensureStyles();
     ensureChannel();
 
@@ -720,7 +928,7 @@
 
     if (showOpen) {
       html += '<button type="button" class="kk-sv-btn' + sizeCls + '" data-kk-sv-role="open" title="Open or focus the shared Student View window">' +
-        '<span class="kk-sv-dot" data-kk-sv-role="dot"></span>' +
+        '<span class="kk-sv-dot" data-kk-sv-role="dot" aria-hidden="true"></span>' +
         '<i data-lucide="monitor"></i>' +
         '<span>' + escapeHtml(openLabel) + '</span>' +
         '</button>';
@@ -741,7 +949,7 @@
     }
 
     if (showBlank) {
-      html += '<button type="button" class="kk-sv-btn' + sizeCls + '" data-kk-sv-role="blank" title="Blank/unblank Student View screen">' +
+      html += '<button type="button" class="kk-sv-btn' + sizeCls + '" data-kk-sv-role="blank" title="Blank/unblank Student View screen" aria-label="Blank Student View screen">' +
         '<i data-lucide="eye-off"></i>' +
         '</button>';
     }
@@ -823,11 +1031,12 @@
       }
       if (stopBtn) {
         stopBtn.disabled = !st.connected;
-        stopBtn.style.opacity = st.connected ? '1' : '0.45';
       }
       if (blankBtn) {
+        var blankTitle = st.blanked ? 'Reveal Student View screen' : 'Blank Student View screen';
         blankBtn.setAttribute('aria-pressed', st.blanked ? 'true' : 'false');
-        blankBtn.title = st.blanked ? 'Reveal Student View screen' : 'Blank Student View screen';
+        blankBtn.setAttribute('aria-label', blankTitle);
+        blankBtn.title = blankTitle;
       }
     }
 
@@ -838,6 +1047,7 @@
 
     var controller = {
       el: wrap,
+      container: container,
       sync: sync,
       open: onOpenClick,
       broadcast: onBroadcastClick,
@@ -869,6 +1079,7 @@
       var el = mountTargets[i];
       if (el.getAttribute('data-kk-sv-wired') === '1') continue;
       el.setAttribute('data-kk-sv-wired', '1');
+      _wiredBindings.push({ el: el, handler: null });
       mount(el, {
         appId: el.getAttribute('data-app-id') || undefined,
         appTitle: el.getAttribute('data-app-title') || undefined,
@@ -887,14 +1098,16 @@
       (function (btn) {
         if (btn.getAttribute('data-kk-sv-wired') === '1') return;
         btn.setAttribute('data-kk-sv-wired', '1');
-        btn.addEventListener('click', function () {
+        var handler = function () {
           open({
             appId: btn.getAttribute('data-app-id') || undefined,
             appTitle: btn.getAttribute('data-app-title') || undefined,
             url: btn.getAttribute('data-url') || undefined,
             autoBroadcast: btn.getAttribute('data-auto-broadcast') !== 'false'
           });
-        });
+        };
+        btn.addEventListener('click', handler);
+        _wiredBindings.push({ el: btn, handler: handler });
       })(openButtons[j]);
     }
 
@@ -903,13 +1116,15 @@
       (function (btn) {
         if (btn.getAttribute('data-kk-sv-wired') === '1') return;
         btn.setAttribute('data-kk-sv-wired', '1');
-        btn.addEventListener('click', function () {
+        var handler = function () {
           broadcast({
             appId: btn.getAttribute('data-app-id') || undefined,
             appTitle: btn.getAttribute('data-app-title') || undefined,
             url: btn.getAttribute('data-url') || undefined
           });
-        });
+        };
+        btn.addEventListener('click', handler);
+        _wiredBindings.push({ el: btn, handler: handler });
       })(castButtons[k]);
     }
 
@@ -918,9 +1133,11 @@
       (function (btn) {
         if (btn.getAttribute('data-kk-sv-wired') === '1') return;
         btn.setAttribute('data-kk-sv-wired', '1');
-        btn.addEventListener('click', function () {
+        var handler = function () {
           stop();
-        });
+        };
+        btn.addEventListener('click', handler);
+        _wiredBindings.push({ el: btn, handler: handler });
       })(stopButtons[m]);
     }
   }
@@ -930,9 +1147,24 @@
       var ctrl = _mountedControllers.pop();
       try { ctrl.destroy(); } catch (_) {}
     }
+    while (_wiredBindings.length) {
+      var binding = _wiredBindings.pop();
+      try {
+        if (binding.handler) binding.el.removeEventListener('click', binding.handler);
+        binding.el.removeAttribute('data-kk-sv-wired');
+      } catch (_) {}
+    }
     _statusListeners.clear();
     _messageListeners.clear();
     _pendingPingResolvers.length = 0;
+    if (_awaitTimer) {
+      clearTimeout(_awaitTimer);
+      _awaitTimer = null;
+    }
+    _awaitingReady = false;
+    dropOutbox();
+    _popupRef = null;
+    _knownClosed = false;
     if (_channel) {
       try { _channel.close(); } catch (_) {}
       _channel = null;
