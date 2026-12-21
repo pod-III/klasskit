@@ -591,55 +591,55 @@ const UI = {
             div.className = `bg-card p-3 rounded-xl border-2 border-line-muted border-l-[6px] ${color} hover:border-line transition-colors`;
 
             div.innerHTML = `
-                <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
-                    <div class="hidden md:flex md:col-span-1 items-center justify-center">
-                        <span class="w-7 h-7 rounded-lg bg-surface-muted border border-line-muted font-mono font-bold text-xs text-ink flex items-center justify-center">${index + 1}</span>
+                <div class="emoji-editor-row">
+                    <div class="hidden md:flex items-center justify-center">
+                        <span class="w-8 h-8 rounded-lg bg-surface-muted border-2 border-line-muted font-mono font-bold text-xs text-ink flex items-center justify-center">${index + 1}</span>
                     </div>
 
-                    <div class="md:col-span-4 flex items-center gap-1.5">
-                        <span class="md:hidden w-6 h-6 rounded-md bg-surface-muted border border-line-muted font-mono font-bold text-xs text-ink flex items-center justify-center shrink-0">${index + 1}</span>
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="md:hidden w-7 h-7 rounded-md bg-surface-muted border-2 border-line-muted font-mono font-bold text-xs text-ink flex items-center justify-center shrink-0">${index + 1}</span>
                         <input type="text" id="emoji-input-${index}" value="${escapeHtml(q.emojis)}"
                             oninput="GameLogic.updateQuestion(${index}, 'emojis', this.value)"
                             aria-label="Emojis for question ${index + 1}"
-                            class="emoji-font w-full px-3 py-1.5 rounded-lg bg-surface-muted border-2 border-line-muted focus:border-orange outline-none text-xl tracking-widest text-ink" placeholder="🏃💨">
+                            class="editor-input emoji-input w-full h-10 px-3 rounded-xl bg-surface-muted border-2 border-line-muted focus:border-orange focus:bg-card outline-none text-lg text-ink" placeholder="🏃💨">
                         <button type="button" aria-label="Open emoji picker" title="Choose emoji"
                             onclick="event.stopPropagation(); UI.showEmojiPicker(document.getElementById('emoji-input-${index}'), this);"
-                            class="shrink-0 w-9 h-9 bg-surface-muted hover:bg-card text-ink rounded-lg border-2 border-line-muted hover:border-orange transition-all flex items-center justify-center">
+                            class="shrink-0 w-10 h-10 bg-surface-muted hover:bg-card text-ink rounded-xl border-2 border-line-muted hover:border-orange transition-all flex items-center justify-center">
                             ✨
                         </button>
                     </div>
 
-                    <div class="md:col-span-4">
+                    <div class="min-w-0">
                         <input type="text" value="${escapeHtml(q.answer)}" onchange="GameLogic.updateQuestion(${index}, 'answer', this.value)"
                             aria-label="Answer for question ${index + 1}"
-                            class="w-full px-3 py-1.5 rounded-lg bg-surface-muted border-2 border-line-muted focus:border-green outline-none font-bold text-sm text-ink transition-colors" placeholder="Answer word...">
+                            class="editor-input w-full h-10 px-3 rounded-xl bg-surface-muted border-2 border-line-muted focus:border-green focus:bg-card outline-none font-body font-bold text-sm text-ink" placeholder="Answer word...">
                     </div>
 
-                    <div class="md:col-span-2">
+                    <div class="min-w-0">
                         <input type="text" value="${escapeHtml(q.category)}" onchange="GameLogic.updateQuestion(${index}, 'category', this.value)"
                             aria-label="Category for question ${index + 1}"
-                            class="w-full px-2.5 py-1.5 rounded-lg bg-surface-muted border-2 border-line-muted focus:border-blue outline-none text-xs font-bold uppercase text-ink transition-colors" placeholder="CATEGORY">
+                            class="editor-input w-full h-10 px-2.5 rounded-xl bg-surface-muted border-2 border-line-muted focus:border-blue focus:bg-card outline-none font-heading text-xs font-bold uppercase text-ink" placeholder="CATEGORY">
                     </div>
 
-                    <div class="md:col-span-1 flex items-center justify-end gap-0.5">
+                    <div class="flex items-center justify-end gap-0.5 shrink-0">
                         <button type="button" onclick="UI.toggleBonusInput(${index})" title="Custom bonus prompt"
                             aria-label="Toggle bonus prompt"
-                            class="p-1.5 rounded-lg transition ${hasBonus ? 'text-orange-ink bg-orange/15' : 'text-ink-muted hover:text-ink'}">
+                            class="w-8 h-8 flex items-center justify-center rounded-lg transition ${hasBonus ? 'text-orange-ink bg-orange/15' : 'text-ink-muted hover:text-ink hover:bg-surface-muted'}">
                             <i data-lucide="star" class="w-4 h-4"></i>
                         </button>
                         <button type="button" onclick="GameLogic.moveQuestion(${index}, -1)" ${index === 0 ? 'disabled' : ''}
                             aria-label="Move question up" title="Move up"
-                            class="p-1.5 text-ink-muted hover:text-ink disabled:opacity-30 rounded-lg transition">
+                            class="w-8 h-8 flex items-center justify-center text-ink-muted hover:text-ink hover:bg-surface-muted disabled:opacity-30 rounded-lg transition">
                             <i data-lucide="chevron-up" class="w-4 h-4"></i>
                         </button>
                         <button type="button" onclick="GameLogic.moveQuestion(${index}, 1)" ${index === questions.length - 1 ? 'disabled' : ''}
                             aria-label="Move question down" title="Move down"
-                            class="p-1.5 text-ink-muted hover:text-ink disabled:opacity-30 rounded-lg transition">
+                            class="w-8 h-8 flex items-center justify-center text-ink-muted hover:text-ink hover:bg-surface-muted disabled:opacity-30 rounded-lg transition">
                             <i data-lucide="chevron-down" class="w-4 h-4"></i>
                         </button>
                         <button type="button" onclick="GameLogic.removeQuestion(${index})"
                             aria-label="Delete question ${index + 1}" title="Delete"
-                            class="p-1.5 text-ink-muted hover:text-pink-ink rounded-lg transition">
+                            class="w-8 h-8 flex items-center justify-center text-ink-muted hover:text-pink-ink hover:bg-pink/15 rounded-lg transition">
                             <i data-lucide="trash-2" class="w-4 h-4"></i>
                         </button>
                     </div>
@@ -647,7 +647,7 @@ const UI = {
 
                 <div id="bonus-row-${index}" class="${hasBonus ? '' : 'hidden'} mt-2 pt-2 border-t border-line-muted">
                     <input type="text" value="${escapeHtml(q.bonus || '')}" onchange="GameLogic.updateQuestion(${index}, 'bonus', this.value)"
-                        class="w-full px-3 py-1.5 rounded-lg bg-surface-muted border border-line-muted focus:border-orange outline-none text-xs text-ink placeholder:text-ink-muted/70"
+                        class="editor-input w-full h-10 px-3 rounded-xl bg-surface-muted border-2 border-line-muted focus:border-orange focus:bg-card outline-none font-body text-xs font-semibold text-ink placeholder:text-ink-muted/70"
                         placeholder="Optional Bonus Prompt (default: Make a full sentence using the answer!)">
                 </div>
             `;
@@ -726,11 +726,13 @@ const EMOJI_IMPORT_TEMPLATE = `// ==============================================
 //  Lines starting with // or single # are ignored comments.
 // ============================================================
 //
-// Format 1 (single line): Category | Answer | Emojis
-// Format 2 (with bonus):  Category | Answer | Emojis | Bonus Prompt
-// Format 3 (grouped):     [CATEGORY] on one line, then Answer | Emojis below
-// Both formats can be mixed in the same paste.
+// Format 1 (simple):      Answer | Emojis
+// Format 2 (single line): Category | Answer | Emojis
+// Format 3 (with bonus):  Category | Answer | Emojis | Bonus Prompt
+// Format 4 (grouped):     [CATEGORY] on one line, then Answer | Emojis below
+// All formats can be mixed in the same paste.
 
+Cat | 🐱🐟🥛
 NATIONS | Australia | 🦘🐨🌊☀️
 CITIES | Paris | 🥐🥖🍷🗼 | Name 2 landmarks in Paris!
 FOOD | Pizza | 🍕🧀🇮🇹
@@ -783,17 +785,14 @@ function parseBulkImport(text) {
         } else if (parts.length === 2) {
             const answer = parts[0];
             const emojis = parts[1];
-            if (!currentCategory) {
-                warnings.push(`Line ${i + 1}: "${line.slice(0, 32)}" needs a [CATEGORY] header above it, or use 3 columns.`);
-                continue;
-            }
             if (answer && emojis) {
-                questions.push({ category: currentCategory.toUpperCase(), answer, emojis, bonus: '' });
+                const cat = (currentCategory || 'GENERAL').toUpperCase();
+                questions.push({ category: cat, answer, emojis, bonus: '' });
             } else {
                 warnings.push(`Line ${i + 1}: Missing answer or emojis.`);
             }
         } else {
-            warnings.push(`Line ${i + 1}: Could not read "${line.slice(0, 32)}". Use "Category | Answer | Emojis" or "[Category]" then "Answer | Emojis".`);
+            warnings.push(`Line ${i + 1}: Could not read "${line.slice(0, 32)}". Use "Answer | Emojis", "Category | Answer | Emojis", or "[Category]" groups.`);
         }
     }
 
@@ -819,15 +818,15 @@ function ensureEmojiBulkModal() {
         unitLabelPlural: 'questions',
         confirmText: 'Import Questions',
         guideItems: [
-            { label: '3-Column Line', syntax: 'CATEGORY | Answer | Emojis', color: 'blue', desc: 'Pipe | separates category, answer, and emoji clue.' },
-            { label: 'Grouped Category', syntax: '[ANIMALS]\nCat | 🐱🐟🥛', color: 'green', desc: 'Set [CATEGORY] once, then paste Answer | Emojis lines.' },
-            { label: 'Optional Bonus', syntax: 'CAT | Answer | 🍕 | Bonus', color: 'orange', desc: 'Add a 4th column for a custom bonus challenge.' }
+            { label: '2-Column Line', syntax: 'Cat | 🐱🐟🥛', color: 'blue', desc: 'Quickest format: Answer | Emojis (defaults to GENERAL).' },
+            { label: '3-Column / Bonus', syntax: 'CAT | Answer | 🍕 | Bonus', color: 'orange', desc: 'Include a category and optional 4th-column bonus prompt.' },
+            { label: 'Grouped Category', syntax: '[ANIMALS]\nDog | 🐶🦴🎾', color: 'green', desc: 'Set [CATEGORY] once, then paste Answer | Emojis lines.' }
         ],
         tips: [
-            '<strong>Mix Styles:</strong> Single-line and <code>[CATEGORY]</code> groups can be pasted together.',
+            '<strong>Mix Styles:</strong> 2-column, 3-column, and <code>[CATEGORY]</code> groups can be pasted together.',
             '<strong>Clear Clues:</strong> 2–4 emojis per riddle work best on classroom screens.'
         ],
-        placeholder: 'NATIONS | Australia | 🦘🐨🌊☀️\n\n[ANIMALS]\nCat | 🐱🐟🥛\nDog | 🐶🦴🎾',
+        placeholder: 'Cat | 🐱🐟🥛\nNATIONS | Australia | 🦘🐨🌊☀️\n\n[ANIMALS]\nDog | 🐶🦴🎾',
         template: EMOJI_IMPORT_TEMPLATE,
         sample: EMOJI_IMPORT_SAMPLE,
         options: [
@@ -845,6 +844,7 @@ function ensureEmojiBulkModal() {
 
             GameLogic.autoSave();
             UI.renderEditorRows();
+            UI.syncQuickTextarea();
             AudioController.playPop();
             setTimeout(() => AudioController.playPop(), 120);
 
@@ -1241,23 +1241,10 @@ const GameLogic = {
     handleQuickTextInput() {
         const input = document.getElementById('quickRiddlesInput');
         if (!input) return;
-        const lines = input.value.replace(/\r\n?/g, '\n').split('\n');
-        const parsed = [];
-        for (const raw of lines) {
-            const line = raw.trim();
-            if (!line || line.startsWith('//') || line.startsWith('#')) continue;
-            const parts = line.split('|').map(p => p.trim()).filter(Boolean);
-            if (parts.length >= 3) {
-                parsed.push({ category: parts[0].toUpperCase(), answer: parts[1], emojis: parts[2], bonus: parts.slice(3).join(' | ') });
-            } else if (parts.length === 2) {
-                parsed.push({ category: 'GENERAL', answer: parts[0], emojis: parts[1], bonus: '' });
-            }
-        }
-        if (parsed.length > 0) {
-            this.questions = parsed;
-            this.currentIndex = 0;
-            this.autoSave();
-        }
+        const parsed = parseBulkImport(input.value).items;
+        this.questions = parsed;
+        this.currentIndex = 0;
+        this.autoSave();
         UI.updateDeckStatus();
     },
 

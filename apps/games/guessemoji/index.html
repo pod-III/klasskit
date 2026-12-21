@@ -206,13 +206,20 @@
                                         class="text-xs font-black uppercase tracking-widest text-ink-muted">
                                         Quick Riddles Editor
                                     </label>
-                                    <span class="text-[11px] font-mono font-bold text-ink-muted">Answer | Emojis</span>
+                                    <div class="flex items-center gap-2">
+                                        <span class="hidden sm:inline text-[11px] font-mono font-bold text-ink-muted">Answer | Emojis</span>
+                                        <button type="button" onclick="openImportModal()" title="Open Paste List &amp; AI Template"
+                                            class="btn-chunky px-2.5 py-1 rounded-lg bg-orange text-on-orange border-2 border-line shadow-hard-xs font-heading font-bold text-[11px] uppercase tracking-wide flex items-center gap-1">
+                                            <i data-lucide="file-up" class="w-3.5 h-3.5"></i>
+                                            <span>Paste List</span>
+                                        </button>
+                                    </div>
                                 </div>
-                                <textarea id="quickRiddlesInput" rows="6" oninput="GameLogic.handleQuickTextInput()"
-                                    placeholder="Cat | 🐱🐟&#10;Pizza | 🍕🧀&#10;FOOD | Ice Cream | 🍦❄️"
-                                    class="editor-input w-full flex-grow min-h-[150px] max-h-[210px] bg-surface-muted border-3 border-line rounded-2xl p-3.5 font-body font-bold text-sm text-ink focus:bg-card outline-none resize-none custom-scrollbar"></textarea>
+                                <textarea id="quickRiddlesInput" rows="6" oninput="GameLogic.handleQuickTextInput()" spellcheck="false"
+                                    placeholder="Cat | 🐱🐟&#10;Pizza | 🍕🧀&#10;FOOD | Ice Cream | 🍦❄️&#10;&#10;[ANIMALS]&#10;Dog | 🐶🦴"
+                                    class="editor-input emoji-textarea w-full flex-grow min-h-[150px] max-h-[210px] bg-surface-muted border-2 border-line rounded-2xl p-3.5 font-bold text-sm text-ink focus:border-blue focus:bg-card outline-none resize-none custom-scrollbar"></textarea>
                                 <p class="text-xs font-semibold text-ink-muted">
-                                    Tip: One riddle per line. Use <code class="font-mono bg-surface-muted px-1.5 py-0.5 rounded border border-line-muted">Answer | Emojis</code> or <code class="font-mono bg-surface-muted px-1.5 py-0.5 rounded border border-line-muted">Category | Answer | Emojis</code>.
+                                    Tip: One riddle per line. Use <code class="font-mono bg-surface-muted px-1.5 py-0.5 rounded border border-line-muted">Answer | Emojis</code>, <code class="font-mono bg-surface-muted px-1.5 py-0.5 rounded border border-line-muted">Category | Answer | Emojis</code>, or <code class="font-mono bg-surface-muted px-1.5 py-0.5 rounded border border-line-muted">[CATEGORY]</code> groups.
                                 </p>
                             </div>
 

@@ -18,7 +18,6 @@ h1,
 h2,
 h3,
 button,
-input,
 select {
     font-family: 'Fredoka', sans-serif;
 }
@@ -91,14 +90,39 @@ select {
     box-shadow: 1px 1px 0px var(--shadow-ink);
 }
 
-/* --- Editor Input Focus --- */
+/* --- Editor Input Focus & Custom Row Layout --- */
 .editor-input {
-    transition: all 0.2s ease;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
 }
 
 .editor-input:focus {
     transform: translateY(-1px);
-    box-shadow: 4px 4px 0px 0px var(--shadow-ink);
+    box-shadow: 3px 3px 0px 0px var(--shadow-ink);
+}
+
+.emoji-editor-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.625rem;
+    align-items: center;
+}
+
+@media (min-width: 768px) {
+    .emoji-editor-row {
+        grid-template-columns: 2rem minmax(128px, 1.15fr) minmax(132px, 1.4fr) minmax(92px, 0.8fr) auto;
+    }
+}
+
+.emoji-input {
+    font-family: 'Nunito', "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+    line-height: 1.3;
+    filter: none;
+}
+
+.emoji-textarea,
+#emoji-bulk-import-overlay .kk-import-textarea {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", monospace;
+    line-height: 1.65;
 }
 
 /* --- Typography Helpers --- */
