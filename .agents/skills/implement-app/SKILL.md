@@ -37,6 +37,7 @@ Split the attached prototype into:
 
 ## 3. Register & Sync
 1. Add the module entry to `games.json` (schema in `docs/DEVELOPMENT.md` Section 3; set `"pro": true` if `requirePro()`).
+   - Set `"color"` to match the app's `category`: `game` → `"text-green"`, `tool` → `"text-blue"`, `printable` → `"text-orange"`, `workshop` → `"text-pink"`.
 2. Rebuild generated assets:
    ```bash
    npm run css:build
