@@ -29,6 +29,7 @@
     <script src="../../../components/bulk-import-modal.js"></script>
     <script src="../../../components/media-input.js"></script>
     <script src="../../../components/sets-library.js"></script>
+    <script defer src="../../../components/student-view.js"></script>
 
     <!-- Shared KlassKit Styles -->
     <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
@@ -578,6 +579,14 @@
                                 <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Row
                             </button>
                         </div>
+                        <div class="grid grid-cols-2 gap-2 mt-2.5 shrink-0" role="group" aria-label="Page orientation">
+                            <button type="button" data-quick-orient="portrait" aria-pressed="true" class="kk-qp-action-btn justify-center" title="Portrait A4">
+                                <i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i><span>Portrait</span>
+                            </button>
+                            <button type="button" data-quick-orient="landscape" aria-pressed="false" class="kk-qp-action-btn justify-center" title="Landscape A4">
+                                <i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i><span>Landscape</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
                 <button type="button" id="ws-quick-build-btn" class="btn-chunky kk-qp-cta" title="Build (Ctrl+Enter)">
@@ -834,6 +843,14 @@ buy | bought | bought | membeli</textarea>
                                 </div>
                             </div>
                         </div>
+                        <div class="space-y-1 pt-1">
+                            <div class="flex items-center justify-between">
+                                <label for="font-scale" class="text-[9px] font-extrabold uppercase tracking-widest text-ink-muted">Font Size</label>
+                                <span id="font-scale-val" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-surface-muted text-ink-muted">100%</span>
+                            </div>
+                            <input id="font-scale" type="range" min="0.7" max="1.4" step="0.05" value="1"
+                                class="w-full accent-blue cursor-pointer" aria-label="Card font size scale">
+                        </div>
                     </div>
 
                     <!-- Handout Header -->
@@ -842,9 +859,9 @@ buy | bought | bought | membeli</textarea>
                             <i data-lucide="pen-line" class="w-3.5 h-3.5 text-blue"></i> Handout Text
                         </label>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <input id="custom-title" type="text" value="Line Connect" placeholder="Worksheet Title"
+                            <input id="custom-title" type="text" value="" placeholder="Line Connect"
                                 class="w-full px-3 py-1.5 bg-card/60 border border-line-muted rounded-lg text-ink font-bold text-xs focus:outline-none focus:border-blue" />
-                            <input id="custom-subtitle" type="text" value="Draw lines from dot to dot to connect the matching forms across each column." placeholder="Student instructions..."
+                            <input id="custom-subtitle" type="text" value="" placeholder="Draw lines from dot to dot to connect the matching forms across each column."
                                 class="w-full px-3 py-1.5 bg-card/60 border border-line-muted rounded-lg text-ink font-semibold text-xs focus:outline-none focus:border-blue" />
                         </div>
                         <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-ink-muted pt-1">
@@ -1053,7 +1070,7 @@ buy | bought | bought | membeli</textarea>
     <div id="print-area" class="hidden">
         <div class="kk-print-header">
             <div class="kk-print-title">
-                <h1 id="print-heading">Unit 10 - Irregular Verbs</h1>
+                <h1 id="print-heading">Line Connect</h1>
                 <p id="print-subheading">Draw lines from dot to dot to connect the matching forms across each column.</p>
                 <span id="print-mode-badge" hidden class="kk-print-badge kk-badge-orange hidden">Teacher Answer Key</span>
             </div>
@@ -1092,6 +1109,8 @@ buy | bought | bought | membeli</textarea>
             const STORAGE_KEY = 'klasskit_line_connect_v1';
             const SETS_KEY = 'klasskit_line_connect_sets_v1';
             const CLOUD_TOOL_KEY = 'line-connect';
+            const DEFAULT_TITLE = 'Line Connect';
+            const DEFAULT_SUBTITLE = 'Draw lines from dot to dot to connect the matching forms across each column.';
 
             const PALETTE = [
                 '#ff4785', '#1ea7fd', '#00b856', '#ff7e33',
@@ -1245,7 +1264,7 @@ buy | bought | bought | membeli</textarea>
              */
             function buildConnectionSVG(model, options = {}) {
                 const {
-                    chains, columnOrder, colCount, cardStyle, letterCase, imageMode,
+                    chains, columnOrder, colCount, cardStyle, letterCase, imageMode, fontScale = 1,
                     cardImages, resolvedImageUrls, showHeaders, headers, orient,
                     userLinks, spotlightChain
                 } = model;
@@ -1274,45 +1293,53 @@ buy | bought | bought | membeli</textarea>
 
                 const maxChars = Math.max(4, ...chains.flat().map((s) => s.length));
                 const baseFont = Math.min(cardH * 0.45, (cardW - 22) / Math.max(5, maxChars * 0.56));
-                const fontSize = Math.max(11, Math.min(27, round1(baseFont)));
+                const scale = Math.max(0.7, Math.min(1.4, Number(fontScale) || 1));
+                const fontSize = Math.max(9, Math.min(36, round1(baseFont * scale)));
 
                 const getImgSrc = (rawText) => {
                     const k = imageKeyFor(rawText);
                     const rawRef = cardImages?.[k] || '';
                     if (!rawRef) return '';
-                    if (resolvedImageUrls && resolvedImageUrls[rawRef]) return resolvedImageUrls[rawRef];
-                    return rawRef;
+                    return (resolvedImageUrls && resolvedImageUrls[rawRef]) || rawRef;
                 };
 
-                // Compute coordinates for every cell [col][visualRow]
+                // Compute coordinates for every cell [col][visualRow] + O(1) lookup by chainIdx
                 const cells = [];
+                const cellByChain = [];
                 for (let c = 0; c < colCount; c++) {
                     const colX = sideMargin + c * (cardW + colGap);
                     const colCells = [];
+                    const byChain = new Array(rows);
                     for (let vr = 0; vr < rows; vr++) {
                         const chainIdx = columnOrder[c][vr];
                         const cy = topMargin + (vr + 0.5) * rowStep;
                         const y = cy - cardH / 2;
-                        const hasLeft = c > 0;
-                        const hasRight = c < colCount - 1;
-                        const leftDotX = hasLeft ? colX - stemLen : null;
-                        const rightDotX = hasRight ? colX + cardW + stemLen : null;
+                        const leftDotX = c > 0 ? colX - stemLen : null;
+                        const rightDotX = c < colCount - 1 ? colX + cardW + stemLen : null;
                         const rawText = chains[chainIdx][c];
                         const imgSrc = getImgSrc(rawText);
 
-                        colCells.push({
+                        const cell = {
                             c, vr, chainIdx,
                             rawText,
                             text: formatLabel(rawText === '—' ? '' : rawText, letterCase),
                             imgSrc,
                             x: colX, y, w: cardW, h: cardH, cy,
                             leftDotX, rightDotX
-                        });
+                        };
+                        colCells.push(cell);
+                        byChain[chainIdx] = cell;
                     }
                     cells.push(colCells);
+                    cellByChain.push(byChain);
                 }
 
-                const findCellByChain = (c, chainIdx) => cells[c].find((cell) => cell.chainIdx === chainIdx);
+                const bezierPath = (a, b) => {
+                    const x1 = a.rightDotX, y1 = a.cy;
+                    const x2 = b.leftDotX, y2 = b.cy;
+                    const ctrl = (x2 - x1) * 0.42;
+                    return `M ${round1(x1)} ${round1(y1)} C ${round1(x1 + ctrl)} ${round1(y1)}, ${round1(x2 - ctrl)} ${round1(y2)}, ${round1(x2)} ${round1(y2)}`;
+                };
 
                 // 1. Optional Column Headers
                 let headerSvg = '';
@@ -1332,15 +1359,11 @@ buy | bought | bought | membeli</textarea>
                     const color = PALETTE[chainIdx % PALETTE.length];
                     const isSpot = spotlightChain === chainIdx;
                     for (let c = 0; c < colCount - 1; c++) {
-                        const a = findCellByChain(c, chainIdx);
-                        const b = findCellByChain(c + 1, chainIdx);
+                        const a = cellByChain[c][chainIdx];
+                        const b = cellByChain[c + 1][chainIdx];
                         if (!a || !b) continue;
-                        const x1 = a.rightDotX, y1 = a.cy;
-                        const x2 = b.leftDotX, y2 = b.cy;
-                        const ctrl = (x2 - x1) * 0.42;
-                        const d = `M ${round1(x1)} ${round1(y1)} C ${round1(x1 + ctrl)} ${round1(y1)}, ${round1(x2 - ctrl)} ${round1(y2)}, ${round1(x2)} ${round1(y2)}`;
                         answerPaths.push(
-                            `<path d="${d}" fill="none" stroke="${color}" stroke-width="${isSpot ? 5.5 : 3.5}" stroke-linecap="round" opacity="${isSpot ? 1 : 0.85}"/>`
+                            `<path d="${bezierPath(a, b)}" fill="none" stroke="${color}" stroke-width="${isSpot ? 5.5 : 3.5}" stroke-linecap="round" opacity="${isSpot ? 1 : 0.85}"/>`
                         );
                     }
                 }
@@ -1353,12 +1376,8 @@ buy | bought | bought | membeli</textarea>
                         const b = cells[link.toCol]?.[link.toVr];
                         if (!a || !b) continue;
                         const color = PALETTE[a.chainIdx % PALETTE.length];
-                        const x1 = a.rightDotX, y1 = a.cy;
-                        const x2 = b.leftDotX, y2 = b.cy;
-                        const ctrl = (x2 - x1) * 0.42;
-                        const d = `M ${round1(x1)} ${round1(y1)} C ${round1(x1 + ctrl)} ${round1(y1)}, ${round1(x2 - ctrl)} ${round1(y2)}, ${round1(x2)} ${round1(y2)}`;
                         userPaths.push(
-                            `<path d="${d}" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round"/>`
+                            `<path d="${bezierPath(a, b)}" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round"/>`
                         );
                     }
                 }
@@ -1368,7 +1387,7 @@ buy | bought | bought | membeli</textarea>
                 for (let c = 0; c < colCount; c++) {
                     for (const cell of cells[c]) {
                         const isSpot = spotlightChain === cell.chainIdx && !options.forPrint;
-                        const spotStroke = isSpot ? ` style="stroke:#ff7e33;stroke-width:3.5px;"` : '';
+                        const spotStroke = isSpot ? ` style="stroke:var(--accent-orange);stroke-width:3.5px;"` : '';
                         const boxMarkup = cardStyle === 'minimal'
                             ? `<rect class="conn-card-box" x="${round1(cell.x)}" y="${round1(cell.y)}" width="${round1(cell.w)}" height="${round1(cell.h)}" rx="${round1(cardRx)}" fill="transparent" stroke="transparent" stroke-width="0"/>`
                             : `<rect class="conn-card-box" x="${round1(cell.x)}" y="${round1(cell.y)}" width="${round1(cell.w)}" height="${round1(cell.h)}" rx="${round1(cardRx)}" stroke-width="2.5"${spotStroke}/>`;
@@ -1498,6 +1517,8 @@ buy | bought | bought | membeli</textarea>
                 headersInput: $('col-headers-input'),
                 customTitle: $('custom-title'),
                 customSubtitle: $('custom-subtitle'),
+                fontScale: $('font-scale'),
+                fontScaleVal: $('font-scale-val'),
                 status: $('status'),
                 generate: $('generate-btn'),
                 shuffleBtn: $('shuffle-btn'),
@@ -1536,6 +1557,7 @@ buy | bought | bought | membeli</textarea>
                 cardStyle: 'handout',
                 letterCase: 'preserve',
                 imageMode: 'both',
+                fontScale: 1,
                 cardImages: {},
                 resolvedImageUrls: {},
                 showHeaders: false,
@@ -1622,6 +1644,20 @@ buy | bought | bought | membeli</textarea>
             }
 
             // ----- Persistence (KlassKitSets LocalStorage + Supabase Cloud) -----
+            let persistTimer = null;
+            let imagePanelTimer = null;
+
+            function getFontScaleValue() {
+                const v = parseFloat(el.fontScale?.value || '1');
+                return Number.isFinite(v) ? Math.max(0.7, Math.min(1.4, v)) : 1;
+            }
+
+            function updateFontScaleLabel() {
+                const scale = getFontScaleValue();
+                state.fontScale = scale;
+                if (el.fontScaleVal) el.fontScaleVal.textContent = `${Math.round(scale * 100)}%`;
+            }
+
             function getWorkspaceData() {
                 return {
                     chains: el.chainsInput.value,
@@ -1630,6 +1666,7 @@ buy | bought | bought | membeli</textarea>
                     cardStyle: choice('card-style', 'handout'),
                     letterCase: choice('letter-case', 'preserve'),
                     imageMode: choice('image-mode', 'both'),
+                    fontScale: getFontScaleValue(),
                     showHeaders: el.showHeaders.checked,
                     headersInput: el.headersInput.value,
                     customTitle: el.customTitle.value,
@@ -1647,6 +1684,11 @@ buy | bought | bought | membeli</textarea>
                 if (data.cardStyle) setRadio('card-style', data.cardStyle);
                 if (data.letterCase) setRadio('letter-case', data.letterCase);
                 if (data.imageMode) setRadio('image-mode', data.imageMode);
+                if (el.fontScale && data.fontScale != null) {
+                    const fs = Number(data.fontScale);
+                    el.fontScale.value = String(Number.isFinite(fs) ? Math.max(0.7, Math.min(1.4, fs)) : 1);
+                }
+                updateFontScaleLabel();
                 if (typeof data.showHeaders === 'boolean') {
                     el.showHeaders.checked = data.showHeaders;
                     el.headersInput?.classList.toggle('hidden', !data.showHeaders);
@@ -1667,6 +1709,16 @@ buy | bought | bought | membeli</textarea>
                 } else {
                     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(getWorkspaceData())); } catch (e) { /* ignore */ }
                 }
+            }
+
+            function schedulePersist() {
+                clearTimeout(persistTimer);
+                persistTimer = setTimeout(persistState, 180);
+            }
+
+            function scheduleCardImagesPanel() {
+                clearTimeout(imagePanelTimer);
+                imagePanelTimer = setTimeout(renderCardImagesPanel, 200);
             }
 
             function initLineConnectSetsLibrary() {
@@ -1705,10 +1757,12 @@ buy | bought | bought | membeli</textarea>
                         setRadio('card-style', 'handout');
                         setRadio('letter-case', 'preserve');
                         setRadio('image-mode', 'both');
+                        if (el.fontScale) el.fontScale.value = '1';
+                        updateFontScaleLabel();
                         el.showHeaders.checked = false;
                         el.headersInput?.classList.add('hidden');
-                        el.customTitle.value = 'Line Connect';
-                        el.customSubtitle.value = 'Draw lines from dot to dot to connect the matching forms across each column.';
+                        el.customTitle.value = '';
+                        el.customSubtitle.value = '';
                         el.headersInput.value = '';
                         el.chainsInput.value = '';
                         cardImages = {};
@@ -1828,7 +1882,7 @@ buy | bought | bought | membeli</textarea>
                     rows = [0, 1, 2].map(() => ({ cells: blankChainCells(cols), withDelete: true, spare: false }));
                 }
                 body.innerHTML = rows.map((r, i) => chainRowHtml(r.cells, i, r.withDelete, r.spare)).join('');
-                if (window.lucide) window.lucide.createIcons();
+                window.lucide?.createIcons?.({ root: body });
             }
 
             /** Promote a filled spare row to a normal editable row (gains delete btn). */
@@ -1841,7 +1895,7 @@ buy | bought | bought | membeli</textarea>
                     const spacer = row.querySelector('.lc-row-spacer');
                     if (spacer) {
                         spacer.outerHTML = LC_DEL_BTN_HTML;
-                        if (window.lucide) window.lucide.createIcons();
+                        window.lucide?.createIcons?.({ root: row });
                     }
                 }
             }
@@ -1863,8 +1917,13 @@ buy | bought | bought | membeli</textarea>
                 el.chainsInput.value = serializeChainGrid();
                 suppressGridRender = true;
                 updateRowBadge();
-                renderCardImagesPanel();
-                persistState();
+                if (rerender) {
+                    renderCardImagesPanel();
+                    persistState();
+                } else {
+                    scheduleCardImagesPanel();
+                    schedulePersist();
+                }
                 suppressGridRender = false;
                 if (rerender) renderChainGrid();
             }
@@ -1898,7 +1957,7 @@ buy | bought | bought | membeli</textarea>
                         const cols = parseInt(choice('col-count', '2'), 10) || 2;
                         next = buildChainRowEl(blankChainCells(cols), chainGridRows().length, true);
                         body.appendChild(next);
-                        if (window.lucide) window.lucide.createIcons();
+                        window.lucide?.createIcons?.({ root: next });
                     }
                     renumberChainRows();
                     next.querySelector(`.lc-cell[data-col="${inp.dataset.col}"]`)?.focus();
@@ -1944,7 +2003,7 @@ buy | bought | bought | membeli</textarea>
                     const spare = rows.find((r) => r.classList.contains('lc-spare'));
                     if (spare) spare.before(newRow); else body.appendChild(newRow);
                     renumberChainRows();
-                    if (window.lucide) window.lucide.createIcons();
+                    window.lucide?.createIcons?.({ root: newRow });
                     newRow.querySelector('.lc-cell')?.focus();
                     Sound.click();
                 });
@@ -1953,60 +2012,82 @@ buy | bought | bought | membeli</textarea>
                 $('lc-tab-design-btn')?.addEventListener('click', () => { setActiveTab('design'); Sound.click(); });
             }
 
+            function syncQuickOrientUI() {
+                const orient = choice('page-orient', 'portrait');
+                document.querySelectorAll('[data-quick-orient]').forEach((btn) => {
+                    const active = btn.getAttribute('data-quick-orient') === orient;
+                    btn.classList.toggle('bg-blue', active);
+                    btn.classList.toggle('text-on-blue', active);
+                    btn.setAttribute('aria-pressed', String(active));
+                });
+            }
+
             function applyPageOrientation() {
                 const orient = choice('page-orient', 'portrait');
                 state.orient = orient;
                 document.documentElement.dataset.orient = orient;
                 if (el.pageStyle) el.pageStyle.textContent = `@page { size: A4 ${orient}; margin: 0; }`;
+                syncQuickOrientUI();
             }
 
-            function isChainSolved(chainIdx) {
-                if (!state.chains.length) return false;
-                for (let c = 0; c < state.colCount - 1; c++) {
-                    const hasSegment = state.userLinks.some((l) => {
-                        if (l.fromCol !== c || l.toCol !== c + 1) return false;
-                        const leftChain = state.columnOrder[c][l.fromVr];
-                        const rightChain = state.columnOrder[c + 1][l.toVr];
-                        return leftChain === chainIdx && rightChain === chainIdx;
-                    });
-                    if (!hasSegment) return false;
+            function getSolvedChainSet() {
+                const solved = new Set();
+                if (!state.chains.length || state.colCount < 2) return solved;
+                const linked = new Set();
+                for (const l of state.userLinks) {
+                    if (l.toCol !== l.fromCol + 1) continue;
+                    const leftChain = state.columnOrder[l.fromCol]?.[l.fromVr];
+                    const rightChain = state.columnOrder[l.toCol]?.[l.toVr];
+                    if (leftChain !== undefined && leftChain === rightChain) {
+                        linked.add(`${l.fromCol}:${leftChain}`);
+                    }
                 }
-                return true;
+                const needed = state.colCount - 1;
+                for (let chainIdx = 0; chainIdx < state.chains.length; chainIdx++) {
+                    let ok = true;
+                    for (let c = 0; c < needed; c++) {
+                        if (!linked.has(`${c}:${chainIdx}`)) { ok = false; break; }
+                    }
+                    if (ok) solved.add(chainIdx);
+                }
+                return solved;
             }
 
             function solvedChainCount() {
-                let count = 0;
-                for (let i = 0; i < state.chains.length; i++) {
-                    if (isChainSolved(i)) count++;
-                }
-                return count;
+                return getSolvedChainSet().size;
             }
 
             function renderChainList() {
-                const solvedTotal = solvedChainCount();
-                el.foundCount.textContent = String(solvedTotal);
+                const solvedSet = getSolvedChainSet();
+                el.foundCount.textContent = String(solvedSet.size);
                 el.totalCount.textContent = String(state.chains.length);
 
                 el.chainList.replaceChildren(...state.chains.map((row, idx) => {
                     const li = document.createElement('li');
                     const btn = document.createElement('button');
                     btn.type = 'button';
-                    const solved = isChainSolved(idx);
+                    btn.dataset.chainIdx = String(idx);
+                    const solved = solvedSet.has(idx);
                     const spot = state.spotlightChain === idx;
                     btn.className = `chain-pill${solved ? ' solved' : ''}${spot ? ' spotlight' : ''}`;
                     btn.textContent = row.map((v) => (v === '—' ? '' : v)).join('  →  ');
                     btn.title = 'Click to spotlight this chain on the board';
-                    btn.addEventListener('click', () => {
-                        state.spotlightChain = state.spotlightChain === idx ? null : idx;
-                        Sound.click();
-                        renderBoard();
-                        renderChainList();
-                        broadcastFullState();
-                    });
                     li.appendChild(btn);
                     return li;
                 }));
             }
+
+            el.chainList?.addEventListener('click', (e) => {
+                const btn = e.target.closest('.chain-pill[data-chain-idx]');
+                if (!btn) return;
+                const idx = parseInt(btn.dataset.chainIdx, 10);
+                if (Number.isNaN(idx)) return;
+                state.spotlightChain = state.spotlightChain === idx ? null : idx;
+                Sound.click();
+                renderBoard();
+                renderChainList();
+                broadcastFullState();
+            });
 
             function highlightSelectionOnBoard() {
                 el.wrapper.querySelectorAll('.conn-card-group').forEach((g) => {
@@ -2030,8 +2111,8 @@ buy | bought | bought | membeli</textarea>
                     el.empty.classList.remove('hidden');
                     return;
                 }
-                state.cardImages = { ...cardImages };
-                state.resolvedImageUrls = { ...resolvedImageUrls };
+                state.cardImages = cardImages;
+                state.resolvedImageUrls = resolvedImageUrls;
                 el.wrapper.innerHTML = buildConnectionSVG(state, { forPrint: false });
                 el.wrapper.classList.toggle('show-answers', state.showAnswers);
                 el.wrapper.classList.remove('hidden');
@@ -2041,8 +2122,8 @@ buy | bought | bought | membeli</textarea>
 
             function preparePrintVersion(asKey = false) {
                 applyPageOrientation();
-                const baseTitle = el.customTitle.value.trim() || 'Line Connect';
-                const baseSub = el.customSubtitle.value.trim() || 'Draw lines from dot to dot to connect the matching forms across each column.';
+                const baseTitle = el.customTitle.value.trim() || DEFAULT_TITLE;
+                const baseSub = el.customSubtitle.value.trim() || DEFAULT_SUBTITLE;
 
                 el.printArea.classList.toggle('print-answer-key', Boolean(asKey));
                 el.printHeading.textContent = baseTitle;
@@ -2057,10 +2138,10 @@ buy | bought | bought | membeli</textarea>
                 }
 
                 if (state.chains.length) {
+                    state.cardImages = cardImages;
+                    state.resolvedImageUrls = resolvedImageUrls;
                     el.printSvg.innerHTML = buildConnectionSVG({
                         ...state,
-                        cardImages: { ...cardImages },
-                        resolvedImageUrls: { ...resolvedImageUrls },
                         spotlightChain: null
                     }, { forPrint: true });
                 } else {
@@ -2096,6 +2177,7 @@ buy | bought | bought | membeli</textarea>
                 state.cardStyle = choice('card-style', 'handout');
                 state.letterCase = choice('letter-case', 'preserve');
                 state.imageMode = choice('image-mode', 'both');
+                state.fontScale = getFontScaleValue();
                 state.showHeaders = el.showHeaders.checked;
                 state.headers = el.headersInput.value.split('|').map((s) => s.trim());
                 state.userLinks = [];
@@ -2228,13 +2310,11 @@ buy | bought | bought | membeli</textarea>
 
             function broadcastFullState() {
                 if (!bc || IS_PLAYER_WINDOW) return;
+                state.cardImages = cardImages;
+                state.resolvedImageUrls = resolvedImageUrls;
                 bc.postMessage({
                     type: 'state-update',
-                    svgHtml: state.chains.length ? buildConnectionSVG({
-                        ...state,
-                        cardImages: { ...cardImages },
-                        resolvedImageUrls: { ...resolvedImageUrls }
-                    }, { forPrint: false }) : '',
+                    svgHtml: state.chains.length ? buildConnectionSVG(state, { forPrint: false }) : '',
                     showAnswers: state.showAnswers,
                     solved: solvedChainCount(),
                     total: state.chains.length,
@@ -2286,7 +2366,26 @@ buy | bought | bought | membeli</textarea>
                 r.addEventListener('change', () => {
                     applyPageOrientation();
                     buildHandout(true, true);
+                    window.__kkWorksheetView?.fit?.();
                 });
+            });
+
+            document.querySelectorAll('[data-quick-orient]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const orient = btn.getAttribute('data-quick-orient') || 'portrait';
+                    setRadio('page-orient', orient);
+                    applyPageOrientation();
+                    buildHandout(true, true);
+                    window.__kkWorksheetView?.fit?.();
+                });
+            });
+
+            el.fontScale?.addEventListener('input', () => {
+                updateFontScaleLabel();
+                renderBoard();
+                preparePrintVersion(false);
+                schedulePersist();
+                broadcastFullState();
             });
 
             el.showHeaders?.addEventListener('change', () => {
@@ -2294,13 +2393,19 @@ buy | bought | bought | membeli</textarea>
                 buildHandout(true, true);
             });
             el.headersInput?.addEventListener('input', () => buildHandout(true, true));
-            el.customTitle?.addEventListener('input', () => { persistState(); preparePrintVersion(false); });
-            el.customSubtitle?.addEventListener('input', () => { persistState(); preparePrintVersion(false); });
+            el.customTitle?.addEventListener('input', () => { schedulePersist(); preparePrintVersion(false); });
+            el.customSubtitle?.addEventListener('input', () => { schedulePersist(); preparePrintVersion(false); });
 
             el.chainsInput?.addEventListener('input', () => {
-                updateRowBadge();
-                renderCardImagesPanel();
-                persistState();
+                const isQuickActive = document.activeElement?.id === 'ws-quick-input';
+                if (!isQuickActive) updateRowBadge();
+                else if (el.rowBadge) {
+                    const c = parseInt(choice('col-count', '2'), 10);
+                    const n = parseChains(el.chainsInput.value, c).length;
+                    el.rowBadge.textContent = `${n} row${n === 1 ? '' : 's'}`;
+                }
+                scheduleCardImagesPanel();
+                schedulePersist();
             });
 
             el.generate?.addEventListener('click', () => {
@@ -2402,29 +2507,39 @@ buy | bought | bought | membeli</textarea>
                 $('helpModal').classList.remove('flex');
             };
             el.helpBtn?.addEventListener('click', () => {
-                $('helpModal').classList.remove('hidden');
-                $('helpModal').classList.add('flex');
-                if (window.lucide) window.lucide.createIcons();
+                const modal = $('helpModal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                window.lucide?.createIcons?.({ root: modal });
             });
             $('help-close-btn')?.addEventListener('click', closeHelp);
             $('help-got-it-btn')?.addEventListener('click', closeHelp);
             $('helpModal')?.addEventListener('click', (e) => { if (e.target === $('helpModal')) closeHelp(); });
 
+            function loadPresetData({ cols, orient, title, subtitle, chains, closeMobile = false }) {
+                lcSetsLib?.detachActiveSet();
+                const safeCols = Math.min(6, Math.max(2, cols || 2));
+                setRadio('col-count', String(safeCols));
+                setRadio('page-orient', orient || (safeCols >= 4 ? 'landscape' : 'portrait'));
+                el.customTitle.value = title || '';
+                el.customSubtitle.value = subtitle || '';
+                el.chainsInput.value = chains;
+                cardImages = {};
+                resolvedImageUrls = {};
+                renderCardImagesPanel();
+                updateColBadge();
+                updateRowBadge();
+                applyPageOrientation();
+                buildHandout(false, false);
+                window.__kkSyncQuick?.();
+                if (closeMobile && window.innerWidth < 768) window.toggleControlPanel(true);
+            }
+
             document.querySelectorAll('[data-preset]').forEach((btn) => {
                 btn.addEventListener('click', () => {
                     const p = PRESETS[btn.dataset.preset];
                     if (!p) return;
-                    lcSetsLib?.detachActiveSet();
-                    setRadio('col-count', String(p.cols));
-                    setRadio('page-orient', p.orient);
-                    el.chainsInput.value = p.chains;
-                    cardImages = {};
-                    resolvedImageUrls = {};
-                    renderCardImagesPanel();
-                    updateColBadge();
-                    updateRowBadge();
-                    applyPageOrientation();
-                    buildHandout(false, false);
+                    loadPresetData(p);
                     showToast(`Loaded "${p.title}"`, 'info');
                 });
             });
@@ -2520,15 +2635,21 @@ speak | spoke | spoken`,
                 onImport(result, opts) {
                     const incoming = result.items || [];
                     if (!incoming.length) return false;
-                    if (result.title) el.customTitle.value = result.title;
-                    if (result.subtitle) el.customSubtitle.value = result.subtitle;
+                    const isAppend = Boolean(opts && opts.append && el.chainsInput.value.trim());
+                    if (isAppend) {
+                        if (result.title) el.customTitle.value = result.title;
+                        if (result.subtitle) el.customSubtitle.value = result.subtitle;
+                    } else {
+                        el.customTitle.value = result.title || '';
+                        el.customSubtitle.value = result.subtitle || '';
+                    }
 
                     const detectedCols = Math.min(6, Math.max(2, result.maxCols || 2));
                     setRadio('col-count', String(detectedCols));
                     if (detectedCols >= 4) setRadio('page-orient', 'landscape');
 
                     const formattedLines = incoming.map((parts) => parts.join(' | ')).join('\n');
-                    if (opts && opts.append && el.chainsInput.value.trim()) {
+                    if (isAppend) {
                         el.chainsInput.value = `${el.chainsInput.value.trim()}\n${formattedLines}`;
                     } else {
                         cardImages = {};
@@ -2541,6 +2662,7 @@ speak | spoke | spoken`,
                     renderCardImagesPanel();
                     applyPageOrientation();
                     buildHandout(false, false);
+                    window.__kkSyncQuick?.();
                     showToast(`Imported ${incoming.length} chains (${detectedCols}-column)`, 'success');
                     return true;
                 }
@@ -2561,19 +2683,13 @@ speak | spoke | spoken`,
                     onSelect: (preset) => {
                         const rows = (preset.chains || []).map((r) => Array.isArray(r) ? r.join(' | ') : String(r)).filter(Boolean);
                         if (!rows.length) return;
-                        lcSetsLib?.detachActiveSet();
-                        const cols = Math.min(6, Math.max(2, preset.colCount || 2));
-                        setRadio('col-count', String(cols));
-                        setRadio('page-orient', cols >= 4 ? 'landscape' : 'portrait');
-                        el.chainsInput.value = rows.join('\n');
-                        cardImages = {};
-                        resolvedImageUrls = {};
-                        renderCardImagesPanel();
-                        updateColBadge();
-                        updateRowBadge();
-                        applyPageOrientation();
-                        buildHandout(false, false);
-                        if (window.innerWidth < 768) window.toggleControlPanel(true);
+                        loadPresetData({
+                            cols: preset.colCount || 2,
+                            title: preset.title || '',
+                            subtitle: preset.subtitle || '',
+                            chains: rows.join('\n'),
+                            closeMobile: true
+                        });
                         showToast(`Loaded "${preset.title}"`, 'success');
                     }
                 });
@@ -2664,6 +2780,14 @@ speak | spoke | spoken`,
                 }
                 $('btn-open-player')?.addEventListener('click', () => {
                     Sound.click();
+                    if (window.KlassKitStudentView) {
+                        window.KlassKitStudentView.broadcast({
+                            appId: 'line-connect',
+                            appTitle: 'Line Connect',
+                            url: location.href
+                        });
+                        return;
+                    }
                     window.open(location.pathname + '?player=1', 'line-connect-student', 'width=1280,height=800,menubar=no,toolbar=no,location=no,status=no');
                 });
                 if (window.lucide) window.lucide.createIcons();
@@ -2730,8 +2854,10 @@ speak | spoke | spoken`,
                     b.setAttribute('aria-pressed', on ? 'true' : 'false');
                 });
                 if (mode === 'custom') {
+                    const prev = cInput.value;
                     if (persist && qInput.value.trim()) pushToSource();
                     consoleEl.classList.remove('kk-quick-collapsed');
+                    if (cInput.value === prev) cInput.dispatchEvent(new Event('input', { bubbles: true }));
                 } else {
                     pullFromSource();
                     setCollapsed(false);
@@ -2932,14 +3058,15 @@ speak | spoke | spoken`,
             setTimeout(() => { if (!qInput.value.trim() && cInput.value.trim()) pullFromSource(); }, 500);
 
             // Inline Edit Mode: click any card on the board to edit its text directly
-            document.getElementById('board-cards-layer')?.addEventListener('click', async (e) => {
+            document.getElementById('svg-wrapper')?.addEventListener('click', (e) => {
                 if (!inlineEditOn) return;
-                const card = e.target.closest('[data-text], .lc-card');
+                const card = e.target.closest('.conn-card-group');
                 if (!card) return;
+                const label = card.querySelector('.conn-card-label');
+                const oldText = (label?.textContent || '').trim();
+                if (!oldText) return;
                 e.stopImmediatePropagation();
                 e.preventDefault();
-                const oldText = (card.dataset.text || card.textContent || '').trim();
-                if (!oldText) return;
                 const nextText = window.prompt(`Edit "${oldText}":`, oldText);
                 if (!nextText || nextText.trim() === oldText) return;
                 cInput.value = cInput.value.split(oldText).join(nextText.trim());

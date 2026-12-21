@@ -23,7 +23,7 @@
     <link rel="stylesheet" href="../../../css/base.css?v=3" />
     <link rel="stylesheet" href="../../../css/components.css?v=3" />
     <link rel="stylesheet" href="../../../css/klasskit-print.css?v=3" />
-    <link rel="stylesheet" href="./style.css?v=5" />
+    <link rel="stylesheet" href="./style.css?v=6" />
 
     <!-- Deferred Runtime Scripts -->
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
@@ -34,7 +34,27 @@
     <script defer src="../../../components/modal-toast.js"></script>
     <script defer src="../../../components/sets-library.js"></script>
     <script defer src="../../../components/bulk-import-modal.js"></script>
-    <script defer src="./script.js?v=5"></script>
+    <script defer src="../../../components/student-view.js"></script>
+    <style>
+        .sv-player-mode #sidebar,
+        .sv-player-mode #kk-ws-toolbar,
+        .sv-player-mode #ws-quick-panel,
+        .sv-player-mode #ws-qc-pill,
+        .sv-player-mode #stage-view-switch,
+        .sv-player-mode #game-dock,
+        .sv-player-mode #toggle-sidebar-btn,
+        .sv-player-mode #sfxToggleBtn,
+        .sv-player-mode #fullscreenBtn,
+        .sv-player-mode #theme-toggle,
+        .sv-player-mode [data-kk-sv-broadcast] { display: none !important; }
+        .sv-player-mode #game-stage-view { padding-top: 1rem !important; pointer-events: none; }
+    </style>
+    <script>
+        if (new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv')) {
+            document.documentElement.classList.add('sv-player-mode');
+        }
+    </script>
+    <script defer src="./script.js?v=6"></script>
     <script defer src="/js/analytics.js"></script>
 </head>
 
@@ -274,13 +294,13 @@
                         </h3>
                         <div class="space-y-1">
                             <label for="sheetTitleInput" class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Worksheet Title</label>
-                            <input type="text" id="sheetTitleInput" value="Secret Code"
+                            <input type="text" id="sheetTitleInput" value="" placeholder="Secret Code"
                                 oninput="App.updateSheetPref('title', this.value)"
                                 class="w-full px-3 py-2 rounded-xl bg-canvas border-2 border-line-muted text-sm font-bold text-ink focus:border-blue outline-none" />
                         </div>
                         <div class="space-y-1">
                             <label for="sheetSubtitleInput" class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Instructions</label>
-                            <input type="text" id="sheetSubtitleInput" value="Use the Decoder Key to crack each secret message and write the answer below."
+                            <input type="text" id="sheetSubtitleInput" value="" placeholder="Use the Decoder Key to crack each secret message and write the answer below."
                                 oninput="App.updateSheetPref('subtitle', this.value)"
                                 class="w-full px-3 py-2 rounded-xl bg-canvas border-2 border-line-muted text-xs font-bold text-ink focus:border-blue outline-none" />
                         </div>
@@ -348,6 +368,11 @@
                     class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-ink-muted hover:text-ink"
                     title="Toggle Sound Effects" aria-label="Toggle sound effects">
                     <span id="sfxIconSlot" class="inline-flex items-center justify-center"><i data-lucide="volume-2" class="w-4 h-4 text-green-ink"></i></span>
+                </button>
+                <button type="button" data-kk-sv-broadcast data-app-id="secret-code" data-app-title="Secret Code"
+                    class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-green-ink"
+                    title="Broadcast to Student View" aria-label="Broadcast to Student View">
+                    <i data-lucide="cast" class="w-4 h-4"></i>
                 </button>
                 <button type="button" id="fullscreenBtn" onclick="toggleFullscreen()"
                     class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-ink-muted hover:text-ink"

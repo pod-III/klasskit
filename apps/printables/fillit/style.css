@@ -666,6 +666,16 @@ body.is-stage-fullscreen .stage-well {
   flex-direction: column;
 }
 
+#print-area.is-landscape {
+  width: 1123px;
+  min-height: 794px;
+}
+
+#print-heading:empty,
+#print-subheading:empty {
+  display: none;
+}
+
 @media screen {
   body > #print-area.hidden {
     display: none !important;

@@ -475,11 +475,17 @@ body {
   display: none !important;
 }
 
-/* Keep the 3 Quick Dock action buttons on one clean row */
+/* Keep the 3 Quick Dock action buttons on one clean row; 4 buttons use a tidy 2x2 grid */
 #ws-quick-panel .kk-qp-actions {
   display: flex;
   flex-wrap: nowrap;
   width: 100%;
+  gap: 0.35rem;
+}
+
+#ws-quick-panel .kk-qp-actions.sc-qp-actions-4 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.35rem;
 }
 
@@ -489,6 +495,45 @@ body {
   padding: 0.35rem 0.5rem;
   font-size: 0.68rem;
   white-space: nowrap;
+}
+
+/* Portrait / Landscape orientation segmented toggle */
+.sc-orient-toggle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem;
+  padding: 0.2rem;
+  border-radius: 0.75rem;
+  background: var(--bg-tertiary);
+  border: 2px solid var(--border-primary);
+}
+
+.sc-orient-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 0.55rem;
+  border: 1.5px solid transparent;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.sc-orient-btn:hover {
+  color: var(--text-primary);
+}
+
+.sc-orient-btn.is-active {
+  background: var(--surface-card);
+  color: var(--text-primary);
+  border-color: var(--border-primary);
+  box-shadow: 0 2px 0 var(--border-primary);
 }
 
 #worksheet-view #sheet-viewport {
@@ -519,6 +564,18 @@ body {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
+}
+
+#print-area.is-landscape {
+  width: 1123px;
+  min-height: 794px;
+  padding: 26px 34px 22px;
+}
+
+.sc-print-empty {
+  text-align: center;
+  color: #64748b;
+  font-weight: 700;
 }
 
 @media screen {
@@ -804,6 +861,12 @@ body {
     background: #ffffff !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
+  }
+
+  body > #print-area.is-landscape {
+    width: 297mm !important;
+    min-height: 210mm !important;
+    padding: 8mm 10mm 7mm !important;
   }
 
   .sc-print-decoder,

@@ -59,15 +59,25 @@
                 <div class="kk-qp-card">
                     <div class="kk-qp-bar">
                         <div class="kk-qp-actions">
+                            <button type="button" id="ws-quick-new-btn" onclick="App.startNewSet()" class="kk-qp-action-btn" title="Start a new blank set">
+                                <i data-lucide="file-plus-2" class="w-3.5 h-3.5 text-green-ink"></i><span>New</span>
+                            </button>
                             <button type="button" id="ws-quick-library-btn" onclick="App.openQuickSetsLibrary()" class="kk-qp-action-btn" title="Open Saved Sets Library">
-                                <i data-lucide="folder-open" class="w-3.5 h-3.5 text-blue-ink"></i><span>Sets Library</span>
+                                <i data-lucide="folder-open" class="w-3.5 h-3.5 text-blue-ink"></i><span>Library</span>
                             </button>
                             <button type="button" id="ws-quick-example-btn" onclick="App.loadQuickExample()" class="kk-qp-action-btn" title="Load an example grammar passage">
                                 <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-ink"></i><span>Example</span>
                             </button>
                             <button type="button" onclick="App.openBulkImport()" class="kk-qp-action-btn" title="Paste List or Copy AI Template">
-                                <i data-lucide="file-up" class="w-3.5 h-3.5 text-pink-ink"></i><span>Paste List</span>
+                                <i data-lucide="file-up" class="w-3.5 h-3.5 text-pink-ink"></i><span>Paste</span>
                             </button>
+                        </div>
+                    </div>
+                    <div class="fx-qp-orient-row" role="group" aria-label="Page orientation">
+                        <span class="fx-qp-orient-label">Page</span>
+                        <div class="fx-qp-orient-pills">
+                            <button type="button" data-orientation="portrait" onclick="App.updateSheetPref('orientation', 'portrait')" class="fx-orient-pill is-active" aria-pressed="true">Portrait</button>
+                            <button type="button" data-orientation="landscape" onclick="App.updateSheetPref('orientation', 'landscape')" class="fx-orient-pill" aria-pressed="false">Landscape</button>
                         </div>
                     </div>
                     <div id="ws-quick-body">
@@ -181,15 +191,22 @@
                         </h3>
                         <div class="space-y-1">
                             <label for="sheetTitleInput" class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Worksheet Title</label>
-                            <input type="text" id="sheetTitleInput" value="Fix-Em: Grammar Detective"
+                            <input type="text" id="sheetTitleInput" value="" placeholder="Fix-Em: Grammar Detective"
                                 oninput="App.updateSheetPref('title', this.value)"
                                 class="w-full px-3 py-2 rounded-xl bg-canvas border-2 border-line-muted text-sm font-bold text-ink focus:border-blue outline-none" />
                         </div>
                         <div class="space-y-1">
                             <label for="sheetSubtitleInput" class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Instructions</label>
-                            <input type="text" id="sheetSubtitleInput" value="Find the grammar mistakes in each passage and write the correct form."
+                            <input type="text" id="sheetSubtitleInput" value="" placeholder="Find the grammar mistakes in each passage and write the correct form."
                                 oninput="App.updateSheetPref('subtitle', this.value)"
                                 class="w-full px-3 py-2 rounded-xl bg-canvas border-2 border-line-muted text-xs font-bold text-ink focus:border-blue outline-none" />
+                        </div>
+                        <div class="space-y-1">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-ink-muted block">Page Orientation</span>
+                            <div class="grid grid-cols-2 gap-1.5" role="group" aria-label="Page orientation">
+                                <button type="button" data-orientation="portrait" onclick="App.updateSheetPref('orientation', 'portrait')" class="fx-orient-pill is-active" aria-pressed="true">Portrait</button>
+                                <button type="button" data-orientation="landscape" onclick="App.updateSheetPref('orientation', 'landscape')" class="fx-orient-pill" aria-pressed="false">Landscape</button>
+                            </div>
                         </div>
                         <div class="grid grid-cols-2 gap-2">
                             <div class="space-y-1">
@@ -338,6 +355,10 @@
                     <button type="button" id="ws-dock-clues" onclick="App.toggleSheetClues()" class="ws-dock-btn" aria-pressed="false" title="Toggle Grammar Clues Box on Worksheet">
                         <i data-lucide="lightbulb" class="w-3.5 h-3.5"></i>
                         <span class="hidden sm:inline">Clues</span>
+                    </button>
+                    <button type="button" id="ws-dock-orientation" onclick="App.toggleOrientation()" class="ws-dock-btn" aria-pressed="false" title="Switch Portrait / Landscape">
+                        <i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i>
+                        <span id="ws-dock-orientation-label" class="hidden sm:inline">Portrait</span>
                     </button>
                     <button type="button" id="ws-dock-key" onclick="App.toggleWorksheetAnswerKey()" class="ws-dock-btn ws-dock-key-btn" aria-pressed="false" title="Toggle Teacher Answer Key Preview">
                         <i data-lucide="key-round" class="w-3.5 h-3.5"></i>

@@ -33,6 +33,9 @@
         }
     ];
 
+    var DEFAULT_SHEET_TITLE = 'Fix-Em: Grammar Detective';
+    var DEFAULT_SHEET_SUBTITLE = 'Find the grammar mistakes in each passage and write the correct form.';
+
     var state = {
         setName: 'A1 English Starter',
         passages: [],
@@ -43,8 +46,9 @@
         studioTab: 'passages',
         quickCollapsed: false,
         sheetPrefs: {
-            title: 'Fix-Em: Grammar Detective',
-            subtitle: 'Find the grammar mistakes in each passage and write the correct form.',
+            title: '',
+            subtitle: '',
+            orientation: 'portrait',
             errorStyle: 'natural',
             textSize: 'standard',
             showErrorCount: true,
@@ -64,11 +68,14 @@
     var setsLib = null;
     var bulkModal = null;
     var isHydrating = false;
+    var editorDirty = false;
     var confirmActionCallback = null;
     var toastTimer = null;
     var fitRaf = null;
     var isPrinting = false;
     var sheetEls = null;
+    var pageStyleEl = null;
+    var orientButtons = null;
 
     function $(id) {
         return document.getElementById(id);
@@ -227,10 +234,16 @@
     }
 
     function countValidErrors(passages) {
-        return (passages || []).reduce(function (sum, p) {
-            if (!p || !Array.isArray(p.errors)) return sum;
-            return sum + p.errors.filter(function (e) { return e.errorText && e.errorText.trim(); }).length;
-        }, 0);
+        var total = 0;
+        var list = passages || [];
+        for (var i = 0; i < list.length; i++) {
+            var errs = list[i] && list[i].errors;
+            if (!Array.isArray(errs)) continue;
+            for (var j = 0; j < errs.length; j++) {
+                if (errs[j] && errs[j].errorText && errs[j].errorText.trim()) total++;
+            }
+        }
+        return total;
     }
 
     function isErrorInPassage(passageText, errorText) {
@@ -453,6 +466,7 @@
         var normalized = (rawPassages || []).map(normalizePassage).filter(Boolean);
         state.passages = normalized.length > 0 ? normalized : [makeDefaultPassage()];
         state.editorPassages = clonePassages(state.passages);
+        editorDirty = false;
         if (!opts || opts.dirty !== false) markWorkspaceDirty();
         if (!opts || opts.syncQuick !== false) syncQuickInputFromPassages();
         renderEditorList();
@@ -484,6 +498,29 @@
         } catch (e) { /* ignore */ }
     }
 
+    function resetSheetHeader(titleVal, subtitleVal) {
+        state.sheetPrefs.title = typeof titleVal === 'string' ? titleVal : '';
+        state.sheetPrefs.subtitle = typeof subtitleVal === 'string' ? subtitleVal : '';
+        saveSheetPrefs();
+        syncSheetPrefInputs();
+    }
+
+    function applyPrintOrientation() {
+        var isLandscape = state.sheetPrefs.orientation === 'landscape';
+        var printArea = (sheetEls && sheetEls.printArea) || $('print-area');
+        if (printArea) printArea.classList.toggle('is-landscape', isLandscape);
+
+        if (!pageStyleEl) {
+            pageStyleEl = $('kk-print-page-style');
+            if (!pageStyleEl) {
+                pageStyleEl = document.createElement('style');
+                pageStyleEl.id = 'kk-print-page-style';
+                document.head.appendChild(pageStyleEl);
+            }
+        }
+        pageStyleEl.textContent = '@page { size: A4 ' + (isLandscape ? 'landscape' : 'portrait') + '; margin: 10mm; }';
+    }
+
     function loadSheetPrefs() {
         try {
             var raw = localStorage.getItem(PREFS_KEY);
@@ -491,40 +528,76 @@
             var parsed = JSON.parse(raw);
             if (parsed && typeof parsed === 'object') {
                 Object.assign(state.sheetPrefs, parsed);
+                state.sheetPrefs.orientation = parsed.orientation === 'landscape' ? 'landscape' : 'portrait';
+                if (typeof state.sheetPrefs.title !== 'string') state.sheetPrefs.title = '';
+                if (typeof state.sheetPrefs.subtitle !== 'string') state.sheetPrefs.subtitle = '';
             }
         } catch (e) { /* ignore */ }
     }
 
     function syncSheetPrefInputs() {
         var sp = state.sheetPrefs;
-        if ($('sheetTitleInput')) $('sheetTitleInput').value = sp.title || '';
-        if ($('sheetSubtitleInput')) $('sheetSubtitleInput').value = sp.subtitle || '';
-        if ($('sheetErrorStyle')) $('sheetErrorStyle').value = sp.errorStyle || 'natural';
-        if ($('sheetTextSize')) $('sheetTextSize').value = sp.textSize || 'standard';
-        if ($('sheetCountToggle')) $('sheetCountToggle').checked = Boolean(sp.showErrorCount);
-        if ($('sheetLinesToggle')) $('sheetLinesToggle').checked = Boolean(sp.showLines);
-        if ($('sheetCluesToggle')) $('sheetCluesToggle').checked = Boolean(sp.showClues);
-        if ($('sheetAnswerKeyToggle')) $('sheetAnswerKeyToggle').checked = Boolean(sp.answerKey);
+        var titleEl = $('sheetTitleInput');
+        var subtitleEl = $('sheetSubtitleInput');
+        var errStyleEl = $('sheetErrorStyle');
+        var textSizeEl = $('sheetTextSize');
+        var countEl = $('sheetCountToggle');
+        var linesEl = $('sheetLinesToggle');
+        var cluesEl = $('sheetCluesToggle');
+        var keyEl = $('sheetAnswerKeyToggle');
+        var clueModeEl = $('sheetClueMode');
+        var dockLines = $('ws-dock-lines');
+        var dockClues = $('ws-dock-clues');
+        var dockKey = $('ws-dock-key');
+        var dockOrient = $('ws-dock-orientation');
+        var dockOrientLabel = $('ws-dock-orientation-label');
 
-        if ($('sheetClueMode')) {
+        if (titleEl && titleEl.value !== (sp.title || '')) titleEl.value = sp.title || '';
+        if (subtitleEl && subtitleEl.value !== (sp.subtitle || '')) subtitleEl.value = sp.subtitle || '';
+        if (errStyleEl) errStyleEl.value = sp.errorStyle || 'natural';
+        if (textSizeEl) textSizeEl.value = sp.textSize || 'standard';
+        if (countEl) countEl.checked = Boolean(sp.showErrorCount);
+        if (linesEl) linesEl.checked = Boolean(sp.showLines);
+        if (cluesEl) cluesEl.checked = Boolean(sp.showClues);
+        if (keyEl) keyEl.checked = Boolean(sp.answerKey);
+
+        if (clueModeEl) {
             var mode = 'none';
             if (sp.showLines && sp.showClues) mode = 'both';
             else if (sp.showLines) mode = 'lines';
             else if (sp.showClues) mode = 'clues';
-            $('sheetClueMode').value = mode;
+            clueModeEl.value = mode;
         }
 
-        if ($('ws-dock-lines')) {
-            $('ws-dock-lines').classList.toggle('is-active', Boolean(sp.showLines));
-            $('ws-dock-lines').setAttribute('aria-pressed', sp.showLines ? 'true' : 'false');
+        if (dockLines) {
+            dockLines.classList.toggle('is-active', Boolean(sp.showLines));
+            dockLines.setAttribute('aria-pressed', sp.showLines ? 'true' : 'false');
         }
-        if ($('ws-dock-clues')) {
-            $('ws-dock-clues').classList.toggle('is-active', Boolean(sp.showClues));
-            $('ws-dock-clues').setAttribute('aria-pressed', sp.showClues ? 'true' : 'false');
+        if (dockClues) {
+            dockClues.classList.toggle('is-active', Boolean(sp.showClues));
+            dockClues.setAttribute('aria-pressed', sp.showClues ? 'true' : 'false');
         }
-        if ($('ws-dock-key')) {
-            $('ws-dock-key').classList.toggle('is-active', Boolean(sp.answerKey));
-            $('ws-dock-key').setAttribute('aria-pressed', sp.answerKey ? 'true' : 'false');
+        if (dockKey) {
+            dockKey.classList.toggle('is-active', Boolean(sp.answerKey));
+            dockKey.setAttribute('aria-pressed', sp.answerKey ? 'true' : 'false');
+        }
+
+        var isLandscape = sp.orientation === 'landscape';
+        if (dockOrient) {
+            dockOrient.classList.toggle('is-active', isLandscape);
+            dockOrient.setAttribute('aria-pressed', isLandscape ? 'true' : 'false');
+        }
+        if (dockOrientLabel) {
+            dockOrientLabel.textContent = isLandscape ? 'Landscape' : 'Portrait';
+        }
+        if (!orientButtons) {
+            orientButtons = document.querySelectorAll('[data-orientation]');
+        }
+        for (var i = 0; i < orientButtons.length; i++) {
+            var btn = orientButtons[i];
+            var on = btn.getAttribute('data-orientation') === (isLandscape ? 'landscape' : 'portrait');
+            btn.classList.toggle('is-active', on);
+            btn.setAttribute('aria-pressed', on ? 'true' : 'false');
         }
     }
 
@@ -578,7 +651,11 @@
                 isHydrating = true;
                 try {
                     state.setName = 'New Grammar Set';
+                    resetSheetHeader('', '');
                     applyPassages([makeDefaultPassage()], { dirty: false });
+                    var qInput = $('ws-quick-input');
+                    if (qInput) qInput.value = '';
+                    updateQuickCountLabel();
                 } finally {
                     isHydrating = false;
                 }
@@ -730,8 +807,9 @@
         var vh = viewport.clientHeight - padY - 24;
         if (vw <= 0 || vh <= 0) return;
 
-        var sheetW = printArea.offsetWidth || 794;
-        var sheetH = printArea.offsetHeight || printArea.scrollHeight || 1123;
+        var isLandscape = state.sheetPrefs.orientation === 'landscape';
+        var sheetW = printArea.offsetWidth || (isLandscape ? 1123 : 794);
+        var sheetH = printArea.offsetHeight || printArea.scrollHeight || (isLandscape ? 794 : 1123);
         var scale = Math.min(1, vw / sheetW, vh / sheetH);
         if (!isFinite(scale) || scale <= 0) scale = 0.25;
         scaled.style.width = sheetW + 'px';
@@ -866,12 +944,16 @@
             if (wordCount === 0 || candidates.length === 0) return;
             var targetCount = Math.max(1, Math.min(4, Math.round(wordCount * 0.14)));
             var step = Math.max(1, Math.floor(candidates.length / targetCount));
+            if (!Array.isArray(p.errors)) p.errors = [];
             var picked = 0;
             for (var i = 0; i < candidates.length && picked < targetCount; i += step) {
-                if (toggleWordError(pIdx, candidates[i].text, true)) {
-                    picked += 1;
-                    changed = true;
-                }
+                var w = candidates[i].text;
+                var lw = w.toLowerCase();
+                if (existing.has(lw)) continue;
+                existing.add(lw);
+                p.errors.push({ errorText: w, correction: '', explanation: '' });
+                picked += 1;
+                changed = true;
             }
         });
         if (changed) {
@@ -944,7 +1026,7 @@
                     '</button>';
                 }
                 if (tok.type === 'space') {
-                    return RE_NEWLINE.test(tok.text) ? '<br>' : ' ';
+                    return tok.text.indexOf('\n') >= 0 ? '<br>' : ' ';
                 }
                 return '<span class="text-ink-muted">' + escapeHTML(tok.text) + '</span>';
             }).join('');
@@ -1029,8 +1111,9 @@
         var cluesEl = $('print-clues-box');
         var sp = state.sheetPrefs;
 
-        if (headingEl) headingEl.textContent = (sp.title && sp.title.trim()) || 'Fix-Em: Grammar Detective';
-        if (subheadingEl) subheadingEl.textContent = (sp.subtitle && sp.subtitle.trim()) || 'Find the grammar mistakes in each passage and write the correct form.';
+        applyPrintOrientation();
+        if (headingEl) headingEl.textContent = (sp.title && sp.title.trim()) || DEFAULT_SHEET_TITLE;
+        if (subheadingEl) subheadingEl.textContent = (sp.subtitle && sp.subtitle.trim()) || DEFAULT_SHEET_SUBTITLE;
         if (badgeEl) {
             badgeEl.hidden = !sp.answerKey;
             badgeEl.classList.toggle('hidden', !sp.answerKey);
@@ -1145,9 +1228,9 @@
                 buildFromQuickInput(true);
             }
         } else if (prev === 'custom' && mode === 'quick') {
-            if (state.editorPassages.length > 0 &&
-                JSON.stringify(state.editorPassages) !== JSON.stringify(state.passages)) {
+            if (editorDirty && state.editorPassages.length > 0) {
                 state.passages = clonePassages(state.editorPassages);
+                editorDirty = false;
                 renderWorksheet();
             }
             syncQuickInputFromPassages();
@@ -1204,6 +1287,27 @@
     function openQuickSetsLibrary() {
         if (setsLib && typeof setsLib.openLibrary === 'function') {
             setsLib.openLibrary();
+        }
+    }
+
+    function startNewSet() {
+        var doNew = function () {
+            if (setsLib && typeof setsLib.createNew === 'function') {
+                setsLib.createNew();
+                return;
+            }
+            state.setName = 'New Grammar Set';
+            resetSheetHeader('', '');
+            applyPassages([makeDefaultPassage()], { dirty: false });
+            var qInput = $('ws-quick-input');
+            if (qInput) qInput.value = '';
+            updateQuickCountLabel();
+            showToast('Started a new blank set', 'file-plus-2');
+        };
+        if (state.passages.some(isPassageValid)) {
+            openConfirm('Start New Set?', 'Clear the current worksheet and start a fresh blank set?', 'New Set', doNew);
+        } else {
+            doNew();
         }
     }
 
@@ -1339,28 +1443,33 @@
     function updateEditorField(pIdx, field, val) {
         if (!state.editorPassages[pIdx]) return;
         state.editorPassages[pIdx][field] = val;
+        editorDirty = true;
     }
 
     function updateEditorError(pIdx, eIdx, field, val) {
         if (!state.editorPassages[pIdx] || !state.editorPassages[pIdx].errors[eIdx]) return;
         state.editorPassages[pIdx].errors[eIdx][field] = val;
+        editorDirty = true;
     }
 
     function addEditorError(pIdx) {
         if (!state.editorPassages[pIdx]) return;
         if (!Array.isArray(state.editorPassages[pIdx].errors)) state.editorPassages[pIdx].errors = [];
         state.editorPassages[pIdx].errors.push({ errorText: '', correction: '', explanation: '' });
+        editorDirty = true;
         renderEditorList();
     }
 
     function removeEditorError(pIdx, eIdx) {
         if (!state.editorPassages[pIdx] || !Array.isArray(state.editorPassages[pIdx].errors)) return;
         state.editorPassages[pIdx].errors.splice(eIdx, 1);
+        editorDirty = true;
         renderEditorList();
     }
 
     function addNewPassage() {
         state.editorPassages.push(makeDefaultPassage());
+        editorDirty = true;
         renderEditorList();
     }
 
@@ -1370,6 +1479,7 @@
         } else {
             state.editorPassages.splice(pIdx, 1);
         }
+        editorDirty = true;
         renderEditorList();
     }
 
@@ -1416,6 +1526,10 @@
         renderWorksheet();
     }
 
+    function toggleOrientation() {
+        updateSheetPref('orientation', state.sheetPrefs.orientation === 'landscape' ? 'portrait' : 'landscape');
+    }
+
     function toggleWorksheetAnswerKey() {
         state.sheetPrefs.answerKey = !state.sheetPrefs.answerKey;
         saveSheetPrefs();
@@ -1449,6 +1563,7 @@
             onImport: function (result) {
                 var imported = (result && result.passages) ? result.passages : [];
                 if (imported.length === 0) return;
+                resetSheetHeader(result && result.title, result && result.subtitle);
                 applyPassages(imported);
                 setStageView('worksheet');
                 showToast('Imported ' + state.passages.length + ' passage(s)!', 'file-up');
@@ -1642,6 +1757,7 @@
         openCustomSettings: openCustomSettings,
         toggleDockQuickCustom: toggleDockQuickCustom,
         openQuickSetsLibrary: openQuickSetsLibrary,
+        startNewSet: startNewSet,
         loadQuickExample: loadQuickExample,
         openBulkImport: openBulkImport,
         loadPreset: loadPreset,
@@ -1660,6 +1776,7 @@
         setSheetClueMode: setSheetClueMode,
         toggleSheetLines: toggleSheetLines,
         toggleSheetClues: toggleSheetClues,
+        toggleOrientation: toggleOrientation,
         toggleWorksheetAnswerKey: toggleWorksheetAnswerKey,
         exportJSON: exportJSON,
         importJSON: importJSON,

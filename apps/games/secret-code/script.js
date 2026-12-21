@@ -8,6 +8,8 @@
     'use strict';
 
     const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    const DEFAULT_SHEET_TITLE = 'Secret Code';
+    const DEFAULT_SHEET_SUBTITLE = 'Use the Decoder Key to crack each secret message and write the answer below.';
     const LS_KEY_THEME = 'theme_secret-code';
     const LS_KEY_SFX = 'kk_mute';
     const UI_MODE_KEY = 'kk_secret_code_mode';
@@ -122,8 +124,9 @@
     };
 
     let sheetPrefs = {
-        title: 'Secret Code',
-        subtitle: 'Use the Decoder Key to crack each secret message and write the answer below.',
+        title: '',
+        subtitle: '',
+        orientation: 'portrait', // 'portrait' | 'landscape'
         blankStyle: 'box', // 'box' | 'line' | 'first-letter'
         textSize: 'standard', // 'compact' | 'standard' | 'large'
         showDecoder: true,
@@ -131,6 +134,7 @@
         answerKey: false
     };
 
+    let puzzleInputs = [];
     let setsLib = null;
     let isHydrating = false;
     let bulkImportModal = null;
@@ -246,6 +250,15 @@
             .join('\n');
     }
 
+    function missionsEqual(a, b) {
+        if (a === b) return true;
+        if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+        for (let i = 0; i < a.length; i++) {
+            if (a[i].text !== b[i].text || a[i].clue !== b[i].clue) return false;
+        }
+        return true;
+    }
+
     function debounce(fn, ms) {
         let timer = 0;
         return (...args) => {
@@ -299,12 +312,15 @@
 
     // ==================== CIPHER ENGINE ====================
     function isCipherLetter(char) {
-        return ALPHABET.indexOf(char) !== -1;
+        if (!char || char.length !== 1) return false;
+        const code = char.charCodeAt(0);
+        return code >= 65 && code <= 90;
     }
 
     function encodeChar(char, mode = cipherMode, shift = currentShift) {
-        const idx = ALPHABET.indexOf(char);
-        if (idx === -1) return char;
+        if (!char || char.length !== 1) return char;
+        const idx = char.charCodeAt(0) - 65;
+        if (idx < 0 || idx > 25) return char;
         if (mode === 'number') return String(idx + 1);
         if (mode === 'atbash') return ALPHABET[25 - idx];
         return ALPHABET[(idx + shift) % 26];
@@ -352,6 +368,8 @@
     function saveSheetPrefs() {
         try { localStorage.setItem(SHEET_PREFS_KEY, JSON.stringify(sheetPrefs)); } catch (_) { /* ignore */ }
     }
+
+    const saveSheetPrefsDebounced = debounce(saveSheetPrefs, 180);
 
     function saveGamePrefs() {
         try { localStorage.setItem(GAME_PREFS_KEY, JSON.stringify(gamePrefs)); } catch (_) { /* ignore */ }
@@ -568,7 +586,7 @@
             renderEditorList();
         } else if (prev === 'custom' && mode === 'quick') {
             const cleaned = cloneMissions(editorMissions).filter((m) => m.text);
-            if (cleaned.length > 0 && JSON.stringify(cleaned) !== JSON.stringify(missions)) {
+            if (cleaned.length > 0 && !missionsEqual(cleaned, missions)) {
                 applyMissions(cleaned, { syncQuick: true, resetRound: false, silent: true });
             } else {
                 syncQuickInputFromMissions();
@@ -841,7 +859,7 @@
 
     function applyEditorChangesSilent() {
         const cleaned = cloneMissions(editorMissions).filter((m) => m.text);
-        if (cleaned.length > 0 && JSON.stringify(cleaned) !== JSON.stringify(missions)) {
+        if (cleaned.length > 0 && !missionsEqual(cleaned, missions)) {
             missions = cleaned;
             syncQuickInputFromMissions();
             renderWorksheet();
@@ -849,18 +867,20 @@
         }
     }
 
-    async function promptClearAll() {
-        const ok = await askConfirm('Clear All Missions?', 'This will remove all current secret messages from the stage.', {
-            variant: 'danger',
-            confirmText: 'Clear All',
-            icon: 'trash-2'
-        });
-        if (!ok) return;
+    function resetSheetHeader() {
+        sheetPrefs.title = '';
+        sheetPrefs.subtitle = '';
+        saveSheetPrefs();
+        syncSheetPrefControls();
+    }
+
+    function clearWorkspaceState() {
         isHydrating = true;
         try {
             missions = [];
             editorMissions = [];
             currentRoundIndex = -1;
+            resetSheetHeader();
             syncQuickInputFromMissions();
             resetRevealState(true);
             renderEmptyState();
@@ -870,6 +890,35 @@
         } finally {
             isHydrating = false;
         }
+    }
+
+    async function startNewSet() {
+        const qVal = $('ws-quick-input')?.value.trim() || '';
+        const hasContent = missions.length > 0 || editorMissions.some((m) => m.text) || qVal.length > 0;
+        if (hasContent) {
+            const ok = await askConfirm('Start New Set?', 'This will clear the current missions and reset the worksheet title and instructions.', {
+                variant: 'primary',
+                confirmText: 'New Set',
+                icon: 'file-plus-2'
+            });
+            if (!ok) return;
+        }
+        clearWorkspaceState();
+        if (setsLib) {
+            setsLib.detachActiveSet();
+            setsLib.markDirty({ immediateCloud: true });
+        }
+        toast('Started a blank set', 'info', 1600);
+    }
+
+    async function promptClearAll() {
+        const ok = await askConfirm('Clear All Missions?', 'This will remove all current secret messages from the stage.', {
+            variant: 'danger',
+            confirmText: 'Clear All',
+            icon: 'trash-2'
+        });
+        if (!ok) return;
+        clearWorkspaceState();
         if (setsLib) {
             setsLib.detachActiveSet();
             setsLib.markDirty({ immediateCloud: true });
@@ -974,10 +1023,17 @@
                     return { items, warnings: [], badges };
                 },
                 onImport(result, optionValues) {
-                    const next = optionValues.replaceExisting || missions.length === 0
+                    const isReplacing = Boolean(optionValues.replaceExisting) || missions.length === 0;
+                    const next = isReplacing
                         ? result.items
                         : missions.concat(result.items);
-                    applyMissions(next, { syncQuick: true, resetRound: optionValues.replaceExisting });
+                    if (isReplacing) {
+                        sheetPrefs.title = typeof result.title === 'string' ? result.title.trim() : '';
+                        sheetPrefs.subtitle = typeof result.subtitle === 'string' ? result.subtitle.trim() : '';
+                        saveSheetPrefs();
+                        syncSheetPrefControls();
+                    }
+                    applyMissions(next, { syncQuick: true, resetRound: Boolean(optionValues.replaceExisting) });
                     toast(`Imported ${result.items.length} missions!`, 'success', 1800);
                 }
             });
@@ -1074,6 +1130,11 @@
         const row2 = document.createElement('div');
         row2.className = 'flex w-full gap-1 sm:gap-1.5 justify-center';
 
+        const frag1 = document.createDocumentFragment();
+        const frag2 = document.createDocumentFragment();
+        const isNum = cipherMode === 'number';
+        const topClass = isNum ? 'font-mono text-[11px] sm:text-xs' : 'font-heading text-xs sm:text-sm';
+
         for (let i = 0; i < ALPHABET.length; i++) {
             const plainChar = ALPHABET[i];
             const cipherVal = encodeChar(plainChar);
@@ -1083,18 +1144,15 @@
             card.className = 'decoder-card flex flex-col border-2 border-line rounded-lg shadow-hard-xs overflow-hidden flex-1 max-w-[2.75rem] p-0 bg-card';
             card.setAttribute('aria-label', `${cipherVal} equals ${plainChar}`);
             card.innerHTML = `
-                <div class="w-full h-6 sm:h-7 bg-pink text-on-pink flex items-center justify-center ${cipherMode === 'number' ? 'font-mono text-[11px] sm:text-xs' : 'font-heading text-xs sm:text-sm'} font-bold border-b-2 border-line">${cipherVal}</div>
+                <div class="w-full h-6 sm:h-7 bg-pink text-on-pink flex items-center justify-center ${topClass} font-bold border-b-2 border-line">${cipherVal}</div>
                 <div class="w-full h-6 sm:h-7 bg-orange text-on-orange flex items-center justify-center font-heading font-bold text-xs sm:text-sm">${plainChar}</div>
             `;
-            card.addEventListener('click', () => {
-                AudioFX.click();
-                applyHighlightCode(activeHighlightCode === cipherVal ? null : cipherVal);
-            });
-            if (i < 13) row1.appendChild(card);
-            else row2.appendChild(card);
+            if (i < 13) frag1.appendChild(card);
+            else frag2.appendChild(card);
         }
-        strip.appendChild(row1);
-        strip.appendChild(row2);
+        row1.appendChild(frag1);
+        row2.appendChild(frag2);
+        strip.replaceChildren(row1, row2);
     }
 
     window.toggleDecoder = function () {
@@ -1162,6 +1220,7 @@
     function renderEmptyState() {
         $('emptyState')?.classList.remove('hidden');
         $('missionMetaBar')?.classList.add('hidden');
+        puzzleInputs = [];
         if ($('puzzleContainer')) $('puzzleContainer').innerHTML = '';
         ['revealBtn', 'hintBtn', 'speakBtn', 'resetMissionBtn', 'checkBtn'].forEach((id) => {
             if ($(id)) $(id).disabled = true;
@@ -1212,16 +1271,27 @@
     function updateSolvedProgress() {
         const pill = $('solvedProgressPill');
         if (!pill) return;
-        const inputs = Array.from(document.querySelectorAll('#puzzleContainer .decode-input'));
-        const correct = inputs.filter((inp) => inp.value.toUpperCase() === inp.dataset.answer).length;
-        pill.textContent = `${correct} / ${inputs.length}`;
+        let correct = 0;
+        for (let i = 0; i < puzzleInputs.length; i++) {
+            const inp = puzzleInputs[i];
+            if (inp.value.toUpperCase() === inp.dataset.answer) correct++;
+        }
+        pill.textContent = `${correct} / ${puzzleInputs.length}`;
     }
 
     function checkAllDecoded(forceToast = false) {
-        const inputs = Array.from(document.querySelectorAll('#puzzleContainer .decode-input'));
         updateSolvedProgress();
-        if (inputs.length === 0) return false;
-        const allSolved = inputs.every((inp) => inp.value.toUpperCase() === inp.dataset.answer);
+        if (puzzleInputs.length === 0) return false;
+        let allSolved = true;
+        let wrongCount = 0;
+        for (let i = 0; i < puzzleInputs.length; i++) {
+            const inp = puzzleInputs[i];
+            const val = inp.value.toUpperCase();
+            if (val !== inp.dataset.answer) {
+                allSolved = false;
+                if (val) wrongCount++;
+            }
+        }
         if (allSolved && !isRevealed) {
             AudioFX.win();
             if (typeof confetti === 'function') {
@@ -1229,7 +1299,6 @@
             }
             toast('Mission Decoded!', 'success', 2400);
         } else if (forceToast) {
-            const wrongCount = inputs.filter((inp) => inp.value && inp.value.toUpperCase() !== inp.dataset.answer).length;
             if (wrongCount > 0) toast(`${wrongCount} ${wrongCount === 1 ? 'letter needs' : 'letters need'} another look`, 'warning', 1800);
             else toast('Keep cracking the code!', 'info', 1600);
         }
@@ -1237,21 +1306,22 @@
     }
 
     function checkCurrentMission() {
-        const inputs = Array.from(document.querySelectorAll('#puzzleContainer .decode-input'));
-        inputs.forEach((inp) => {
+        for (let i = 0; i < puzzleInputs.length; i++) {
+            const inp = puzzleInputs[i];
             const val = inp.value.toUpperCase();
             inp.classList.remove('is-correct', 'is-wrong');
-            if (!val) return;
+            if (!val) continue;
             inp.classList.add(val === inp.dataset.answer ? 'is-correct' : 'is-wrong');
-        });
+        }
         checkAllDecoded(true);
     }
 
     function resetCurrentInputs() {
-        document.querySelectorAll('#puzzleContainer .decode-input').forEach((inp) => {
+        for (let i = 0; i < puzzleInputs.length; i++) {
+            const inp = puzzleInputs[i];
             inp.value = '';
             inp.classList.remove('is-correct', 'is-wrong', 'is-highlighted');
-        });
+        }
         applyHighlightCode(null);
         resetRevealState(true);
         updateSolvedProgress();
@@ -1262,7 +1332,6 @@
         const container = $('puzzleContainer');
         if (!container) return;
         const m = normalizeMission(missionObj);
-        container.innerHTML = '';
 
         // Clue pill
         const cluePill = $('missionCluePill');
@@ -1276,6 +1345,9 @@
             }
         }
 
+        const nextInputs = [];
+        const frag = document.createDocumentFragment();
+        const isNumber = cipherMode === 'number';
         const words = m.text.split(' ').filter(Boolean);
         words.forEach((word) => {
             const wordDiv = document.createElement('div');
@@ -1297,7 +1369,7 @@
                 const tile = document.createElement('button');
                 tile.type = 'button';
                 tile.dataset.code = encrypted;
-                tile.className = `cipher-tile ${cipherMode === 'number' ? 'is-number' : ''}`;
+                tile.className = isNumber ? 'cipher-tile is-number' : 'cipher-tile';
                 tile.textContent = encrypted;
                 tile.title = 'Click to highlight matching codes';
 
@@ -1309,79 +1381,115 @@
                 input.className = 'decode-input';
                 input.dataset.answer = char;
                 input.dataset.code = encrypted;
+                input.dataset.inputIdx = String(nextInputs.length);
                 input.setAttribute('aria-label', `Decode ${encrypted}`);
 
-                tile.addEventListener('click', () => {
-                    AudioFX.click();
-                    applyHighlightCode(encrypted);
-                    input.focus();
-                });
-
-                input.addEventListener('focus', () => applyHighlightCode(encrypted));
-
-                input.addEventListener('input', (e) => {
-                    const val = e.target.value.toUpperCase().replace(/[^A-Z]/g, '');
-                    e.target.value = val;
-                    e.target.classList.remove('is-correct', 'is-wrong');
-                    if (!val) {
-                        updateSolvedProgress();
-                        return;
-                    }
-
-                    if (gamePrefs.autoCheck) {
-                        if (val === char) {
-                            e.target.classList.add('is-correct');
-                            AudioFX.correct();
-                            const all = Array.from(document.querySelectorAll('#puzzleContainer .decode-input'));
-                            const idx = all.indexOf(e.target);
-                            const nextEmpty = all.slice(idx + 1).find((el) => !el.classList.contains('is-correct'));
-                            if (nextEmpty) nextEmpty.focus();
-                            checkAllDecoded(false);
-                        } else {
-                            e.target.classList.add('is-wrong');
-                            AudioFX.wrong();
-                            updateSolvedProgress();
-                        }
-                    } else {
-                        const all = Array.from(document.querySelectorAll('#puzzleContainer .decode-input'));
-                        const idx = all.indexOf(e.target);
-                        if (idx + 1 < all.length) all[idx + 1].focus();
-                        updateSolvedProgress();
-                    }
-                });
-
-                input.addEventListener('keydown', (e) => {
-                    const all = Array.from(document.querySelectorAll('#puzzleContainer .decode-input'));
-                    const idx = all.indexOf(e.target);
-                    if (e.key === 'Backspace' && !e.target.value && idx > 0) {
-                        all[idx - 1].focus();
-                    } else if (e.key === 'ArrowRight' && idx + 1 < all.length) {
-                        e.preventDefault();
-                        all[idx + 1].focus();
-                    } else if (e.key === 'ArrowLeft' && idx > 0) {
-                        e.preventDefault();
-                        all[idx - 1].focus();
-                    }
-                });
-
+                nextInputs.push(input);
                 charDiv.appendChild(tile);
                 charDiv.appendChild(input);
                 wordDiv.appendChild(charDiv);
             }
-            container.appendChild(wordDiv);
+            frag.appendChild(wordDiv);
         });
+
+        puzzleInputs = nextInputs;
+        container.replaceChildren(frag);
 
         if ($('revealedText')) $('revealedText').textContent = m.text;
         updateSolvedProgress();
     }
 
+    function bindDelegatedListeners() {
+        const strip = $('decoderStrip');
+        if (strip) {
+            strip.addEventListener('click', (e) => {
+                const card = e.target.closest('.decoder-card');
+                if (!card) return;
+                const code = card.dataset.code;
+                AudioFX.click();
+                applyHighlightCode(activeHighlightCode === code ? null : code);
+            });
+        }
+
+        const container = $('puzzleContainer');
+        if (!container) return;
+
+        container.addEventListener('click', (e) => {
+            const tile = e.target.closest('.cipher-tile');
+            if (!tile) return;
+            AudioFX.click();
+            applyHighlightCode(tile.dataset.code);
+            const inp = tile.nextElementSibling;
+            if (inp && inp.classList.contains('decode-input')) inp.focus();
+        });
+
+        container.addEventListener('focusin', (e) => {
+            const inp = e.target;
+            if (inp && inp.classList && inp.classList.contains('decode-input')) {
+                applyHighlightCode(inp.dataset.code);
+            }
+        });
+
+        container.addEventListener('input', (e) => {
+            const inp = e.target;
+            if (!inp || !inp.classList || !inp.classList.contains('decode-input')) return;
+            const val = inp.value.toUpperCase().replace(/[^A-Z]/g, '');
+            inp.value = val;
+            inp.classList.remove('is-correct', 'is-wrong');
+            if (!val) {
+                updateSolvedProgress();
+                return;
+            }
+            const idx = Number(inp.dataset.inputIdx);
+            if (gamePrefs.autoCheck) {
+                if (val === inp.dataset.answer) {
+                    inp.classList.add('is-correct');
+                    AudioFX.correct();
+                    for (let i = idx + 1; i < puzzleInputs.length; i++) {
+                        if (!puzzleInputs[i].classList.contains('is-correct')) {
+                            puzzleInputs[i].focus();
+                            break;
+                        }
+                    }
+                    checkAllDecoded(false);
+                } else {
+                    inp.classList.add('is-wrong');
+                    AudioFX.wrong();
+                    updateSolvedProgress();
+                }
+            } else {
+                if (idx + 1 < puzzleInputs.length) puzzleInputs[idx + 1].focus();
+                updateSolvedProgress();
+            }
+        });
+
+        container.addEventListener('keydown', (e) => {
+            const inp = e.target;
+            if (!inp || !inp.classList || !inp.classList.contains('decode-input')) return;
+            const idx = Number(inp.dataset.inputIdx);
+            if (e.key === 'Backspace' && !inp.value && idx > 0) {
+                puzzleInputs[idx - 1].focus();
+            } else if (e.key === 'ArrowRight' && idx + 1 < puzzleInputs.length) {
+                e.preventDefault();
+                puzzleInputs[idx + 1].focus();
+            } else if (e.key === 'ArrowLeft' && idx > 0) {
+                e.preventDefault();
+                puzzleInputs[idx - 1].focus();
+            }
+        });
+    }
+
     window.revealHintLetter = function () {
         if (missions.length === 0 || isRevealed) return;
-        const unsolved = Array.from(document.querySelectorAll('#puzzleContainer .decode-input')).filter(
-            (inp) => inp.value.toUpperCase() !== inp.dataset.answer
-        );
-        if (unsolved.length === 0) return;
-        const target = unsolved[0];
+        let target = null;
+        for (let i = 0; i < puzzleInputs.length; i++) {
+            const inp = puzzleInputs[i];
+            if (inp.value.toUpperCase() !== inp.dataset.answer) {
+                target = inp;
+                break;
+            }
+        }
+        if (!target) return;
         target.value = target.dataset.answer;
         target.classList.remove('is-wrong');
         target.classList.add('is-correct');
@@ -1440,14 +1548,52 @@
     }
 
     // ==================== PRINTABLE A4 WORKSHEET ====================
+    function applyPrintOrientation() {
+        const orient = sheetPrefs.orientation === 'landscape' ? 'landscape' : 'portrait';
+        sheetPrefs.orientation = orient;
+        const isLandscape = orient === 'landscape';
+        $('print-area')?.classList.toggle('is-landscape', isLandscape);
+
+        let pageStyle = $('sc-print-page-style');
+        if (!pageStyle) {
+            pageStyle = document.createElement('style');
+            pageStyle.id = 'sc-print-page-style';
+            document.head.appendChild(pageStyle);
+        }
+        pageStyle.textContent = `@media print { @page { size: A4 ${orient}; margin: 0; } }`;
+
+        document.querySelectorAll('[data-sc-orient]').forEach((btn) => {
+            const active = btn.getAttribute('data-sc-orient') === orient;
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-pressed', String(active));
+        });
+    }
+
+    function setOrientation(nextOrient) {
+        const orient = nextOrient === 'landscape' ? 'landscape' : 'portrait';
+        if (sheetPrefs.orientation === orient) return;
+        sheetPrefs.orientation = orient;
+        saveSheetPrefs();
+        applyPrintOrientation();
+        scheduleFit();
+    }
+
+    function syncSheetHeaderText() {
+        const heading = $('print-heading');
+        const sub = $('print-subheading');
+        if (heading) heading.textContent = (sheetPrefs.title || '').trim() || DEFAULT_SHEET_TITLE;
+        if (sub) sub.textContent = (sheetPrefs.subtitle || '').trim() || DEFAULT_SHEET_SUBTITLE;
+    }
+
     function syncSheetPrefControls() {
-        if ($('sheetTitleInput')) $('sheetTitleInput').value = sheetPrefs.title;
-        if ($('sheetSubtitleInput')) $('sheetSubtitleInput').value = sheetPrefs.subtitle;
+        if ($('sheetTitleInput')) $('sheetTitleInput').value = sheetPrefs.title || '';
+        if ($('sheetSubtitleInput')) $('sheetSubtitleInput').value = sheetPrefs.subtitle || '';
         if ($('sheetBlankStyle')) $('sheetBlankStyle').value = sheetPrefs.blankStyle;
         if ($('sheetTextSize')) $('sheetTextSize').value = sheetPrefs.textSize;
         if ($('sheetDecoderToggle')) $('sheetDecoderToggle').checked = Boolean(sheetPrefs.showDecoder);
         if ($('sheetCluesToggle')) $('sheetCluesToggle').checked = Boolean(sheetPrefs.showClues);
         if ($('sheetAnswerKeyToggle')) $('sheetAnswerKeyToggle').checked = Boolean(sheetPrefs.answerKey);
+        applyPrintOrientation();
 
         const dockDec = $('ws-dock-decoder');
         const dockClues = $('ws-dock-clues');
@@ -1468,6 +1614,12 @@
 
     function updateSheetPref(key, value) {
         sheetPrefs[key] = value;
+        if (key === 'title' || key === 'subtitle') {
+            syncSheetHeaderText();
+            saveSheetPrefsDebounced();
+            scheduleFit();
+            return;
+        }
         saveSheetPrefs();
         syncSheetPrefControls();
         renderWorksheet();
@@ -1478,17 +1630,14 @@
     function toggleWorksheetAnswerKey() { updateSheetPref('answerKey', !sheetPrefs.answerKey); }
 
     function renderWorksheet() {
-        syncSheetPrefControls();
-        const heading = $('print-heading');
-        const sub = $('print-subheading');
         const cipherBadge = $('print-cipher-badge');
         const modeBadge = $('print-mode-badge');
         const decoderBox = $('print-decoder-box');
         const missionsBox = $('print-missions');
         const footerNote = $('print-footer-note');
 
-        if (heading) heading.textContent = sheetPrefs.title || 'Secret Code';
-        if (sub) sub.textContent = sheetPrefs.subtitle || '';
+        syncSheetHeaderText();
+        applyPrintOrientation();
         if (cipherBadge) cipherBadge.textContent = getCipherLabel();
         if (modeBadge) {
             modeBadge.hidden = !sheetPrefs.answerKey;
@@ -1531,7 +1680,7 @@
         if (missionsBox) {
             missionsBox.className = `sc-print-missions size-${sheetPrefs.textSize || 'standard'}`;
             if (missions.length === 0) {
-                missionsBox.innerHTML = `<div class="sc-print-mission" style="text-align:center;color:#64748b;font-weight:700;">Add secret messages to preview your printable worksheet.</div>`;
+                missionsBox.innerHTML = '<div class="sc-print-mission sc-print-empty">Add secret messages to preview your printable worksheet.</div>';
             } else {
                 missionsBox.innerHTML = missions.map((m, idx) => {
                     const wordsHtml = m.text.split(' ').filter(Boolean).map((word) => {
@@ -1678,6 +1827,7 @@
     async function init() {
         loadPrefs();
         initTheme();
+        bindDelegatedListeners();
         renderStarterPacks();
         syncGamePrefControls();
         syncSheetPrefControls();
@@ -1768,20 +1918,7 @@
                 isWorkspacePristine: (ws) => !ws?.missions || ws.missions.length === 0,
                 applyWorkspace: applySecretCodeWorkspace,
                 createBlankWorkspace: async () => {
-                    isHydrating = true;
-                    try {
-                        missions = [];
-                        editorMissions = [];
-                        currentRoundIndex = -1;
-                        syncQuickInputFromMissions();
-                        resetRevealState(true);
-                        renderEmptyState();
-                        renderEditorList();
-                        renderWorksheet();
-                        updateNavControls();
-                    } finally {
-                        isHydrating = false;
-                    }
+                    clearWorkspaceState();
                 },
                 legacyImport: async () => {
                     const [localState, wordSets] = await Promise.all([dbGet('caesarState'), getAllWordSets()]);
@@ -1902,6 +2039,7 @@
         moveMission,
         applyEditorChanges,
         jumpToMission,
+        startNewSet,
         promptClearAll,
         exportJSON,
         importJSON,
@@ -1911,6 +2049,7 @@
         checkCurrentMission,
         resetCurrentInputs,
         updateSheetPref,
+        setOrientation,
         toggleSheetDecoder,
         toggleSheetClues,
         toggleWorksheetAnswerKey
@@ -1920,5 +2059,44 @@
         document.addEventListener('DOMContentLoaded', init);
     } else {
         init();
+    }
+
+    const IS_SV_PLAYER = new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv');
+    const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('secret-code-sync') : null;
+    if (bc) {
+        let raf = null;
+        const pushSnapshot = () => {
+            if (IS_SV_PLAYER) return;
+            const stage = document.getElementById('game-stage-view');
+            if (!stage) return;
+            try { bc.postMessage({ type: 'stage-snapshot', html: stage.innerHTML }); } catch (_) {}
+        };
+        const schedulePush = () => {
+            if (raf) return;
+            raf = requestAnimationFrame(() => { raf = null; pushSnapshot(); });
+        };
+        if (IS_SV_PLAYER) {
+            let retryId = null;
+            bc.onmessage = (evt) => {
+                const d = evt && evt.data;
+                if (!d || d.type !== 'stage-snapshot') return;
+                if (retryId) { clearInterval(retryId); retryId = null; }
+                const stage = document.getElementById('game-stage-view');
+                if (stage && typeof d.html === 'string') {
+                    stage.innerHTML = d.html;
+                    if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+                }
+            };
+            const ping = () => { try { bc.postMessage({ type: 'player-ready' }); } catch (_) {} };
+            ping();
+            retryId = setInterval(ping, 700);
+        } else {
+            bc.onmessage = (evt) => { if (evt.data?.type === 'player-ready') pushSnapshot(); };
+            const stage = document.getElementById('game-stage-view');
+            if (stage && typeof MutationObserver !== 'undefined') {
+                new MutationObserver(schedulePush).observe(stage, { childList: true, subtree: true, attributes: true, characterData: true });
+            }
+            document.querySelector('[data-kk-sv-broadcast]')?.addEventListener('click', () => setTimeout(pushSnapshot, 250));
+        }
     }
 })();

@@ -36,7 +36,7 @@
   }
 
   @media screen {
-    .hidden { display: none !important; }
+    .hidden { display: none; }
   }
 
   button:focus-visible,
@@ -202,11 +202,7 @@
 
   .btn-chunky:hover:not(:disabled) {
     transform: translateY(-2px);
-    box-shadow: 6px 6px 0px 0px var(--border-primary);
-  }
-
-  .dark .btn-chunky:hover:not(:disabled) {
-    box-shadow: 6px 6px 0px 0px #000000;
+    box-shadow: 6px 6px 0px 0px var(--shadow-color);
   }
 
   .btn-chunky:active:not(:disabled) {
@@ -225,51 +221,40 @@
     border-radius: 0.75rem;
     padding: 0.65rem 0.9rem;
     font-weight: 700;
-    background: white;
-    color: #1e293b;
+    background: var(--surface-card);
+    color: var(--text-primary);
     outline: none;
     box-shadow: var(--shadow-hard-sm);
     transition: box-shadow 0.15s ease;
   }
 
-  .dark .input-chunky {
-    background: #1e293b;
-    color: white;
-  }
-
   .input-chunky:focus {
-    box-shadow: 0 0 0 4px rgba(30, 167, 253, 0.3);
+    box-shadow: 0 0 0 4px rgb(var(--color-blue-rgb, 30 167 253) / 0.3);
   }
 
-  /* Toggle Switch (matches Card Maker) */
+  /* Toggle Switch (semantic theme tokens) */
   .toggle-container {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: #f8fafc;
+    background: var(--bg-tertiary);
     padding: 0.75rem 1rem;
-    border: 2px solid #1e293b;
+    border: 2px solid var(--border-primary);
     border-radius: 12px;
     cursor: pointer;
     transition: all 0.2s;
   }
 
-  .dark .toggle-container {
-    background: #0f172a;
-    border-color: #64748b;
-  }
-
-  .toggle-container:hover { background: #f1f5f9; }
-  .dark .toggle-container:hover { background: #1e293b; }
+  .toggle-container:hover { background: var(--surface-card); }
 
   .toggle-switch {
     width: 44px;
     height: 24px;
-    background: #cbd5e1;
+    background: var(--border-muted);
     border-radius: 12px;
     position: relative;
     transition: background 0.2s;
-    border: 2px solid #1e293b;
+    border: 2px solid var(--border-primary);
     flex-shrink: 0;
   }
 
@@ -278,16 +263,48 @@
     position: absolute;
     width: 16px;
     height: 16px;
-    background: white;
+    background: var(--surface-card);
     border-radius: 50%;
     top: 2px;
     left: 2px;
     transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    border: 2px solid #1e293b;
+    border: 2px solid var(--border-primary);
   }
 
-  input:checked + .toggle-switch { background: #00e676; }
+  input:checked + .toggle-switch { background: var(--color-green); }
   input:checked + .toggle-switch::after { transform: translateX(20px); }
+
+  /* Orientation Segmented Toggle */
+  .orient-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.4rem;
+  }
+  .orient-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 0.45rem 0.65rem;
+    border-radius: 0.75rem;
+    border: 2px solid var(--border-primary);
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    box-shadow: 2px 2px 0 var(--shadow-color);
+    transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+  }
+  .orient-btn:hover:not(.active) { background: var(--surface-card); }
+  .orient-btn.active {
+    background: var(--color-blue);
+    color: var(--on-blue);
+    box-shadow: 2px 2px 0 var(--shadow-color);
+  }
 
   /* A4 Page Simulation (matches Card Maker) */
   .page-wrapper {
@@ -312,6 +329,11 @@
     box-shadow: 12px 12px 0px rgba(30, 41, 59, 0.15);
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
+  }
+  .a4-page.landscape,
+  .page.landscape {
+    width: 297mm;
+    height: 210mm;
   }
 
   .domino-tile {
@@ -369,25 +391,10 @@
   .domino-half .img-fallback { display: none; font-size: 0.7rem; color: #64748b; text-align: center; }
   .domino-half img.error + .img-fallback { display: block; }
 
-  /* Library items */
-  .dm-library-item {
-    border: 2px solid #cbd5e1;
-    border-radius: 0.75rem;
-    padding: 0.6rem 0.75rem;
-    transition: all 0.15s ease;
-    cursor: pointer;
-    background: white;
-  }
-  .dark .dm-library-item { border-color: #475569; background: #1e293b; }
-  .dm-library-item:hover { border-color: var(--color-blue); transform: translateX(2px); }
-  .dm-library-item.active { border-color: var(--color-blue); background: rgba(30, 167, 253, 0.08); }
-  .dm-library-item .delete-btn { opacity: 0; transition: opacity 0.15s ease; }
-  .dm-library-item:hover .delete-btn { opacity: 1; }
-  @media (max-width: 1024px) { .dm-library-item .delete-btn { opacity: 1; } }
-
   /* Print Overrides (matches Card Maker) */
   @media print {
     @page { size: A4 portrait; margin: 0; }
+    @page landscape-page { size: A4 landscape; margin: 0; }
     html, body {
       margin: 0 !important;
       padding: 0 !important;
@@ -434,6 +441,11 @@
       margin: 0 !important;
       box-shadow: none !important;
       border: none !important;
+    }
+    .page.landscape {
+      page: landscape-page;
+      width: 297mm !important;
+      height: 210mm !important;
     }
   }
 </style>
@@ -512,6 +524,18 @@
             <span class="text-[10px] font-bold text-ink-muted uppercase mb-1 block">Tiles / Page</span>
             <input id="tilesPerPage" type="number" min="2" max="40" value="18"
               class="input-chunky py-2 px-3 text-sm" />
+          </div>
+        </div>
+
+        <div>
+          <span class="text-xs font-bold text-ink block mb-2">Page Orientation</span>
+          <div class="orient-group" role="group" aria-label="Page orientation">
+            <button type="button" id="orient-portrait" data-orient="portrait" onclick="setOrientation('portrait')" class="orient-btn active">
+              <i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i> Portrait
+            </button>
+            <button type="button" id="orient-landscape" data-orient="landscape" onclick="setOrientation('landscape')" class="orient-btn">
+              <i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i> Landscape
+            </button>
           </div>
         </div>
 
@@ -600,9 +624,22 @@
     </div>
 
     <div class="space-y-3 pt-2 border-t-2 border-line-muted">
-      <div>
-        <label for="quickSetSize" class="block text-[11px] font-bold text-ink-muted uppercase tracking-widest mb-1">Set Size (Tiles)</label>
-        <input id="quickSetSize" type="number" min="4" max="120" value="36" class="input-chunky py-2 px-3 text-sm" />
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="quickSetSize" class="block text-[11px] font-bold text-ink-muted uppercase tracking-widest mb-1">Set Size (Tiles)</label>
+          <input id="quickSetSize" type="number" min="4" max="120" value="36" class="input-chunky py-2 px-3 text-sm" />
+        </div>
+        <div>
+          <span class="block text-[11px] font-bold text-ink-muted uppercase tracking-widest mb-1">Orientation</span>
+          <div class="orient-group" role="group" aria-label="Quick page orientation">
+            <button type="button" id="quick-orient-portrait" data-orient="portrait" onclick="setOrientation('portrait')" class="orient-btn active" title="Portrait">
+              <i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i>
+            </button>
+            <button type="button" id="quick-orient-landscape" data-orient="landscape" onclick="setOrientation('landscape')" class="orient-btn" title="Landscape">
+              <i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
       </div>
       <button id="quickGenerateBtn" type="button" onclick="quickGenerateDominoes()"
         class="btn-chunky w-full bg-blue text-on-blue py-2.5 px-4 rounded-xl text-sm font-heading font-bold flex items-center justify-center gap-2">
@@ -641,6 +678,9 @@
   const statsLineEl = document.getElementById('statsLine');
   const dupWarningEl = document.getElementById('dupWarning');
   const shuffleBtn = document.getElementById('shuffleBtn');
+  const quickWordEl = document.getElementById('quickWordList');
+  const quickSetSizeEl = document.getElementById('quickSetSize');
+  const quickItemCountEl = document.getElementById('quickItemCount');
 
   const COLS = 2;
 
@@ -658,13 +698,12 @@ FALL`;
 
   const STORAGE_KEY = 'klasskit-domino-maker-v2';
   let currentTiles = [];
-  let autoSaveTimer = null;
+  let currentOrientation = 'portrait';
 
-  // ===== IndexedDB Sets Management =====
+  // ===== Legacy IndexedDB Read (for KlassKitSets migration only) =====
   const DB_NAME = 'klasskit-domino-maker';
   const DB_VERSION = 1;
   const STORE_NAME = 'sets';
-  let activeSetId = null;
   let dataBase = null;
 
   function openDB() {
@@ -673,9 +712,9 @@ FALL`;
       request.onerror = () => reject(request.error);
       request.onsuccess = () => { dataBase = request.result; resolve(dataBase); };
       request.onupgradeneeded = (e) => {
-        const dataBase = e.target.result;
-        if (!dataBase.objectStoreNames.contains(STORE_NAME)) {
-          const store = dataBase.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          const store = db.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
           store.createIndex('name', 'name', { unique: false });
           store.createIndex('lastUsed', 'lastUsed', { unique: false });
           store.createIndex('usageCount', 'usageCount', { unique: false });
@@ -689,39 +728,6 @@ FALL`;
     return dataBase;
   }
 
-  async function saveSetToDB(record) {
-    const database = await ensureDB();
-    return new Promise((resolve, reject) => {
-      const tx = database.transaction(STORE_NAME, 'readwrite');
-      const store = tx.objectStore(STORE_NAME);
-      const req = store.put(record);
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-  }
-
-  async function getSetById(id) {
-    const database = await ensureDB();
-    return new Promise((resolve, reject) => {
-      const tx = database.transaction(STORE_NAME, 'readonly');
-      const store = tx.objectStore(STORE_NAME);
-      const req = store.get(id);
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-  }
-
-  async function deleteSetById(id) {
-    const database = await ensureDB();
-    return new Promise((resolve, reject) => {
-      const tx = database.transaction(STORE_NAME, 'readwrite');
-      const store = tx.objectStore(STORE_NAME);
-      const req = store.delete(id);
-      req.onsuccess = () => resolve();
-      req.onerror = () => reject(req.error);
-    });
-  }
-
   async function getAllSets() {
     const database = await ensureDB();
     return new Promise((resolve, reject) => {
@@ -730,7 +736,6 @@ FALL`;
       const req = store.getAll();
       req.onsuccess = () => {
         const sets = req.result || [];
-        // backward compatibility
         sets.forEach(s => {
           if (!s.lastUsed) s.lastUsed = s.createdAt || Date.now();
           if (typeof s.usageCount !== 'number') s.usageCount = 0;
@@ -741,6 +746,22 @@ FALL`;
     });
   }
 
+  function syncOrientationButtons() {
+    document.querySelectorAll('[data-orient]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.orient === currentOrientation);
+    });
+  }
+
+  function setOrientation(orient, shouldPersist = true) {
+    currentOrientation = orient === 'landscape' ? 'landscape' : 'portrait';
+    syncOrientationButtons();
+    document.querySelectorAll('.page').forEach((page) => {
+      page.classList.toggle('landscape', currentOrientation === 'landscape');
+    });
+    if (shouldPersist) saveSettings();
+    applyPreviewZoom();
+  }
+
   function getWorkspaceData() {
     return {
       list: wordListEl.value,
@@ -748,6 +769,7 @@ FALL`;
       tilesPerPage: tilesPerPageEl.value,
       fontSize: fontSizeEl.value,
       uppercase: uppercaseEl.checked,
+      orientation: currentOrientation,
     };
   }
 
@@ -757,6 +779,8 @@ FALL`;
     tilesPerPageEl.value = data.tilesPerPage || 18;
     fontSizeEl.value = data.fontSize || 'text-base';
     uppercaseEl.checked = typeof data.uppercase === 'boolean' ? data.uppercase : true;
+    currentOrientation = data.orientation === 'landscape' ? 'landscape' : 'portrait';
+    syncOrientationButtons();
   }
 
   function autoSaveIfActive() {
@@ -783,19 +807,13 @@ FALL`;
     }, 2400);
   }
 
-  function escapeHtmlAttr(str) {
+  function escapeHtml(str) {
     return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }
-
-  // ===== Existing Functions =====
 
   function toggleTheme() {
     const isDark = document.documentElement.classList.toggle('dark');
     localStorage.setItem('theme_domino-maker', isDark ? 'dark' : 'light');
-  }
-
-  function escapeHtml(str) {
-    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }
 
   function parseList(raw) {
@@ -806,31 +824,34 @@ FALL`;
     return /^(https?:\/\/|data:image\/)/i.test(s) && (/\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(s) || s.startsWith('data:image'));
   }
 
-  function updateCount() {
-    const items = parseList(wordListEl.value);
+  function updateCount(preparsedItems) {
+    const items = Array.isArray(preparsedItems) ? preparsedItems : parseList(wordListEl.value);
     const label = `${items.length} word${items.length === 1 ? '' : 's'} entered`;
     itemCountEl.textContent = label;
-    const quickWordEl = document.getElementById('quickWordList');
     if (quickWordEl && quickWordEl.value !== wordListEl.value) quickWordEl.value = wordListEl.value;
-    const quickCountEl = document.getElementById('quickItemCount');
-    if (quickCountEl) quickCountEl.textContent = label;
-    const quickSetSizeEl = document.getElementById('quickSetSize');
+    if (quickItemCountEl) quickItemCountEl.textContent = label;
     if (quickSetSizeEl && quickSetSizeEl.value !== setSizeEl.value) quickSetSizeEl.value = setSizeEl.value;
+
+    if (items.length === 0) {
+      dupWarningEl.classList.add('hidden');
+      return items;
+    }
 
     // Duplicate detection
     const seen = new Set();
-    const dups = [];
+    const dups = new Set();
     for (const item of items) {
       const key = item.toLowerCase();
-      if (seen.has(key)) dups.push(item);
-      seen.add(key);
+      if (seen.has(key)) dups.add(item);
+      else seen.add(key);
     }
-    if (dups.length > 0) {
-      dupWarningEl.textContent = `⚠ Duplicate words detected: ${[...new Set(dups)].join(', ')} — the chain may not work as a game.`;
+    if (dups.size > 0) {
+      dupWarningEl.textContent = `⚠ Duplicate words detected: ${[...dups].join(', ')} — the chain may not work as a game.`;
       dupWarningEl.classList.remove('hidden');
     } else {
       dupWarningEl.classList.add('hidden');
     }
+    return items;
   }
 
   function buildChain(items, n) {
@@ -878,6 +899,7 @@ FALL`;
     for (let i = 0; i < pageTiles.length; i++) {
       cellsHTML += renderTile(pageTiles[i], opts);
     }
+    const orientClass = currentOrientation === 'landscape' ? ' landscape' : '';
     return `
       <div class="page-wrapper">
         <div class="absolute -top-9 left-0 w-full flex justify-between items-end no-print pb-2">
@@ -889,7 +911,7 @@ FALL`;
             </button>
           </div>
         </div>
-        <div class="page a4-page" style="grid-template-rows:repeat(${pageRows},1fr);">
+        <div class="page a4-page${orientClass}" style="grid-template-rows:repeat(${pageRows},1fr);">
           ${cellsHTML}
         </div>
       </div>`;
@@ -922,18 +944,17 @@ FALL`;
       },
       applyWorkspace(data) {
         applyWorkspaceData(data);
-        updateCount();
         generate({ skipPersist: true });
       },
       createBlankWorkspace() {
-        applyWorkspaceData({ list: '', setSize: 36, tilesPerPage: 18, fontSize: 'text-base', uppercase: true });
+        applyWorkspaceData({ list: '', setSize: 36, tilesPerPage: 18, fontSize: 'text-base', uppercase: true, orientation: 'portrait' });
         currentTiles = [];
         outputEl.innerHTML = '';
         outputEl.appendChild(emptyStateEl);
         statsLineEl.classList.add('hidden');
         shuffleBtn.disabled = true;
         updateCount();
-        lucide.createIcons();
+        lucide.createIcons({ nodes: [outputEl] });
       },
       async legacyImport() {
         const legacySets = await getAllSets();
@@ -990,7 +1011,9 @@ FALL`;
     });
   }
 
+  let saveDebounceTimer = null;
   function saveSettings() {
+    clearTimeout(saveDebounceTimer);
     if (dmSetsLib) {
       dmSetsLib.markDirty();
     } else {
@@ -998,9 +1021,12 @@ FALL`;
     }
   }
 
-  function loadSettings() {}
+  function scheduleSaveSettings() {
+    clearTimeout(saveDebounceTimer);
+    saveDebounceTimer = setTimeout(saveSettings, 180);
+  }
 
-  function renderTiles() {
+  function renderTiles(preparsedItems) {
     const tilesPerPage = Math.max(2, Math.min(40, parseInt(tilesPerPageEl.value) || 18));
     const rows = Math.ceil(tilesPerPage / COLS);
     const pages = [];
@@ -1010,7 +1036,7 @@ FALL`;
     const opts = { fontSize: fontSizeEl.value, uppercase: uppercaseEl.checked };
     outputEl.innerHTML = pages.map((p, i) => renderPage(p, opts, i)).join('');
 
-    const items = parseList(wordListEl.value);
+    const items = Array.isArray(preparsedItems) ? preparsedItems : parseList(wordListEl.value);
     let note = '';
     if (items.length > 0 && items.length < currentTiles.length) {
       note = ` · words repeated to fill the set`;
@@ -1020,7 +1046,7 @@ FALL`;
     statsLineEl.innerHTML = `<i data-lucide="info" class="w-3.5 h-3.5 text-blue-ink"></i> ${currentTiles.length} tiles · ${pages.length} page${pages.length === 1 ? '' : 's'} · ${tilesPerPage} per page (${COLS}×${rows} grid)${note}`;
     statsLineEl.classList.remove('hidden');
     applyPreviewZoom();
-    lucide.createIcons();
+    lucide.createIcons({ nodes: [outputEl, statsLineEl] });
   }
 
   let currentZoomMode = localStorage.getItem('dominomaker_zoom') || '1';
@@ -1037,7 +1063,8 @@ FALL`;
     let zoomVal = 1;
     if (currentZoomMode === 'fit') {
       const availW = Math.max(320, container.clientWidth - 72);
-      zoomVal = Math.min(1, Math.max(0.35, +(availW / 794).toFixed(2)));
+      const basePx = currentOrientation === 'landscape' ? 1123 : 794;
+      zoomVal = Math.min(1, Math.max(0.35, +(availW / basePx).toFixed(2)));
     } else {
       zoomVal = parseFloat(currentZoomMode) || 1;
     }
@@ -1054,13 +1081,17 @@ FALL`;
     });
   }
 
+  let resizeRafId = null;
   window.addEventListener('resize', () => {
-    if (currentZoomMode === 'fit') applyPreviewZoom();
+    if (currentZoomMode !== 'fit' || resizeRafId !== null) return;
+    resizeRafId = requestAnimationFrame(() => {
+      resizeRafId = null;
+      applyPreviewZoom();
+    });
   });
 
   function generate(opts = {}) {
-    const items = parseList(wordListEl.value);
-    updateCount();
+    const items = updateCount();
     if (!opts || !opts.skipPersist) saveSettings();
 
     if (items.length === 0) {
@@ -1069,14 +1100,14 @@ FALL`;
       outputEl.appendChild(emptyStateEl);
       statsLineEl.classList.add('hidden');
       shuffleBtn.disabled = true;
-      lucide.createIcons();
+      lucide.createIcons({ nodes: [outputEl] });
       return;
     }
 
     const setSize = Math.max(4, Math.min(120, parseInt(setSizeEl.value) || 36));
     currentTiles = shuffleArray(buildChain(items, setSize));
     shuffleBtn.disabled = false;
-    renderTiles();
+    renderTiles(items);
   }
 
   function reshuffle() {
@@ -1096,15 +1127,16 @@ FALL`;
   });
   document.getElementById('loadExample').addEventListener('click', () => {
     wordListEl.value = EXAMPLE;
-    updateCount();
     generate();
   });
   document.getElementById('clearList').addEventListener('click', () => {
     wordListEl.value = '';
-    updateCount();
     generate();
   });
-  wordListEl.addEventListener('input', updateCount);
+  wordListEl.addEventListener('input', () => {
+    updateCount();
+    scheduleSaveSettings();
+  });
 
   let currentUiMode = 'quick';
 
@@ -1113,8 +1145,6 @@ FALL`;
     const prevMode = currentUiMode;
     currentUiMode = nextMode;
 
-    const quickWordEl = document.getElementById('quickWordList');
-    const quickSetSizeEl = document.getElementById('quickSetSize');
     if (shouldPersist && prevMode === 'quick' && nextMode === 'custom') {
       if (quickWordEl) wordListEl.value = quickWordEl.value;
       if (quickSetSizeEl) setSizeEl.value = quickSetSizeEl.value;
@@ -1137,12 +1167,9 @@ FALL`;
       try { localStorage.setItem('kk_qc_mode_domino-maker', nextMode); } catch (e) {}
     }
     applyPreviewZoom();
-    lucide.createIcons();
   }
 
   function quickGenerateDominoes() {
-    const quickWordEl = document.getElementById('quickWordList');
-    const quickSetSizeEl = document.getElementById('quickSetSize');
     if (quickWordEl) wordListEl.value = quickWordEl.value;
     if (quickSetSizeEl) setSizeEl.value = quickSetSizeEl.value;
     generate();
@@ -1168,7 +1195,6 @@ FALL`;
   let quickDominoExampleIdx = 0;
 
   async function loadQuickExample() {
-    const quickWordEl = document.getElementById('quickWordList');
     if (quickWordEl && quickWordEl.value.trim() && dmSetsLib && typeof dmSetsLib.confirm === 'function') {
       const ok = await dmSetsLib.confirm('Load Example?', 'Loading an example preset will replace your current word list. Continue?', {
         confirmText: 'Load Example',
@@ -1196,35 +1222,38 @@ FALL`;
     const listText = (preset.words || []).join('\n');
     wordListEl.value = listText;
     if (quickWordEl) quickWordEl.value = listText;
-    updateCount();
     generate();
   }
 
   // Auto-save triggers
-  [wordListEl, setSizeEl, tilesPerPageEl].forEach(el => {
-    el.addEventListener('input', () => autoSaveIfActive());
-    el.addEventListener('change', () => autoSaveIfActive());
+  [setSizeEl, tilesPerPageEl].forEach(el => {
+    el.addEventListener('input', scheduleSaveSettings);
+    el.addEventListener('change', autoSaveIfActive);
   });
+  wordListEl.addEventListener('change', autoSaveIfActive);
   [fontSizeEl, uppercaseEl].forEach(el => {
-    el.addEventListener('change', () => autoSaveIfActive());
+    el.addEventListener('change', autoSaveIfActive);
   });
 
   // Local-first startup + background legacy IDB & cloud sync
   (async function init() {
     let quickLiveTimer = null;
-    document.getElementById('quickWordList')?.addEventListener('input', (e) => {
+    quickWordEl?.addEventListener('input', (e) => {
       wordListEl.value = e.target.value;
-      updateCount();
-      autoSaveIfActive();
+      const items = updateCount();
+      scheduleSaveSettings();
       clearTimeout(quickLiveTimer);
-      quickLiveTimer = setTimeout(() => {
-        if (parseList(wordListEl.value).length > 0) generate();
-      }, 320);
+      if (items.length > 0) {
+        quickLiveTimer = setTimeout(() => generate(), 320);
+      }
     });
-    document.getElementById('quickSetSize')?.addEventListener('change', (e) => {
+    quickSetSizeEl?.addEventListener('change', (e) => {
       setSizeEl.value = e.target.value;
-      autoSaveIfActive();
-      if (parseList(wordListEl.value).length > 0) generate();
+      if (parseList(wordListEl.value).length > 0) {
+        generate();
+      } else {
+        autoSaveIfActive();
+      }
     });
 
     dmSetsLib = initDominoSetsLibrary();
@@ -1233,9 +1262,9 @@ FALL`;
       applyWorkspaceData(boot.workspace);
     }
 
-    updateCount();
+    const initialItems = updateCount();
     shuffleBtn.disabled = currentTiles.length === 0;
-    if (parseList(wordListEl.value).length > 0) generate({ skipPersist: true });
+    if (initialItems.length > 0) generate({ skipPersist: true });
     let savedUiMode = 'quick';
     try { savedUiMode = localStorage.getItem('kk_qc_mode_domino-maker') || 'quick'; } catch (e) {}
     setUiMode(savedUiMode === 'custom' ? 'custom' : 'quick', false);
@@ -1332,9 +1361,7 @@ FRIDGE`,
             }
           }
           wordListEl.value = finalList.join('\n');
-          updateCount();
           generate();
-          autoSaveIfActive();
           return true;
         }
       });
@@ -1350,7 +1377,6 @@ FRIDGE`,
         onSelect: (preset) => {
           dmSetsLib?.detachActiveSet();
           wordListEl.value = (preset.words || []).join('\n');
-          updateCount();
           generate();
         }
       });

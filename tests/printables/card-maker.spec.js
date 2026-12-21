@@ -193,3 +193,33 @@ test('quick mode supports orientation, example deck, library trigger, and hands 
   await expect(page.locator('#gridSelect')).toHaveValue('2,2');
   await expect(page.locator('.brutalist-card .text-container [contenteditable]').first()).toHaveText('Happy');
 });
+
+test('print media hides quick and custom sidebars and keeps exact A4 page count', async ({ page }) => {
+  await page.locator('#qc-btn-quick').click();
+  await expect(page.locator('#ws-quick-panel')).toBeVisible();
+  await page.locator('#btnQuickExample').click();
+  await expect(page.locator('#quickCardCount')).toHaveText(/9 Cards/);
+
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('#ws-quick-panel')).toBeHidden();
+  await expect(page.locator('.sidebar')).toBeHidden();
+  await expect(page.locator('#right-panel')).toBeHidden();
+  await expect(page.locator('#ws-qc-pill')).toBeHidden();
+  await expect(page.locator('#zoom-bar')).toBeHidden();
+  await expect(page.locator('.preview-area')).toHaveCSS('padding', '0px');
+  await expect(page.locator('.a4-page').first()).toBeVisible();
+  await expect(page.locator('.page-wrapper')).toHaveCount(1);
+
+  await page.emulateMedia({ media: 'screen' });
+  await page.locator('#qc-btn-custom').click();
+  await page.locator('#btnLandscape').click();
+  await page.locator('#gridSelect').selectOption('2,2');
+  await expect(page.locator('.page-wrapper')).toHaveCount(3);
+
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.sidebar')).toBeHidden();
+  await expect(page.locator('#right-panel')).toBeHidden();
+  await expect(page.locator('.a4-page').first()).toHaveClass(/a4-landscape/);
+  await expect(page.locator('.page-wrapper')).toHaveCount(3);
+  await page.emulateMedia({ media: 'screen' });
+});

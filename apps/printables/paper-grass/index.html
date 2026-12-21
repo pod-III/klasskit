@@ -267,7 +267,7 @@
                     <input
                         id="spineTitleInput"
                         type="text"
-                        value="PAPER GRASS"
+                        value=""
                         maxlength="32"
                         placeholder="PAPER GRASS"
                         oninput="updateSpineTitle(this.value)"
@@ -371,18 +371,31 @@
         </div>
 
         <div class="space-y-3 pt-2 border-t-2 border-line-muted">
-            <div>
-                <label for="quickPuzzleMode" class="block text-[11px] font-bold text-ink-muted uppercase tracking-widest mb-1">Puzzle Type</label>
-                <select id="quickPuzzleMode" class="input-chunky py-2 text-xs">
-                    <option value="scramble">Scramble</option>
-                    <option value="caesar">Caesar Cipher</option>
-                    <option value="fix">Fix Error (Right | Wrong)</option>
-                    <option value="vowels">No Vowels</option>
-                    <option value="anagram">Jumble</option>
-                    <option value="nospaces">Word Glue</option>
-                    <option value="raw">Plain Text</option>
-                    <option value="mixed">Mixed Variety</option>
-                </select>
+            <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                    <label for="quickPuzzleMode" class="block text-[11px] font-bold text-ink-muted uppercase tracking-widest mb-1">Puzzle Type</label>
+                    <select id="quickPuzzleMode" class="input-chunky py-2 text-xs">
+                        <option value="scramble">Scramble</option>
+                        <option value="caesar">Caesar Cipher</option>
+                        <option value="fix">Fix Error (Right | Wrong)</option>
+                        <option value="vowels">No Vowels</option>
+                        <option value="anagram">Jumble</option>
+                        <option value="nospaces">Word Glue</option>
+                        <option value="raw">Plain Text</option>
+                        <option value="mixed">Mixed Variety</option>
+                    </select>
+                </div>
+                <div>
+                    <span class="block text-[11px] font-bold text-ink-muted uppercase tracking-widest mb-1">Orientation</span>
+                    <div class="flex gap-1.5" role="group" aria-label="Page orientation">
+                        <button id="quickBtnPortrait" type="button" onclick="setOrientation('portrait')" class="btn-chunky flex-1 bg-surface-muted py-2 rounded-xl text-[11px] text-ink">
+                            Portrait
+                        </button>
+                        <button id="quickBtnLandscape" type="button" onclick="setOrientation('landscape')" class="btn-chunky flex-1 bg-surface-muted py-2 rounded-xl text-[11px] text-ink">
+                            Landscape
+                        </button>
+                    </div>
+                </div>
             </div>
             <button id="quickBuildBtn" type="button" onclick="quickBuildPaperGrass()"
                 class="btn-chunky w-full bg-blue text-on-blue py-2.5 px-4 rounded-xl text-sm font-heading font-bold flex items-center justify-center gap-2">

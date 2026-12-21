@@ -212,7 +212,9 @@ body[data-mode="custom"] #ws-quick-panel {
         display: block !important;
     }
 
-    .no-print {
+    .no-print,
+    body[data-mode="quick"] #ws-quick-panel,
+    body[data-mode="custom"] #ws-quick-panel {
         display: none !important;
     }
 
@@ -230,6 +232,7 @@ body[data-mode="custom"] #ws-quick-panel {
         gap: 0 !important;
         height: auto !important;
         overflow: visible !important;
+        transition: none !important;
     }
 
     .page-wrapper {

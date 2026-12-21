@@ -847,9 +847,9 @@
                             </div>
                             <select id="footer-mode"
                                 class="w-full p-2 bg-surface-muted border-2 border-ink  rounded-lg text-ink font-bold text-xs focus:outline-none focus:border-blue cursor-pointer">
+                                <option value="none" selected>No Footer</option>
                                 <option value="slots">Write-In Slots</option>
                                 <option value="rule">Rule Banner Only</option>
-                                <option value="none">No Footer</option>
                             </select>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -860,6 +860,10 @@
                             <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-ink-muted">
                                 <input type="checkbox" id="full-board-print" class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
                                 <span>Full Board on Paper</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-ink-muted sm:col-span-2">
+                                <input type="checkbox" id="write-in-slots-toggle" class="w-4 h-4 shrink-0 accent-orange cursor-pointer">
+                                <span>Include "Write the words" lines at bottom</span>
                             </label>
                         </div>
                     </div>
@@ -1532,6 +1536,7 @@
                 sizeMinLabel: $('size-min-label'),
                 sizeMaxLabel: $('size-max-label'),
                 footerMode: $('footer-mode'),
+                writeInSlotsToggle: $('write-in-slots-toggle'),
                 shuffleTargets: $('shuffle-targets'),
                 shuffleLabel: $('shuffle-label'),
                 customTitle: $('custom-title'),
@@ -2018,6 +2023,7 @@
                 hydrateMazeImages();
                 if (d.letterCase) setRadio('letter-case', d.letterCase);
                 if (d.footerMode) el.footerMode.value = d.footerMode;
+                if (el.writeInSlotsToggle) el.writeInSlotsToggle.checked = el.footerMode.value === 'slots';
                 if (typeof d.shuffleTargets === 'boolean') el.shuffleTargets.checked = d.shuffleTargets;
                 if (typeof d.title === 'string') el.customTitle.value = d.title;
                 if (typeof d.subtitle === 'string') el.customSubtitle.value = d.subtitle;
@@ -2076,6 +2082,7 @@
                         decoyImages = [];
                         applyWorkspaceData({
                             mode: 'word-path', contentMode: 'words', size: 6, textSize: 100,
+                            footerMode: 'none',
                             targetImages: [], decoyImages: [],
                             title: '', subtitle: '',
                             targets: '', decoys: '', shuffleTargets: true, fullBoardPrint: false, activeSetId: null
@@ -2233,7 +2240,20 @@
                 generate(true);
                 playSound('pop');
             }));
-            el.footerMode.addEventListener('change', () => { renderPrintFooter(false); persistState(); playSound('pop'); });
+            el.footerMode.addEventListener('change', () => {
+                if (el.writeInSlotsToggle) el.writeInSlotsToggle.checked = el.footerMode.value === 'slots';
+                renderPrintFooter(false);
+                persistState();
+                playSound('pop');
+            });
+            if (el.writeInSlotsToggle) {
+                el.writeInSlotsToggle.addEventListener('change', () => {
+                    el.footerMode.value = el.writeInSlotsToggle.checked ? 'slots' : 'none';
+                    renderPrintFooter(false);
+                    persistState();
+                    playSound('pop');
+                });
+            }
             el.shuffleTargets.addEventListener('change', () => { generate(true); playSound('pop'); });
             el.customTitle.addEventListener('input', () => { persistState(); preparePrint(false); });
             el.customSubtitle.addEventListener('input', () => { persistState(); preparePrint(false); });

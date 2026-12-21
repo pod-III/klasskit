@@ -29,6 +29,11 @@ const MODE_LABELS = {
     mixed: "Mixed"
 };
 
+const DEFAULT_SPINE_TITLE = "PAPER GRASS";
+const SPINE_WIDTH_OPTIONS = [16, 22, 30];
+const FONT_SIZE_OPTIONS = [1, 1.35, 1.65, 2];
+const PRESET_ROW_VALUES = new Set(["6", "8", "10", "12"]);
+
 let state = {
     activeId: null,
     sortMode: "recent",
@@ -36,7 +41,7 @@ let state = {
     rowsPerPage: 8,
     spineSide: "left",
     spineWidth: 22,
-    spineTitle: "PAPER GRASS",
+    spineTitle: "",
     fontSize: 1.35,
     puzzleMode: "mixed",
     caesarShift: 3,
@@ -47,6 +52,38 @@ let state = {
     rawSentences: EXAMPLE_SENTENCES,
     pages: []
 };
+
+function refreshIcons(root) {
+    if (!window.lucide) return;
+    if (root) {
+        lucide.createIcons({ root });
+    } else {
+        lucide.createIcons();
+    }
+}
+
+function stripTransientFields(obj) {
+    const clean = JSON.parse(JSON.stringify(obj || {}));
+    delete clean.activeId;
+    delete clean.sortMode;
+    return clean;
+}
+
+function getRowDensity(rowCount) {
+    const isDense = rowCount >= 10 || (state.orientation === "landscape" && rowCount >= 8);
+    const isUltraDense = rowCount >= 13 || (state.orientation === "landscape" && rowCount >= 11);
+    return { isDense, isUltraDense };
+}
+
+function getEffectiveFontSize(isDense, isUltraDense) {
+    if (isUltraDense) return Math.min(state.fontSize, 1.05);
+    if (isDense) return Math.min(state.fontSize, 1.25);
+    return state.fontSize;
+}
+
+function getSpineDisplayTitle() {
+    return (typeof state.spineTitle === "string" && state.spineTitle.trim()) || DEFAULT_SPINE_TITLE;
+}
 
 // --- Toast & Confirm ---
 function showToast(message, type = "info") {
@@ -64,7 +101,7 @@ function showToast(message, type = "info") {
     toast.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 shrink-0"></i> <span></span>`;
     toast.querySelector("span").textContent = message;
     container.appendChild(toast);
-    if (window.lucide) lucide.createIcons();
+    refreshIcons(toast);
 
     setTimeout(() => {
         toast.style.opacity = "0";
@@ -266,13 +303,14 @@ function updateSentenceCountPill() {
     }
 }
 
-function generateFromSentences(shouldSave = true) {
-    const lines = parseSentenceLines(sentencesInput.value);
-    state.rawSentences = sentencesInput.value;
+function generateFromSentences(shouldSave = true, opts = {}) {
+    const raw = sentencesInput?.value || "";
+    const lines = parseSentenceLines(raw);
+    state.rawSentences = raw;
 
     if (!lines.length) {
         state.pages = [[]];
-        renderFixPairsEditor();
+        if (!opts.skipFixEditor) renderFixPairsEditor();
         renderAllPages(shouldSave);
         return;
     }
@@ -286,11 +324,13 @@ function generateFromSentences(shouldSave = true) {
     }
 
     state.pages = pages;
-    renderFixPairsEditor();
+    if (!opts.skipFixEditor) renderFixPairsEditor();
     renderAllPages(shouldSave);
 }
 
 // --- Fix Error Right & Wrong Pair Editor ---
+let fixPairEditTimer = null;
+
 function getSentencePairsFromTextarea() {
     return parseSentenceLines(sentencesInput?.value || "").map((line) => {
         const parts = line.split("|").map((p) => p.trim());
@@ -307,22 +347,6 @@ function syncTextareaFromFixPairs(pairs) {
         .map((p) => (p.wrong.trim() ? `${p.right.trim()} | ${p.wrong.trim()}` : p.right.trim()));
     if (sentencesInput) sentencesInput.value = lines.join("\n");
     state.rawSentences = sentencesInput?.value || "";
-}
-
-function rebuildPagesFromSentences(shouldSave = true) {
-    const lines = parseSentenceLines(sentencesInput?.value || "");
-    state.rawSentences = sentencesInput?.value || "";
-    if (!lines.length) {
-        state.pages = [[]];
-        renderAllPages(shouldSave);
-        return;
-    }
-    const perPage = Math.max(2, Math.min(16, parseInt(state.rowsPerPage, 10) || 8));
-    const strips = lines.map((line, i) => buildStripPuzzle(line, state.puzzleMode, i));
-    const pages = [];
-    for (let i = 0; i < strips.length; i += perPage) pages.push(strips.slice(i, i + perPage));
-    state.pages = pages;
-    renderAllPages(shouldSave);
 }
 
 function createFixPairCard(pair, idx) {
@@ -357,14 +381,19 @@ function createFixPairCard(pair, idx) {
 
     const onPairEdit = () => {
         updateCardChrome(rightIn.value, wrongIn.value);
-        const list = document.getElementById("fixPairsList");
-        if (!list) return;
-        const allPairs = [...list.querySelectorAll(".pair-right")].map((rEl, i) => {
-            const wEl = list.querySelectorAll(".pair-wrong")[i];
-            return { right: rEl.value, wrong: wEl ? wEl.value : "" };
-        });
-        syncTextareaFromFixPairs(allPairs);
-        rebuildPagesFromSentences(true);
+        clearTimeout(fixPairEditTimer);
+        fixPairEditTimer = setTimeout(() => {
+            const list = document.getElementById("fixPairsList");
+            if (!list) return;
+            const rightEls = list.querySelectorAll(".pair-right");
+            const wrongEls = list.querySelectorAll(".pair-wrong");
+            const allPairs = Array.from(rightEls, (rEl, i) => ({
+                right: rEl.value,
+                wrong: wrongEls[i] ? wrongEls[i].value : ""
+            }));
+            syncTextareaFromFixPairs(allPairs);
+            generateFromSentences(true, { skipFixEditor: true });
+        }, 180);
     };
 
     rightIn.addEventListener("input", onPairEdit);
@@ -384,11 +413,12 @@ function renderFixPairsEditor() {
         return;
     }
 
+    const frag = document.createDocumentFragment();
     pairs.forEach((pair, idx) => {
-        list.appendChild(createFixPairCard(pair, idx));
+        frag.appendChild(createFixPairCard(pair, idx));
     });
-
-    if (window.lucide) lucide.createIcons();
+    list.appendChild(frag);
+    refreshIcons(list);
 }
 
 function addFixPair() {
@@ -399,7 +429,7 @@ function addFixPair() {
     const idx = list.querySelectorAll(".pair-right").length;
     const card = createFixPairCard({ right: "", wrong: "" }, idx);
     list.appendChild(card);
-    if (window.lucide) lucide.createIcons();
+    refreshIcons(card);
     card.querySelector(".pair-right")?.focus();
 }
 
@@ -489,10 +519,24 @@ function readLegacyPaperGrassDB() {
 }
 
 function buildPgWorkspaceSnapshot() {
-    const clone = JSON.parse(JSON.stringify(state));
-    delete clone.activeId;
-    delete clone.sortMode;
-    return clone;
+    return stripTransientFields(state);
+}
+
+function applyWorkspaceDefaults(rawSentences = "") {
+    state.activeId = null;
+    state.puzzleMode = "mixed";
+    state.caesarShift = 3;
+    state.rowsPerPage = 8;
+    state.orientation = "portrait";
+    state.spineSide = "left";
+    state.spineWidth = 22;
+    state.spineTitle = "";
+    state.fontSize = 1.35;
+    state.showBadges = true;
+    state.showNumbers = true;
+    state.showAnswerLine = false;
+    state.showAnswerKey = true;
+    state.rawSentences = rawSentences;
 }
 
 function normalizePgLegacySet(s) {
@@ -500,10 +544,7 @@ function normalizePgLegacySet(s) {
     if (s._kkSetsV1 || (!s.stateData && (s.rawSentences !== undefined || Array.isArray(s.pages)))) {
         return s;
     }
-    const sd = s.stateData && typeof s.stateData === "object" ? s.stateData : {};
-    const clean = JSON.parse(JSON.stringify(sd));
-    delete clean.activeId;
-    delete clean.sortMode;
+    const clean = stripTransientFields(s.stateData);
     const setName = (typeof s.name === "string" && s.name.trim()) || (typeof s.title === "string" && s.title.trim()) || clean.spineTitle || "Untitled Set";
     const createdAt = Number(s.createdAt) || Date.now();
     const updated = Number(s.lastUsed || s.updated || s.updatedAt || createdAt) || createdAt;
@@ -513,7 +554,7 @@ function normalizePgLegacySet(s) {
         id: legacyId,
         name: setName,
         title: setName,
-        sheetTitle: clean.spineTitle || "PAPER GRASS",
+        sheetTitle: clean.spineTitle || DEFAULT_SPINE_TITLE,
         createdAt,
         updated,
         updatedAt: updated,
@@ -525,9 +566,7 @@ function normalizePgLegacySet(s) {
 function applyPgWorkspaceData(data, ctx = {}) {
     if (!data || typeof data !== "object") return;
     const src = data.stateData && typeof data.stateData === "object" ? data.stateData : data;
-    const clean = JSON.parse(JSON.stringify(src));
-    delete clean.activeId;
-    delete clean.sortMode;
+    const clean = stripTransientFields(src);
     const prevInit = pgInitializing;
     pgInitializing = true;
     state = {
@@ -570,20 +609,7 @@ function initPgSetsLib() {
         createBlankWorkspace: () => {
             const prevInit = pgInitializing;
             pgInitializing = true;
-            state.activeId = null;
-            state.puzzleMode = "mixed";
-            state.caesarShift = 3;
-            state.rowsPerPage = 8;
-            state.orientation = "portrait";
-            state.spineSide = "left";
-            state.spineWidth = 22;
-            state.spineTitle = "PAPER GRASS";
-            state.fontSize = 1.35;
-            state.showBadges = true;
-            state.showNumbers = true;
-            state.showAnswerLine = false;
-            state.showAnswerKey = true;
-            state.rawSentences = EXAMPLE_SENTENCES;
+            applyWorkspaceDefaults("");
             syncControlsToState();
             generateFromSentences(false);
             pgInitializing = prevInit;
@@ -591,22 +617,20 @@ function initPgSetsLib() {
         },
         serializeSet: (payload, title) => {
             const src = payload && payload.stateData && typeof payload.stateData === "object" ? payload.stateData : (payload || {});
-            const clean = JSON.parse(JSON.stringify(src));
-            delete clean.activeId;
-            delete clean.sortMode;
-            const spine = typeof clean.spineTitle === "string" && clean.spineTitle.trim() ? clean.spineTitle : (title || "PAPER GRASS");
+            const clean = stripTransientFields(src);
+            const spine = typeof clean.spineTitle === "string" ? clean.spineTitle.trim() : "";
             return {
                 ...clean,
-                sheetTitle: spine,
+                sheetTitle: spine || title || DEFAULT_SPINE_TITLE,
                 spineTitle: spine,
             };
         },
         deserializeSet: (record) => {
             const base = record && record.stateData && typeof record.stateData === "object" ? record.stateData : (record || {});
-            const clean = JSON.parse(JSON.stringify(base));
-            delete clean.activeId;
-            delete clean.sortMode;
-            if (!clean.spineTitle && record?.sheetTitle) clean.spineTitle = record.sheetTitle;
+            const clean = stripTransientFields(base);
+            if (!clean.spineTitle && record?.sheetTitle && record.sheetTitle !== DEFAULT_SPINE_TITLE) {
+                clean.spineTitle = record.sheetTitle;
+            }
             return clean;
         },
         getSetMeta: (rec) => {
@@ -716,10 +740,10 @@ function syncControlsToState() {
     if (inputRows) inputRows.value = state.rowsPerPage;
     if (rowsSelect) {
         const val = String(state.rowsPerPage);
-        rowsSelect.value = ["6", "8", "10", "12"].includes(val) ? val : "";
+        rowsSelect.value = PRESET_ROW_VALUES.has(val) ? val : "";
     }
     const spineInput = document.getElementById("spineTitleInput");
-    if (spineInput) spineInput.value = state.spineTitle || "PAPER GRASS";
+    if (spineInput) spineInput.value = state.spineTitle || "";
     const caesarSel = document.getElementById("caesarShiftSelect");
     if (caesarSel) caesarSel.value = String(state.caesarShift ?? 3);
 
@@ -755,13 +779,16 @@ function setPuzzleMode(mode, regenerate = true, shouldSave = true) {
 
 function setOrientation(type, shouldSave = true) {
     state.orientation = type === "landscape" ? "landscape" : "portrait";
-    document.getElementById("btnPortrait")?.classList.toggle("active", state.orientation === "portrait");
-    document.getElementById("btnLandscape")?.classList.toggle("active", state.orientation === "landscape");
+    const isPortrait = state.orientation === "portrait";
+    document.getElementById("btnPortrait")?.classList.toggle("active", isPortrait);
+    document.getElementById("btnLandscape")?.classList.toggle("active", !isPortrait);
+    document.getElementById("quickBtnPortrait")?.classList.toggle("active", isPortrait);
+    document.getElementById("quickBtnLandscape")?.classList.toggle("active", !isPortrait);
     document.querySelectorAll(".a4-page").forEach((page) => {
         page.classList.remove("a4-portrait", "a4-landscape");
         page.classList.add(`a4-${state.orientation}`);
     });
-    printStyle.innerHTML = `@page { size: A4 ${state.orientation}; margin: 0; }`;
+    printStyle.textContent = `@page { size: A4 ${state.orientation}; margin: 0; }`;
     if (currentZoomMode === "fit") applyPreviewZoom();
     if (shouldSave) saveState();
 }
@@ -779,7 +806,7 @@ function setSpineSide(side, shouldSave = true) {
 function setSpineWidth(mm, shouldSave = true) {
     state.spineWidth = Number(mm) || 22;
     document.documentElement.style.setProperty("--spine-width", `${state.spineWidth}mm`);
-    [16, 22, 30].forEach((w) => {
+    SPINE_WIDTH_OPTIONS.forEach((w) => {
         document.getElementById(`spineW-${w}`)?.classList.toggle("active", w === state.spineWidth);
     });
     if (shouldSave) saveState();
@@ -787,11 +814,16 @@ function setSpineWidth(mm, shouldSave = true) {
 
 function setFontSize(size, shouldSave = true) {
     state.fontSize = parseFloat(size) || 1.35;
-    [1, 1.35, 1.65, 2].forEach((s) => {
+    FONT_SIZE_OPTIONS.forEach((s) => {
         document.getElementById(`font-${s}`)?.classList.toggle("active", Math.abs(s - state.fontSize) < 0.05);
     });
-    document.querySelectorAll(".strip-puzzle-text").forEach((el) => {
-        el.style.fontSize = `${state.fontSize}rem`;
+    document.querySelectorAll(".grass-rows").forEach((rowsEl) => {
+        const isDense = rowsEl.classList.contains("is-dense");
+        const isUltraDense = rowsEl.classList.contains("is-ultra-dense");
+        const effectiveSize = `${getEffectiveFontSize(isDense, isUltraDense)}rem`;
+        rowsEl.querySelectorAll(".strip-puzzle-text").forEach((el) => {
+            el.style.fontSize = effectiveSize;
+        });
     });
     if (shouldSave) saveState();
 }
@@ -819,14 +851,18 @@ function syncFromRowsPreset() {
 function handleCustomRows() {
     state.rowsPerPage = Math.max(2, Math.min(16, parseInt(inputRows.value, 10) || 8));
     inputRows.value = state.rowsPerPage;
-    rowsSelect.value = ["6", "8", "10", "12"].includes(String(state.rowsPerPage)) ? String(state.rowsPerPage) : "";
+    rowsSelect.value = PRESET_ROW_VALUES.has(String(state.rowsPerPage)) ? String(state.rowsPerPage) : "";
     generateFromSentences(true);
 }
 
 function updateSpineTitle(val) {
     state.spineTitle = val;
+    const display = getSpineDisplayTitle();
     document.querySelectorAll(".spine-stop-text").forEach((el) => {
-        el.textContent = val || "PAPER GRASS";
+        el.textContent = display;
+    });
+    document.querySelectorAll(".key-head-title").forEach((el) => {
+        el.textContent = `${display} — Teacher Key`;
     });
     saveState();
 }
@@ -870,17 +906,20 @@ function shufflePage(pageIndex) {
     showToast(`Shuffled Page ${pageIndex + 1}`, "info");
 }
 
+function rebuildStrip(strip, mode, index) {
+    const source = strip.answer || strip.puzzle;
+    if (!source) return strip;
+    const rawLine = strip.customWrong ? `${strip.answer} | ${strip.customWrong}` : source;
+    const updated = buildStripPuzzle(rawLine, mode, index);
+    return { ...strip, ...updated, num: strip.num };
+}
+
 function rerollAllStrips() {
     let idx = 0;
     state.pages.forEach((page) => {
         for (let i = 0; i < page.length; i++) {
             const strip = page[i];
-            const source = strip.answer || strip.puzzle;
-            if (source) {
-                const rawLine = strip.customWrong ? `${strip.answer} | ${strip.customWrong}` : source;
-                const updated = buildStripPuzzle(rawLine, state.puzzleMode === "mixed" ? strip.mode : state.puzzleMode, idx);
-                page[i] = { ...strip, ...updated, num: strip.num };
-            }
+            page[i] = rebuildStrip(strip, state.puzzleMode === "mixed" ? strip.mode : state.puzzleMode, idx);
             idx++;
         }
     });
@@ -903,11 +942,7 @@ async function deletePage(pageIndex) {
 function rerollStrip(pageIndex, stripIndex) {
     const strip = state.pages[pageIndex]?.[stripIndex];
     if (!strip) return;
-    const source = strip.answer || strip.puzzle;
-    if (!source) return;
-    const rawLine = strip.customWrong ? `${strip.answer} | ${strip.customWrong}` : source;
-    const updated = buildStripPuzzle(rawLine, strip.mode, strip.num - 1);
-    state.pages[pageIndex][stripIndex] = { ...strip, ...updated, num: strip.num };
+    state.pages[pageIndex][stripIndex] = rebuildStrip(strip, strip.mode, strip.num - 1);
     renderAllPages(true);
 }
 
@@ -917,12 +952,7 @@ function cycleStripMode(pageIndex, stripIndex) {
     const curIdx = PUZZLE_MODES.indexOf(strip.mode);
     const nextMode = PUZZLE_MODES[(curIdx + 1) % PUZZLE_MODES.length];
     strip.mode = nextMode;
-    const source = strip.answer || strip.puzzle;
-    if (source) {
-        const rawLine = strip.customWrong ? `${strip.answer} | ${strip.customWrong}` : source;
-        const updated = buildStripPuzzle(rawLine, nextMode, strip.num - 1);
-        state.pages[pageIndex][stripIndex] = { ...strip, ...updated, num: strip.num };
-    }
+    state.pages[pageIndex][stripIndex] = rebuildStrip(strip, nextMode, strip.num - 1);
     renderAllPages(true);
 }
 
@@ -949,21 +979,23 @@ function renumberStrips() {
 // --- Rendering ---
 function renderAllPages(shouldSave = true) {
     const prevScroll = pagesContainer.scrollTop;
-    pagesContainer.innerHTML = "";
+    const frag = document.createDocumentFragment();
     document.documentElement.style.setProperty("--spine-width", `${state.spineWidth}mm`);
 
     state.pages.forEach((pageData, pageIndex) => {
-        renderSinglePage(pageIndex, pageData);
+        frag.appendChild(renderSinglePage(pageIndex, pageData));
     });
 
     if (state.showAnswerKey) {
-        renderAnswerKeyPage();
+        const keyPage = renderAnswerKeyPage();
+        if (keyPage) frag.appendChild(keyPage);
     }
 
+    pagesContainer.replaceChildren(frag);
     updateSentenceCountPill();
     applyPreviewZoom();
     pagesContainer.scrollTop = prevScroll;
-    if (window.lucide) lucide.createIcons();
+    refreshIcons(pagesContainer);
     if (shouldSave) saveState();
 }
 
@@ -1017,16 +1049,17 @@ function renderSinglePage(pageIndex, pageData) {
         <span class="spine-stop-badge"><span class="spine-stop-text"></span></span>
         <span class="spine-note">TEAR STRIPS ➔</span>
     `;
-    spine.querySelector(".spine-stop-text").textContent = state.spineTitle || "PAPER GRASS";
+    spine.querySelector(".spine-stop-text").textContent = getSpineDisplayTitle();
 
     // Rows Container
     const rowsCol = document.createElement("div");
     const rowCount = Math.max(pageData.length, 1);
-    const isDense = rowCount >= 10 || (state.orientation === "landscape" && rowCount >= 8);
-    const isUltraDense = rowCount >= 13 || (state.orientation === "landscape" && rowCount >= 11);
+    const { isDense, isUltraDense } = getRowDensity(rowCount);
+    const effectiveSize = `${getEffectiveFontSize(isDense, isUltraDense)}rem`;
     rowsCol.className = `grass-rows${isDense ? " is-dense" : ""}${isUltraDense ? " is-ultra-dense" : ""}`;
     rowsCol.style.gridTemplateRows = `repeat(${rowCount}, minmax(0, 1fr))`;
 
+    const stripsFrag = document.createDocumentFragment();
     pageData.forEach((strip, stripIdx) => {
         const stripEl = document.createElement("div");
         stripEl.className = "grass-strip";
@@ -1062,9 +1095,9 @@ function renderSinglePage(pageIndex, pageData) {
         const actions = document.createElement("div");
         actions.className = "strip-actions no-print flex items-center gap-1";
         actions.innerHTML = `
-            <button type="button" title="Re-roll puzzle" class="p-1 rounded bg-slate-100 hover:bg-brand-blue hover:text-white border border-slate-300 transition-colors"><i data-lucide="refresh-cw" class="w-3 h-3"></i></button>
-            <button type="button" title="Cycle puzzle type" class="p-1 rounded bg-slate-100 hover:bg-brand-orange border border-slate-300 transition-colors"><i data-lucide="repeat" class="w-3 h-3"></i></button>
-            <button type="button" title="Delete strip" class="p-1 rounded bg-slate-100 hover:bg-brand-pink hover:text-white border border-slate-300 transition-colors"><i data-lucide="x" class="w-3 h-3"></i></button>
+            <button type="button" title="Re-roll puzzle" class="strip-action-btn is-reroll"><i data-lucide="refresh-cw" class="w-3 h-3"></i></button>
+            <button type="button" title="Cycle puzzle type" class="strip-action-btn is-cycle"><i data-lucide="repeat" class="w-3 h-3"></i></button>
+            <button type="button" title="Delete strip" class="strip-action-btn is-delete"><i data-lucide="x" class="w-3 h-3"></i></button>
         `;
         const [rerollBtn, cycleBtn, delStripBtn] = actions.querySelectorAll("button");
         rerollBtn.onclick = () => rerollStrip(pageIndex, stripIdx);
@@ -1076,12 +1109,11 @@ function renderSinglePage(pageIndex, pageData) {
         const puzzleText = document.createElement("div");
         puzzleText.className = "strip-puzzle-text";
         puzzleText.contentEditable = "true";
-        const effectiveSize = isUltraDense ? Math.min(state.fontSize, 1.05) : isDense ? Math.min(state.fontSize, 1.25) : state.fontSize;
-        puzzleText.style.fontSize = `${effectiveSize}rem`;
+        puzzleText.style.fontSize = effectiveSize;
         puzzleText.textContent = strip.puzzle || "";
         if (strip.missingWrong) {
             const warn = document.createElement("span");
-            warn.className = "no-print px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-400 text-[10px] font-bold";
+            warn.className = "no-print px-2 py-0.5 rounded bg-orange/15 text-orange-ink border border-orange text-[10px] font-bold";
             warn.textContent = "Needs wrong option";
             badges.appendChild(warn);
         }
@@ -1112,18 +1144,19 @@ function renderSinglePage(pageIndex, pageData) {
         scissor.textContent = "✂";
         stripEl.appendChild(scissor);
 
-        rowsCol.appendChild(stripEl);
+        stripsFrag.appendChild(stripEl);
     });
 
+    rowsCol.appendChild(stripsFrag);
     grassSheet.append(spine, rowsCol);
     a4Page.appendChild(grassSheet);
     wrapper.appendChild(a4Page);
-    pagesContainer.appendChild(wrapper);
+    return wrapper;
 }
 
 function renderAnswerKeyPage() {
     const allStrips = state.pages.flat();
-    if (!allStrips.length) return;
+    if (!allStrips.length) return null;
 
     const wrapper = document.createElement("div");
     wrapper.className = "page-wrapper";
@@ -1137,32 +1170,34 @@ function renderAnswerKeyPage() {
     a4Page.className = `a4-page a4-${state.orientation} key-page`;
 
     const head = document.createElement("div");
-    head.className = "border-b-4 border-brand-dark pb-3 mb-2 flex items-end justify-between";
+    head.className = "key-head";
     head.innerHTML = `
         <div>
-            <h2 class="font-heading text-2xl font-bold uppercase">${escapeHtml(state.spineTitle || "Paper Grass")} — Teacher Key</h2>
-            <p class="text-xs font-bold text-slate-500 mt-1">Original sentences for quick checking when students bring ripped strips.</p>
+            <h2 class="key-head-title font-heading text-2xl font-bold uppercase">${escapeHtml(getSpineDisplayTitle())} — Teacher Key</h2>
+            <p class="text-xs font-bold mt-1" style="color: #64748b;">Original sentences for quick checking when students bring ripped strips.</p>
         </div>
-        <span class="px-3 py-1 rounded-full border-2 border-brand-dark bg-brand-green/20 font-heading text-xs font-bold uppercase">${allStrips.length} strips</span>
+        <span class="key-count-badge">${allStrips.length} ${allStrips.length === 1 ? "strip" : "strips"}</span>
     `;
 
     const list = document.createElement("div");
     list.className = `key-list${allStrips.length > 10 ? " two-col" : ""}`;
+    const listFrag = document.createDocumentFragment();
     allStrips.forEach((s) => {
         const row = document.createElement("div");
         row.className = "key-row";
         row.innerHTML = `
             <span class="strip-num-badge shrink-0">#${s.num}</span>
             <span class="strip-type-badge mode-${s.mode} shrink-0">${MODE_LABELS[s.mode] || s.mode}</span>
-            <span class="font-bold text-sm text-brand-dark flex-1"></span>
+            <span class="font-bold text-sm flex-1" style="color: #1e293b;"></span>
         `;
         row.querySelector("span.flex-1").textContent = s.answer || s.puzzle || "(Blank)";
-        list.appendChild(row);
+        listFrag.appendChild(row);
     });
+    list.appendChild(listFrag);
 
     a4Page.append(head, list);
     wrapper.appendChild(a4Page);
-    pagesContainer.appendChild(wrapper);
+    return wrapper;
 }
 
 function escapeHtml(s) {
@@ -1306,15 +1341,18 @@ I wrote a postcard to my grandma. | I writed a postcard to my grandma.`,
             onImport(result, opts) {
                 const items = result.items || [];
                 if (!items.length) return false;
+                const isAppend = !!(opts && opts.append);
                 if (result.title) {
                     state.spineTitle = result.title;
-                    const spineInput = document.getElementById("spineTitleInput");
-                    if (spineInput) spineInput.value = result.title;
+                } else if (!isAppend) {
+                    state.spineTitle = "";
                 }
+                const spineInput = document.getElementById("spineTitleInput");
+                if (spineInput) spineInput.value = state.spineTitle || "";
                 if (result.mode) {
                     setPuzzleMode(result.mode, false, false);
                 }
-                if (opts && opts.append && sentencesInput.value.trim()) {
+                if (isAppend && sentencesInput.value.trim()) {
                     sentencesInput.value = sentencesInput.value.trim() + "\n" + items.join("\n");
                 } else {
                     sentencesInput.value = items.join("\n");
@@ -1369,20 +1407,7 @@ async function resetTool() {
     const ok = await showConfirm("Reset Workspace", "Load the default Paper Grass example and reset settings?");
     if (!ok) return;
     pgSetsLib?.detachActiveSet();
-    state.activeId = null;
-    state.puzzleMode = "mixed";
-    state.caesarShift = 3;
-    state.rowsPerPage = 8;
-    state.orientation = "portrait";
-    state.spineSide = "left";
-    state.spineWidth = 22;
-    state.spineTitle = "PAPER GRASS";
-    state.fontSize = 1.35;
-    state.showBadges = true;
-    state.showNumbers = true;
-    state.showAnswerLine = false;
-    state.showAnswerKey = true;
-    state.rawSentences = EXAMPLE_SENTENCES;
+    applyWorkspaceDefaults(EXAMPLE_SENTENCES);
     syncControlsToState();
     generateFromSentences(true);
     showToast("Workspace reset", "success");
@@ -1455,7 +1480,7 @@ function setUiMode(mode, shouldPersist = true) {
     }
     updateSentenceCountPill();
     applyPreviewZoom();
-    if (window.lucide) lucide.createIcons();
+    refreshIcons(nextMode === "custom" ? sidebar : quickPanel);
 }
 
 function quickBuildPaperGrass() {
@@ -1524,7 +1549,7 @@ function openHelpModal() {
     if (!m) return;
     m.classList.remove("hidden");
     m.classList.add("flex");
-    if (window.lucide) lucide.createIcons();
+    refreshIcons(m);
 }
 
 function closeHelpModal() {
@@ -1570,8 +1595,14 @@ window.onload = async () => {
     if (window.lucide) lucide.createIcons();
 };
 
+let resizeRaf = null;
 window.onresize = () => {
-    if (currentZoomMode === "fit") applyPreviewZoom();
+    if (currentZoomMode !== "fit") return;
+    if (resizeRaf) return;
+    resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = null;
+        applyPreviewZoom();
+    });
 };
 
 window.addEventListener("keydown", (e) => {

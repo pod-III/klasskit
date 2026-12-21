@@ -226,6 +226,59 @@
   border-color: var(--color-blue);
 }
 
+/* --- Orientation Pills (Quick & Custom) --- */
+.fx-qp-orient-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.65rem;
+  border-bottom: 2px solid var(--border-muted);
+  background: var(--surface-card);
+}
+
+.fx-qp-orient-label {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+}
+
+.fx-qp-orient-pills {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.fx-orient-pill {
+  padding: 0.32rem 0.65rem;
+  border-radius: 0.65rem;
+  border: 2px solid var(--border-muted);
+  background: var(--surface-card);
+  color: var(--text-secondary);
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease, transform 0.1s ease;
+}
+
+.fx-orient-pill:hover {
+  color: var(--text-primary);
+  border-color: var(--border-primary);
+}
+
+.fx-orient-pill.is-active {
+  background: var(--color-blue);
+  color: var(--on-blue);
+  border-color: var(--border-primary);
+  box-shadow: 2px 2px 0 var(--shadow-color);
+}
+
 /* --- A4 Worksheet Screen & Print Styles --- */
 #print-area {
   background: #ffffff;
@@ -236,6 +289,18 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
+}
+
+#print-area.is-landscape {
+  width: 1123px;
+  min-height: 794px;
+  padding: 28px 34px 22px;
+}
+
+#print-area.is-landscape .fx-print-passages {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
 }
 
 @media screen {
@@ -493,6 +558,7 @@
     display: none !important;
   }
   #print-area,
+  #print-area.is-landscape,
   body > #print-area,
   body > #print-area.hidden {
     display: block !important;
@@ -501,5 +567,10 @@
     padding: 0 !important;
     margin: 0 !important;
     box-shadow: none !important;
+  }
+  #print-area.is-landscape .fx-print-passages {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
   }
 }

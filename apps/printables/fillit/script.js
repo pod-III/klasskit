@@ -219,6 +219,9 @@
         }
     ];
 
+    var DEFAULT_SHEET_TITLE = 'Fill in The Blank';
+    var DEFAULT_SHEET_SUBTITLE = 'Read each passage carefully and complete the missing words.';
+
     var state = {
         questions: [],
         editorQuestions: [],
@@ -230,8 +233,9 @@
         studioTab: 'passages',
         quickCollapsed: false,
         sheetPrefs: {
-            title: 'Fill in The Blank',
-            subtitle: 'Read each passage carefully and complete the missing words.',
+            title: '',
+            subtitle: '',
+            orientation: 'portrait',
             blankStyle: 'line',
             textSize: 'standard',
             showWordBank: false,
@@ -446,7 +450,13 @@
                     JSON.stringify(defaults);
             },
             applyWorkspace: applyWorkspace,
-            createBlankWorkspace: function () { applyWorkspace({ questions: [] }); },
+            createBlankWorkspace: function () {
+                state.sheetPrefs.title = '';
+                state.sheetPrefs.subtitle = '';
+                saveSheetPrefs();
+                syncSheetPrefInputs();
+                applyWorkspace({ questions: [] });
+            },
             legacyImport: function (context) {
                 return { workspace: context.currentWorkspace ? null : getWorkspace() };
             },
@@ -515,6 +525,18 @@
             dockKey.classList.toggle('is-active', Boolean(sp.answerKey));
             dockKey.setAttribute('aria-pressed', sp.answerKey ? 'true' : 'false');
         }
+        var orient = sp.orientation === 'landscape' ? 'landscape' : 'portrait';
+        document.querySelectorAll('[data-orient-btn]').forEach(function (btn) {
+            var isMatch = btn.getAttribute('data-orient-btn') === orient;
+            btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+            btn.classList.toggle('bg-blue', isMatch);
+            btn.classList.toggle('text-on-blue', isMatch);
+            btn.classList.toggle('border-line', isMatch);
+            btn.classList.toggle('text-ink-muted', !isMatch);
+            btn.classList.toggle('bg-canvas', !isMatch);
+            btn.classList.toggle('border-line-muted', !isMatch);
+        });
+        applyOrientation(orient);
         var clueModeEl = $('sheetClueMode');
         if (clueModeEl) {
             if (sp.showWordBank && sp.showClues) clueModeEl.value = 'both';
@@ -551,6 +573,24 @@
         saveSheetPrefs();
         syncSheetPrefInputs();
         renderWorksheet();
+    }
+
+    function applyOrientation(orient) {
+        var mode = orient === 'landscape' ? 'landscape' : 'portrait';
+        var printArea = $('print-area');
+        if (printArea) printArea.classList.toggle('is-landscape', mode === 'landscape');
+        var styleEl = $('fi-page-orientation');
+        if (!styleEl) {
+            styleEl = document.createElement('style');
+            styleEl.id = 'fi-page-orientation';
+            document.head.appendChild(styleEl);
+        }
+        styleEl.textContent = '@media print { @page { size: A4 ' + mode + '; margin: 10mm; } }';
+        scheduleFit();
+    }
+
+    function setOrientation(orient) {
+        updateSheetPref('orientation', orient === 'landscape' ? 'landscape' : 'portrait');
     }
 
     function toggleSheetWordBank() {
@@ -841,8 +881,8 @@
         var cluesEl = $('print-clues-box');
         var sp = state.sheetPrefs;
 
-        if (headingEl) headingEl.textContent = (sp.title && sp.title.trim()) || 'Fill in The Blank';
-        if (subheadingEl) subheadingEl.textContent = (sp.subtitle && sp.subtitle.trim()) || 'Read each passage carefully and complete the missing words.';
+        if (headingEl) headingEl.textContent = (sp.title && sp.title.trim()) || DEFAULT_SHEET_TITLE;
+        if (subheadingEl) subheadingEl.textContent = (sp.subtitle && sp.subtitle.trim()) || DEFAULT_SHEET_SUBTITLE;
         if (badgeEl) {
             badgeEl.hidden = !sp.answerKey;
             badgeEl.classList.toggle('hidden', !sp.answerKey);
@@ -1033,6 +1073,20 @@
         }
     }
 
+    function createQuickNewSet() {
+        if (setsLib && typeof setsLib.createNew === 'function') {
+            setsLib.createNew();
+            return;
+        }
+        state.sheetPrefs.title = '';
+        state.sheetPrefs.subtitle = '';
+        saveSheetPrefs();
+        syncSheetPrefInputs();
+        applyWorkspace({ questions: [] });
+        markWorkspaceDirty();
+        showToast('Started a new passage set', 'file-plus-2');
+    }
+
     function openQuickSetsLibrary() {
         if (!setsLib) return;
         if (typeof setsLib.openLibrary === 'function') {
@@ -1191,6 +1245,10 @@
                 if (imported.length === 0) return false;
                 if (opts && opts.replaceExisting) {
                     state.editorQuestions = imported;
+                    state.sheetPrefs.title = '';
+                    state.sheetPrefs.subtitle = '';
+                    saveSheetPrefs();
+                    syncSheetPrefInputs();
                 } else {
                     state.editorQuestions = state.editorQuestions.concat(imported);
                 }
@@ -1399,6 +1457,10 @@
                 try { localStorage.removeItem(QUESTIONS_KEY); } catch (e) { /* ignore */ }
                 state.questions = buildDefaultQuestions();
                 state.editorQuestions = JSON.parse(JSON.stringify(state.questions));
+                state.sheetPrefs.title = '';
+                state.sheetPrefs.subtitle = '';
+                saveSheetPrefs();
+                syncSheetPrefInputs();
                 persistLocalQuestions();
                 renderEditorList();
                 syncQuickInputFromQuestions();
@@ -1688,9 +1750,11 @@
         openCustomSettings: openCustomSettings,
         toggleDockQuickCustom: toggleDockQuickCustom,
         openQuickSetsLibrary: openQuickSetsLibrary,
+        createQuickNewSet: createQuickNewSet,
         loadQuickExample: loadQuickExample,
         setStudioTab: setStudioTab,
         updateSheetPref: updateSheetPref,
+        setOrientation: setOrientation,
         setSheetClueMode: setSheetClueMode,
         toggleSheetWordBank: toggleSheetWordBank,
         toggleSheetClues: toggleSheetClues,

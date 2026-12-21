@@ -139,29 +139,20 @@ select:focus-visible {
     box-shadow: 2px 2px 0 var(--shadow-color);
 }
 
-/* Chunky Controls */
+/* Chunky Controls (semantic 10-theme tokens) */
 .btn-chunky {
-    border: 3px solid #1e293b;
+    border: 3px solid var(--border-primary);
     font-family: "Fredoka", sans-serif;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.03em;
-    transition: all 0.1s ease;
+    transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.1s ease, color 0.1s ease;
     box-shadow: var(--shadow-hard-md);
-}
-
-.dark .btn-chunky {
-    border-color: #64748b;
-    box-shadow: 4px 4px 0px 0px #000000;
 }
 
 .btn-chunky:hover:not(:disabled) {
     transform: translateY(-2px);
     box-shadow: var(--shadow-hard-lg);
-}
-
-.dark .btn-chunky:hover:not(:disabled) {
-    box-shadow: 6px 6px 0px 0px #000000;
 }
 
 .btn-chunky:active:not(:disabled) {
@@ -170,50 +161,33 @@ select:focus-visible {
 }
 
 .btn-chunky.active {
-    background-color: #1e293b;
-    color: #ffffff;
-    transform: translate(4px, 4px);
+    background-color: var(--color-blue);
+    color: var(--on-blue);
+    transform: translate(2px, 2px);
     box-shadow: none;
-}
-
-.dark .btn-chunky.active {
-    background-color: #475569;
-    border-color: #64748b;
-    color: #ffffff;
 }
 
 .input-chunky {
     width: 100%;
-    border: 3px solid #1e293b;
+    border: 3px solid var(--border-primary);
     border-radius: 0.75rem;
     padding: 0.55rem 0.85rem;
     font-weight: 700;
-    background-color: #ffffff;
-    color: #1e293b;
+    background-color: var(--surface-card);
+    color: var(--text-primary);
     outline: none;
     box-shadow: var(--shadow-hard-sm);
-    transition: box-shadow 0.15s ease;
+    transition: box-shadow 0.15s ease, border-color 0.15s ease;
 }
 
 .input-chunky:focus {
-    box-shadow: 0 0 0 4px rgba(30, 167, 253, 0.3);
-}
-
-.dark .input-chunky {
-    background-color: #1e293b;
-    border-color: #64748b;
-    color: #ffffff;
-    box-shadow: 2px 2px 0px 0px #000000;
-}
-
-.dark .input-chunky:focus {
-    box-shadow: 0 0 0 4px rgba(30, 167, 253, 0.5);
+    box-shadow: 0 0 0 4px rgb(var(--color-blue-rgb, 30 167 253) / 0.35);
 }
 
 .section-label {
     font-size: 11px;
     font-weight: 700;
-    color: #94a3b8;
+    color: var(--text-secondary);
     text-transform: uppercase;
     letter-spacing: 0.1em;
     margin-bottom: 0.5rem;
@@ -223,44 +197,34 @@ select:focus-visible {
     font-family: "Fredoka", sans-serif;
 }
 
-/* Toggle Switch (matches Card Maker) */
+/* Toggle Switch (semantic 10-theme tokens) */
 .toggle-container {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: #f8fafc;
+    background: var(--bg-tertiary);
     padding: 0.65rem 0.9rem;
-    border: 2px solid #1e293b;
+    border: 2px solid var(--border-primary);
     border-radius: 12px;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
     font-size: 0.75rem;
     font-weight: 700;
-    color: #1e293b;
+    color: var(--text-primary);
 }
 
 .toggle-container:hover {
-    background: #f1f5f9;
-}
-
-.dark .toggle-container {
-    background: #0f172a;
-    border-color: #64748b;
-    color: #ffffff;
-}
-
-.dark .toggle-container:hover {
-    background: #1e293b;
+    background: var(--surface-card);
 }
 
 .toggle-switch {
     width: 44px;
     height: 24px;
-    background: #cbd5e1;
+    background: var(--border-muted);
     border-radius: 12px;
     position: relative;
-    transition: background 0.2s;
-    border: 2px solid #1e293b;
+    transition: background-color 0.2s ease;
+    border: 2px solid var(--border-primary);
     flex-shrink: 0;
 }
 
@@ -269,16 +233,16 @@ select:focus-visible {
     position: absolute;
     width: 16px;
     height: 16px;
-    background: white;
+    background: var(--surface-card);
     border-radius: 50%;
     top: 2px;
     left: 2px;
     transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    border: 2px solid #1e293b;
+    border: 2px solid var(--border-primary);
 }
 
 .toggle-container.active .toggle-switch {
-    background: #00e676;
+    background: var(--color-green);
 }
 
 .toggle-container.active .toggle-switch::after {
@@ -580,12 +544,47 @@ select:focus-visible {
     opacity: 1;
 }
 
+/* Strip Action Buttons (no-print hover chrome) */
+.strip-action-btn {
+    padding: 0.25rem;
+    border-radius: 0.375rem;
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    border: 1px solid var(--border-muted);
+    transition: background-color 0.15s ease, color 0.15s ease;
+    cursor: pointer;
+}
+.strip-action-btn.is-reroll:hover { background: var(--color-blue); color: var(--on-blue); border-color: var(--border-primary); }
+.strip-action-btn.is-cycle:hover { background: var(--color-orange); color: var(--on-orange); border-color: var(--border-primary); }
+.strip-action-btn.is-delete:hover { background: var(--color-pink); color: var(--on-pink); border-color: var(--border-primary); }
+
 /* Teacher Answer Key Page */
 .key-page {
     padding: 12mm;
     display: flex;
     flex-direction: column;
     gap: 10px;
+}
+
+.key-head {
+    border-bottom: 4px solid #1e293b;
+    padding-bottom: 0.75rem;
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+}
+
+.key-count-badge {
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    border: 2px solid #1e293b;
+    background: #dcfce7;
+    color: #15803d;
+    font-family: "Fredoka", sans-serif;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
 }
 
 .key-list {

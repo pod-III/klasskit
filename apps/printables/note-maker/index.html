@@ -82,9 +82,9 @@
 
         /* Custom subtle scrollbars */
         .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-        .dark .custom-scrollbar::-webkit-scrollbar-thumb { background: #475569; }
-        .custom-scrollbar { scrollbar-color: #cbd5e1 transparent; scrollbar-width: thin; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgb(var(--border-primary-rgb, 30 41 59) / 0.25); border-radius: 9999px; }
+        .dark .custom-scrollbar::-webkit-scrollbar-thumb { background: rgb(var(--border-primary-rgb, 148 163 184) / 0.35); }
+        .custom-scrollbar { scrollbar-color: rgb(var(--border-primary-rgb, 30 41 59) / 0.25) transparent; scrollbar-width: thin; }
 
         /* Range Slider Styling */
         input[type=range] {
@@ -97,11 +97,11 @@
             height: 16px;
             width: 16px;
             border-radius: 50%;
-            background: #1ea7fd;
-            border: 2px solid #1e293b;
+            background: var(--color-blue);
+            border: 2px solid var(--border-primary);
             cursor: pointer;
             margin-top: -6px;
-            box-shadow: 1px 1px 0 #1e293b;
+            box-shadow: 1px 1px 0 var(--shadow-ink);
             transition: transform 0.1s ease;
         }
         input[type=range]::-webkit-slider-thumb:hover {
@@ -111,11 +111,11 @@
             width: 100%;
             height: 4px;
             cursor: pointer;
-            background: #cbd5e1;
+            background: rgb(var(--border-primary-rgb, 30 41 59) / 0.22);
             border-radius: 999px;
         }
         .dark input[type=range]::-webkit-slider-runnable-track {
-            background: #334155;
+            background: rgb(var(--border-primary-rgb, 148 163 184) / 0.32);
         }
 
         /* Desk workspace subtle dot pattern */
@@ -126,27 +126,30 @@
 
         /* Paper drop shadow */
         .a4-paper-sheet {
-            border: 3px solid #1e293b;
-            box-shadow: 8px 8px 0 rgba(30, 41, 59, 0.2);
+            border: 3px solid var(--border-primary);
+            box-shadow: 8px 8px 0 rgb(var(--border-primary-rgb, 30 41 59) / 0.2);
             transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), width 0.2s ease, height 0.2s ease;
         }
         .dark .a4-paper-sheet {
-            border-color: #64748b;
             box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.55);
         }
 
         /* ==========================================================================
            EXACT A4 PRINT CONFIGURATION
            ========================================================================== */
-        @media print {
-            @page {
-                size: A4 portrait;
-                margin: 0mm !important;
-            }
+        :root {
+            --page-w: 210mm;
+            --page-h: 297mm;
+        }
+        body.is-landscape {
+            --page-w: 297mm;
+            --page-h: 210mm;
+        }
 
+        @media print {
             html, body {
-                width: 210mm !important;
-                height: 297mm !important;
+                width: var(--page-w) !important;
+                height: var(--page-h) !important;
                 margin: 0 !important;
                 padding: 0 !important;
                 background: #ffffff !important;
@@ -163,8 +166,8 @@
             #workspace-container {
                 position: static !important;
                 display: block !important;
-                width: 210mm !important;
-                height: 297mm !important;
+                width: var(--page-w) !important;
+                height: var(--page-h) !important;
                 padding: 0 !important;
                 margin: 0 !important;
                 background: none !important;
@@ -179,15 +182,15 @@
 
             #paper-zoom-wrapper {
                 transform: none !important;
-                width: 210mm !important;
-                height: 297mm !important;
+                width: var(--page-w) !important;
+                height: var(--page-h) !important;
                 margin: 0 !important;
                 padding: 0 !important;
             }
 
             .a4-paper-sheet {
-                width: 210mm !important;
-                height: 297mm !important;
+                width: var(--page-w) !important;
+                height: var(--page-h) !important;
                 border: none !important;
                 box-shadow: none !important;
                 border-radius: 0 !important;
@@ -198,12 +201,13 @@
             }
 
             #a4-svg {
-                width: 210mm !important;
-                height: 297mm !important;
+                width: var(--page-w) !important;
+                height: var(--page-h) !important;
                 display: block !important;
             }
         }
     </style>
+    <style id="print-page-style">@page { size: A4 portrait; margin: 0mm !important; }</style>
 </head>
 
 <body class="opacity-0 transition-opacity duration-200 bg-canvas text-ink h-screen w-screen flex flex-col md:flex-row">
@@ -222,7 +226,7 @@
             </div>
             <div>
                 <span class="font-heading font-bold text-ink uppercase tracking-tight block leading-none">Note Maker</span>
-                <span class="text-[10px] font-bold text-ink-muted">210 × 297 mm</span>
+                <span id="mobile-dim-label" class="text-[10px] font-bold text-ink-muted">210 × 297 mm</span>
             </div>
         </div>
         <div class="flex items-center gap-1.5">
@@ -250,7 +254,7 @@
                 </div>
                 <div>
                     <h1 class="font-heading font-bold text-ink text-xl uppercase leading-none tracking-tight">Note Maker</h1>
-                    <p class="text-[10px] text-ink-muted font-bold uppercase tracking-widest mt-1">210 × 297 mm Precision Vector</p>
+                    <p id="sidebar-dim-label" class="text-[10px] text-ink-muted font-bold uppercase tracking-widest mt-1">210 × 297 mm Precision Vector</p>
                 </div>
             </div>
             <div class="flex items-center gap-1.5">
@@ -268,9 +272,15 @@
         <!-- Scrollable Controls Container -->
         <div class="flex-1 overflow-y-auto custom-scrollbar px-5 py-4 space-y-6">
 
-            <!-- Quick Presets -->
+            <!-- Quick Presets & New Sheet -->
             <div>
-                <label class="block text-[11px] font-extrabold uppercase tracking-widest text-ink-muted mb-2.5">Quick Presets</label>
+                <div class="flex items-center justify-between mb-2.5">
+                    <label class="block text-[11px] font-extrabold uppercase tracking-widest text-ink-muted">Quick Presets</label>
+                    <button type="button" onclick="resetSheet()" class="text-[11px] text-blue-ink hover:underline font-extrabold flex items-center gap-1" title="Start a fresh blank default sheet">
+                        <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+                        <span>New Sheet</span>
+                    </button>
+                </div>
                 <div class="grid grid-cols-2 gap-2">
                     <button type="button" onclick="applyPreset('college')" class="preset-btn text-left p-2.5 rounded-xl bg-surface-muted border-2 border-line shadow-hard-sm hover:-translate-y-0.5 hover:border-blue transition-all group">
                         <div class="text-xs font-extrabold text-ink group-hover:text-blue-ink">College Ruled</div>
@@ -287,6 +297,21 @@
                     <button type="button" onclick="applyPreset('handwriting')" class="preset-btn text-left p-2.5 rounded-xl bg-surface-muted border-2 border-line shadow-hard-sm hover:-translate-y-0.5 hover:border-blue transition-all group">
                         <div class="text-xs font-extrabold text-ink group-hover:text-blue-ink">Primary Ruled</div>
                         <div class="text-[10px] font-semibold text-ink-muted">3-Line Dashed Guide</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Page Orientation -->
+            <div>
+                <label class="block text-[11px] font-extrabold uppercase tracking-widest text-ink-muted mb-2">Page Orientation</label>
+                <div class="grid grid-cols-2 gap-2" id="orientation-selector">
+                    <button type="button" data-orientation="portrait" onclick="setOrientation('portrait')" class="orientation-btn flex items-center justify-center gap-2 p-2 rounded-xl border-2 text-xs font-bold transition-all">
+                        <i data-lucide="rectangle-vertical" class="w-4 h-4 shrink-0"></i>
+                        <span>Portrait</span>
+                    </button>
+                    <button type="button" data-orientation="landscape" onclick="setOrientation('landscape')" class="orientation-btn flex items-center justify-center gap-2 p-2 rounded-xl border-2 text-xs font-bold transition-all">
+                        <i data-lucide="rectangle-horizontal" class="w-4 h-4 shrink-0"></i>
+                        <span>Landscape</span>
                     </button>
                 </div>
             </div>
@@ -505,11 +530,11 @@
                 <div id="header-fields-box" class="grid grid-cols-2 gap-2 pl-2 border-l-4 border-blue/40">
                     <div>
                         <label for="input-headerLeft" class="block text-[10px] font-bold text-ink-muted mb-0.5">Left Label / Title</label>
-                        <input type="text" id="input-headerLeft" value="TOPIC / TITLE:" oninput="updateState('headerLeft', this.value)" placeholder="e.g. Subject:" class="w-full text-xs font-semibold bg-card text-ink border-2 border-line-muted rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-blue" />
+                        <input type="text" id="input-headerLeft" value="" oninput="updateState('headerLeft', this.value)" placeholder="TOPIC / TITLE:" class="w-full text-xs font-semibold bg-card text-ink border-2 border-line-muted rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-blue" />
                     </div>
                     <div>
                         <label for="input-headerRight" class="block text-[10px] font-bold text-ink-muted mb-0.5">Right Label</label>
-                        <input type="text" id="input-headerRight" value="DATE:" oninput="updateState('headerRight', this.value)" placeholder="e.g. Date:" class="w-full text-xs font-semibold bg-card text-ink border-2 border-line-muted rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-blue" />
+                        <input type="text" id="input-headerRight" value="" oninput="updateState('headerRight', this.value)" placeholder="DATE:" class="w-full text-xs font-semibold bg-card text-ink border-2 border-line-muted rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-blue" />
                     </div>
                 </div>
 
@@ -519,7 +544,7 @@
                         <label for="input-showPageNumber" class="text-xs font-bold text-ink truncate cursor-pointer">Page Footer</label>
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
-                        <input type="text" id="input-pageNumberText" value="Page ____ of ____" oninput="updateState('pageNumberText', this.value)" class="w-24 text-[11px] font-semibold text-right bg-card text-ink border border-line-muted rounded px-1.5 py-0.5 focus:outline-none focus:border-blue" />
+                        <input type="text" id="input-pageNumberText" value="" placeholder="Page ____ of ____" oninput="updateState('pageNumberText', this.value)" class="w-24 text-[11px] font-semibold text-right bg-card text-ink border border-line-muted rounded px-1.5 py-0.5 focus:outline-none focus:border-blue" />
                         <input type="checkbox" id="input-showPageNumber" onchange="updateState('showPageNumber', this.checked)" class="w-4 h-4 accent-blue cursor-pointer" />
                     </div>
                 </div>
@@ -553,7 +578,7 @@
         <div class="no-print absolute top-4 left-1/2 -translate-x-1/2 z-20 bg-card/90 backdrop-blur-md border-2 border-line shadow-hard-sm rounded-full px-3 py-1.5 flex items-center gap-1 sm:gap-2">
             <span class="hidden sm:inline-flex items-center gap-1.5 text-xs font-extrabold text-ink-muted pl-2 pr-2 border-r border-line-muted">
                 <span class="w-2 h-2 rounded-full bg-green"></span>
-                A4 (210 × 297 mm)
+                <span id="toolbar-dim-label">A4 (210 × 297 mm)</span>
             </span>
             <button type="button" onclick="setZoom('fit')" id="zoom-fit" class="zoom-btn px-2.5 py-1 rounded-full text-xs font-bold transition-colors bg-blue text-on-blue">Fit</button>
             <button type="button" onclick="setZoom(0.5)" id="zoom-0.5" class="zoom-btn px-2.5 py-1 rounded-full text-xs font-bold text-ink-muted hover:bg-surface-muted transition-colors">50%</button>
@@ -583,8 +608,13 @@
         const CLOUD_TOOL_KEY = 'note-maker';
         const THEME_KEY = 'theme_note-maker';
 
-        const state = {
+        const DEFAULT_HEADER_LEFT = 'TOPIC / TITLE:';
+        const DEFAULT_HEADER_RIGHT = 'DATE:';
+        const DEFAULT_PAGE_TEXT = 'Page ____ of ____';
+
+        const DEFAULT_STATE = {
             style: 'lined',          // 'lined' | 'cornell' | 'dots' | 'grid' | 'handwriting' | 'music' | 'blank'
+            orientation: 'portrait', // 'portrait' | 'landscape'
             spacing: 7.0,            // mm
             paperColor: '#ffffff',   // hex
             lineColor: '#64748b',    // hex
@@ -615,18 +645,73 @@
             // Music Staff specific
             stavesCount: 10,         // number of 5-line staves
 
-            // Header & Footer
+            // Header & Footer (empty defaults fall back to placeholders)
             showHeader: true,
-            headerLeft: 'TOPIC / TITLE:',
-            headerRight: 'DATE:',
+            headerLeft: '',
+            headerRight: '',
             showPageNumber: false,
-            pageNumberText: 'Page ____ of ____',
+            pageNumberText: '',
 
             // Viewport Zoom
             zoomMode: 'fit'          // 'fit' | 0.5 | 0.75 | 1.0
         };
 
+        const state = { ...DEFAULT_STATE };
+
+        const VALID_STYLES = new Set(['lined', 'cornell', 'dots', 'grid', 'handwriting', 'music', 'blank']);
+        const STYLE_SPACING_LABELS = {
+            dots: 'Dot Spacing',
+            grid: 'Grid Square Size',
+            handwriting: 'Row Height (Top to Bottom)'
+        };
+        const STYLE_CONTROL_GROUPS = [
+            ['control-lined-margin', 'lined'],
+            ['control-cornell', 'cornell'],
+            ['control-dots', 'dots'],
+            ['control-grid', 'grid'],
+            ['control-handwriting', 'handwriting'],
+            ['control-music', 'music']
+        ];
+        const XML_ESCAPE_MAP = { '<': '&lt;', '>': '&gt;', '&': '&amp;', '\'': '&apos;', '"': '&quot;' };
+
+        let localSaveTimer = null;
         let cloudSaveTimer = null;
+        let renderRafId = null;
+        let toastTimer = null;
+        let resizeRafId = null;
+
+        // Cached DOM references (populated on DOMContentLoaded)
+        const dom = {};
+
+        function cacheDom() {
+            const ids = [
+                'a4-svg', 'a4-sheet', 'paper-stage', 'sidebar', 'theme-btn',
+                'print-page-style', 'mobile-dim-label', 'sidebar-dim-label', 'toolbar-dim-label',
+                'dynamic-style-options', 'control-spacing', 'spacing-label', 'spacing-val',
+                'input-spacing', 'input-showMarginLine', 'margin-line-pos-group',
+                'input-marginLinePos', 'marginLinePos-val', 'input-cornellCue', 'cornellCue-val',
+                'input-cornellSummary', 'cornellSummary-val', 'input-dotSize', 'dotSize-val',
+                'input-majorGrid', 'input-handwritingGap', 'handwritingGap-val',
+                'input-stavesCount', 'stavesCount-val', 'input-lineColor', 'input-lineOpacity',
+                'lineOpacity-val', 'input-marginTop', 'input-marginBottom', 'input-marginLeft',
+                'input-marginRight', 'input-showHeader', 'header-fields-box',
+                'input-headerLeft', 'input-headerRight', 'input-showPageNumber',
+                'input-pageNumberText', 'toast', 'toast-message'
+            ];
+            for (const id of ids) {
+                dom[id] = document.getElementById(id);
+            }
+            dom.styleButtons = Array.from(document.querySelectorAll('.style-option'));
+            dom.orientationButtons = Array.from(document.querySelectorAll('.orientation-btn'));
+            dom.paperSwatches = Array.from(document.querySelectorAll('.paper-swatch'));
+            dom.zoomButtons = Array.from(document.querySelectorAll('.zoom-btn'));
+            dom.cornellButtons = ['lined', 'dots', 'grid'].map(pat => [pat, document.getElementById(`cornell-pat-${pat}`)]);
+            dom.styleControlGroups = STYLE_CONTROL_GROUPS.map(([id, style]) => [document.getElementById(id), style]);
+        }
+
+        function getPageDimensions() {
+            return state.orientation === 'landscape' ? { W: 297, H: 210 } : { W: 210, H: 297 };
+        }
 
         // =========================================================================
         // 2. PRESET CONFIGURATIONS
@@ -702,29 +787,45 @@
         // =========================================================================
         // 3. PERSISTENCE (LocalStorage + Supabase Cloud)
         // =========================================================================
-        function persistState() {
-            const snapshot = { ...state };
-            try { localStorage.setItem(WS_STORAGE_KEY, JSON.stringify(snapshot)); } catch (e) {}
+        function flushLocalSave() {
+            try { localStorage.setItem(WS_STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        }
+
+        function persistState({ immediate = false } = {}) {
+            clearTimeout(localSaveTimer);
+            if (immediate) {
+                flushLocalSave();
+            } else {
+                localSaveTimer = setTimeout(flushLocalSave, 180);
+            }
+
             clearTimeout(cloudSaveTimer);
             cloudSaveTimer = setTimeout(() => {
                 if (typeof window.saveProgress === 'function') {
-                    window.saveProgress(CLOUD_TOOL_KEY, snapshot).catch(() => {});
+                    window.saveProgress(CLOUD_TOOL_KEY, { ...state }).catch(() => {});
                 }
             }, 700);
+        }
+
+        function mergeSavedState(saved) {
+            if (!saved || typeof saved !== 'object') return;
+            Object.assign(state, saved);
+            if (!VALID_STYLES.has(state.style)) state.style = DEFAULT_STATE.style;
+            if (state.orientation !== 'landscape') state.orientation = 'portrait';
         }
 
         async function loadPersistedState() {
             try {
                 const raw = localStorage.getItem(WS_STORAGE_KEY);
-                if (raw) Object.assign(state, JSON.parse(raw));
+                if (raw) mergeSavedState(JSON.parse(raw));
             } catch (e) {}
 
             if (typeof window.loadProgress === 'function') {
                 try {
                     const cloud = await window.loadProgress(CLOUD_TOOL_KEY);
                     if (cloud && typeof cloud === 'object') {
-                        Object.assign(state, cloud);
-                        try { localStorage.setItem(WS_STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+                        mergeSavedState(cloud);
+                        flushLocalSave();
                     }
                 } catch (e) {}
             }
@@ -733,14 +834,49 @@
         // =========================================================================
         // 4. STATE MANAGEMENT & UI SYNC
         // =========================================================================
+        function scheduleRender() {
+            if (renderRafId !== null) return;
+            renderRafId = requestAnimationFrame(() => {
+                renderRafId = null;
+                renderA4Paper();
+            });
+        }
+
         function updateState(key, value) {
             state[key] = value;
-            syncControlsUI();
-            renderA4Paper();
+            syncControlsUI(key);
+            scheduleRender();
             persistState();
         }
 
+        function setOrientation(orientation) {
+            if (orientation !== 'portrait' && orientation !== 'landscape') return;
+            if (state.orientation === orientation) return;
+            state.orientation = orientation;
+            applyOrientationChrome();
+            syncOrientationButtons();
+            renderA4Paper();
+            applyZoomDimensions();
+            persistState({ immediate: true });
+        }
+
+        function applyOrientationChrome() {
+            const isLand = state.orientation === 'landscape';
+            const { W, H } = getPageDimensions();
+            const dimText = `${W} × ${H} mm`;
+
+            document.body.classList.toggle('is-landscape', isLand);
+            if (dom['print-page-style']) {
+                dom['print-page-style'].textContent = `@page { size: A4 ${state.orientation}; margin: 0mm !important; }`;
+            }
+            if (dom['a4-svg']) dom['a4-svg'].setAttribute('viewBox', `0 0 ${W} ${H}`);
+            if (dom['mobile-dim-label']) dom['mobile-dim-label'].textContent = dimText;
+            if (dom['sidebar-dim-label']) dom['sidebar-dim-label'].textContent = `${dimText} Precision Vector`;
+            if (dom['toolbar-dim-label']) dom['toolbar-dim-label'].textContent = `A4 (${dimText})`;
+        }
+
         function setPaperStyle(styleName) {
+            if (!VALID_STYLES.has(styleName)) return;
             state.style = styleName;
             if (styleName === 'dots' && state.spacing > 10) state.spacing = 5.0;
             if (styleName === 'grid' && state.spacing > 12) state.spacing = 5.0;
@@ -749,7 +885,7 @@
 
             syncControlsUI();
             renderA4Paper();
-            persistState();
+            persistState({ immediate: true });
         }
 
         function applyPreset(presetKey) {
@@ -758,7 +894,7 @@
             Object.assign(state, p);
             syncControlsUI();
             renderA4Paper();
-            persistState();
+            persistState({ immediate: true });
             showToast(`Applied "${presetKey.charAt(0).toUpperCase() + presetKey.slice(1)}" preset`);
         }
 
@@ -769,127 +905,177 @@
             state.marginRight = 15;
             syncControlsUI();
             renderA4Paper();
-            persistState();
+            persistState({ immediate: true });
+        }
+
+        function resetSheet() {
+            Object.assign(state, DEFAULT_STATE);
+            applyOrientationChrome();
+            syncControlsUI();
+            renderA4Paper();
+            applyZoomDimensions();
+            persistState({ immediate: true });
+            showToast('Started a fresh blank sheet!');
         }
 
         function toggleTheme() {
             const isDark = document.documentElement.classList.toggle('dark');
-            const btn = document.getElementById('theme-btn');
-            if (btn) btn.setAttribute('aria-pressed', String(isDark));
+            if (dom['theme-btn']) dom['theme-btn'].setAttribute('aria-pressed', String(isDark));
             try {
                 localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
                 localStorage.setItem('klasskit-theme', isDark ? 'dark' : 'light');
             } catch (e) {}
         }
 
-        function syncControlsUI() {
+        function syncOrientationButtons() {
+            for (const btn of dom.orientationButtons) {
+                const isActive = btn.dataset.orientation === state.orientation;
+                btn.className = isActive
+                    ? 'orientation-btn flex items-center justify-center gap-2 p-2 rounded-xl border-2 text-xs font-extrabold transition-all bg-blue text-on-blue border-line shadow-hard-sm'
+                    : 'orientation-btn flex items-center justify-center gap-2 p-2 rounded-xl border-2 text-xs font-bold transition-all bg-surface-muted text-ink border-line-muted hover:border-blue';
+            }
+        }
+
+        function syncControlsUI(changedKey) {
+            // Fast-path updates when a single slider/text control changes
+            if (changedKey === 'spacing') {
+                dom['spacing-val'].textContent = `${state.spacing.toFixed(1)} mm`;
+                return;
+            }
+            if (changedKey === 'marginLinePos') {
+                dom['marginLinePos-val'].textContent = `${state.marginLinePos} mm`;
+                return;
+            }
+            if (changedKey === 'cornellCue') {
+                dom['cornellCue-val'].textContent = `${state.cornellCue} mm`;
+                return;
+            }
+            if (changedKey === 'cornellSummary') {
+                dom['cornellSummary-val'].textContent = `${state.cornellSummary} mm`;
+                return;
+            }
+            if (changedKey === 'dotSize') {
+                dom['dotSize-val'].textContent = `${state.dotSize.toFixed(2)} mm`;
+                return;
+            }
+            if (changedKey === 'handwritingGap') {
+                dom['handwritingGap-val'].textContent = `${state.handwritingGap.toFixed(1)} mm`;
+                return;
+            }
+            if (changedKey === 'stavesCount') {
+                dom['stavesCount-val'].textContent = `${state.stavesCount} staves`;
+                return;
+            }
+            if (changedKey === 'lineOpacity') {
+                dom['lineOpacity-val'].textContent = `${state.lineOpacity}%`;
+                return;
+            }
+            if (changedKey === 'headerLeft' || changedKey === 'headerRight' || changedKey === 'pageNumberText' ||
+                changedKey === 'marginTop' || changedKey === 'marginBottom' || changedKey === 'marginLeft' ||
+                changedKey === 'marginRight' || changedKey === 'majorGrid') {
+                return;
+            }
+
+            syncOrientationButtons();
+
             // Highlight active style button
-            document.querySelectorAll('.style-option').forEach(btn => {
+            for (const btn of dom.styleButtons) {
                 const isActive = btn.dataset.style === state.style;
                 const extra = btn.dataset.style === 'blank' ? ' col-span-2 justify-center' : '';
-                if (isActive) {
-                    btn.className = 'style-option flex items-center gap-2 p-2.5 rounded-xl border-2 text-xs font-extrabold transition-all bg-blue text-on-blue border-line shadow-hard-sm' + extra;
-                } else {
-                    btn.className = 'style-option flex items-center gap-2 p-2.5 rounded-xl border-2 text-xs font-bold transition-all bg-surface-muted text-ink border-line-muted hover:border-blue' + extra;
-                }
-            });
+                btn.className = (isActive
+                    ? 'style-option flex items-center gap-2 p-2.5 rounded-xl border-2 text-xs font-extrabold transition-all bg-blue text-on-blue border-line shadow-hard-sm'
+                    : 'style-option flex items-center gap-2 p-2.5 rounded-xl border-2 text-xs font-bold transition-all bg-surface-muted text-ink border-line-muted hover:border-blue') + extra;
+            }
 
             // Toggle visibility of style-specific control groups
-            const dynamicBox = document.getElementById('dynamic-style-options');
-            dynamicBox.style.display = (state.style === 'blank') ? 'none' : 'block';
-
-            document.getElementById('control-spacing').style.display = (state.style === 'music' || state.style === 'blank') ? 'none' : 'block';
-            document.getElementById('control-lined-margin').style.display = (state.style === 'lined') ? 'block' : 'none';
-            document.getElementById('control-cornell').style.display = (state.style === 'cornell') ? 'block' : 'none';
-            document.getElementById('control-dots').style.display = (state.style === 'dots') ? 'block' : 'none';
-            document.getElementById('control-grid').style.display = (state.style === 'grid') ? 'block' : 'none';
-            document.getElementById('control-handwriting').style.display = (state.style === 'handwriting') ? 'block' : 'none';
-            document.getElementById('control-music').style.display = (state.style === 'music') ? 'block' : 'none';
+            dom['dynamic-style-options'].style.display = (state.style === 'blank') ? 'none' : 'block';
+            dom['control-spacing'].style.display = (state.style === 'music' || state.style === 'blank') ? 'none' : 'block';
+            for (const [el, targetStyle] of dom.styleControlGroups) {
+                if (el) el.style.display = (state.style === targetStyle) ? 'block' : 'none';
+            }
 
             // Update spacing label depending on style
-            const spacingLabel = document.getElementById('spacing-label');
-            if (state.style === 'dots') spacingLabel.textContent = 'Dot Spacing';
-            else if (state.style === 'grid') spacingLabel.textContent = 'Grid Square Size';
-            else if (state.style === 'handwriting') spacingLabel.textContent = 'Row Height (Top to Bottom)';
-            else spacingLabel.textContent = 'Line Spacing';
+            dom['spacing-label'].textContent = STYLE_SPACING_LABELS[state.style] || 'Line Spacing';
 
             // Sync range inputs & text badges
-            document.getElementById('input-spacing').value = state.spacing;
-            document.getElementById('spacing-val').textContent = `${state.spacing.toFixed(1)} mm`;
+            dom['input-spacing'].value = state.spacing;
+            dom['spacing-val'].textContent = `${state.spacing.toFixed(1)} mm`;
 
-            document.getElementById('input-showMarginLine').checked = state.showMarginLine;
-            document.getElementById('margin-line-pos-group').style.opacity = state.showMarginLine ? '1' : '0.4';
-            document.getElementById('input-marginLinePos').value = state.marginLinePos;
-            document.getElementById('marginLinePos-val').textContent = `${state.marginLinePos} mm`;
+            dom['input-showMarginLine'].checked = state.showMarginLine;
+            dom['margin-line-pos-group'].style.opacity = state.showMarginLine ? '1' : '0.4';
+            dom['input-marginLinePos'].value = state.marginLinePos;
+            dom['marginLinePos-val'].textContent = `${state.marginLinePos} mm`;
 
             // Cornell sub-pattern buttons
-            ['lined', 'dots', 'grid'].forEach(pat => {
-                const el = document.getElementById(`cornell-pat-${pat}`);
-                if (state.cornellPattern === pat) {
-                    el.className = 'py-1.5 px-2 rounded-lg text-xs font-extrabold border-2 bg-blue text-on-blue border-line';
-                } else {
-                    el.className = 'py-1.5 px-2 rounded-lg text-xs font-bold border-2 bg-card text-ink-muted border-line-muted hover:border-blue';
-                }
-            });
-            document.getElementById('input-cornellCue').value = state.cornellCue;
-            document.getElementById('cornellCue-val').textContent = `${state.cornellCue} mm`;
-            document.getElementById('input-cornellSummary').value = state.cornellSummary;
-            document.getElementById('cornellSummary-val').textContent = `${state.cornellSummary} mm`;
+            for (const [pat, el] of dom.cornellButtons) {
+                if (!el) continue;
+                el.className = state.cornellPattern === pat
+                    ? 'py-1.5 px-2 rounded-lg text-xs font-extrabold border-2 bg-blue text-on-blue border-line'
+                    : 'py-1.5 px-2 rounded-lg text-xs font-bold border-2 bg-card text-ink-muted border-line-muted hover:border-blue';
+            }
+            dom['input-cornellCue'].value = state.cornellCue;
+            dom['cornellCue-val'].textContent = `${state.cornellCue} mm`;
+            dom['input-cornellSummary'].value = state.cornellSummary;
+            dom['cornellSummary-val'].textContent = `${state.cornellSummary} mm`;
 
-            // Dots
-            document.getElementById('input-dotSize').value = state.dotSize;
-            document.getElementById('dotSize-val').textContent = `${state.dotSize.toFixed(2)} mm`;
-
-            // Grid
-            document.getElementById('input-majorGrid').checked = state.majorGrid;
-
-            // Handwriting
-            document.getElementById('input-handwritingGap').value = state.handwritingGap;
-            document.getElementById('handwritingGap-val').textContent = `${state.handwritingGap.toFixed(1)} mm`;
-
-            // Music
-            document.getElementById('input-stavesCount').value = state.stavesCount;
-            document.getElementById('stavesCount-val').textContent = `${state.stavesCount} staves`;
+            // Dots, Grid, Handwriting, Music
+            dom['input-dotSize'].value = state.dotSize;
+            dom['dotSize-val'].textContent = `${state.dotSize.toFixed(2)} mm`;
+            dom['input-majorGrid'].checked = state.majorGrid;
+            dom['input-handwritingGap'].value = state.handwritingGap;
+            dom['handwritingGap-val'].textContent = `${state.handwritingGap.toFixed(1)} mm`;
+            dom['input-stavesCount'].value = state.stavesCount;
+            dom['stavesCount-val'].textContent = `${state.stavesCount} staves`;
 
             // Paper swatches
-            document.querySelectorAll('.paper-swatch').forEach(btn => {
-                if (btn.dataset.paper === state.paperColor) {
-                    btn.classList.add('ring-2', 'ring-blue', 'border-blue', 'bg-blue/10');
-                } else {
-                    btn.classList.remove('ring-2', 'ring-blue', 'border-blue', 'bg-blue/10');
-                }
-            });
+            for (const btn of dom.paperSwatches) {
+                const active = btn.dataset.paper === state.paperColor;
+                btn.classList.toggle('ring-2', active);
+                btn.classList.toggle('ring-blue', active);
+                btn.classList.toggle('border-blue', active);
+                btn.classList.toggle('bg-blue/10', active);
+            }
 
             // Line color & opacity
-            document.getElementById('input-lineColor').value = state.lineColor;
-            document.getElementById('input-lineOpacity').value = state.lineOpacity;
-            document.getElementById('lineOpacity-val').textContent = `${state.lineOpacity}%`;
+            dom['input-lineColor'].value = state.lineColor;
+            dom['input-lineOpacity'].value = state.lineOpacity;
+            dom['lineOpacity-val'].textContent = `${state.lineOpacity}%`;
 
             // Margins
-            document.getElementById('input-marginTop').value = state.marginTop;
-            document.getElementById('input-marginBottom').value = state.marginBottom;
-            document.getElementById('input-marginLeft').value = state.marginLeft;
-            document.getElementById('input-marginRight').value = state.marginRight;
+            dom['input-marginTop'].value = state.marginTop;
+            dom['input-marginBottom'].value = state.marginBottom;
+            dom['input-marginLeft'].value = state.marginLeft;
+            dom['input-marginRight'].value = state.marginRight;
 
             // Header & Footer
-            document.getElementById('input-showHeader').checked = state.showHeader;
-            document.getElementById('header-fields-box').style.display = state.showHeader ? 'grid' : 'none';
-            document.getElementById('input-headerLeft').value = state.headerLeft;
-            document.getElementById('input-headerRight').value = state.headerRight;
+            dom['input-showHeader'].checked = state.showHeader;
+            dom['header-fields-box'].style.display = state.showHeader ? 'grid' : 'none';
+            dom['input-headerLeft'].value = state.headerLeft;
+            dom['input-headerRight'].value = state.headerRight;
 
-            document.getElementById('input-showPageNumber').checked = state.showPageNumber;
-            document.getElementById('input-pageNumberText').value = state.pageNumberText;
+            dom['input-showPageNumber'].checked = state.showPageNumber;
+            dom['input-pageNumberText'].value = state.pageNumberText;
         }
 
         // =========================================================================
-        // 5. PRECISION VECTOR SVG GENERATOR (210mm x 297mm)
+        // 5. PRECISION VECTOR SVG GENERATOR (210×297 mm or 297×210 mm)
         // =========================================================================
-        function renderA4Paper() {
-            const svg = document.getElementById('a4-svg');
-            const W = 210; // A4 width in mm
-            const H = 297; // A4 height in mm
+        const PAPER_RENDERERS = {
+            lined: renderLinedPaper,
+            cornell: renderCornellPaper,
+            dots: renderDotGridPaper,
+            grid: renderSquareGridPaper,
+            handwriting: renderHandwritingPaper,
+            music: renderMusicStaffPaper
+        };
 
-            const opacity = (state.lineOpacity / 100).toFixed(2);
+        function renderA4Paper() {
+            const svg = dom['a4-svg'];
+            if (!svg) return;
+            const { W, H } = getPageDimensions();
+
+            const opacityNum = state.lineOpacity / 100;
+            const opacity = opacityNum.toFixed(2);
             const strokeColor = state.lineColor;
 
             const xMin = state.marginLeft;
@@ -900,24 +1086,25 @@
             const yMin = state.marginTop + headerHeight;
             const yMax = Math.min(H - state.marginBottom - footerHeight, H - (state.showPageNumber ? 16 : 13));
 
-            const svgContent = [];
+            const svgContent = [
+                `<rect x="0" y="0" width="${W}" height="${H}" fill="${state.paperColor}" />`
+            ];
 
-            // 1. Paper Background Fill
-            svgContent.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="${state.paperColor}" />`);
-
-            // 2. Optional Header Block
+            // Optional Header Block (falls back to placeholders when inputs are empty)
             if (state.showHeader) {
+                const headerLeftText = state.headerLeft.trim() || DEFAULT_HEADER_LEFT;
+                const headerRightText = state.headerRight.trim() || DEFAULT_HEADER_RIGHT;
                 const headerY = state.marginTop + 19;
                 const splitX = Math.max(xMin + 40, xMax - 55);
-                const hasNameField = [state.headerLeft, state.headerRight].some(label => /^\s*name\s*:?\s*$/i.test(label));
+                const hasNameField = /^\s*name\s*:?\s*$/i.test(headerLeftText) || /^\s*name\s*:?\s*$/i.test(headerRightText);
 
                 svgContent.push(`
                     <g id="note-print-header" fill="#1e293b">
                         <text x="${xMin}" y="${state.marginTop + 6}" font-family="Fredoka, sans-serif" font-size="6.5" font-weight="700">NOTE PAPER</text>
                         <g font-family="Nunito, sans-serif" font-size="2.8" font-weight="800">
-                            <text x="${xMin}" y="${state.marginTop + 14}">${escapeXML(state.headerLeft)}</text>
+                            <text x="${xMin}" y="${state.marginTop + 14}">${escapeXML(headerLeftText)}</text>
                             ${hasNameField ? '' : `<text x="${splitX}" y="${state.marginTop + 5}">Name:</text>`}
-                            <text x="${splitX}" y="${state.marginTop + 14}">${escapeXML(state.headerRight)}</text>
+                            <text x="${splitX}" y="${state.marginTop + 14}">${escapeXML(headerRightText)}</text>
                         </g>
                         <g stroke="#1e293b" fill="none">
                             <line x1="${xMin}" y1="${state.marginTop + 15.5}" x2="${splitX - 4}" y2="${state.marginTop + 15.5}" stroke-width="0.5" />
@@ -929,27 +1116,19 @@
                 `);
             }
 
-            // 3. Main Note Style Rendering
-            if (state.style === 'lined') {
-                renderLinedPaper(svgContent, xMin, xMax, yMin, yMax, W, H, strokeColor, opacity);
-            } else if (state.style === 'cornell') {
-                renderCornellPaper(svgContent, xMin, xMax, yMin, yMax, strokeColor, opacity);
-            } else if (state.style === 'dots') {
-                renderDotGridPaper(svgContent, xMin, xMax, yMin, yMax, strokeColor, opacity);
-            } else if (state.style === 'grid') {
-                renderSquareGridPaper(svgContent, xMin, xMax, yMin, yMax, strokeColor, opacity);
-            } else if (state.style === 'handwriting') {
-                renderHandwritingPaper(svgContent, xMin, xMax, yMin, yMax, strokeColor, opacity);
-            } else if (state.style === 'music') {
-                renderMusicStaffPaper(svgContent, xMin, xMax, yMin, yMax, strokeColor, opacity);
+            // Main Note Style Rendering
+            const renderer = PAPER_RENDERERS[state.style];
+            if (renderer) {
+                renderer(svgContent, xMin, xMax, yMin, yMax, strokeColor, opacity, opacityNum);
             }
 
-            // 4. Optional Page Number Footer
+            // Optional Page Number Footer
             if (state.showPageNumber) {
+                const footerText = state.pageNumberText.trim() || DEFAULT_PAGE_TEXT;
                 const footerY = H - Math.max(12, state.marginBottom - 4);
                 svgContent.push(`
-                    <text x="${W / 2}" y="${footerY}" text-anchor="middle" fill="${strokeColor}" fill-opacity="${Math.min(1, parseFloat(opacity) + 0.3)}" font-family="Nunito, sans-serif" font-size="2.8" font-weight="600">
-                        ${escapeXML(state.pageNumberText)}
+                    <text x="${W / 2}" y="${footerY}" text-anchor="middle" fill="${strokeColor}" fill-opacity="${Math.min(1, opacityNum + 0.3).toFixed(2)}" font-family="Nunito, sans-serif" font-size="2.8" font-weight="600">
+                        ${escapeXML(footerText)}
                     </text>
                 `);
             }
@@ -965,7 +1144,7 @@
             svg.innerHTML = svgContent.join('');
         }
 
-        function renderLinedPaper(svg, xMin, xMax, yMin, yMax, W, H, color, opacity) {
+        function renderLinedPaper(svg, xMin, xMax, yMin, yMax, color, opacity, opacityNum) {
             const step = Math.max(2, state.spacing);
             const lines = [];
 
@@ -980,27 +1159,23 @@
                 const marginYEnd = state.showPageNumber ? yMax + 2 : yMax;
                 svg.push(`
                     <line x1="${state.marginLinePos}" y1="${marginYStart}" x2="${state.marginLinePos}" y2="${marginYEnd}"
-                          stroke="#ef4444" stroke-opacity="${Math.min(0.85, parseFloat(opacity) + 0.15)}" stroke-width="0.35" />
+                          stroke="#ef4444" stroke-opacity="${Math.min(0.85, opacityNum + 0.15).toFixed(2)}" stroke-width="0.35" />
                 `);
             }
         }
 
-        function renderCornellPaper(svg, xMin, xMax, yMin, yMax, color, opacity) {
+        function renderCornellPaper(svg, xMin, xMax, yMin, yMax, color, opacity, opacityNum) {
             const cueX = Math.min(xMax - 40, xMin + state.cornellCue);
             const summaryY = Math.max(yMin + 40, yMax - state.cornellSummary);
             const step = Math.max(2, state.spacing);
 
-            const borderOpacity = Math.min(1, parseFloat(opacity) + 0.3);
             svg.push(`
-                <g stroke="${color}" stroke-opacity="${borderOpacity}" stroke-width="0.4" fill="none">
+                <g stroke="${color}" stroke-opacity="${Math.min(1, opacityNum + 0.3).toFixed(2)}" stroke-width="0.4" fill="none">
                     <rect x="${xMin}" y="${yMin}" width="${xMax - xMin}" height="${yMax - yMin}" />
                     <line x1="${cueX}" y1="${yMin}" x2="${cueX}" y2="${summaryY}" />
                     <line x1="${xMin}" y1="${summaryY}" x2="${xMax}" y2="${summaryY}" />
                 </g>
-            `);
-
-            svg.push(`
-                <g fill="${color}" fill-opacity="${Math.min(1, parseFloat(opacity) + 0.25)}" font-family="Nunito, sans-serif" font-size="2.3" font-weight="700" letter-spacing="0.3">
+                <g fill="${color}" fill-opacity="${Math.min(1, opacityNum + 0.25).toFixed(2)}" font-family="Nunito, sans-serif" font-size="2.3" font-weight="700" letter-spacing="0.3">
                     <text x="${xMin + 2}" y="${yMin + 3.5}">CUES / QUESTIONS</text>
                     <text x="${cueX + 2.5}" y="${yMin + 3.5}">NOTES</text>
                     <text x="${xMin + 2}" y="${summaryY + 3.5}">SUMMARY</text>
@@ -1015,32 +1190,38 @@
             if (state.cornellPattern === 'lined') {
                 const lines = [];
                 for (let y = notesYStart + step; y <= notesYEnd; y += step) {
-                    lines.push(`<line x1="${notesXStart}" y1="${y.toFixed(2)}" x2="${notesXEnd}" y2="${y.toFixed(2)}" />`);
+                    const yStr = y.toFixed(2);
+                    lines.push(`<line x1="${notesXStart}" y1="${yStr}" x2="${notesXEnd}" y2="${yStr}" />`);
                 }
                 for (let y = summaryY + 6 + step; y <= yMax - 2; y += step) {
-                    lines.push(`<line x1="${xMin + 2}" y1="${y.toFixed(2)}" x2="${xMax - 2}" y2="${y.toFixed(2)}" />`);
+                    const yStr = y.toFixed(2);
+                    lines.push(`<line x1="${xMin + 2}" y1="${yStr}" x2="${xMax - 2}" y2="${yStr}" />`);
                 }
                 svg.push(`<g stroke="${color}" stroke-opacity="${opacity}" stroke-width="0.22">${lines.join('')}</g>`);
             } else if (state.cornellPattern === 'dots') {
                 const dots = [];
                 for (let y = notesYStart; y <= notesYEnd; y += step) {
+                    const cy = y.toFixed(2);
                     for (let x = notesXStart; x <= notesXEnd; x += step) {
-                        dots.push(`<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="0.35" />`);
+                        dots.push(`<circle cx="${x.toFixed(2)}" cy="${cy}" r="0.35" />`);
                     }
                 }
                 for (let y = summaryY + 6; y <= yMax - 2; y += step) {
+                    const cy = y.toFixed(2);
                     for (let x = xMin + 3; x <= xMax - 2; x += step) {
-                        dots.push(`<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="0.35" />`);
+                        dots.push(`<circle cx="${x.toFixed(2)}" cy="${cy}" r="0.35" />`);
                     }
                 }
                 svg.push(`<g fill="${color}" fill-opacity="${opacity}">${dots.join('')}</g>`);
             } else if (state.cornellPattern === 'grid') {
                 const gridLines = [];
                 for (let y = notesYStart; y <= notesYEnd; y += step) {
-                    gridLines.push(`<line x1="${notesXStart}" y1="${y.toFixed(2)}" x2="${notesXEnd}" y2="${y.toFixed(2)}" />`);
+                    const yStr = y.toFixed(2);
+                    gridLines.push(`<line x1="${notesXStart}" y1="${yStr}" x2="${notesXEnd}" y2="${yStr}" />`);
                 }
                 for (let x = notesXStart; x <= notesXEnd; x += step) {
-                    gridLines.push(`<line x1="${x.toFixed(2)}" y1="${notesYStart}" x2="${x.toFixed(2)}" y2="${notesYEnd}" />`);
+                    const xStr = x.toFixed(2);
+                    gridLines.push(`<line x1="${xStr}" y1="${notesYStart}" x2="${xStr}" y2="${notesYEnd}" />`);
                 }
                 svg.push(`<g stroke="${color}" stroke-opacity="${opacity}" stroke-width="0.2">${gridLines.join('')}</g>`);
             }
@@ -1062,15 +1243,14 @@
             for (let row = 0; row <= rows; row++) {
                 const cy = (offsetY + row * step).toFixed(2);
                 for (let col = 0; col <= cols; col++) {
-                    const cx = (offsetX + col * step).toFixed(2);
-                    dots.push(`<circle cx="${cx}" cy="${cy}" r="${r}" />`);
+                    dots.push(`<circle cx="${(offsetX + col * step).toFixed(2)}" cy="${cy}" r="${r}" />`);
                 }
             }
 
             svg.push(`<g fill="${color}" fill-opacity="${opacity}">${dots.join('')}</g>`);
         }
 
-        function renderSquareGridPaper(svg, xMin, xMax, yMin, yMax, color, opacity) {
+        function renderSquareGridPaper(svg, xMin, xMax, yMin, yMax, color, opacity, opacityNum) {
             const step = Math.max(2, state.spacing);
             const availW = xMax - xMin;
             const availH = yMax - yMin;
@@ -1081,35 +1261,37 @@
             const endX = startX + cols * step;
             const startY = yMin + (availH - rows * step) / 2;
             const endY = startY + rows * step;
+            const startXStr = startX.toFixed(2);
+            const endXStr = endX.toFixed(2);
+            const startYStr = startY.toFixed(2);
+            const endYStr = endY.toFixed(2);
 
             const minorLines = [];
             const majorLines = [];
 
             for (let c = 0; c <= cols; c++) {
                 const x = (startX + c * step).toFixed(2);
-                const lineStr = `<line x1="${x}" y1="${startY.toFixed(2)}" x2="${x}" y2="${endY.toFixed(2)}" />`;
+                const lineStr = `<line x1="${x}" y1="${startYStr}" x2="${x}" y2="${endYStr}" />`;
                 if (state.majorGrid && c % 5 === 0) majorLines.push(lineStr);
                 else minorLines.push(lineStr);
             }
 
             for (let r = 0; r <= rows; r++) {
                 const y = (startY + r * step).toFixed(2);
-                const lineStr = `<line x1="${startX.toFixed(2)}" y1="${y}" x2="${endX.toFixed(2)}" y2="${y}" />`;
+                const lineStr = `<line x1="${startXStr}" y1="${y}" x2="${endXStr}" y2="${y}" />`;
                 if (state.majorGrid && r % 5 === 0) majorLines.push(lineStr);
                 else minorLines.push(lineStr);
             }
 
             svg.push(`<g stroke="${color}" stroke-opacity="${opacity}" stroke-width="0.2">${minorLines.join('')}</g>`);
             if (state.majorGrid && majorLines.length > 0) {
-                const majorOp = Math.min(1, parseFloat(opacity) + 0.25);
-                svg.push(`<g stroke="${color}" stroke-opacity="${majorOp}" stroke-width="0.38">${majorLines.join('')}</g>`);
+                svg.push(`<g stroke="${color}" stroke-opacity="${Math.min(1, opacityNum + 0.25).toFixed(2)}" stroke-width="0.38">${majorLines.join('')}</g>`);
             }
         }
 
         function renderHandwritingPaper(svg, xMin, xMax, yMin, yMax, color, opacity) {
             const rowHeight = Math.max(6, state.spacing);
-            const gap = state.handwritingGap;
-            const unitHeight = rowHeight + gap;
+            const unitHeight = rowHeight + state.handwritingGap;
 
             const solidLines = [];
             const dashedLines = [];
@@ -1128,7 +1310,7 @@
             svg.push(`<g stroke="${color}" stroke-opacity="${opacity}" stroke-width="0.25" stroke-dasharray="1.5, 1.5">${dashedLines.join('')}</g>`);
         }
 
-        function renderMusicStaffPaper(svg, xMin, xMax, yMin, yMax, color, opacity) {
+        function renderMusicStaffPaper(svg, xMin, xMax, yMin, yMax, color, opacity, opacityNum) {
             const staves = state.stavesCount;
             const lineGap = 1.8;
             const staffHeight = lineGap * 4;
@@ -1145,17 +1327,17 @@
                     const y = (startY + l * lineGap).toFixed(2);
                     lines.push(`<line x1="${xMin}" y1="${y}" x2="${xMax}" y2="${y}" />`);
                 }
-                lines.push(`<line x1="${xMin}" y1="${startY.toFixed(2)}" x2="${xMin}" y2="${(startY + staffHeight).toFixed(2)}" stroke-width="0.35" />`);
-                lines.push(`<line x1="${xMax}" y1="${startY.toFixed(2)}" x2="${xMax}" y2="${(startY + staffHeight).toFixed(2)}" stroke-width="0.35" />`);
+                const sy = startY.toFixed(2);
+                const ey = (startY + staffHeight).toFixed(2);
+                lines.push(`<line x1="${xMin}" y1="${sy}" x2="${xMin}" y2="${ey}" stroke-width="0.35" />`);
+                lines.push(`<line x1="${xMax}" y1="${sy}" x2="${xMax}" y2="${ey}" stroke-width="0.35" />`);
             }
 
-            svg.push(`<g stroke="${color}" stroke-opacity="${Math.min(1, parseFloat(opacity) + 0.15)}" stroke-width="0.24">${lines.join('')}</g>`);
+            svg.push(`<g stroke="${color}" stroke-opacity="${Math.min(1, opacityNum + 0.15).toFixed(2)}" stroke-width="0.24">${lines.join('')}</g>`);
         }
 
         function escapeXML(str) {
-            return String(str).replace(/[<>&'"]/g, c => ({
-                '<': '&lt;', '>': '&gt;', '&': '&amp;', '\'': '&apos;', '"': '&quot;'
-            }[c]));
+            return String(str).replace(/[<>&'"]/g, c => XML_ESCAPE_MAP[c]);
         }
 
         // =========================================================================
@@ -1164,44 +1346,43 @@
         function setZoom(mode, { skipPersist = false } = {}) {
             state.zoomMode = mode;
 
-            document.querySelectorAll('.zoom-btn').forEach(btn => {
-                btn.className = 'zoom-btn px-2.5 py-1 rounded-full text-xs font-bold text-ink-muted hover:bg-surface-muted transition-colors';
-            });
-            const activeBtn = document.getElementById(`zoom-${mode}`);
-            if (activeBtn) {
-                activeBtn.className = 'zoom-btn px-2.5 py-1 rounded-full text-xs font-bold transition-colors bg-blue text-on-blue';
+            for (const btn of dom.zoomButtons) {
+                const isActive = btn.id === `zoom-${mode}`;
+                btn.className = isActive
+                    ? 'zoom-btn px-2.5 py-1 rounded-full text-xs font-bold transition-colors bg-blue text-on-blue'
+                    : 'zoom-btn px-2.5 py-1 rounded-full text-xs font-bold text-ink-muted hover:bg-surface-muted transition-colors';
             }
 
             applyZoomDimensions();
-            if (!skipPersist) persistState();
+            if (!skipPersist) persistState({ immediate: true });
         }
 
         function applyZoomDimensions() {
-            const stage = document.getElementById('paper-stage');
-            const sheet = document.getElementById('a4-sheet');
+            const stage = dom['paper-stage'];
+            const sheet = dom['a4-sheet'];
             if (!stage || !sheet) return;
 
-            const a4BaseW = 793.7;
-            const a4BaseH = 1122.5;
+            const isLand = state.orientation === 'landscape';
+            const baseW = isLand ? 1122.5 : 793.7;
+            const baseH = isLand ? 793.7 : 1122.5;
 
             let scale = 1;
             if (state.zoomMode === 'fit') {
                 const padW = window.innerWidth < 640 ? 32 : 96;
                 const padH = window.innerWidth < 640 ? 96 : 110;
                 const availW = Math.max(240, stage.clientWidth - padW);
-                const availH = Math.max(320, stage.clientHeight - padH);
-                scale = Math.min(availW / a4BaseW, availH / a4BaseH);
+                const availH = Math.max(240, stage.clientHeight - padH);
+                scale = Math.min(availW / baseW, availH / baseH);
             } else {
                 scale = parseFloat(state.zoomMode) || 1;
             }
 
-            sheet.style.width = `${Math.round(a4BaseW * scale)}px`;
-            sheet.style.height = `${Math.round(a4BaseH * scale)}px`;
+            sheet.style.width = `${Math.round(baseW * scale)}px`;
+            sheet.style.height = `${Math.round(baseH * scale)}px`;
         }
 
         function toggleMobileSidebar() {
-            const sidebar = document.getElementById('sidebar');
-            sidebar.classList.toggle('-translate-x-full');
+            if (dom['sidebar']) dom['sidebar'].classList.toggle('-translate-x-full');
         }
 
         // =========================================================================
@@ -1212,24 +1393,24 @@
         }
 
         function exportSVG() {
-            const svgEl = document.getElementById('a4-svg');
-            const clone = svgEl.cloneNode(true);
-            clone.setAttribute('width', '210mm');
-            clone.setAttribute('height', '297mm');
+            const { W, H } = getPageDimensions();
+            const clone = dom['a4-svg'].cloneNode(true);
+            clone.setAttribute('width', `${W}mm`);
+            clone.setAttribute('height', `${H}mm`);
             const source = new XMLSerializer().serializeToString(clone);
             const blob = new Blob(['<?xml version="1.0" standalone="no"?>\r\n', source], { type: 'image/svg+xml;charset=utf-8' });
             const url = URL.createObjectURL(blob);
 
-            triggerDownload(url, `A4-${state.style}-paper.svg`);
+            triggerDownload(url, `A4-${state.orientation}-${state.style}-paper.svg`);
             showToast('Saved A4 scalable image!');
         }
 
         function exportPNG() {
-            const svgEl = document.getElementById('a4-svg');
-            const exportW = 2480;
-            const exportH = 3508;
+            const isLand = state.orientation === 'landscape';
+            const exportW = isLand ? 3508 : 2480;
+            const exportH = isLand ? 2480 : 3508;
 
-            const clone = svgEl.cloneNode(true);
+            const clone = dom['a4-svg'].cloneNode(true);
             clone.setAttribute('width', String(exportW));
             clone.setAttribute('height', String(exportH));
             const source = new XMLSerializer().serializeToString(clone);
@@ -1247,10 +1428,18 @@
                 URL.revokeObjectURL(url);
 
                 canvas.toBlob(function (blob) {
+                    if (!blob) {
+                        showToast('Could not export image.');
+                        return;
+                    }
                     const pngUrl = URL.createObjectURL(blob);
-                    triggerDownload(pngUrl, `A4-${state.style}-300dpi.png`);
+                    triggerDownload(pngUrl, `A4-${state.orientation}-${state.style}-300dpi.png`);
                     showToast('Saved print-ready A4 image!');
                 }, 'image/png');
+            };
+            img.onerror = function () {
+                URL.revokeObjectURL(url);
+                showToast('Could not export image.');
             };
             img.src = url;
         }
@@ -1265,16 +1454,14 @@
             setTimeout(() => URL.revokeObjectURL(url), 1000);
         }
 
-        let toastTimer = null;
         function showToast(msg) {
-            const toast = document.getElementById('toast');
-            const toastMsg = document.getElementById('toast-message');
-            toastMsg.textContent = msg;
-            toast.classList.remove('translate-y-20', 'opacity-0');
+            if (!dom['toast'] || !dom['toast-message']) return;
+            dom['toast-message'].textContent = msg;
+            dom['toast'].classList.remove('translate-y-20', 'opacity-0');
 
             clearTimeout(toastTimer);
             toastTimer = setTimeout(() => {
-                toast.classList.add('translate-y-20', 'opacity-0');
+                dom['toast'].classList.add('translate-y-20', 'opacity-0');
             }, 3000);
         }
 
@@ -1282,19 +1469,32 @@
         // 8. INITIALIZATION & AUTH GUARD
         // =========================================================================
         window.addEventListener('resize', () => {
-            if (state.zoomMode === 'fit') applyZoomDimensions();
+            if (state.zoomMode !== 'fit' || resizeRafId !== null) return;
+            resizeRafId = requestAnimationFrame(() => {
+                resizeRafId = null;
+                applyZoomDimensions();
+            });
+        });
+
+        window.addEventListener('pagehide', () => {
+            if (localSaveTimer !== null) {
+                clearTimeout(localSaveTimer);
+                localSaveTimer = null;
+                flushLocalSave();
+            }
         });
 
         document.addEventListener('DOMContentLoaded', async () => {
             if (typeof requireAuth === 'function') await requireAuth();
             document.body.classList.remove('opacity-0');
 
-            const themeBtn = document.getElementById('theme-btn');
-            if (themeBtn) {
-                themeBtn.setAttribute('aria-pressed', String(document.documentElement.classList.contains('dark')));
+            cacheDom();
+            if (dom['theme-btn']) {
+                dom['theme-btn'].setAttribute('aria-pressed', String(document.documentElement.classList.contains('dark')));
             }
 
             await loadPersistedState();
+            applyOrientationChrome();
             syncControlsUI();
             renderA4Paper();
             setZoom(state.zoomMode || 'fit', { skipPersist: true });
