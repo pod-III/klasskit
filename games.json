@@ -1974,12 +1974,14 @@
       "path": "./apps/tools/library/index.html",
       "icon": "book-open",
       "color": "text-blue",
-      "description": "Curated Teacher Resource & Link Library",
+      "description": "Teaching Guides & Classic Book Reader",
       "tags": [
         "teacher",
         "reading",
+        "pedagogy",
+        "literature",
         "reference",
-        "resources",
+        "guides",
         "tool"
       ],
       "difficulty": "medium",
@@ -1988,11 +1990,11 @@
       "active": true,
       "pro": true,
       "guide": {
-        "short": "Curated teaching reading library with chapter navigation and searchable teaching guides.",
+        "short": "Curated ELT teaching guides and classic literature summaries with bookmarks, progress tracking, instant search, and distraction-free Reader Mode.",
         "steps": [
-          "Browse or search books by title or author from the Teacher Library shelf.",
-          "Click Open Reader to open the multi-chapter reading window.",
-          "Navigate across chapters using the table of contents or Previous/Next controls."
+          "Filter the shelf by category, Saved, or In Progress, or press Ctrl+K to jump straight to any chapter or keyword.",
+          "Click Open Reader (or Continue) to read with chapter progress tracking, bookmarks, reading time estimates, and Mark as Read checkmarks.",
+          "Adjust text size, Sans/Serif font style, line width, Focus Mode (F), or print/copy chapter notes from the reader toolbar."
         ]
       },
       "iconImage": "./media/app-icons/library.webp"

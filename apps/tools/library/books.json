@@ -137,11 +137,241 @@
     "chapters": [
       {
         "title": "First Impressions and Social Judgment",
-        "detailedContent": "<p><strong>Introduction:</strong> Set in provincial England, the story follows the five Bennet sisters as social gatherings bring new arrivals—wealthy Charles Bingley and his reserved friend Fitzwilliam Darcy—into town.</p><p><strong>Snap Judgments:</strong> Quick to pride himself on discernment, Elizabeth Bennet forms an immediate negative view of Darcy after overhearing an unguarded remark, while Darcy misreads the Bennet family through rigid social bias. Both characters mistake early impressions for complete truth.</p>"
+        "detailedContent": "<p><strong>Introduction:</strong> Set in provincial England, the story follows the five Bennet sisters as social gatherings bring new arrivals—wealthy Charles Bingley and his reserved friend Fitzwilliam Darcy—into town.</p><p><strong>Snap Judgments:</strong> Quick to pride herself on discernment, Elizabeth Bennet forms an immediate negative view of Darcy after overhearing an unguarded remark, while Darcy misreads the Bennet family through rigid social bias. Both characters mistake early impressions for complete truth.</p>"
       },
       {
         "title": "Self-Awareness and Character Growth",
         "detailedContent": "<p><strong>Turning Point:</strong> Following a tense confrontation and an honest explanatory letter, Elizabeth revisits her assumptions and realizes how easily charm from someone else clouded her fairness.</p><p><strong>Lasting Change:</strong> Rather than defending old errors, both Elizabeth and Darcy examine their own pride and prejudice honestly, showing that genuine maturity begins with the humility to revise one's mind.</p>"
+      }
+    ]
+  },
+  {
+    "id": 7,
+    "title": "Checking Understanding Every Minute",
+    "author": "KlassKit Editorial",
+    "category": "Pedagogy",
+    "color": "green",
+    "icon": "target",
+    "synopsis": "TL;DR guide to fast, low-stress checks for understanding so you know what learners actually grasped before moving on.",
+    "chapters": [
+      {
+        "title": "Why 'Any Questions?' Fails",
+        "detailedContent": "<p><strong>TL;DR:</strong> Asking \"Does everyone understand?\" mostly measures politeness, not mastery. Check understanding with quick prompts that require every student to think and respond.</p><ul><li><strong>Visible signals:</strong> Mini whiteboards, finger scales (1–3), or A/B/C cards show the whole room's readiness in five seconds.</li><li><strong>Sample strategically:</strong> Ask a mix of confident, quiet, and developing learners before pushing forward.</li><li><strong>Name the target:</strong> Share one plain-English goal at the start of class (\"By the end, you can ask for directions politely\").</li></ul>"
+      },
+      {
+        "title": "Hinge Questions That Reveal Misconceptions",
+        "detailedContent": "<p><strong>TL;DR:</strong> A great mid-lesson check takes under one minute and catches the exact mistake students are most likely to make.</p><ol><li><strong>Pick the fork:</strong> Choose one moment where the next activity depends on students getting the concept right.</li><li><strong>Write smart distractors:</strong> Make wrong multiple-choice options reflect real errors (e.g., forgetting third-person <em>-s</em>).</li><li><strong>Decide your move:</strong> Plan ahead—if most miss it, reteach briefly with a fresh example; if a few miss it, pull them aside while others practice.</li></ol>"
+      },
+      {
+        "title": "Two-Minute Exit Checks",
+        "detailedContent": "<p><strong>TL;DR:</strong> Close lessons with one tiny independent output so tomorrow's warm-up plans itself.</p><ul><li><strong>One sentence proof:</strong> Ask learners to use today's target phrase in a real sentence about their week.</li><li><strong>Spot the fix:</strong> Show one flawed sentence on the board and have pairs correct it on paper slips.</li><li><strong>Sort fast:</strong> Glance through slips in three minutes into <em>Got it</em>, <em>Almost</em>, and <em>Review tomorrow</em> piles.</li></ul>"
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "title": "Teaching Speaking Without Fear",
+    "author": "KlassKit Editorial",
+    "category": "ELT Methods",
+    "color": "blue",
+    "icon": "message-square",
+    "synopsis": "TL;DR playbook for turning quiet language classes into confident speaking rooms with smart scaffolding and gentle feedback.",
+    "chapters": [
+      {
+        "title": "Rehearse Before the Spotlight",
+        "detailedContent": "<p><strong>TL;DR:</strong> Students freeze when asked to improvise publicly. Give brief thinking and pair-rehearsal time before inviting whole-class answers.</p><ul><li><strong>Think–Pair–Share:</strong> 15 seconds to think, 45 seconds with a partner, then nominate a few voices.</li><li><strong>Sentence frames:</strong> Display starters like <em>\"I agree because…\"</em> or <em>\"Another option is…\"</em> to lower the entry bar.</li><li><strong>Repeat for fluency:</strong> Running the same prompt with a second partner cuts hesitation and boosts natural speed.</li></ul>"
+      },
+      {
+        "title": "Create a Real Reason to Talk",
+        "detailedContent": "<p><strong>TL;DR:</strong> If everyone holds the same worksheet, conversation feels fake. Information gaps turn speaking into a genuine puzzle.</p><ul><li><strong>Split clues:</strong> Partner A has the train times; Partner B has the budget. They must ask questions to finish the plan.</li><li><strong>Choice and opinion:</strong> Ranking top three weekend ideas sparks natural follow-up questions better than yes/no drills.</li><li><strong>Clear time box:</strong> Short, energetic 2–4 minute rounds keep momentum higher than open-ended \"discuss this\" prompts.</li></ul>"
+      },
+      {
+        "title": "Protect Fluency, Then Polish Accuracy",
+        "detailedContent": "<p><strong>TL;DR:</strong> Interrupting every grammar slip kills confidence. Note patterns quietly while students speak, then debrief together after.</p><ul><li><strong>On-the-spot recasts:</strong> For brief drills, echo the correct phrase naturally without breaking the flow.</li><li><strong>Board feedback later:</strong> Collect three anonymous errors and two strong phrases; let pairs spot and upgrade the errors together.</li><li><strong>Praise risk-taking:</strong> Celebrate learners who stretch for new words, even when the sentence is imperfect.</li></ul>"
+      }
+    ]
+  },
+  {
+    "id": 9,
+    "title": "Making Lessons Stick",
+    "author": "KlassKit Editorial",
+    "category": "Psychology",
+    "color": "orange",
+    "icon": "lightbulb",
+    "synopsis": "TL;DR summary of memory and learning science: why quizzing beats re-reading and how spacing multiplies long-term retention.",
+    "chapters": [
+      {
+        "title": "Pulling Beats Pouring (Retrieval)",
+        "detailedContent": "<p><strong>TL;DR:</strong> Re-reading notes feels productive, but pulling answers from memory is what actually strengthens recall.</p><ul><li><strong>Start closed-book:</strong> Open with three fast recall prompts from last class before unlocking textbooks.</li><li><strong>Brain dumps:</strong> Give students 60 seconds to list everything they remember about a topic, then compare with a partner.</li><li><strong>Keep stakes zero:</strong> Retrieval works best as a warm-up game, not a stressful graded pop quiz.</li></ul>"
+      },
+      {
+        "title": "Space It Out and Mix It Up",
+        "detailedContent": "<p><strong>TL;DR:</strong> Studying the same skill once in a giant block fades quickly. Short, spaced revisits make knowledge durable.</p><ul><li><strong>The 1–3–7 rhythm:</strong> Briefly recycle a target structure next lesson, three lessons later, and the following week.</li><li><strong>Interleave practice:</strong> Mix two similar tenses (like Past Simple and Present Perfect) so learners practice choosing the right tool, not copying a pattern.</li></ul>"
+      },
+      {
+        "title": "Productive Struggle Builds Fluency",
+        "detailedContent": "<p><strong>TL;DR:</strong> Easy, smooth lessons can create an illusion of learning. Well-calibrated challenge locks skills in deeper.</p><ul><li><strong>Fade supports gradually:</strong> Move from full examples, to half-filled frames, to clean prompts.</li><li><strong>Ask 'why':</strong> Prompt learners to explain briefly why an answer fits instead of accepting memorized clicks.</li></ul>"
+      }
+    ]
+  },
+  {
+    "id": 10,
+    "title": "Vocabulary That Actually Lasts",
+    "author": "KlassKit Editorial",
+    "category": "ELT Methods",
+    "color": "blue",
+    "icon": "book-text",
+    "synopsis": "TL;DR guide to teaching fewer words more deeply through meaning, form, use, and playful rapid recycling.",
+    "chapters": [
+      {
+        "title": "Teach Meaning, Form, and Use",
+        "detailedContent": "<p><strong>TL;DR:</strong> Memorizing a translation isn't knowing a word. Students need how it sounds, how it behaves in a sentence, and when people use it.</p><ul><li><strong>Meaning first:</strong> Clarify with a quick picture, gesture, or concrete example—then confirm with a tiny check question.</li><li><strong>Form clearly:</strong> Mark word stress and part of speech so learners pronounce and spell accurately from day one.</li><li><strong>Natural partners:</strong> Teach chunks (<em>make a mistake</em>, <em>heavy rain</em>) rather than lonely isolated words.</li></ul>"
+      },
+      {
+        "title": "Less List, More Recycling",
+        "detailedContent": "<p><strong>TL;DR:</strong> Six well-recycled words beat twenty forgotten ones. Learners typically need multiple meaningful encounters across different days.</p><ul><li><strong>Personalize fast:</strong> \"Name one thing in your bag that is <em>fragile</em>\" beats copying a dictionary line twice.</li><li><strong>Three-minute revivals:</strong> Keep a live word jar or spinner for fast taboos, odd-one-out, or two-word sentence challenges.</li><li><strong>Spot it in the wild:</strong> Ask students to listen or read for this week's words and report one sighting next class.</li></ul>"
+      },
+      {
+        "title": "Student-Friendly Definitions",
+        "detailedContent": "<p><strong>TL;DR:</strong> Keep explanations simpler than the word itself.</p><ul><li><strong>Skip dictionary jargon:</strong> Replace formal definitions with everyday examples learners already recognize.</li><li><strong>Non-examples help:</strong> Clarifying what a word is <em>not</em> (e.g., <em>whisper</em> vs. <em>shout</em>) locks nuance instantly.</li></ul>"
+      }
+    ]
+  },
+  {
+    "id": 11,
+    "title": "Protect Your Attention & Prep Time",
+    "author": "KlassKit Editorial",
+    "category": "Self-Help",
+    "color": "blue",
+    "icon": "compass",
+    "synopsis": "TL;DR workflow habits for calmer lesson prep, sharper focus, and ending the teaching day without carrying guilt home.",
+    "chapters": [
+      {
+        "title": "Plan in Focused Blocks",
+        "detailedContent": "<p><strong>TL;DR:</strong> Planning with chat notifications open takes twice as long and leaves you twice as tired. Batch similar tasks inside short protected blocks.</p><ul><li><strong>One block, one job:</strong> Separate slide prep, grading, and parent messages instead of hopping between all three.</li><li><strong>Timer discipline:</strong> Set a 25-minute cap for designing a warm-up so \"good and ready\" beats endless tweaking.</li><li><strong>Reuse winning skeletons:</strong> Keep three reliable lesson structures and swap only the target topic and word bank.</li></ul>"
+      },
+      {
+        "title": "Cut Low-Value Busywork",
+        "detailedContent": "<p><strong>TL;DR:</strong> Effort spent formatting borders rarely improves learning. Invest prep minutes where student talk and feedback happen.</p><ul><li><strong>80/20 prep check:</strong> Ask \"What will students actually <em>say, write, or solve</em> with this slide?\" If nothing, cut it.</li><li><strong>Student-led setup:</strong> Train monitors to hand out cards, clear boards, and collect supplies so your transitions stay hands-free.</li></ul>"
+      },
+      {
+        "title": "The Clean Shutdown Ritual",
+        "detailedContent": "<p><strong>TL;DR:</strong> Unfinished mental tabs drain your evening. Close each workday with a two-minute reset.</p><ol><li>Jot tomorrow's top two priorities on a sticky note or checklist.</li><li>Open the starter slide or set your desk materials once before leaving.</li><li>Pick a clear stop cue—then let your brain genuinely rest.</li></ol>"
+      }
+    ]
+  },
+  {
+    "id": 12,
+    "title": "Building Warm Classroom Belonging",
+    "author": "KlassKit Editorial",
+    "category": "Psychology",
+    "color": "orange",
+    "icon": "heart",
+    "synopsis": "TL;DR guide to motivation, psychological safety, and restorative habits that help reluctant learners take risks.",
+    "chapters": [
+      {
+        "title": "Three Fuels of Motivation",
+        "detailedContent": "<p><strong>TL;DR:</strong> Learners lean in when they feel <em>capable</em>, <em>connected</em>, and given meaningful <em>choice</em>.</p><ul><li><strong>Choice within structure:</strong> Let students pick the prompt topic, partner mode, or challenge tier while keeping the goal constant.</li><li><strong>Visible early wins:</strong> Open demanding lessons with one achievable task so anxious learners start on success.</li><li><strong>Genuine connection:</strong> Remembering small details (a hobby, favorite sport, tough match) builds huge classroom goodwill.</li></ul>"
+      },
+      {
+        "title": "Safe to Try, Safe to Miss",
+        "detailedContent": "<p><strong>TL;DR:</strong> Nobody practices a new language happily in front of critics. Model calm curiosity around errors.</p><ul><li><strong>Quick pair checks first:</strong> Let shy learners verify answers privately before public sharing.</li><li><strong>Normalize drafts:</strong> Show how strong speakers revise ideas mid-sentence—fluency isn't perfection.</li><li><strong>Zero sarcasm:</strong> Even playful teasing can silence hesitant voices for weeks.</li></ul>"
+      },
+      {
+        "title": "Reset Relationships Fast",
+        "detailedContent": "<p><strong>TL;DR:</strong> Correct behavior privately and keep the bridge open for next class.</p><ul><li><strong>Short, calm scripts:</strong> Address the action (<em>\"Let's keep voices down during partner reading\"</em>), never the student's character.</li><li><strong>Fresh start greeting:</strong> Always welcome a student warmly the very next lesson so one rough day doesn't become an identity.</li></ul>"
+      }
+    ]
+  },
+  {
+    "id": 13,
+    "title": "Clear Visuals & Better Slides",
+    "author": "KlassKit Editorial",
+    "category": "Pedagogy",
+    "color": "green",
+    "icon": "layers",
+    "synopsis": "TL;DR guide to reducing cognitive overload on classroom screens, boards, and worksheets so learners focus on what matters.",
+    "chapters": [
+      {
+        "title": "Less Text, Bigger Signals",
+        "detailedContent": "<p><strong>TL;DR:</strong> When slides hold whole paragraphs, students read silently instead of listening to you. Keep screens visual, crisp, and scannable from the back row.</p><ul><li><strong>One idea per slide:</strong> Split dense instructions into clear numbered steps with generous white space.</li><li><strong>Highlight selectively:</strong> Bold or color only the target grammar pattern so eyes lock onto it instantly.</li><li><strong>Drop decorative noise:</strong> Remove spinning transitions and unrelated clipart that compete with working memory.</li></ul>"
+      },
+      {
+        "title": "Show One Worked Example First",
+        "detailedContent": "<p><strong>TL;DR:</strong> Walking through one finished model cuts confusion far faster than repeating directions three times.</p><ul><li><strong>Model aloud:</strong> Demonstrate step 1 yourself, solve step 2 with the class, then release pairs on step 3.</li><li><strong>Pin the example:</strong> Keep the model visible on the corner of the board while learners complete independent work.</li></ul>"
+      },
+      {
+        "title": "Pair Words With Simple Visuals",
+        "detailedContent": "<p><strong>TL;DR:</strong> Combining a short spoken line with a clean diagram or timeline doubles the pathways for comprehension.</p><ul><li><strong>Icons anchor routines:</strong> Use consistent small symbols for pair work, listening, writing, and timer tasks.</li><li><strong>Clean contrast:</strong> Dark text on light backgrounds (or high-contrast projector dark mode) protects tired eyes in bright rooms.</li></ul>"
+      }
+    ]
+  },
+  {
+    "id": 14,
+    "title": "Giving Feedback Students Actually Use",
+    "author": "KlassKit Editorial",
+    "category": "Pedagogy",
+    "color": "green",
+    "icon": "pen-tool",
+    "synopsis": "TL;DR approach to faster, sharper feedback that lightens teacher grading load while accelerating student revision.",
+    "chapters": [
+      {
+        "title": "One Clear Next Step",
+        "detailedContent": "<p><strong>TL;DR:</strong> Marking every single error overwhelms students and eats your weekend. Choose one or two priority targets per draft.</p><ul><li><strong>Match feedback to the goal:</strong> If today's focus is past tense verbs, celebrate strong ideas and highlight mainly verb forms.</li><li><strong>Actionable verbs:</strong> Write <em>\"Add one reason using because\"</em> instead of vague notes like <em>\"Needs more detail.\"</em></li><li><strong>Separate praise from grade:</strong> Scores stop students from reading comments—hand back action notes first when possible.</li></ul>"
+      },
+      {
+        "title": "Whole-Class Feedback Saves Hours",
+        "detailedContent": "<p><strong>TL;DR:</strong> Instead of rewriting the same comment 25 times, scan books briefly and teach the top patterns once to everyone.</p><ol><li>Read through sets quickly with a notepad for recurring wins and common slips.</li><li>Share two anonymous strong sentences and three fix-it examples on the board next class.</li><li>Give students five minutes to improve their own work right away.</li></ol>"
+      },
+      {
+        "title": "Close the Loop in Class",
+        "detailedContent": "<p><strong>TL;DR:</strong> Feedback only matters when learners have time to act on it.</p><ul><li><strong>DIRT time:</strong> Reserve 5–7 minutes after handing work back purely for redrafting or correcting one key line.</li><li><strong>Checklists beat guesses:</strong> Simple 3-item peer checklists help learners self-edit before submitting to you.</li></ul>"
+      }
+    ]
+  },
+  {
+    "id": 15,
+    "title": "The Art of Calm Class Pacing",
+    "author": "KlassKit Editorial",
+    "category": "Leadership",
+    "color": "orange",
+    "icon": "award",
+    "synopsis": "TL;DR classroom leadership guide inspired by timeless strategy: read the room early, conserve energy, and win smooth momentum.",
+    "chapters": [
+      {
+        "title": "Win the Lesson Before It Starts",
+        "detailedContent": "<p><strong>TL;DR:</strong> Most discipline trouble is lost preparation, not stubborn students. Calm momentum starts with clear plans and ready materials.</p><ul><li><strong>Plan B ready:</strong> Always carry one zero-prep backup game in your pocket for early finishers or tech hiccups.</li><li><strong>Watch energy curves:</strong> Place heavy grammar instruction early while focus is fresh; shift high-energy games to mid or late class dips.</li></ul>"
+      },
+      {
+        "title": "Conserve Your Voice and Presence",
+        "detailedContent": "<p><strong>TL;DR:</strong> Shouting over chatter trains students to ignore quiet cues. Let stillness, countdowns, and proximity do the heavy lifting.</p><ul><li><strong>Pause first:</strong> Stop mid-sentence, relax your shoulders, and wait two beats until eyes return.</li><li><strong>Visual timers:</strong> Let an on-screen countdown enforce pace neutrally so you stay the coach instead of the referee.</li></ul>"
+      },
+      {
+        "title": "End on Peak Clarity",
+        "detailedContent": "<p><strong>TL;DR:</strong> Students remember how a class opened and closed. Protect the final three minutes instead of rushing past the bell.</p><ul><li><strong>Recap one win:</strong> Highlight one real breakthrough the group achieved today.</li><li><strong>Crisp dismissal:</strong> Tidy desks, confirm homework in one line, and release calmly.</li></ul>"
+      }
+    ]
+  },
+  {
+    "id": 16,
+    "title": "Alice in Wonderland (Classic Guide)",
+    "author": "Lewis Carroll (Public Domain)",
+    "category": "Literature",
+    "color": "pink",
+    "icon": "sparkles",
+    "synopsis": "TL;DR classic guide exploring curiosity, wordplay, absurd logic, and lively speaking prompts for teenage and adult reading clubs.",
+    "chapters": [
+      {
+        "title": "Curiosity and Shifting Rules",
+        "detailedContent": "<p><strong>TL;DR:</strong> Alice's plunge down the rabbit hole mirrors the dizzying feeling of growing up—and learning a new language where rules seem to keep shifting.</p><ul><li><strong>Core theme:</strong> Constant changes in size symbolize how identity and confidence fluctuate in unfamiliar spaces.</li><li><strong>Discussion prompt:</strong> <em>\"When did a new place or school feel like Wonderland to you? What helped you adapt?\"</em></li></ul>"
+      },
+      {
+        "title": "Wordplay, Puns, and Silly Logic",
+        "detailedContent": "<p><strong>TL;DR:</strong> Carroll's tea party and courtroom scenes turn everyday English idioms and literal logic upside down—a goldmine for ELT lessons.</p><ul><li><strong>Language play:</strong> Ask learners to compare <em>saying what you mean</em> vs. <em>meaning what you say</em> and invent one playful riddle of their own.</li><li><strong>Role-play idea:</strong> Run a 5-minute \"Absurd Rule\" debate where students defend a silly classroom law using polite persuasive frames.</li></ul>"
+      },
+      {
+        "title": "Finding Your Voice",
+        "detailedContent": "<p><strong>TL;DR:</strong> By the final trial, Alice stops accepting nonsense quietly and speaks up for herself—even when the loudest voices disagree.</p><ul><li><strong>Growth arc:</strong> Notice how Alice shifts from confused observer to confident critic once she trusts her own reasoning.</li><li><strong>Classroom link:</strong> Great springboard for practicing respectful disagreement (<em>\"I see your point, however…\"</em>) in B1–C1 discussions.</li></ul>"
       }
     ]
   }

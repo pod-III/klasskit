@@ -4,488 +4,396 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Teacher Library — Free English Teaching Tool | KlassKit</title>
-    <meta name="description" content="Curated teaching reading library with chapter navigation and searchable teaching guides. Free English teaching tool on KlassKit.">
+    <meta name="description" content="Curated ELT teaching guides and classic literature summaries with bookmarks, progress tracking, instant search, and distraction-free Reader Mode.">
     <link rel="canonical" href="https://klasskit.fun/apps/tools/library/index.html">
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
     <script src="../../../js/theme-init.js" data-theme-key="theme_library"></script>
-    
-    <!-- Tailwind CSS -->
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@600;700&family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+    <!-- Styles -->
     <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
-    
-    <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@1.16.0"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
-    <script src="/supabase.js"></script>
-
-    <style>
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar {
-            width: 10px;
-            height: 10px;
-        }
-        ::-webkit-scrollbar-track {
-            background: var(--bg-tertiary);
-            border-left: 2px solid var(--border-primary);
-        }
-        ::-webkit-scrollbar-thumb {
-            background: var(--text-tertiary);
-            border: 2px solid var(--border-primary);
-            border-radius: 6px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: var(--text-secondary);
-        }
-
-        /* Modal Specific Styles */
-        .modal-open { overflow: hidden; }
-        
-        .chapter-active {
-            background-color: var(--color-blue);
-            color: #ffffff;
-            border-right: 4px solid var(--border-primary);
-        }
-        .chapter-active:hover {
-            background-color: var(--color-blue);
-            color: #ffffff;
-        }
-        
-        /* Typography for Reader */
-        .prose p { margin-bottom: 1.5em; line-height: 1.8; }
-        .prose ul { list-style-type: disc; padding-left: 1.5em; margin-bottom: 1.5em; }
-        .prose ol { list-style-type: decimal; padding-left: 1.5em; margin-bottom: 1.5em; }
-        .prose li { margin-bottom: 0.5em; }
-        .prose strong { color: var(--text-primary); font-weight: 800; }
-
-        @keyframes slideUp {
-            from { transform: translateY(20px); opacity: 0; }
-            to { transform: translateY(0); opacity: 1; }
-        }
-        .animate-slide-up { animation: slideUp 0.3s ease-out forwards; }
-    </style>
     <link rel="stylesheet" href="../../../css/base.css" />
     <link rel="stylesheet" href="../../../css/components.css" />
-  
-  <script defer src="/js/analytics.js"></script>
-</head>
-<body class="opacity-0 transition-opacity duration-200 text-ink font-body min-h-screen flex flex-col">
+    <link rel="stylesheet" href="./style.css" />
 
-    <!-- Navbar -->
-    <nav class="bg-brand-blue border-b-4 border-line dark:border-slate-500 p-4 sticky top-0 z-40 shadow-hard">
-        <div class="max-w-7xl mx-auto flex justify-between items-center gap-4">
-            <div class="flex items-center gap-3 bg-card text-ink border-2 border-line dark:border-slate-500 rounded-xl px-4 py-2 shadow-hard-sm">
-                <i data-lucide="library" class="w-6 h-6 text-brand-blue"></i>
-                <h1 class="font-heading text-xl font-bold tracking-wide">Teacher Library</h1>
+    <!-- Deferred Scripts -->
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+    <script defer src="/supabase.js"></script>
+    <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+    <script defer src="../../../components/modal-toast.js"></script>
+    <script defer src="../../../components/input-modal.js"></script>
+    <script defer src="../../../components/theme-picker.js"></script>
+    <script defer src="./library-utils.js"></script>
+    <script defer src="./script.js"></script>
+    <script defer src="/js/analytics.js"></script>
+</head>
+<body class="lib-bg opacity-0 transition-opacity duration-200 text-ink font-body min-h-screen flex flex-col">
+
+    <!-- Top Navigation -->
+    <nav class="lib-topbar sticky top-0 z-40 px-4 sm:px-6 py-2.5">
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-blue text-on-blue border-2 border-line shadow-hard-xs flex items-center justify-center -rotate-3 shrink-0">
+                    <i data-lucide="library" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-heading text-lg sm:text-xl font-bold tracking-tight text-ink leading-none truncate">
+                            Teacher <span class="text-blue-ink">Library</span>
+                        </h1>
+                        <span id="libraryCountBadge" class="hidden sm:inline-flex px-2 py-0.5 rounded-lg bg-surface-muted border border-line-muted font-mono text-[10px] font-bold text-ink-muted shrink-0">
+                            0 Books
+                        </span>
+                    </div>
+                    <p class="hidden lg:block text-[10px] font-extrabold uppercase tracking-widest text-ink-muted mt-0.5 truncate">
+                        Classroom Guides &amp; Classic Reading Shelf
+                    </p>
+                </div>
             </div>
-            <button id="themeToggleBtn" type="button" onclick="toggleTheme()" aria-label="Toggle Light/Dark Mode" title="Toggle Light/Dark Mode"
-                class="btn-chunky bg-card text-ink border-2 border-line dark:border-slate-500 rounded-xl p-2.5 shadow-hard-sm flex items-center justify-center">
-                <i data-lucide="moon" class="w-5 h-5 dark:hidden"></i>
-                <i data-lucide="sun" class="w-5 h-5 hidden dark:block text-brand-orange"></i>
-            </button>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <button id="continueNavBtn" type="button" class="hidden btn-chunky bg-orange text-on-orange px-3 py-1.5 rounded-xl text-xs gap-1.5" title="Resume where you left off">
+                    <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+                    <span class="hidden md:inline">Continue Reading</span>
+                </button>
+
+                <button id="openPaletteBtn" type="button" class="lib-icon-btn h-9 px-2.5 sm:px-3 gap-2 text-xs font-bold" title="Search books &amp; chapters (Ctrl+K or /)" aria-label="Search books and chapters">
+                    <i data-lucide="search" class="w-4 h-4 text-blue-ink"></i>
+                    <span class="hidden sm:inline text-ink-muted">Quick Find</span>
+                    <kbd class="hidden lg:inline-flex lib-kbd">Ctrl+K</kbd>
+                </button>
+
+                <div data-kk-theme-picker data-align="right" data-close-on-select="true"></div>
+
+                <button id="themeToggleBtn" type="button" aria-label="Toggle Light/Dark Mode" title="Toggle Light/Dark Mode"
+                    class="lib-icon-btn w-9 h-9">
+                    <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-orange-ink"></i>
+                </button>
+            </div>
         </div>
     </nav>
 
-    <!-- Main Content -->
-    <main class="flex-grow p-4 md:p-8">
-        <div class="max-w-7xl mx-auto space-y-8">
+    <!-- Main Shelf -->
+    <main class="flex-grow px-4 sm:px-6 py-5 sm:py-6">
+        <div class="max-w-7xl mx-auto space-y-5">
 
-            <!-- Hero / Search Section -->
-            <section class="bg-card text-ink border-4 border-line dark:border-slate-500 rounded-2xl p-6 shadow-hard flex flex-col md:flex-row gap-6 items-center justify-between">
-                <div class="space-y-2 text-center md:text-left">
-                    <h2 class="font-heading text-3xl font-bold text-ink">Detailed Chapter Guides</h2>
-                    <p class="text-ink-muted font-bold text-lg">Select a book to enter Reader Mode.</p>
-                </div>
-                
-                <div class="flex flex-col sm:flex-row w-full md:w-auto gap-3">
-                    <div class="relative flex-grow md:w-80">
-                        <input type="text" id="searchInput" placeholder="Search title, author..." class="w-full bg-canvas text-ink border-2 border-line dark:border-slate-500 rounded-xl py-3 pl-10 pr-4 font-bold placeholder-ink-muted focus:outline-none focus:ring-4 focus:ring-brand-blue/30 shadow-hard-sm transition-all">
-                        <i data-lucide="search" class="absolute left-3 top-3.5 w-5 h-5 text-ink-muted"></i>
+            <!-- Compact Shelf Header & Controls -->
+            <section class="bg-card text-ink border-[3px] border-line rounded-2xl p-4 sm:p-5 shadow-hard space-y-4">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <h2 class="font-heading text-2xl sm:text-3xl font-bold text-ink leading-tight">Reading Shelf</h2>
+                            <span id="shelfSummaryBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-green/15 border border-green/40 text-green-ink font-bold text-xs">
+                                0% Complete
+                            </span>
+                        </div>
+                        <p class="text-ink-muted font-semibold text-sm sm:text-base">
+                            Short chapter guides for lesson prep, routines, and class discussion.
+                        </p>
                     </div>
+
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full lg:w-auto">
+                        <div class="relative flex-grow lg:w-72">
+                            <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted pointer-events-none"></i>
+                            <input type="text" id="searchInput" placeholder="Filter titles, authors, topics..."
+                                class="lib-input w-full py-2.5 pl-9 pr-9 text-sm font-bold" autocomplete="off" />
+                            <button id="clearSearchBtn" type="button" aria-label="Clear search" title="Clear search"
+                                class="hidden absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-ink-muted hover:text-ink hover:bg-surface-muted transition-colors">
+                                <i data-lucide="x" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <select id="sortSelect" aria-label="Sort books" class="lib-select py-2.5 px-3 text-sm font-bold flex-grow sm:flex-grow-0 cursor-pointer">
+                                <option value="default">Shelf Order</option>
+                                <option value="recent">Recently Read</option>
+                                <option value="title">Title A–Z</option>
+                                <option value="shortest">Shortest Read</option>
+                            </select>
+
+                            <div class="flex items-center p-1 bg-surface-muted border-2 border-line rounded-xl shrink-0" role="group" aria-label="Shelf layout">
+                                <button id="viewGridBtn" type="button" class="p-1.5 rounded-lg transition-colors" title="Grid View" aria-label="Grid View" aria-pressed="true">
+                                    <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                                </button>
+                                <button id="viewListBtn" type="button" class="p-1.5 rounded-lg transition-colors" title="List View" aria-label="List View" aria-pressed="false">
+                                    <i data-lucide="list" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Category Filter Pills -->
+                <div class="flex items-center justify-between gap-3 pt-3 border-t-2 border-line-muted flex-wrap">
+                    <div id="categoryFilters" class="flex items-center gap-2 overflow-x-auto pb-1 max-w-full" role="tablist" aria-label="Filter by category">
+                        <!-- Injected via JS -->
+                    </div>
+                    <span id="resultsCountText" class="text-xs font-extrabold uppercase tracking-wider text-ink-muted shrink-0"></span>
                 </div>
             </section>
 
+            <!-- Continue Reading Highlight (shown when user has an unfinished book) -->
+            <section id="continueBanner" class="hidden bg-card text-ink border-[3px] border-line rounded-2xl p-4 shadow-hard flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <div id="continueIconWrap" class="w-12 h-12 rounded-xl bg-orange text-on-orange border-2 border-line shadow-hard-xs flex items-center justify-center shrink-0">
+                        <i data-lucide="bookmark" class="w-6 h-6"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-[11px] font-black uppercase tracking-widest text-orange-ink">Pick Up Where You Left Off</p>
+                        <h3 id="continueTitle" class="font-heading text-lg font-bold text-ink truncate">Book Title</h3>
+                        <p id="continueMeta" class="text-xs font-bold text-ink-muted truncate">Chapter 1</p>
+                    </div>
+                </div>
+                <button id="continueBannerBtn" type="button" class="btn-chunky bg-blue text-on-blue px-4 py-2.5 rounded-xl text-sm gap-2 shrink-0 w-full sm:w-auto">
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    <span>Resume Chapter</span>
+                </button>
+            </section>
+
             <!-- Book Grid -->
-            <div id="bookGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                <!-- Books will be injected here via JS -->
-                <div class="col-span-3 flex justify-center p-12">
-                     <div class="animate-spin rounded-full h-12 w-12 border-4 border-brand-blue border-t-transparent"></div>
+            <div id="bookGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <div class="col-span-full flex justify-center p-12">
+                    <div class="animate-spin rounded-full h-11 w-11 border-4 border-blue border-t-transparent" aria-label="Loading library"></div>
                 </div>
             </div>
-            
+
             <!-- Empty State -->
-            <div id="emptyState" class="hidden flex-col items-center justify-center p-12 text-center bg-card text-ink border-4 border-line dark:border-slate-500 border-dashed rounded-2xl">
-                <i data-lucide="ghost" class="w-16 h-16 text-brand-pink mb-4"></i>
-                <h3 class="font-heading text-2xl font-bold">No books found!</h3>
+            <div id="emptyState" class="hidden flex-col items-center justify-center p-12 text-center bg-card text-ink border-[3px] border-line border-dashed rounded-2xl space-y-3">
+                <div class="w-16 h-16 rounded-2xl bg-pink/15 border-2 border-line flex items-center justify-center">
+                    <i data-lucide="ghost" class="w-8 h-8 text-pink-ink"></i>
+                </div>
+                <h3 class="font-heading text-2xl font-bold text-ink">No matching books found</h3>
+                <p id="emptyStateHint" class="text-sm font-semibold text-ink-muted max-w-md">
+                    Try another keyword or clear your filters to browse the full shelf.
+                </p>
+                <button id="resetFiltersBtn" type="button" class="btn-chunky bg-blue text-on-blue px-4 py-2 rounded-xl text-xs gap-1.5 mt-1">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span>Show All Books</span>
+                </button>
             </div>
         </div>
     </main>
 
     <!-- Footer -->
-    <footer class="bg-slate-900 dark:bg-slate-950 text-white p-6 mt-8 border-t-4 border-brand-pink">
-        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
-            <p class="font-bold font-heading">KlassKit</p>
-            <p class="font-body text-sm text-slate-400">&copy; 2026 KlassKit Education Tools.</p>
+    <footer class="bg-card text-ink-muted border-t-[2.5px] border-line px-4 sm:px-6 py-4 mt-8">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2 text-xs font-bold">
+            <span class="font-heading text-sm font-bold text-ink">KlassKit <span class="text-blue-ink">Teacher Library</span></span>
+            <span>Tip: Press <kbd class="lib-kbd">Ctrl+K</kbd> to jump straight to any chapter &middot; Progress saves automatically in your browser.</span>
         </div>
     </footer>
 
-    <!-- READER MODAL OVERLAY (Fullscreen-ish) -->
-    <div id="readerModal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 hidden flex justify-center items-center p-2 md:p-6">
-        
-        <!-- Reader Container -->
-        <div class="bg-canvas text-ink w-full max-w-6xl h-full md:h-[90vh] border-4 border-line dark:border-slate-500 rounded-xl shadow-hard flex flex-col overflow-hidden relative">
-            
-            <!-- 1. Header Area -->
-            <div id="readerHeader" class="bg-card border-b-4 border-line dark:border-slate-500 p-4 flex justify-between items-center shrink-0 z-10">
-                <div class="flex items-center gap-3 overflow-hidden">
-                    <button onclick="closeReader()" class="md:hidden p-2 hover:bg-surface-muted rounded-lg border-2 border-transparent hover:border-line transition-all">
-                        <i data-lucide="arrow-left" class="w-6 h-6"></i>
+    <!-- READER MODAL OVERLAY -->
+    <div id="readerModal" class="lib-modal-backdrop fixed inset-0 z-50 hidden justify-center items-center p-2 md:p-5" role="dialog" aria-modal="true" aria-labelledby="readerTitle">
+        <div id="readerShell" class="lib-reader-shell w-full max-w-6xl h-full md:h-[92vh] flex flex-col overflow-hidden relative">
+
+            <!-- Header -->
+            <header id="readerHeader" class="bg-card border-b-[3px] border-line px-3 sm:px-5 py-3 flex justify-between items-center gap-3 shrink-0 relative z-20">
+                <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                    <button id="readerBackBtn" type="button" aria-label="Close reader" class="md:hidden lib-icon-btn w-9 h-9 shrink-0">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i>
                     </button>
-                    <div class="h-10 w-1 bg-line dark:bg-slate-500 rounded-full hidden md:block"></div>
-                    <div class="truncate">
-                        <h3 id="readerTitle" class="font-heading text-xl md:text-2xl font-bold text-ink truncate">Book Title</h3>
-                        <p id="readerAuthor" class="font-body text-sm font-bold text-ink-muted hidden md:block">Author Name</p>
+                    <div id="readerCoverDot" class="hidden md:flex w-10 h-10 rounded-xl bg-blue text-on-blue border-2 border-line shadow-hard-xs items-center justify-center shrink-0">
+                        <i data-lucide="book-open" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 id="readerTitle" class="font-heading text-lg sm:text-xl font-bold text-ink truncate leading-tight">Book Title</h3>
+                        <p id="readerAuthor" class="text-xs font-bold text-ink-muted truncate hidden sm:block">Author Name</p>
                     </div>
                 </div>
-                
-                <div class="flex gap-2">
-                    <span id="chapterProgress" class="hidden md:flex items-center px-3 bg-surface-muted text-ink border-2 border-line dark:border-slate-500 rounded-lg font-bold text-sm">
-                        Chapter 1 of 5
+
+                <div class="lib-reader-actions flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <span id="chapterProgress" class="hidden lg:inline-flex items-center px-2.5 py-1.5 bg-surface-muted text-ink border-2 border-line rounded-xl font-mono font-bold text-xs">
+                        1 / 4
                     </span>
-                    <button onclick="closeReader()" class="bg-brand-pink border-2 border-line dark:border-slate-500 rounded-lg p-2 text-white hover:bg-red-500 transition-colors shadow-hard-sm active:shadow-none active:translate-y-[2px]">
-                        <i data-lucide="x" class="w-6 h-6"></i>
+
+                    <button id="readerBookmarkBtn" type="button" class="lib-icon-btn w-9 h-9" title="Save Book (B)" aria-label="Bookmark book" aria-pressed="false">
+                        <i data-lucide="bookmark" class="w-4 h-4"></i>
+                    </button>
+
+                    <!-- Reading Comfort Popover Trigger -->
+                    <div class="relative">
+                        <button id="readerSettingsBtn" type="button" class="lib-icon-btn w-9 h-9" title="Reading Comfort" aria-label="Reading text settings" aria-expanded="false">
+                            <i data-lucide="type" class="w-4 h-4"></i>
+                        </button>
+                        <div id="readerSettingsPopover" class="hidden lib-popover absolute right-0 top-11 w-64 p-4 space-y-4 z-30">
+                            <div class="flex items-center justify-between">
+                                <span class="font-heading font-bold text-sm text-ink">Reading Comfort</span>
+                                <button id="resetReadingPrefsBtn" type="button" class="text-[11px] font-bold text-blue-ink hover:underline">Reset</button>
+                            </div>
+
+                            <div class="space-y-1.5">
+                                <div class="flex justify-between text-xs font-bold text-ink-muted">
+                                    <span>Text Size</span>
+                                    <span id="fontSizeLabel" class="font-mono text-ink">100%</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <button id="fontSmallerBtn" type="button" class="lib-icon-btn flex-1 py-1.5 text-sm font-heading font-bold" aria-label="Decrease text size">A-</button>
+                                    <button id="fontLargerBtn" type="button" class="lib-icon-btn flex-1 py-1.5 text-sm font-heading font-bold" aria-label="Increase text size">A+</button>
+                                </div>
+                            </div>
+
+                            <div class="space-y-1.5">
+                                <span class="block text-xs font-bold text-ink-muted">Font Style</span>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <button type="button" data-pref-font="sans" class="lib-icon-btn py-1.5 text-xs font-bold">Clean Sans</button>
+                                    <button type="button" data-pref-font="serif" class="lib-icon-btn py-1.5 text-xs font-bold" style="font-family: 'Lora', serif;">Book Serif</button>
+                                </div>
+                            </div>
+
+                            <div class="space-y-1.5">
+                                <span class="block text-xs font-bold text-ink-muted">Line Width</span>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <button type="button" data-pref-width="comfortable" class="lib-icon-btn py-1.5 text-xs font-bold">Comfortable</button>
+                                    <button type="button" data-pref-width="wide" class="lib-icon-btn py-1.5 text-xs font-bold">Wide</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button id="readerFocusBtn" type="button" class="hidden md:inline-flex lib-icon-btn w-9 h-9" title="Focus Mode (F)" aria-label="Toggle focus reading mode" aria-pressed="false">
+                        <i data-lucide="maximize-2" class="w-4 h-4"></i>
+                    </button>
+
+                    <button id="readerCopyBtn" type="button" class="hidden sm:inline-flex lib-icon-btn w-9 h-9" title="Copy Chapter Notes" aria-label="Copy chapter text">
+                        <i data-lucide="copy" class="w-4 h-4"></i>
+                    </button>
+
+                    <button id="readerPrintBtn" type="button" class="hidden sm:inline-flex lib-icon-btn w-9 h-9" title="Print Chapter" aria-label="Print chapter">
+                        <i data-lucide="printer" class="w-4 h-4"></i>
+                    </button>
+
+                    <button id="readerCloseBtn" type="button" aria-label="Close reader" title="Close (Esc)"
+                        class="btn-chunky bg-pink text-on-pink w-9 h-9 rounded-xl">
+                        <i data-lucide="x" class="w-5 h-5"></i>
                     </button>
                 </div>
+            </header>
+
+            <!-- Scroll Progress Bar -->
+            <div class="lib-reader-progress-bar" aria-hidden="true">
+                <div id="readerScrollProgress" class="lib-reader-progress-fill"></div>
             </div>
 
-            <!-- 2. Mobile Chapter Dropdown (Visible only on mobile) -->
-            <div class="md:hidden border-b-4 border-line dark:border-slate-500 bg-surface-muted p-2">
-                <select id="mobileChapterSelect" class="w-full p-2 border-2 border-line dark:border-slate-500 rounded-lg font-bold font-heading bg-card text-ink focus:outline-none focus:ring-2 focus:ring-brand-blue">
+            <!-- Mobile Chapter Selector -->
+            <div class="lib-mobile-toc md:hidden border-b-[3px] border-line bg-surface-muted p-2.5">
+                <select id="mobileChapterSelect" aria-label="Select chapter" class="lib-select w-full p-2 text-sm font-bold font-heading">
                     <!-- Options injected via JS -->
                 </select>
             </div>
 
-            <!-- 3. Main Reader Layout -->
+            <!-- Main Reader Split Layout -->
             <div class="flex flex-grow overflow-hidden relative">
-                
-                <!-- Sidebar (Table of Contents) - Desktop Only -->
-                <aside class="hidden md:flex flex-col w-1/4 lg:w-1/5 bg-card border-r-4 border-line dark:border-slate-500 overflow-y-auto">
-                    <div class="p-4 bg-surface-muted border-b-2 border-line dark:border-slate-500 sticky top-0 z-10">
-                        <span class="text-xs font-bold uppercase tracking-widest text-ink-muted">Table of Contents</span>
+
+                <!-- Desktop Table of Contents Sidebar -->
+                <aside class="lib-toc-aside hidden md:flex flex-col w-64 lg:w-72 shrink-0 bg-card border-r-[3px] border-line overflow-hidden">
+                    <div class="p-3 bg-surface-muted border-b-2 border-line space-y-2.5 shrink-0">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-black uppercase tracking-widest text-ink-muted">Chapters</span>
+                            <span id="tocReadSummary" class="font-mono text-[11px] font-bold text-ink">0/0 read</span>
+                        </div>
+                        <div class="lib-progress-track">
+                            <div id="tocProgressFill" class="lib-progress-fill" style="width: 0%;"></div>
+                        </div>
+                        <div id="tocFilterWrap" class="hidden relative">
+                            <i data-lucide="search" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-ink-muted pointer-events-none"></i>
+                            <input id="tocFilterInput" type="text" placeholder="Filter chapters..."
+                                class="w-full bg-card text-ink border border-line-muted rounded-lg py-1.5 pl-8 pr-2 text-xs font-bold placeholder-ink-muted focus:outline-none focus:border-blue" />
+                        </div>
                     </div>
-                    <div id="desktopChapterList" class="flex flex-col">
-                        <!-- List items injected via JS -->
+
+                    <div id="desktopChapterList" class="flex-1 overflow-y-auto flex flex-col">
+                        <!-- Chapter buttons injected via JS -->
+                    </div>
+
+                    <div class="p-3 bg-surface-muted border-t-2 border-line shrink-0 flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold text-ink-muted">Keys: &larr; &rarr; &middot; F &middot; M</span>
+                        <button id="resetBookProgressBtn" type="button" class="text-[11px] font-extrabold text-pink-ink hover:underline">
+                            Reset Read
+                        </button>
                     </div>
                 </aside>
 
                 <!-- Reading Pane -->
-                <section id="readingPane" class="flex-1 overflow-y-auto bg-card p-6 md:p-12 md:px-20 relative scroll-smooth">
-                    <div class="max-w-3xl mx-auto animate-slide-up">
-                        <span id="paneChapterNumber" class="text-brand-blue font-heading font-bold text-lg uppercase tracking-wider mb-2 block">Chapter 1</span>
-                        <h2 id="paneChapterTitle" class="font-heading text-3xl md:text-4xl font-black text-ink mb-8 border-b-4 border-brand-orange pb-4 inline-block transform -rotate-1">Introduction</h2>
-                        
-                        <div id="paneContent" class="prose prose-lg text-ink font-medium text-lg md:text-xl leading-loose">
-                            <!-- Long text content injected here -->
+                <section id="readingPane" class="flex-1 overflow-y-auto bg-card px-5 sm:px-10 md:px-14 py-7 sm:py-10 relative scroll-smooth">
+                    <div id="readingInner" class="lib-reading-inner lib-animate-in">
+                        <div class="lib-chapter-status-bar flex items-center justify-between gap-3 flex-wrap mb-3">
+                            <div class="flex items-center gap-2.5 flex-wrap">
+                                <span id="paneChapterNumber" class="px-2.5 py-0.5 rounded-lg bg-blue/15 border border-blue/40 text-blue-ink font-heading font-bold text-xs uppercase tracking-wider">
+                                    Chapter 1
+                                </span>
+                                <span id="paneReadTime" class="inline-flex items-center gap-1 text-xs font-bold text-ink-muted">
+                                    <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                                    <span>1 min read</span>
+                                </span>
+                            </div>
+
+                            <button id="markChapterReadBtn" type="button" class="lib-pill text-xs py-1.5 px-3" aria-pressed="false">
+                                <i data-lucide="circle-check" class="w-3.5 h-3.5"></i>
+                                <span id="markChapterReadLabel">Mark as Read</span>
+                            </button>
                         </div>
-                        
+
+                        <h2 id="paneChapterTitle" class="font-heading text-2xl sm:text-4xl font-bold text-ink mb-7 pb-4 border-b-4 border-orange leading-tight">
+                            Introduction
+                        </h2>
+
+                        <div id="paneContent" class="lib-prose">
+                            <!-- Sanitized HTML content injected here -->
+                        </div>
+
                         <!-- Bottom Navigation -->
-                        <div class="mt-16 pt-8 border-t-4 border-line-muted flex justify-between gap-4">
-                            <button id="btnPrev" class="px-6 py-3 rounded-xl border-2 border-line dark:border-slate-500 text-ink font-bold hover:bg-surface-muted disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
-                                <i data-lucide="chevron-left"></i> Previous
+                        <div class="lib-reader-nav mt-12 pt-6 border-t-[3px] border-line-muted flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
+                            <button id="btnPrev" type="button" class="lib-icon-btn px-5 py-3 font-heading font-bold text-sm gap-2 justify-center">
+                                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                                <span>Previous</span>
                             </button>
-                            <button id="btnNext" class="bg-brand-blue text-white px-6 py-3 rounded-xl border-2 border-line dark:border-slate-500 font-bold shadow-hard-sm hover:translate-y-[-2px] hover:shadow-hard active:translate-y-[2px] active:shadow-none transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
-                                Next Chapter <i data-lucide="chevron-right"></i>
+
+                            <button id="btnMarkAndNext" type="button" class="btn-chunky bg-green text-on-green px-5 py-3 rounded-xl text-sm gap-2 justify-center sm:hidden">
+                                <i data-lucide="circle-check" class="w-4 h-4"></i>
+                                <span>Finish &amp; Next</span>
+                            </button>
+
+                            <button id="btnNext" type="button" class="btn-chunky bg-blue text-on-blue px-5 py-3 rounded-xl text-sm gap-2 justify-center">
+                                <span id="btnNextLabel">Next Chapter</span>
+                                <i id="btnNextIcon" data-lucide="chevron-right" class="w-4 h-4"></i>
                             </button>
                         </div>
-                        
-                        <div class="h-20"></div> <!-- Spacer for scrolling -->
+
+                        <div class="h-10"></div>
                     </div>
                 </section>
             </div>
-
         </div>
     </div>
 
-    <!-- Javascript Logic -->
-    <script>
-        // --- DOM Elements ---
-        const grid = document.getElementById('bookGrid');
-        const searchInput = document.getElementById('searchInput');
-        const emptyState = document.getElementById('emptyState');
-        const modal = document.getElementById('readerModal');
-        const body = document.body;
-
-        // Reader Elements
-        const readerTitle = document.getElementById('readerTitle');
-        const readerAuthor = document.getElementById('readerAuthor');
-        const chapterProgress = document.getElementById('chapterProgress');
-        const desktopChapterList = document.getElementById('desktopChapterList');
-        const mobileChapterSelect = document.getElementById('mobileChapterSelect');
-        
-        const paneChapterNumber = document.getElementById('paneChapterNumber');
-        const paneChapterTitle = document.getElementById('paneChapterTitle');
-        const paneContent = document.getElementById('paneContent');
-        const readingPane = document.getElementById('readingPane');
-        
-        const btnPrev = document.getElementById('btnPrev');
-        const btnNext = document.getElementById('btnNext');
-
-        // State
-        const READER_STORAGE_KEY = 'kk_library_reader_v1';
-        let books = [];
-        let currentBook = null;
-        let currentChapterIndex = 0;
-
-        function escapeHtml(str) {
-            return String(str ?? '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
-
-        function toggleTheme() {
-            const isDark = document.documentElement.classList.toggle('dark');
-            try {
-                localStorage.setItem('theme_library', isDark ? 'dark' : 'light');
-            } catch (_) {}
-        }
-
-        function loadReaderState() {
-            try {
-                const raw = localStorage.getItem(READER_STORAGE_KEY);
-                const parsed = raw ? JSON.parse(raw) : null;
-                return parsed && typeof parsed === 'object'
-                    ? {
-                        search: typeof parsed.search === 'string' ? parsed.search : '',
-                        chaptersByBook: parsed.chaptersByBook && typeof parsed.chaptersByBook === 'object' ? parsed.chaptersByBook : {}
-                    }
-                    : { search: '', chaptersByBook: {} };
-            } catch (_) {
-                return { search: '', chaptersByBook: {} };
-            }
-        }
-
-        function saveReaderState(next) {
-            try {
-                localStorage.setItem(READER_STORAGE_KEY, JSON.stringify(next));
-            } catch (_) {}
-        }
-
-        function filterBooksList(term) {
-            const q = String(term || '').toLowerCase();
-            if (!q) return books;
-            return books.filter(book =>
-                String(book.title || '').toLowerCase().includes(q) ||
-                String(book.author || '').toLowerCase().includes(q) ||
-                String(book.category || '').toLowerCase().includes(q)
-            );
-        }
-
-        // --- FETCH DATA ---
-        async function fetchBooks() {
-            await requirePro();
-            document.body.classList.remove('opacity-0');
-            if (typeof lucide !== 'undefined') lucide.createIcons();
-
-            const savedState = loadReaderState();
-            if (savedState.search) {
-                searchInput.value = savedState.search;
-            }
-
-            try {
-                const response = await fetch('books.json');
-                if (!response.ok) {
-                    throw new Error(`HTTP error! status: ${response.status}`);
-                }
-                books = await response.json();
-                renderBooks(filterBooksList(searchInput.value));
-            } catch (error) {
-                console.error("Could not fetch books:", error);
-                grid.innerHTML = `
-                    <div class="col-span-3 flex flex-col items-center p-12 text-center">
-                         <i data-lucide="triangle-alert" class="w-12 h-12 text-red-500 mb-2"></i>
-                         <p class="font-bold text-red-500">Error loading library data.</p>
-                         <p class="text-sm text-ink-muted">Please ensure "books.json" is in the same folder and you are running a local server.</p>
-                    </div>
-                `;
-                if (typeof lucide !== 'undefined') lucide.createIcons();
-            }
-        }
-
-        // --- Functions ---
-
-        // Render Grid
-        function renderBooks(bookList) {
-            grid.innerHTML = '';
-            
-            if (bookList.length === 0) {
-                grid.classList.add('hidden');
-                emptyState.classList.remove('hidden');
-                emptyState.classList.add('flex');
-                return;
-            }
-
-            grid.classList.remove('hidden');
-            emptyState.classList.add('hidden');
-            emptyState.classList.remove('flex');
-
-            bookList.forEach(book => {
-                const card = document.createElement('div');
-                card.className = `bg-card text-ink border-4 border-line dark:border-slate-500 rounded-2xl overflow-hidden shadow-hard flex flex-col h-full hover:translate-y-[-4px] hover:shadow-hard transition-all duration-200`;
-                const BOOK_BG = {
-                    green: 'bg-brand-green',
-                    pink: 'bg-brand-pink',
-                    orange: 'bg-brand-orange',
-                    blue: 'bg-brand-blue'
-                };
-                const bgClass = BOOK_BG[book.color] || 'bg-brand-blue';
-
-                card.innerHTML = `
-                    <div class="${bgClass} border-b-4 border-line dark:border-slate-500 p-4 flex justify-between items-start">
-                        <span class="bg-slate-900 text-white px-2 py-1 rounded-lg text-xs font-bold font-heading uppercase tracking-wider">${escapeHtml(book.category)}</span>
-                        <i data-lucide="${escapeHtml(book.icon || 'book-open')}" class="w-8 h-8 text-white/40"></i>
-                    </div>
-                    <div class="p-6 flex-grow space-y-4">
-                        <h3 class="font-heading text-xl font-bold leading-tight text-ink">${escapeHtml(book.title)}</h3>
-                        <p class="text-sm font-bold text-ink-muted">by ${escapeHtml(book.author)}</p>
-                        <p class="text-ink-muted text-sm line-clamp-3 font-semibold">${escapeHtml(book.synopsis)}</p>
-                    </div>
-                    <div class="p-4 bg-surface-muted border-t-4 border-line dark:border-slate-500 mt-auto">
-                        <button type="button" data-book-id="${escapeHtml(book.id)}" class="open-reader-btn w-full bg-brand-blue text-white border-2 border-line dark:border-slate-500 rounded-xl py-3 font-heading font-bold shadow-hard-sm hover:translate-y-[1px] hover:shadow-none active:translate-y-[4px] transition-all flex justify-center gap-2">
-                            <i data-lucide="book-open" class="w-5 h-5"></i> Open Reader
-                        </button>
-                    </div>
-                `;
-                grid.appendChild(card);
-            });
-            if (typeof lucide !== 'undefined') lucide.createIcons();
-        }
-
-        // --- READER LOGIC ---
-
-        function openReader(id) {
-            const book = books.find(b => String(b.id) === String(id));
-            if (!book || !Array.isArray(book.chapters) || book.chapters.length === 0) return;
-
-            currentBook = book;
-            const savedState = loadReaderState();
-            const savedIdx = Number(savedState.chaptersByBook[String(book.id)] || 0);
-            currentChapterIndex = Math.max(0, Math.min(book.chapters.length - 1, Number.isFinite(savedIdx) ? savedIdx : 0));
-
-            // Set Header Info
-            readerTitle.innerText = book.title;
-            readerAuthor.innerText = "by " + book.author;
-            
-            // Render Table of Contents (Sidebar & Mobile Select)
-            renderTableOfContents();
-            
-            // Load Saved / First Chapter
-            loadChapter(currentChapterIndex);
-
-            // Show Modal
-            modal.classList.remove('hidden');
-            body.classList.add('modal-open');
-        }
-
-        function renderTableOfContents() {
-            // Desktop Sidebar
-            desktopChapterList.innerHTML = currentBook.chapters.map((chap, index) => `
-                <button onclick="loadChapter(${index})" 
-                        id="toc-btn-${index}"
-                        class="text-left px-4 py-3 border-b-2 border-line-muted font-bold text-ink-muted hover:bg-surface-muted hover:text-brand-blue transition-colors flex items-center gap-3">
-                    <span class="text-xs bg-surface-muted border border-line-muted px-2 py-1 rounded text-ink-muted font-heading">#${index + 1}</span>
-                    <span class="truncate">${escapeHtml(chap.title)}</span>
+    <!-- QUICK JUMP SEARCH PALETTE (Ctrl+K) -->
+    <div id="searchPaletteModal" class="lib-modal-backdrop fixed inset-0 z-[60] hidden justify-center items-start pt-12 sm:pt-20 px-4" role="dialog" aria-modal="true" aria-label="Quick search across books and chapters">
+        <div class="bg-card text-ink border-[3.5px] border-line rounded-2xl shadow-hard-lg w-full max-w-2xl overflow-hidden flex flex-col max-h-[75vh]">
+            <div class="p-3.5 border-b-[3px] border-line bg-surface-muted flex items-center gap-3">
+                <i data-lucide="search" class="w-5 h-5 text-blue-ink shrink-0"></i>
+                <input id="paletteSearchInput" type="text" placeholder="Search any book, author, chapter, or teaching keyword..."
+                    class="w-full bg-transparent text-ink font-bold text-base placeholder-ink-muted focus:outline-none" autocomplete="off" />
+                <button id="closePaletteBtn" type="button" class="lib-icon-btn w-8 h-8 shrink-0" aria-label="Close quick search">
+                    <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
-            `).join('');
+            </div>
 
-            // Mobile Dropdown
-            mobileChapterSelect.innerHTML = currentBook.chapters.map((chap, index) => `
-                <option value="${index}">Chapter ${index + 1}: ${escapeHtml(chap.title)}</option>
-            `).join('');
-            
-            // Bind Mobile Select Event
-            mobileChapterSelect.onchange = (e) => loadChapter(parseInt(e.target.value, 10));
-        }
+            <div id="paletteResults" class="overflow-y-auto p-2.5 space-y-1 flex-1">
+                <!-- Results injected via JS -->
+            </div>
 
-        function loadChapter(index) {
-            if (!currentBook || index < 0 || index >= currentBook.chapters.length) return;
-            
-            currentChapterIndex = index;
-            const chapter = currentBook.chapters[index];
+            <div class="px-4 py-2 border-t-2 border-line-muted bg-surface-muted flex items-center justify-between text-[11px] font-bold text-ink-muted">
+                <span><kbd class="lib-kbd">&uarr;</kbd> <kbd class="lib-kbd">&darr;</kbd> Navigate &middot; <kbd class="lib-kbd">Enter</kbd> Open</span>
+                <span><kbd class="lib-kbd">Esc</kbd> Close</span>
+            </div>
+        </div>
+    </div>
 
-            // Persist last chapter per book
-            const savedState = loadReaderState();
-            savedState.chaptersByBook[String(currentBook.id)] = index;
-            saveReaderState(savedState);
-
-            // Update UI State for Active Chapter
-            document.querySelectorAll('#desktopChapterList button').forEach(btn => {
-                btn.classList.remove('chapter-active');
-            });
-            const activeBtn = document.getElementById(`toc-btn-${index}`);
-            if(activeBtn) activeBtn.classList.add('chapter-active');
-            
-            mobileChapterSelect.value = index;
-
-            // Content Injection
-            paneChapterNumber.innerText = `Chapter ${index + 1}`;
-            paneChapterTitle.innerText = chapter.title;
-            paneContent.innerHTML = chapter.detailedContent; // Inject HTML
-            
-            // Update Progress Header
-            chapterProgress.innerText = `Chapter ${index + 1} of ${currentBook.chapters.length}`;
-
-            // Handle Buttons
-            btnPrev.disabled = index === 0;
-            btnNext.disabled = index === currentBook.chapters.length - 1;
-
-            // Scroll to top of pane
-            readingPane.scrollTop = 0;
-        }
-
-        // Delegated grid click handler
-        grid.addEventListener('click', (e) => {
-            const btn = e.target.closest('.open-reader-btn');
-            if (btn && btn.dataset.bookId) {
-                openReader(btn.dataset.bookId);
-            }
-        });
-
-        // Navigation Handlers
-        btnPrev.addEventListener('click', () => loadChapter(currentChapterIndex - 1));
-        btnNext.addEventListener('click', () => loadChapter(currentChapterIndex + 1));
-
-        function closeReader() {
-            modal.classList.add('hidden');
-            body.classList.remove('modal-open');
-        }
-
-        // Search Filter
-        searchInput.addEventListener('input', (e) => {
-            const term = e.target.value;
-            const savedState = loadReaderState();
-            savedState.search = term;
-            saveReaderState(savedState);
-            renderBooks(filterBooksList(term));
-        });
-
-        // Close on outside click
-        modal.addEventListener('click', (e) => {
-            if (e.target === modal) closeReader();
-        });
-
-        // Close on Escape
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeReader();
-        });
-
-        // Init - Load data
-        fetchBooks();
-
-    </script>
 </body>
 </html>

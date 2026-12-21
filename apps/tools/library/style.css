@@ -1,0 +1,753 @@
+/* ============================================
+   Teacher Library — Shared Soft Brutalism Styles
+   Uses 10-theme semantic tokens exclusively.
+   ============================================ */
+
+:root {
+  --lib-font-scale: 1;
+  --lib-measure: 46rem;
+}
+
+.lib-bg {
+  background-color: var(--bg-primary);
+  background-image:
+    linear-gradient(var(--grid-color) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+  background-size: var(--grid-size, 32px) var(--grid-size, 32px);
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-tertiary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--text-tertiary);
+  border: 2px solid var(--bg-tertiary);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-secondary);
+}
+
+.lib-topbar {
+  background: var(--surface-glass, var(--bg-secondary));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 2.5px solid var(--border-primary);
+}
+
+.lib-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--border-primary);
+  border-radius: 0.75rem;
+  background: var(--surface-card);
+  color: var(--text-primary);
+  box-shadow: 2px 2px 0 var(--shadow-color);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+  cursor: pointer;
+}
+
+.lib-icon-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--shadow-color);
+  background: var(--bg-tertiary);
+}
+
+.lib-icon-btn:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 0 0 0 var(--shadow-color);
+}
+
+.lib-icon-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.lib-icon-btn:focus-visible,
+.lib-pill:focus-visible,
+.lib-book-card:focus-within {
+  outline: 3px solid var(--color-blue);
+  outline-offset: 2px;
+}
+
+.lib-icon-btn[aria-pressed="true"] {
+  background: var(--color-blue);
+  color: var(--on-blue);
+}
+
+.lib-kbd {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.4rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text-secondary);
+  background: var(--bg-tertiary);
+  border: 1.5px solid var(--border-secondary);
+  border-radius: 0.4rem;
+}
+
+/* Filter Pills */
+.lib-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.42rem 0.85rem;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  border: 2px solid var(--border-primary);
+  border-radius: 999px;
+  background: var(--surface-card);
+  color: var(--text-primary);
+  box-shadow: 2px 2px 0 var(--shadow-color);
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+
+.lib-pill:hover {
+  transform: translateY(-1px);
+  box-shadow: 3px 3px 0 var(--shadow-color);
+}
+
+.lib-pill:active {
+  transform: translate(1px, 1px);
+  box-shadow: 0 0 0 var(--shadow-color);
+}
+
+.lib-pill.is-active {
+  background: var(--ink-primary);
+  color: var(--bg-canvas);
+  box-shadow: 1px 1px 0 var(--shadow-color);
+  transform: translate(1px, 1px);
+}
+
+.lib-pill-count {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.05rem 0.38rem;
+  border-radius: 999px;
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+}
+
+.lib-pill.is-active .lib-pill-count {
+  background: var(--bg-canvas);
+  color: var(--ink-primary);
+}
+
+/* Book Cards */
+.lib-book-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--surface-card);
+  color: var(--text-primary);
+  border: 3px solid var(--border-primary);
+  border-radius: var(--hub-radius-card, 1.25rem);
+  box-shadow: var(--shadow-md, 4px 4px 0 var(--shadow-color));
+  overflow: hidden;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.lib-book-card:hover {
+  transform: translate(-2px, -3px);
+  box-shadow: var(--hub-shadow-card-hover, 6px 6px 0 var(--shadow-color));
+}
+
+.lib-book-card.is-list {
+  flex-direction: row;
+  align-items: stretch;
+  min-height: 7.5rem;
+}
+
+.lib-book-card.is-list .lib-card-cover {
+  width: 11.5rem;
+  flex-shrink: 0;
+  flex-direction: column;
+  justify-content: space-between;
+  border-bottom: none;
+  border-right: 3px solid var(--border-primary);
+}
+
+.lib-book-card.is-list .lib-card-body {
+  padding: 1rem 1.25rem;
+  gap: 0.45rem;
+}
+
+.lib-book-card.is-list .lib-card-footer {
+  width: 12.5rem;
+  flex-shrink: 0;
+  border-top: none;
+  border-left: 3px solid var(--border-primary);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin-top: 0;
+}
+
+@media (max-width: 767px) {
+  .lib-book-card.is-list {
+    flex-direction: column;
+  }
+  .lib-book-card.is-list .lib-card-cover {
+    width: 100%;
+    flex-direction: row;
+    border-right: none;
+    border-bottom: 3px solid var(--border-primary);
+  }
+  .lib-book-card.is-list .lib-card-footer {
+    width: 100%;
+    border-left: none;
+    border-top: 3px solid var(--border-primary);
+  }
+}
+
+.lib-card-cover {
+  position: relative;
+  border-bottom: 3px solid var(--border-primary);
+  padding: 1rem 1.15rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  overflow: hidden;
+}
+
+.lib-card-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(currentColor 1px, transparent 1px);
+  background-size: 14px 14px;
+  opacity: 0.1;
+  pointer-events: none;
+}
+
+.lib-card-bookmark {
+  position: relative;
+  z-index: 2;
+  width: 2rem;
+  height: 2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.6rem;
+  border: 2px solid var(--border-primary);
+  background: var(--surface-card);
+  color: var(--text-secondary);
+  box-shadow: 2px 2px 0 var(--shadow-color);
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+}
+
+.lib-card-bookmark:hover {
+  transform: scale(1.08);
+  color: var(--text-primary);
+}
+
+.lib-card-bookmark.is-saved {
+  background: var(--color-orange);
+  color: var(--on-orange);
+}
+
+.lib-progress-track {
+  height: 0.45rem;
+  width: 100%;
+  border-radius: 999px;
+  background: var(--bg-tertiary);
+  border: 1.5px solid var(--border-secondary);
+  overflow: hidden;
+}
+
+.lib-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-green);
+  transition: width 0.25s ease;
+}
+
+/* Form controls */
+.lib-input,
+.lib-select,
+.lib-textarea {
+  background: var(--surface-card);
+  color: var(--text-primary);
+  border: 2px solid var(--border-primary);
+  border-radius: 0.8rem;
+  box-shadow: 2px 2px 0 var(--shadow-color);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+}
+
+.lib-input::placeholder,
+.lib-textarea::placeholder {
+  color: var(--text-tertiary);
+}
+
+.lib-input:focus,
+.lib-select:focus,
+.lib-textarea:focus {
+  outline: none;
+  border-color: var(--color-blue);
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--shadow-color);
+}
+
+/* Modal Backdrop & Reader Shell */
+.modal-open {
+  overflow: hidden;
+}
+
+.lib-modal-backdrop {
+  background: var(--backdrop-bg, rgba(12, 19, 36, 0.72));
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.lib-reader-shell {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  border: 3.5px solid var(--border-primary);
+  border-radius: 1.25rem;
+  box-shadow: var(--shadow-xl, 10px 10px 0 var(--shadow-color));
+}
+
+.lib-reader-shell.is-focus .lib-toc-aside,
+.lib-reader-shell.is-focus .lib-mobile-toc {
+  display: none !important;
+}
+
+.lib-reader-shell.is-focus .lib-reading-inner {
+  max-width: min(56rem, 100%);
+}
+
+.lib-reader-progress-bar {
+  height: 4px;
+  width: 100%;
+  background: var(--bg-tertiary);
+  flex-shrink: 0;
+}
+
+.lib-reader-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--color-blue), var(--color-green));
+  transition: width 0.08s linear;
+}
+
+.lib-toc-btn {
+  width: 100%;
+  text-align: left;
+  padding: 0.72rem 0.9rem;
+  border-bottom: 1.5px solid var(--border-secondary);
+  background: transparent;
+  color: var(--text-secondary);
+  font-weight: 700;
+  font-size: 0.88rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.lib-toc-btn:hover {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.lib-toc-btn.chapter-active {
+  background: var(--color-blue);
+  color: var(--on-blue);
+  border-right: 4px solid var(--border-primary);
+}
+
+.lib-toc-btn.chapter-active .lib-toc-badge {
+  background: var(--surface-card);
+  color: var(--text-primary);
+  border-color: var(--border-primary);
+}
+
+.lib-toc-btn.chapter-active .lib-toc-meta {
+  color: var(--on-blue);
+  opacity: 0.88;
+}
+
+.lib-toc-badge {
+  flex-shrink: 0;
+  min-width: 1.65rem;
+  height: 1.65rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  border-radius: 0.45rem;
+  background: var(--bg-tertiary);
+  border: 1.5px solid var(--border-secondary);
+  color: var(--text-secondary);
+}
+
+.lib-toc-btn.is-read .lib-toc-badge {
+  background: var(--color-green);
+  color: var(--on-green);
+  border-color: var(--border-primary);
+}
+
+/* Reader Typography */
+.lib-reading-inner {
+  max-width: var(--lib-measure);
+  margin: 0 auto;
+  transition: max-width 0.2s ease;
+}
+
+.lib-prose {
+  font-family: 'Nunito', sans-serif;
+  font-size: calc(1.08rem * var(--lib-font-scale));
+  line-height: 1.85;
+  color: var(--text-primary);
+}
+
+.lib-prose.is-serif {
+  font-family: 'Lora', Georgia, serif;
+  line-height: 1.92;
+}
+
+.lib-prose p {
+  margin-bottom: 1.25em;
+}
+
+.lib-prose p:has(> br:only-child) {
+  margin-bottom: 0.4em;
+}
+
+.lib-prose h1,
+.lib-prose h2,
+.lib-prose h3,
+.lib-prose h4 {
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  line-height: 1.25;
+  margin-top: 1.6em;
+  margin-bottom: 0.6em;
+  color: var(--text-primary);
+}
+
+.lib-prose h1 { font-size: 1.65em; }
+.lib-prose h2 { font-size: 1.38em; }
+.lib-prose h3 { font-size: 1.18em; }
+
+.lib-prose ul {
+  list-style-type: disc;
+  padding-left: 1.5em;
+  margin-bottom: 1.25em;
+}
+
+.lib-prose ol {
+  list-style-type: decimal;
+  padding-left: 1.5em;
+  margin-bottom: 1.25em;
+}
+
+.lib-prose li {
+  margin-bottom: 0.5em;
+}
+
+.lib-prose li::marker {
+  color: var(--blue-ink);
+  font-weight: 800;
+}
+
+.lib-prose strong {
+  color: var(--text-primary);
+  font-weight: 800;
+}
+
+.lib-prose blockquote {
+  margin: 1.4em 0;
+  padding: 0.9rem 1.2rem;
+  background: var(--bg-tertiary);
+  border-left: 4px solid var(--color-orange);
+  border-radius: 0 0.75rem 0.75rem 0;
+  font-style: italic;
+}
+
+.lib-prose a {
+  color: var(--blue-ink);
+  text-decoration: underline;
+  font-weight: 700;
+}
+
+.lib-prose code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.88em;
+  padding: 0.12em 0.35em;
+  border-radius: 0.35rem;
+  background: var(--bg-tertiary);
+}
+
+/* Search Highlight */
+.lib-mark {
+  background: var(--color-green);
+  color: var(--on-green);
+  border-radius: 0.2rem;
+  padding: 0 0.15rem;
+  font-weight: 800;
+}
+
+/* Quick Jump Search Palette */
+.lib-palette-item {
+  width: 100%;
+  text-align: left;
+  padding: 0.75rem 0.95rem;
+  border-radius: 0.8rem;
+  border: 2px solid transparent;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  cursor: pointer;
+  transition: background-color 0.1s ease, border-color 0.1s ease;
+}
+
+.lib-palette-item:hover,
+.lib-palette-item.is-selected {
+  background: var(--bg-tertiary);
+  border-color: var(--border-primary);
+}
+
+/* Reader Popover */
+.lib-popover {
+  background: var(--surface-card);
+  color: var(--text-primary);
+  border: 2.5px solid var(--border-primary);
+  border-radius: 1rem;
+  box-shadow: var(--shadow-md, 4px 4px 0 var(--shadow-color));
+}
+
+/* Animations */
+@keyframes libSlideUp {
+  from { transform: translateY(14px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.lib-animate-in {
+  animation: libSlideUp 0.24s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lib-animate-in,
+  .lib-book-card,
+  .lib-pill,
+  .lib-icon-btn,
+  .lib-progress-fill,
+  .lib-reader-progress-fill {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ============================================
+   Editor-Specific Styles
+   ============================================ */
+.lib-form-header[data-mode="add"] {
+  background: var(--color-pink);
+  color: var(--on-pink);
+}
+
+.lib-form-header[data-mode="edit"] {
+  background: var(--color-blue);
+  color: var(--on-blue);
+}
+
+.lib-submit-btn[data-mode="add"] {
+  background: var(--color-green);
+  color: var(--on-green);
+}
+
+.lib-submit-btn[data-mode="edit"] {
+  background: var(--color-orange);
+  color: var(--on-orange);
+}
+
+.lib-icon-option {
+  width: 2.35rem;
+  height: 2.35rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.65rem;
+  border: 2px solid var(--border-secondary);
+  background: var(--surface-card);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: border-color 0.12s ease, background-color 0.12s ease, color 0.12s ease, transform 0.12s ease;
+}
+
+.lib-icon-option:hover {
+  border-color: var(--border-primary);
+  color: var(--text-primary);
+  transform: translateY(-1px);
+}
+
+.lib-icon-option.is-selected {
+  border-color: var(--border-primary);
+  background: var(--color-blue);
+  color: var(--on-blue);
+  box-shadow: 2px 2px 0 var(--shadow-color);
+}
+
+.lib-dropzone.is-dragover {
+  border-color: var(--color-green);
+  background: color-mix(in srgb, var(--color-green) 16%, transparent);
+  transform: scale(1.01);
+}
+
+/* Semantic Soft Brutalism Quill Editor */
+.ql-toolbar.ql-snow {
+  border: 2px solid var(--border-primary);
+  border-bottom: none;
+  border-radius: 0.8rem 0.8rem 0 0;
+  background: var(--bg-tertiary);
+  padding: 0.45rem 0.6rem;
+}
+
+.ql-container.ql-snow {
+  border: 2px solid var(--border-primary);
+  border-radius: 0 0 0.8rem 0.8rem;
+  box-shadow: 2px 2px 0 var(--shadow-color);
+  font-family: 'Nunito', sans-serif;
+  font-size: 15px;
+  background: var(--surface-card);
+  color: var(--text-primary);
+  min-height: 150px;
+}
+
+.ql-editor {
+  min-height: 150px;
+  line-height: 1.7;
+  color: var(--text-primary);
+}
+
+.ql-editor.ql-blank::before {
+  color: var(--text-tertiary);
+  font-style: normal;
+}
+
+.ql-snow .ql-stroke {
+  stroke: var(--text-primary);
+}
+
+.ql-snow .ql-fill {
+  fill: var(--text-primary);
+}
+
+.ql-snow .ql-picker {
+  color: var(--text-primary);
+}
+
+.ql-snow .ql-picker-options {
+  background-color: var(--surface-card);
+  border-color: var(--border-primary);
+  color: var(--text-primary);
+  box-shadow: 3px 3px 0 var(--shadow-color);
+}
+
+.ql-snow.ql-toolbar button:hover .ql-stroke,
+.ql-snow.ql-toolbar button.ql-active .ql-stroke,
+.ql-snow.ql-toolbar .ql-picker-label:hover .ql-stroke,
+.ql-snow.ql-toolbar .ql-picker-label.ql-active .ql-stroke {
+  stroke: var(--color-blue);
+}
+
+.ql-snow.ql-toolbar button:hover .ql-fill,
+.ql-snow.ql-toolbar button.ql-active .ql-fill {
+  fill: var(--color-blue);
+}
+
+.ql-snow.ql-toolbar button:hover,
+.ql-snow.ql-toolbar button.ql-active,
+.ql-snow.ql-toolbar .ql-picker-label:hover,
+.ql-snow.ql-toolbar .ql-picker-label.ql-active {
+  color: var(--color-blue);
+}
+
+/* ============================================
+   Print Chapter Styles
+   ============================================ */
+@media print {
+  body {
+    background: #fff !important;
+    color: #111 !important;
+  }
+
+  nav,
+  main,
+  footer,
+  #searchPaletteModal,
+  .lib-toc-aside,
+  .lib-mobile-toc,
+  .lib-reader-actions,
+  .lib-reader-nav,
+  .lib-reader-progress-bar,
+  .lib-chapter-status-bar,
+  #readerSettingsPopover,
+  #toast-container {
+    display: none !important;
+  }
+
+  #readerModal {
+    position: static !important;
+    display: block !important;
+    background: #fff !important;
+    padding: 0 !important;
+  }
+
+  .lib-reader-shell {
+    border: none !important;
+    box-shadow: none !important;
+    height: auto !important;
+    max-width: 100% !important;
+    overflow: visible !important;
+    background: #fff !important;
+    color: #111 !important;
+  }
+
+  #readerHeader {
+    border-bottom: 2px solid #111 !important;
+    background: #fff !important;
+    color: #111 !important;
+    padding: 0 0 12px 0 !important;
+    margin-bottom: 18px !important;
+  }
+
+  #readingPane {
+    overflow: visible !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+
+  .lib-reading-inner {
+    max-width: 100% !important;
+  }
+
+  .lib-prose,
+  .lib-prose strong,
+  #paneChapterTitle {
+    color: #111 !important;
+  }
+}

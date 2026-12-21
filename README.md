@@ -259,7 +259,7 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 | **Speedy Slides** | `speedyslides` · [`apps/tools/presentations/simple/`](./apps/tools/presentations/simple/index.html) | Fast Minimal Classroom Slide Builder |
 | **Spin Wheel** `?player` | `spinwheel` · [`apps/tools/spinwheel/`](./apps/tools/spinwheel/index.html) | 4-in-1 Picker Wheel & Elimination Grid |
 | **Task Assigner** | `taskassigner` · [`apps/tools/taskassigner/`](./apps/tools/taskassigner/index.html) | Classroom Jobs & Student Role Assigner |
-| **Teacher Library** `PRO` | `library` · [`apps/tools/library/`](./apps/tools/library/index.html) | Curated Teacher Resource & Link Library |
+| **Teacher Library** `PRO` | `library` · [`apps/tools/library/`](./apps/tools/library/index.html) | Teaching Guides & Classic Book Reader |
 | **Team Picker** `?player` | `teampicker` · [`apps/tools/teampicker/`](./apps/tools/teampicker/index.html) | Instant Random Team & Group Generator |
 | **Grammar Diver** | `tenses-101` · [`apps/tools/tenses-101/`](./apps/tools/tenses-101/index.html) | English Grammar Dictionary & Tense Explorer |
 | **Video Library** | `youtube` · [`apps/tools/youtube/`](./apps/tools/youtube/index.html) | Curated Classroom Video & Audio Player |

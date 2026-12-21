@@ -3,624 +3,305 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Library Manager | KlassKit</title>
+    <title>Library Studio — Teacher Library Manager | KlassKit</title>
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
     <script src="../../../js/theme-init.js" data-theme-key="theme_library"></script>
-    
-    <!-- Tailwind CSS -->
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@600;700&family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+    <!-- Styles -->
     <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
-    
-    <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@1.16.0"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
-    <script src="/supabase.js"></script>
-    <script src="../../../components/input-modal.js"></script>
-
-    <!-- Quill.js for Rich Text Editing -->
-    <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
-    <script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
-
-    <style>
-        .custom-scrollbar::-webkit-scrollbar { width: 8px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { 
-            background: var(--border-primary); 
-            border-radius: 10px; 
-        }
-
-        input:not([type="file"]), select {
-            border-width: 2px !important;
-            border-color: var(--border-primary) !important;
-            box-shadow: 2px 2px 0px 0px var(--shadow-color);
-            background-color: var(--surface-card) !important;
-            color: var(--text-primary) !important;
-            transition: all 0.1s ease;
-        }
-        input:not([type="file"]):focus, select:focus {
-            outline: none;
-            transform: translate(-1px, -1px);
-            box-shadow: 4px 4px 0px 0px var(--shadow-color);
-        }
-
-        /* Neo-Brutalist Quill Styling */
-        .ql-toolbar.ql-snow {
-            border: 2px solid var(--border-primary) !important;
-            border-bottom: none !important;
-            border-radius: 12px 12px 0 0 !important;
-            background: var(--bg-tertiary) !important;
-            padding: 8px !important;
-        }
-        .ql-container.ql-snow {
-            border: 2px solid var(--border-primary) !important;
-            border-radius: 0 0 12px 12px !important;
-            box-shadow: 3px 3px 0px 0px var(--shadow-color);
-            font-family: 'Nunito', sans-serif !important;
-            font-size: 16px !important;
-            background: var(--surface-card) !important;
-            color: var(--text-primary) !important;
-            min-height: 150px;
-        }
-        .ql-editor {
-            min-height: 150px;
-            color: var(--text-primary);
-        }
-        .dark .ql-snow .ql-stroke { stroke: var(--text-primary); }
-        .dark .ql-snow .ql-fill { fill: var(--text-primary); }
-        .dark .ql-snow .ql-picker { color: var(--text-primary); }
-        .dark .ql-snow .ql-picker-options {
-            background-color: var(--surface-card);
-            border-color: var(--border-primary);
-        }
-    </style>
     <link rel="stylesheet" href="../../../css/base.css" />
     <link rel="stylesheet" href="../../../css/components.css" />
-  
-  <script defer src="/js/analytics.js"></script>
-</head>
-<body class="opacity-0 transition-opacity duration-200 text-ink font-body min-h-screen flex flex-col">
+    <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet" />
+    <link rel="stylesheet" href="./style.css" />
 
-    <!-- Navbar -->
-    <nav class="bg-brand-orange border-b-4 border-line dark:border-slate-500 p-4 sticky top-0 z-40 shadow-hard">
-        <div class="max-w-7xl mx-auto flex justify-between items-center gap-3">
-            <div class="flex items-center gap-3 bg-card text-ink border-2 border-line dark:border-slate-500 rounded-xl px-4 py-2 shadow-hard-sm">
-                <i data-lucide="settings" class="w-6 h-6 text-brand-orange"></i>
-                <h1 class="font-heading text-xl font-bold tracking-wide">Library Data Manager</h1>
+    <!-- Deferred Scripts -->
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+    <script defer src="/supabase.js"></script>
+    <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+    <script defer src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
+    <script defer src="../../../components/modal-toast.js"></script>
+    <script defer src="../../../components/input-modal.js"></script>
+    <script defer src="../../../components/theme-picker.js"></script>
+    <script defer src="./library-utils.js"></script>
+    <script defer src="./editor.js"></script>
+    <script defer src="/js/analytics.js"></script>
+</head>
+<body class="lib-bg opacity-0 transition-opacity duration-200 text-ink font-body min-h-screen flex flex-col">
+
+    <!-- Top Navigation -->
+    <nav class="lib-topbar sticky top-0 z-40 px-4 sm:px-6 py-2.5">
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-orange text-on-orange border-2 border-line shadow-hard-xs flex items-center justify-center -rotate-3 shrink-0">
+                    <i data-lucide="book-marked" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-heading text-lg sm:text-xl font-bold tracking-tight text-ink leading-none truncate">
+                            Library <span class="text-orange-ink">Studio</span>
+                        </h1>
+                        <span id="draftStatusPill" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-green/15 border border-green/40 text-green-ink text-[10px] font-black uppercase tracking-wider shrink-0">
+                            Saved
+                        </span>
+                    </div>
+                    <p class="hidden lg:block text-[10px] font-extrabold uppercase tracking-widest text-ink-muted mt-0.5 truncate">
+                        Build &amp; Manage Teacher Library Books
+                    </p>
+                </div>
             </div>
-            <div class="flex items-center gap-2.5">
-                <a href="index.html" class="bg-card text-ink border-2 border-line dark:border-slate-500 rounded-xl px-4 py-2 font-heading font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 transition-all flex items-center gap-2">
-                    <i data-lucide="external-link" class="w-4 h-4"></i> View Library
+
+            <div class="flex items-center gap-2 shrink-0">
+                <a href="index.html" class="lib-icon-btn h-9 px-3 gap-1.5 text-xs font-heading font-bold">
+                    <i data-lucide="external-link" class="w-4 h-4 text-blue-ink"></i>
+                    <span class="hidden sm:inline">View Library</span>
                 </a>
-                <button id="themeToggleBtn" type="button" onclick="toggleTheme()" aria-label="Toggle Light/Dark Mode" title="Toggle Light/Dark Mode"
-                    class="btn-chunky bg-card text-ink border-2 border-line dark:border-slate-500 rounded-xl p-2.5 shadow-hard-sm flex items-center justify-center">
-                    <i data-lucide="moon" class="w-5 h-5 dark:hidden"></i>
-                    <i data-lucide="sun" class="w-5 h-5 hidden dark:block text-brand-orange"></i>
+
+                <div data-kk-theme-picker data-align="right" data-close-on-select="true"></div>
+
+                <button id="themeToggleBtn" type="button" aria-label="Toggle Light/Dark Mode" title="Toggle Light/Dark Mode"
+                    class="lib-icon-btn w-9 h-9">
+                    <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-orange-ink"></i>
                 </button>
             </div>
         </div>
     </nav>
 
     <!-- Main Workspace -->
-    <main class="flex-grow p-4 md:p-8">
-        <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8">
-            
-            <!-- Left: Controls & Book List -->
-            <div class="lg:col-span-4 space-y-6">
-                
-                <!-- New Book Action -->
-                <button onclick="resetForm()" class="w-full bg-brand-orange text-white border-4 border-line dark:border-slate-500 rounded-2xl py-4 font-heading text-xl font-bold shadow-hard hover:-translate-y-1 hover:shadow-hard active:translate-y-1 active:shadow-none transition-all flex justify-center items-center gap-3">
-                    <i data-lucide="sparkles" class="w-6 h-6"></i> Add New Book
+    <main class="flex-grow px-4 sm:px-6 py-5 sm:py-6">
+        <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- Left Column: Actions, Backup, Books List -->
+            <aside class="lg:col-span-4 space-y-5 lg:sticky lg:top-20">
+
+                <button id="newBookBtn" type="button" class="btn-chunky w-full bg-orange text-on-orange rounded-2xl py-3.5 px-4 text-base gap-2.5">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                    <span>Add New Book</span>
                 </button>
 
-                <!-- JSON Actions Card -->
-                <div class="bg-brand-blue border-4 border-line dark:border-slate-500 rounded-2xl p-6 shadow-hard text-white">
-                    <h3 class="font-heading text-xl font-bold mb-4 flex items-center gap-2">
-                        <i data-lucide="file-code"></i> JSON Control
-                    </h3>
-                    <div class="space-y-3">
-                        <label class="block">
-                            <span class="text-sm font-bold opacity-90">Import Existing File</span>
-                            <input type="file" id="importJson" accept=".json" class="mt-1 block w-full text-sm text-white/90 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-2 file:border-line file:text-sm file:font-bold file:bg-card file:text-ink hover:file:bg-brand-green hover:file:text-slate-900 cursor-pointer shadow-none border-none">
-                        </label>
-                        <button onclick="exportJson()" class="w-full bg-brand-green border-2 border-line dark:border-slate-500 rounded-xl py-3 font-heading font-bold text-slate-900 shadow-hard-sm hover:-translate-y-1 hover:shadow-hard active:translate-y-1 transition-all flex justify-center items-center gap-2">
-                            <i data-lucide="download"></i> Download books.json
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Current Books List -->
-                <div class="bg-card text-ink border-4 border-line dark:border-slate-500 rounded-2xl shadow-hard flex flex-col h-[500px]">
-                    <div class="p-4 border-b-4 border-line dark:border-slate-500 bg-surface-muted flex justify-between items-center rounded-t-xl">
-                        <h3 class="font-heading font-bold">Books in Session</h3>
-                        <span id="bookCount" class="bg-slate-900 text-white text-xs px-2 py-1 rounded-lg">0</span>
-                    </div>
-                    <div id="sessionList" class="flex-grow overflow-y-auto p-4 space-y-3 custom-scrollbar">
-                        <p class="text-center text-ink-muted py-10 font-bold italic">No books loaded yet.</p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Right: Input Form -->
-            <div class="lg:col-span-8">
-                <div class="bg-card text-ink border-4 border-line dark:border-slate-500 rounded-2xl shadow-hard overflow-hidden">
-                    <div id="formHeader" class="bg-brand-pink text-white border-b-4 border-line dark:border-slate-500 p-6 flex justify-between items-center transition-colors">
-                        <h2 id="formTitle" class="font-heading text-2xl font-bold flex items-center gap-2">
-                            <i data-lucide="circle-plus"></i> Adding New Book
+                <!-- Backup & Export Card -->
+                <div class="bg-card text-ink border-[3px] border-line rounded-2xl shadow-hard overflow-hidden">
+                    <div class="px-4 py-3 bg-blue text-on-blue border-b-[3px] border-line flex items-center justify-between gap-2">
+                        <h2 class="font-heading font-bold text-base flex items-center gap-2">
+                            <i data-lucide="folder-open" class="w-4 h-4"></i>
+                            <span>Backup &amp; Import</span>
                         </h2>
-                        <button type="button" onclick="resetForm()" class="text-xs font-bold uppercase tracking-widest text-white/80 hover:text-white flex items-center gap-1">
-                             <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Reset Form
-                        </button>
+                        <span class="font-mono text-[10px] font-bold opacity-85">.json</span>
                     </div>
 
-                    <form id="bookForm" class="p-6 md:p-8 space-y-8" onsubmit="saveBook(event)">
-                        <!-- Metadata Row -->
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div class="space-y-2">
-                                <label class="font-bold text-sm">Book Title</label>
-                                <input type="text" id="title" required placeholder="e.g. Starting the Term Strong" class="w-full px-4 py-3 rounded-xl font-bold">
+                    <div class="p-4 space-y-3">
+                        <label id="jsonDropzone" for="importJson"
+                            class="lib-dropzone flex flex-col items-center justify-center gap-1.5 p-4 border-2 border-dashed border-line-muted rounded-xl bg-surface-muted text-center cursor-pointer transition-all hover:border-blue">
+                            <i data-lucide="upload" class="w-5 h-5 text-blue-ink"></i>
+                            <span class="text-xs font-extrabold text-ink">Load Backup (.json)</span>
+                            <span class="text-[11px] font-semibold text-ink-muted">Click to browse or drop a file here</span>
+                            <input type="file" id="importJson" accept=".json,application/json" class="sr-only" />
+                        </label>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <button id="exportJsonBtn" type="button" class="btn-chunky bg-green text-on-green rounded-xl py-2.5 px-3 text-xs gap-1.5">
+                                <i data-lucide="download" class="w-4 h-4"></i>
+                                <span>Save File</span>
+                            </button>
+                            <button id="copyJsonBtn" type="button" class="lib-icon-btn py-2.5 px-3 text-xs font-heading font-bold gap-1.5">
+                                <i data-lucide="copy" class="w-4 h-4"></i>
+                                <span>Copy Data</span>
+                            </button>
+                        </div>
+
+                        <button id="reloadDefaultsBtn" type="button" class="w-full text-center text-[11px] font-extrabold text-ink-muted hover:text-pink-ink transition-colors pt-1">
+                            Restore Starter Library (books.json)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Saved Books Sidebar List -->
+                <div class="bg-card text-ink border-[3px] border-line rounded-2xl shadow-hard flex flex-col max-h-[380px] lg:max-h-[calc(100vh-25rem)] min-h-[220px] overflow-hidden">
+                    <div class="p-3.5 border-b-[3px] border-line bg-surface-muted space-y-2.5 shrink-0">
+                        <div class="flex justify-between items-center gap-2">
+                            <h2 class="font-heading font-bold text-base">Your Books</h2>
+                            <span id="bookCount" class="bg-ink text-canvas font-mono text-xs font-bold px-2 py-0.5 rounded-lg">0</span>
+                        </div>
+                        <div class="relative">
+                            <i data-lucide="search" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-ink-muted pointer-events-none"></i>
+                            <input id="sidebarSearchInput" type="text" placeholder="Filter books..."
+                                class="lib-input w-full py-1.5 pl-8 pr-3 text-xs font-bold" autocomplete="off" />
+                        </div>
+                    </div>
+                    <div id="sessionList" class="flex-grow overflow-y-auto p-3 space-y-2.5">
+                        <p class="text-center text-ink-muted py-10 font-bold text-sm">No books added yet.</p>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Right Column: Book Form + Live Preview -->
+            <section class="lg:col-span-8 space-y-6">
+
+                <!-- Live Card Preview -->
+                <div class="bg-card text-ink border-[3px] border-line rounded-2xl shadow-hard overflow-hidden">
+                    <div class="px-4 py-2.5 bg-surface-muted border-b-2 border-line flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-black uppercase tracking-widest text-ink-muted flex items-center gap-1.5">
+                            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                            Live Card Preview
+                        </span>
+                        <span id="previewMetaStats" class="font-mono text-[11px] font-bold text-ink-muted">1 chapter · ~1 min read</span>
+                    </div>
+                    <div class="p-4 flex justify-center bg-canvas/70">
+                        <div id="liveCardPreview" class="w-full max-w-md">
+                            <!-- Updated dynamically via JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Editor Form -->
+                <div class="bg-card text-ink border-[3px] border-line rounded-2xl shadow-hard overflow-hidden">
+                    <div id="formHeader" data-mode="add" class="lib-form-header border-b-[3px] border-line p-4 sm:p-5 flex flex-wrap justify-between items-center gap-3 transition-colors">
+                        <h2 id="formTitle" class="font-heading text-xl sm:text-2xl font-bold flex items-center gap-2 min-w-0 truncate">
+                            <i data-lucide="circle-plus" class="w-6 h-6 shrink-0"></i>
+                            <span class="truncate">Add a New Book</span>
+                        </h2>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button id="previewBookBtn" type="button" class="lib-icon-btn h-8 px-3 text-xs font-heading font-bold gap-1.5">
+                                <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                                <span>Preview</span>
+                            </button>
+                            <button id="resetFormBtn" type="button" class="lib-icon-btn h-8 px-3 text-xs font-heading font-bold gap-1.5">
+                                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                                <span>Clear Form</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <form id="bookForm" class="p-5 sm:p-7 space-y-6" novalidate>
+                        <!-- Metadata Grid -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div class="space-y-1.5">
+                                <label for="title" class="block font-bold text-sm text-ink">Book Title <span class="text-pink-ink">*</span></label>
+                                <input type="text" id="title" required placeholder="e.g. Starting the Term Strong" class="lib-input w-full px-3.5 py-2.5 text-sm font-bold" />
                             </div>
-                            <div class="space-y-2">
-                                <label class="font-bold text-sm">Author Name</label>
-                                <input type="text" id="author" required placeholder="e.g. KlassKit Editorial" class="w-full px-4 py-3 rounded-xl font-bold">
+                            <div class="space-y-1.5">
+                                <label for="author" class="block font-bold text-sm text-ink">Author <span class="text-pink-ink">*</span></label>
+                                <input type="text" id="author" required placeholder="e.g. KlassKit Editorial" class="lib-input w-full px-3.5 py-2.5 text-sm font-bold" />
                             </div>
-                            <div class="space-y-2">
-                                <label class="font-bold text-sm">Category</label>
-                                <select id="category" class="w-full px-4 py-3 rounded-xl font-bold appearance-none">
-                                    <option value="Pedagogy">Pedagogy</option>
-                                    <option value="Literature">Literature</option>
-                                    <option value="Psychology">Psychology</option>
-                                    <option value="Self-Help">Self-Help</option>
+                            <div class="space-y-1.5">
+                                <label for="category" class="block font-bold text-sm text-ink">Category</label>
+                                <input type="text" id="category" list="categoryOptions" placeholder="Pedagogy" class="lib-input w-full px-3.5 py-2.5 text-sm font-bold" />
+                                <datalist id="categoryOptions"></datalist>
+                            </div>
+                            <div class="space-y-1.5">
+                                <label for="color" class="block font-bold text-sm text-ink">Cover Color</label>
+                                <select id="color" class="lib-select w-full px-3.5 py-2.5 text-sm font-bold cursor-pointer">
+                                    <option value="green">Green</option>
+                                    <option value="pink">Pink</option>
+                                    <option value="orange">Orange</option>
+                                    <option value="blue">Blue</option>
                                 </select>
-                            </div>
-                            <div class="space-y-2">
-                                <label class="font-bold text-sm">Theme Color</label>
-                                <select id="color" class="w-full px-4 py-3 rounded-xl font-bold appearance-none">
-                                    <option value="green">Green (Success)</option>
-                                    <option value="pink">Pink (Playful)</option>
-                                    <option value="orange">Orange (Energy)</option>
-                                    <option value="blue">Blue (Logic)</option>
-                                </select>
-                            </div>
-                            <div class="space-y-2">
-                                <label class="font-bold text-sm">Lucide Icon Name</label>
-                                <input type="text" id="icon" required placeholder="e.g. graduation-cap" class="w-full px-4 py-3 rounded-xl font-bold">
                             </div>
                         </div>
 
                         <!-- Synopsis -->
-                        <div class="space-y-2">
-                            <label class="font-bold text-sm">Quick Synopsis (Card Text)</label>
-                            <input type="text" id="synopsis" required class="w-full px-4 py-3 rounded-xl font-bold" placeholder="A short teaser for the library card...">
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between items-center gap-2">
+                                <label for="synopsis" class="font-bold text-sm text-ink">Short Summary (Shown on Shelf Card) <span class="text-pink-ink">*</span></label>
+                                <span id="synopsisCount" class="font-mono text-[11px] font-bold text-ink-muted">0 / 180</span>
+                            </div>
+                            <textarea id="synopsis" rows="2" required maxlength="240" placeholder="A concise 1–2 sentence overview teachers see before opening the book..." class="lib-textarea w-full px-3.5 py-2.5 text-sm font-semibold resize-y"></textarea>
                         </div>
 
-                        <!-- Chapters Dynamic Section -->
-                        <div class="space-y-4 border-t-4 border-line dark:border-slate-500 pt-6">
-                            <div class="flex justify-between items-center">
-                                <h3 class="font-heading text-xl font-bold">Chapters Breakdown</h3>
-                                <button type="button" onclick="addChapterRow()" class="bg-brand-blue text-white border-2 border-line dark:border-slate-500 rounded-xl px-4 py-2 font-heading font-bold shadow-hard-sm hover:translate-y-[-2px] transition-all flex items-center gap-2">
-                                    <i data-lucide="plus"></i> Add Chapter
+                        <!-- Icon Picker -->
+                        <div class="space-y-2">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <label for="icon" class="font-bold text-sm text-ink">Book Icon</label>
+                                <input type="text" id="icon" placeholder="e.g. graduation-cap" class="lib-input px-3 py-1.5 text-xs font-mono font-bold sm:w-52" />
+                            </div>
+                            <div id="iconPickerGrid" class="flex flex-wrap gap-2 p-3 bg-surface-muted border-2 border-line-muted rounded-xl" role="group" aria-label="Choose a book icon">
+                                <!-- Icon buttons injected via JS -->
+                            </div>
+                        </div>
+
+                        <!-- Chapters Section -->
+                        <div class="space-y-4 border-t-[3px] border-line pt-6">
+                            <div class="flex flex-wrap justify-between items-center gap-3">
+                                <div>
+                                    <h3 class="font-heading text-xl font-bold text-ink">Chapters</h3>
+                                    <p class="text-xs font-semibold text-ink-muted">Add, reorder, or expand chapters below. Changes auto-save as a draft in your browser.</p>
+                                </div>
+                                <button id="addChapterBtn" type="button" class="btn-chunky bg-blue text-on-blue rounded-xl px-4 py-2 text-xs gap-1.5">
+                                    <i data-lucide="plus" class="w-4 h-4"></i>
+                                    <span>Add Chapter</span>
                                 </button>
                             </div>
-                            
-                            <div id="chaptersContainer" class="space-y-6">
-                                <!-- Chapter rows added here -->
+
+                            <div id="chaptersContainer" class="space-y-4">
+                                <!-- Chapter cards injected via JS -->
                             </div>
                         </div>
 
-                        <button id="submitBtn" type="submit" class="w-full bg-brand-green text-slate-900 border-4 border-line dark:border-slate-500 rounded-2xl py-4 font-heading text-2xl font-bold shadow-hard hover:-translate-y-1 hover:shadow-hard active:translate-y-1 active:shadow-none transition-all mt-8">
-                            Save Book to Session
+                        <button id="submitBtn" data-mode="add" type="submit" class="lib-submit-btn btn-chunky w-full rounded-2xl py-3.5 px-6 text-xl mt-4">
+                            Save Book
                         </button>
                     </form>
                 </div>
-            </div>
+            </section>
         </div>
     </main>
 
-    <!-- Overlay Message Box -->
-    <div id="msgBox" class="fixed bottom-8 right-8 z-50 transform translate-y-20 opacity-0 pointer-events-none transition-all duration-300">
-        <div class="bg-slate-900 text-white border-2 border-line dark:border-slate-400 rounded-xl px-6 py-3 shadow-hard font-bold flex items-center gap-3">
-            <i data-lucide="info"></i> <span id="msgContent">Success!</span>
+    <!-- In-Editor Reader Preview Modal -->
+    <div id="previewModal" class="lib-modal-backdrop fixed inset-0 z-50 hidden justify-center items-center p-2 md:p-5" role="dialog" aria-modal="true" aria-label="Preview book in reader">
+        <div class="lib-reader-shell w-full max-w-5xl h-full md:h-[88vh] flex flex-col overflow-hidden">
+            <header class="bg-card border-b-[3px] border-line px-4 py-3 flex justify-between items-center gap-3 shrink-0">
+                <div class="min-w-0">
+                    <span class="text-[10px] font-black uppercase tracking-widest text-orange-ink">Reader Preview</span>
+                    <h3 id="previewBookTitle" class="font-heading text-lg font-bold text-ink truncate">Book Title</h3>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <select id="previewChapterSelect" aria-label="Choose chapter to preview" class="lib-select py-1.5 px-3 text-xs font-bold max-w-[200px]"></select>
+                    <button id="closePreviewBtn" type="button" class="btn-chunky bg-pink text-on-pink w-9 h-9 rounded-xl" aria-label="Close preview">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </header>
+            <div class="flex-1 overflow-y-auto bg-card px-6 sm:px-12 py-8">
+                <div class="lib-reading-inner">
+                    <span id="previewChapterBadge" class="px-2.5 py-0.5 rounded-lg bg-blue/15 border border-blue/40 text-blue-ink font-heading font-bold text-xs uppercase tracking-wider">Chapter 1</span>
+                    <h2 id="previewChapterTitle" class="font-heading text-2xl sm:text-3xl font-bold text-ink mt-2 mb-6 pb-3 border-b-4 border-orange">Title</h2>
+                    <div id="previewChapterContent" class="lib-prose"></div>
+                </div>
+            </div>
         </div>
     </div>
 
-    <script>
-        const EDITOR_STORAGE_KEY = 'kk_library_editor_v1';
-        let sessionBooks = [];
-        let editingId = null;
-        let quillInstances = {}; // Track Quill editors by row ID
-        let draftSaveTimer = null;
-
-        function escapeHtml(str) {
-            return String(str ?? '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
-
-        function toggleTheme() {
-            const isDark = document.documentElement.classList.toggle('dark');
-            try {
-                localStorage.setItem('theme_library', isDark ? 'dark' : 'light');
-            } catch (_) {}
-        }
-
-        function readFormDraft() {
-            const chapterRows = document.querySelectorAll('.chapter-row');
-            const chapters = Array.from(chapterRows).map(row => {
-                const quill = quillInstances[row.id];
-                return {
-                    title: row.querySelector('.chap-title')?.value || '',
-                    detailedContent: quill ? quill.root.innerHTML : ''
-                };
-            });
-            return {
-                title: document.getElementById('title')?.value || '',
-                author: document.getElementById('author')?.value || '',
-                category: document.getElementById('category')?.value || 'Pedagogy',
-                color: document.getElementById('color')?.value || 'green',
-                icon: document.getElementById('icon')?.value || '',
-                synopsis: document.getElementById('synopsis')?.value || '',
-                chapters
-            };
-        }
-
-        function persistEditorState() {
-            try {
-                const payload = {
-                    sessionBooks,
-                    editingId,
-                    draft: readFormDraft()
-                };
-                localStorage.setItem(EDITOR_STORAGE_KEY, JSON.stringify(payload));
-            } catch (_) {}
-        }
-
-        function scheduleDraftSave() {
-            if (draftSaveTimer) clearTimeout(draftSaveTimer);
-            draftSaveTimer = setTimeout(() => {
-                persistEditorState();
-            }, 250);
-        }
-
-        function exportJson() {
-            if (sessionBooks.length === 0) {
-                showMsg("Nothing to export!", true);
-                return;
-            }
-            const blob = new Blob([JSON.stringify(sessionBooks, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const downloadAnchorNode = document.createElement('a');
-            downloadAnchorNode.setAttribute("href", url);
-            downloadAnchorNode.setAttribute("download", "books.json");
-            document.body.appendChild(downloadAnchorNode);
-            downloadAnchorNode.click();
-            downloadAnchorNode.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
-            showMsg("File downloaded!");
-        }
-
-        // --- CHAPTER MANAGEMENT ---
-        function addChapterRow(title = '', content = '') {
-            const container = document.getElementById('chaptersContainer');
-            const rowId = 'chap-' + Date.now() + '-' + Math.floor(Math.random() * 10000);
-            
-            const row = document.createElement('div');
-            row.id = rowId;
-            row.className = "bg-surface-muted border-2 border-line dark:border-slate-500 rounded-xl p-4 space-y-4 relative chapter-row";
-            row.innerHTML = `
-                <button type="button" onclick="removeChapterRow('${rowId}')" class="absolute top-2 right-2 text-red-500 hover:scale-110 transition-transform z-10">
-                    <i data-lucide="trash-2" class="w-5 h-5"></i>
+    <!-- Import Strategy Modal (Merge vs Replace) -->
+    <div id="importChoiceModal" class="lib-modal-backdrop fixed inset-0 z-[60] hidden justify-center items-center p-4" role="dialog" aria-modal="true" aria-labelledby="importChoiceTitle">
+        <div class="bg-card text-ink border-[3.5px] border-line rounded-2xl shadow-hard-lg w-full max-w-md p-6 space-y-4">
+            <div class="flex items-start gap-3">
+                <div class="w-11 h-11 rounded-xl bg-blue text-on-blue border-2 border-line flex items-center justify-center shrink-0">
+                    <i data-lucide="upload" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h3 id="importChoiceTitle" class="font-heading text-xl font-bold text-ink">Import Backup File</h3>
+                    <p id="importChoiceDesc" class="text-sm font-semibold text-ink-muted mt-1">Choose how to bring these books into your workspace.</p>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
+                <button id="importMergeBtn" type="button" class="btn-chunky bg-green text-on-green rounded-xl py-2.5 px-4 text-sm">
+                    Merge with Current
                 </button>
-                <div class="space-y-2">
-                    <label class="text-xs font-black uppercase text-ink-muted">Chapter Title</label>
-                    <input type="text" value="${escapeHtml(title)}" required placeholder="Chapter 1: The Basics" class="w-full px-3 py-2 rounded-lg font-bold chap-title">
-                </div>
-                <div class="space-y-2">
-                    <label class="text-xs font-black uppercase text-ink-muted">Detailed Content</label>
-                    <div id="editor-${rowId}" class="quill-editor"></div>
-                </div>
-            `;
-            container.appendChild(row);
-            
-            // Initialize Quill
-            const quill = new Quill(`#editor-${rowId}`, {
-                theme: 'snow',
-                modules: {
-                    toolbar: [
-                        [{ 'header': [1, 2, false] }],
-                        ['bold', 'italic', 'underline'],
-                        [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-                        ['clean']
-                    ]
-                }
-            });
-            
-            // Set initial content if editing
-            if (content) {
-                quill.root.innerHTML = content;
-            }
-            quill.on('text-change', scheduleDraftSave);
+                <button id="importReplaceBtn" type="button" class="btn-chunky bg-orange text-on-orange rounded-xl py-2.5 px-4 text-sm">
+                    Replace All
+                </button>
+            </div>
+            <button id="importCancelBtn" type="button" class="lib-icon-btn w-full py-2 text-xs font-heading font-bold">
+                Cancel
+            </button>
+        </div>
+    </div>
 
-            quillInstances[rowId] = quill;
-            if (typeof lucide !== 'undefined') lucide.createIcons();
-        }
-
-        function removeChapterRow(id) {
-            delete quillInstances[id];
-            document.getElementById(id)?.remove();
-            persistEditorState();
-        }
-
-        // --- FORM LOGIC ---
-        function saveBook(e) {
-            e.preventDefault();
-
-            const chapterRows = document.querySelectorAll('.chapter-row');
-            const chapters = Array.from(chapterRows).map(row => {
-                const quill = quillInstances[row.id];
-                return {
-                    title: row.querySelector('.chap-title').value,
-                    detailedContent: quill ? quill.root.innerHTML : '' // Grab HTML from Quill
-                };
-            });
-
-            if (chapters.length === 0) {
-                showMsg("Add at least one chapter!", true);
-                return;
-            }
-
-            const bookData = {
-                id: editingId ?? Date.now(),
-                title: document.getElementById('title').value,
-                author: document.getElementById('author').value,
-                category: document.getElementById('category').value,
-                color: document.getElementById('color').value,
-                icon: document.getElementById('icon').value,
-                synopsis: document.getElementById('synopsis').value,
-                chapters: chapters
-            };
-
-            if (editingId !== null) {
-                const idx = sessionBooks.findIndex(b => String(b.id) === String(editingId));
-                if (idx >= 0) {
-                    sessionBooks[idx] = bookData;
-                } else {
-                    sessionBooks.push(bookData);
-                }
-                editingId = null;
-                showMsg("Book updated!");
-            } else {
-                sessionBooks.push(bookData);
-                showMsg("Book added to session!");
-            }
-
-            resetForm();
-            updateSessionList();
-        }
-
-        function applyEditModeUI(bookTitle) {
-            const formTitle = document.getElementById('formTitle');
-            const formHeader = document.getElementById('formHeader');
-            const submitBtn = document.getElementById('submitBtn');
-
-            formTitle.innerHTML = `<i data-lucide="square-pen"></i> Editing: ${escapeHtml(bookTitle || '')}`;
-            formHeader.classList.replace('bg-brand-pink', 'bg-brand-blue');
-            submitBtn.innerText = "Update Book in Session";
-            submitBtn.classList.replace('bg-brand-green', 'bg-brand-orange');
-            submitBtn.classList.replace('text-slate-900', 'text-white');
-        }
-
-        function editBook(id) {
-            const book = sessionBooks.find(b => String(b.id) === String(id));
-            if (!book) return;
-
-            editingId = book.id;
-            applyEditModeUI(book.title);
-
-            document.getElementById('title').value = book.title || '';
-            document.getElementById('author').value = book.author || '';
-            document.getElementById('category').value = book.category || 'Pedagogy';
-            document.getElementById('color').value = book.color || 'green';
-            document.getElementById('icon').value = book.icon || '';
-            document.getElementById('synopsis').value = book.synopsis || '';
-
-            const container = document.getElementById('chaptersContainer');
-            container.innerHTML = '';
-            quillInstances = {}; // Clear previous instances
-            
-            (book.chapters || []).forEach(c => addChapterRow(c.title, c.detailedContent));
-
-            persistEditorState();
-            updateSessionList();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-            if (typeof lucide !== 'undefined') lucide.createIcons();
-        }
-
-        async function deleteBook(id) {
-            const confirmed = await showConfirmModal("Remove this book from session?", {
-                title: "Remove Book?",
-                confirmText: "Remove",
-                cancelText: "Keep",
-                icon: "trash-2",
-                iconColor: "red"
-            });
-            if (!confirmed) return;
-            sessionBooks = sessionBooks.filter(b => String(b.id) !== String(id));
-            if (editingId !== null && String(editingId) === String(id)) {
-                resetForm();
-            } else {
-                persistEditorState();
-            }
-            updateSessionList();
-            showMsg("Book removed.");
-        }
-
-        function resetForm() {
-            editingId = null;
-            document.getElementById('bookForm').reset();
-            document.getElementById('chaptersContainer').innerHTML = '';
-            quillInstances = {};
-            
-            // Reset UI to "Add Mode"
-            const formTitle = document.getElementById('formTitle');
-            const formHeader = document.getElementById('formHeader');
-            const submitBtn = document.getElementById('submitBtn');
-            
-            formTitle.innerHTML = `<i data-lucide="circle-plus"></i> Adding New Book`;
-            formHeader.classList.replace('bg-brand-blue', 'bg-brand-pink');
-            submitBtn.innerText = "Save Book to Session";
-            submitBtn.classList.replace('bg-brand-orange', 'bg-brand-green');
-            submitBtn.classList.replace('text-white', 'text-slate-900');
-
-            addChapterRow();
-            persistEditorState();
-            updateSessionList();
-            if (typeof lucide !== 'undefined') lucide.createIcons();
-        }
-
-        function updateSessionList() {
-            const list = document.getElementById('sessionList');
-            const count = document.getElementById('bookCount');
-            count.innerText = sessionBooks.length;
-
-            if (sessionBooks.length === 0) {
-                list.innerHTML = `<p class="text-center text-ink-muted py-10 font-bold italic">No books loaded yet.</p>`;
-                return;
-            }
-
-            list.innerHTML = sessionBooks.map(b => `
-                <div class="bg-canvas text-ink border-2 border-line dark:border-slate-500 rounded-xl p-3 shadow-hard-sm flex justify-between items-center group ${editingId !== null && String(editingId) === String(b.id) ? 'border-brand-blue ring-2 ring-brand-blue/20' : ''}">
-                    <div class="truncate">
-                        <p class="font-bold truncate text-sm">${escapeHtml(b.title)}</p>
-                        <p class="text-[10px] font-black text-brand-blue uppercase">${escapeHtml(b.category)}</p>
-                    </div>
-                    <div class="flex gap-1">
-                        <button type="button" data-action="edit" data-book-id="${escapeHtml(b.id)}" class="p-2 bg-card text-ink hover:bg-brand-blue hover:text-white border-2 border-line dark:border-slate-500 rounded-lg transition-colors">
-                            <i data-lucide="pen-line" class="w-4 h-4"></i>
-                        </button>
-                        <button type="button" data-action="delete" data-book-id="${escapeHtml(b.id)}" class="p-2 bg-card text-ink hover:bg-brand-pink hover:text-white border-2 border-line dark:border-slate-500 rounded-lg transition-colors">
-                            <i data-lucide="trash-2" class="w-4 h-4"></i>
-                        </button>
-                    </div>
-                </div>
-            `).join('');
-            if (typeof lucide !== 'undefined') lucide.createIcons();
-        }
-
-        function showMsg(txt, isError = false) {
-            const box = document.getElementById('msgBox');
-            const content = document.getElementById('msgContent');
-            content.innerText = txt;
-            
-            box.querySelector('div').className = isError 
-                ? "bg-red-500 text-white border-2 border-line dark:border-slate-400 rounded-xl px-6 py-3 shadow-hard font-bold flex items-center gap-3"
-                : "bg-slate-900 text-white border-2 border-line dark:border-slate-400 rounded-xl px-6 py-3 shadow-hard font-bold flex items-center gap-3";
-
-            box.classList.remove('translate-y-20', 'opacity-0');
-            setTimeout(() => {
-                box.classList.add('translate-y-20', 'opacity-0');
-            }, 3000);
-        }
-
-        function bindEditorListeners() {
-            document.getElementById('importJson').addEventListener('change', function(e) {
-                const file = e.target.files[0];
-                if (!file) return;
-
-                const reader = new FileReader();
-                reader.onload = function(ev) {
-                    try {
-                        const parsed = JSON.parse(ev.target.result);
-                        if (!Array.isArray(parsed)) throw new Error('Expected JSON array');
-                        sessionBooks = parsed;
-                        persistEditorState();
-                        updateSessionList();
-                        showMsg("Library Imported Successfully!");
-                    } catch (err) {
-                        showMsg("Invalid JSON file!", true);
-                    } finally {
-                        e.target.value = '';
-                    }
-                };
-                reader.onerror = function() {
-                    showMsg("Could not read file!", true);
-                    e.target.value = '';
-                };
-                reader.readAsText(file);
-            });
-
-            const bookForm = document.getElementById('bookForm');
-            bookForm.addEventListener('input', scheduleDraftSave);
-            bookForm.addEventListener('change', scheduleDraftSave);
-
-            document.getElementById('sessionList').addEventListener('click', (e) => {
-                const btn = e.target.closest('button[data-action]');
-                if (!btn || !btn.dataset.bookId) return;
-                if (btn.dataset.action === 'edit') {
-                    editBook(btn.dataset.bookId);
-                } else if (btn.dataset.action === 'delete') {
-                    deleteBook(btn.dataset.bookId);
-                }
-            });
-        }
-
-        // Initialize only after Admin Auth check resolves
-        window.onload = async () => {
-            await requireAdmin();
-            document.body.classList.remove('opacity-0');
-            bindEditorListeners();
-
-            let restored = null;
-            try {
-                const raw = localStorage.getItem(EDITOR_STORAGE_KEY);
-                restored = raw ? JSON.parse(raw) : null;
-            } catch (_) {
-                restored = null;
-            }
-
-            if (restored && Array.isArray(restored.sessionBooks)) {
-                sessionBooks = restored.sessionBooks;
-            } else {
-                try {
-                    const res = await fetch('books.json');
-                    if (res.ok) {
-                        const initialBooks = await res.json();
-                        if (Array.isArray(initialBooks)) {
-                            sessionBooks = initialBooks;
-                            persistEditorState();
-                        }
-                    }
-                } catch (_) {}
-            }
-
-            if (restored && restored.draft && typeof restored.draft === 'object') {
-                if (restored.editingId !== undefined && restored.editingId !== null) {
-                    editingId = restored.editingId;
-                    applyEditModeUI(restored.draft.title || '');
-                }
-                document.getElementById('title').value = restored.draft.title || '';
-                document.getElementById('author').value = restored.draft.author || '';
-                document.getElementById('category').value = restored.draft.category || 'Pedagogy';
-                document.getElementById('color').value = restored.draft.color || 'green';
-                document.getElementById('icon').value = restored.draft.icon || '';
-                document.getElementById('synopsis').value = restored.draft.synopsis || '';
-
-                const chapters = Array.isArray(restored.draft.chapters) && restored.draft.chapters.length > 0
-                    ? restored.draft.chapters
-                    : [{ title: '', detailedContent: '' }];
-                chapters.forEach(c => addChapterRow(c.title || '', c.detailedContent || ''));
-            } else {
-                addChapterRow();
-            }
-
-            updateSessionList();
-            if (typeof lucide !== 'undefined') lucide.createIcons();
-        };
-    </script>
 </body>
 </html>
