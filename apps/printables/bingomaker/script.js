@@ -1118,8 +1118,11 @@ Tomato`,
         let cellsHTML = '';
         for (let i = 0; i < totalCells; i++) {
             const isFree = hasFreeSpace && i === centerIndex;
+            const isLastCol = (i % size) === size - 1;
+            const isLastRow = i >= totalCells - size;
             const content = isFree ? freeLabel : pool[i];
-            cellsHTML += `<div class="bingo-card-cell${isFree ? ' is-free' : ''}"><span class="bingo-cell-text${isFree ? ` ${colors.free}` : ''}" data-is-free="${isFree ? '1' : '0'}" style="${computeCellFontSizeStyle(content, isFree)}">${escapeHTML(content)}</span></div>`;
+            const cellClasses = `bingo-card-cell${isFree ? ' is-free' : ''}${isLastCol ? ' is-last-col' : ''}${isLastRow ? ' is-last-row' : ''}`;
+            cellsHTML += `<div class="${cellClasses}"><span class="bingo-cell-text${isFree ? ` ${colors.free}` : ''}" data-is-free="${isFree ? '1' : '0'}" style="${computeCellFontSizeStyle(content, isFree)}">${escapeHTML(content)}</span></div>`;
         }
 
         const footerHTML = showFooter

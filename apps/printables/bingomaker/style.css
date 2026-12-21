@@ -125,7 +125,7 @@
 .bingo-card {
     background: #ffffff;
     color: #0f172a;
-    border: 3px solid #1e293b;
+    border: 3.5px solid #0f172a;
     border-radius: 0.9rem;
     overflow: hidden;
     display: flex;
@@ -154,7 +154,7 @@
 }
 
 .bingo-card-header {
-    border-bottom: 3px solid #1e293b;
+    border-bottom: 3.5px solid #0f172a;
     padding: 0.45rem 0.75rem;
     text-align: center;
     flex-shrink: 0;
@@ -178,8 +178,8 @@
     display: grid;
     flex: 1 1 0%;
     min-height: 0;
-    background: #1e293b;
-    gap: 1.5px;
+    background: #ffffff;
+    gap: 0;
     width: 100%;
 }
 
@@ -195,7 +195,18 @@
     line-height: 1.12;
     overflow: hidden;
     word-break: break-word;
+    box-sizing: border-box;
+    border-right: 2.5px solid #0f172a;
+    border-bottom: 2.5px solid #0f172a;
     container-type: inline-size;
+}
+
+.bingo-card-cell.is-last-col {
+    border-right: 0;
+}
+
+.bingo-card-cell.is-last-row {
+    border-bottom: 0;
 }
 
 .bingo-card-cell.is-free {
@@ -225,7 +236,7 @@
     gap: 0.5rem;
     padding: 0.3rem 0.65rem;
     background: #f8fafc;
-    border-top: 2px solid #cbd5e1;
+    border-top: 2.5px solid #334155;
     font-family: 'Nunito', sans-serif;
     font-size: 0.66rem;
     font-weight: 700;
@@ -258,9 +269,9 @@
     font-family: 'JetBrains Mono', monospace;
     font-size: 0.62rem;
     font-weight: 700;
-    color: #475569;
+    color: #334155;
     padding: 0.05rem 0.35rem;
-    border: 1.5px solid #cbd5e1;
+    border: 1.5px solid #475569;
     border-radius: 999px;
     background: #ffffff;
 }
@@ -318,13 +329,13 @@
 }
 
 .print-page.has-cut-lines .print-page-slot {
-    outline: 1px dashed #94a3b8;
+    outline: 1.75px dashed #475569;
     outline-offset: 4mm;
 }
 
 .print-page .bingo-card {
     box-shadow: none;
-    border-width: 2.5px;
+    border-width: 3.5px;
     border-radius: 0.6rem;
     container-type: inline-size;
 }
@@ -356,7 +367,7 @@
     align-items: center;
     gap: 0.45rem;
     padding: 0.35rem 0.5rem;
-    border: 1.5px solid #cbd5e1;
+    border: 2px solid #475569;
     border-radius: 0.45rem;
     font-family: 'Nunito', sans-serif;
     font-size: 0.85rem;
@@ -532,10 +543,33 @@
     }
 
     .print-page.has-cut-lines .print-page-slot {
-        outline-color: #94a3b8 !important;
+        outline: 2px dashed #475569 !important;
     }
 
     .bingo-card {
         box-shadow: none !important;
+        border: 4px solid #000000 !important;
+    }
+
+    .bingo-card-header {
+        border-bottom: 4px solid #000000 !important;
+    }
+
+    .bingo-card-cell {
+        border-right-width: 3px !important;
+        border-bottom-width: 3px !important;
+        border-color: #000000 !important;
+    }
+
+    .bingo-card-cell.is-last-col {
+        border-right: 0 !important;
+    }
+
+    .bingo-card-cell.is-last-row {
+        border-bottom: 0 !important;
+    }
+
+    .bingo-card-footer {
+        border-top: 3px solid #0f172a !important;
     }
 }
