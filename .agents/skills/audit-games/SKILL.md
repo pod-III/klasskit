@@ -28,6 +28,9 @@ Inspect only `apps/games/<slug>/index.html`, `style.css`, and the layout/viewpor
 - **Default Example Set**
   - Every game ships with a ready-to-play default example set (e.g., preloaded starter words/questions/cards or a one-click **Load Example** / **Try Sample** set) so a new user can start and test the game immediately without importing or creating content first.
   - Default example data works out of the box with no broken media links, empty states, or required setup steps before clicking Play/Start.
+- **Empty Title / Subtitle Fallback to Placeholder**
+  - Title and subtitle inputs default to empty (`value=""`) with meaningful `placeholder` text.
+  - Whenever a title or subtitle input is left empty, rendered output (stage header, preview, or print view) automatically falls back to that input's `placeholder` text instead of showing blank space.
 - **No Lost State**
   - Returning to setup/edit mode or toggling panels preserves the active word list, teams, scores, or settings cleanly.
 

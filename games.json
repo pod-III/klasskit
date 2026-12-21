@@ -736,21 +736,22 @@
       "path": "./apps/printables/puzzle-maker/index.html",
       "icon": "scissors",
       "color": "text-orange",
-      "description": "Printable Word Line Puzzle Sheet Maker",
+      "description": "Printable Jigsaw, Cut-Out & Scrambled Picture Puzzle Maker",
       "tags": [
         "materials",
         "printable",
         "visual",
-        "tool"
+        "tool",
+        "interactive"
       ],
       "difficulty": "easy",
       "ageRange": "Teacher",
       "guide": {
-        "short": "Upload images and overlay customizable puzzle cut lines for printable jigsaw activities.",
+        "short": "Turn any picture or text card into printable overlay, cut-out, or scrambled jigsaw puzzles—with a live warm-up mode for your screen.",
         "steps": [
-          "Upload an image or drag and drop it into the tool.",
-          "Adjust grid size, cut style (jigsaw, wavy, zigzag, etc.), line color and thickness.",
-          "Download as PNG or print directly to A4 for classroom cutting activities."
+          "Start fast in Quick mode with the built-in Example Set, upload pictures, or paste vocab cards.",
+          "Pick grid size, cut style (jigsaw, wavy, zigzag, etc.), and layout (Overlay, Cut-Out, or Scrambled), or switch to Custom for headers, piece numbers, dashed lines, and contrast halos.",
+          "Test the puzzle live with Try Puzzle, download as PNG, or print crisp A4 Portrait/Landscape sheets."
         ]
       },
       "featured": false,
@@ -2228,10 +2229,10 @@
       "guide": {
         "short": "Turn any reading passage into a paired Student A / Student B information-gap speaking activity.",
         "steps": [
-          "Paste your passage and click Build Activity to make every word interactive.",
-          "Click words once for Student A blanks, twice for Student B blanks, or use Auto Split 50/50.",
-          "Add optional Question Helpers for each student (include '(Answer: ...)' for the teacher key).",
-          "Print individual sheets for Student A, Student B, and the Teacher Answer Key, or print all three at once."
+          "Paste a passage in Quick mode and click Build & Split (or wrap exact words with [A:word] and [B:word]).",
+          "Click or drag words in the Editor to mark Student A (pink) and Student B (blue) blanks, or click Split to balance automatically.",
+          "Switch to Custom for Activity Title, Instructions, Ready-to-Use Packs, Question Helpers, Text Size, Blank Style, and Speaking Tips.",
+          "Toggle Portrait or Landscape from either mode, then print Student A, Student B, the Teacher Answer Key, or all three at once."
         ]
       },
       "iconImage": "./media/app-icons/info-gap.webp"
@@ -2243,7 +2244,7 @@
       "path": "./apps/printables/running-dictation/index.html",
       "icon": "footprints",
       "color": "text-orange",
-      "description": "Wall Reading & Dictation Sheet Maker",
+      "description": "Wall Poster, Sentence Strips & Dictation Worksheet Maker",
       "tags": [
         "reading",
         "writing",
@@ -2251,31 +2252,33 @@
         "speaking",
         "materials",
         "printable",
-        "tool"
+        "tool",
+        "strips",
+        "timer"
       ],
       "difficulty": "easy",
       "ageRange": "6+",
       "featured": false,
       "active": true,
       "guide": {
-        "short": "Create a large-print wall reading poster and a matching fill-in-the-blank worksheet in seconds.",
+        "short": "Create a large-print wall reading poster or cut-out sentence strips, a matching gap-fill worksheet, and a teacher answer key in seconds.",
         "steps": [
-          "Paste a dialogue or passage and click Build Interactive Text.",
-          "Click specific words to blank them out or use the Randomize slider to auto-select blanks.",
-          "Optionally enable the Word Bank box for extra student scaffolding.",
-          "Print the auto-fitted Wall Reading Page and the Student Worksheet (or both together)."
+          "Start in Quick mode: paste a passage, pick Portrait or Landscape, adjust Wall/Sheet font size, and click Mix Up to auto-pick blanks.",
+          "Switch to Custom mode to add an optional title & subtitle, choose Ready-to-Use Passages, or click/drag words in the Interactive Editor (wrap [words] in brackets to pre-mark blanks).",
+          "Choose Single Poster or Sentence Strips (1 or 2 columns, optional unnumbered/shuffled strips) plus 1st-letter clues, dashes, or a Shuffled/A–Z Word Bank.",
+          "Use the built-in Classroom Timer on your projector and print Wall, Sheet, Key, or all 3 pages together."
         ]
       },
       "iconImage": "./media/app-icons/running-dictation.webp"
     },
     {
       "id": "interview-maker",
-      "title": "Interview Maker",
+      "title": "Survey Maker",
       "category": "printable",
       "path": "./apps/printables/interview-maker/index.html",
       "icon": "mic",
       "color": "text-orange",
-      "description": "Printable Class Survey & Interview Sheet",
+      "description": "Printable Class Survey & Mingle Sheet",
       "tags": [
         "speaking",
         "listening",
@@ -2289,12 +2292,12 @@
       "featured": false,
       "active": true,
       "guide": {
-        "short": "Design and print structured classroom interview and mingle survey sheets directly on an editable A4 page.",
+        "short": "Design and print structured classroom survey, interview, and Find Someone Who sheets directly on an editable A4 page.",
         "steps": [
-          "Click directly on the title, instructions, column headers, or example cells on the A4 sheet to edit.",
-          "Add or remove columns (up to 8) and rows, and adjust the Handwriting Space slider for your students.",
-          "Switch between Portrait and Landscape or pick a Starter Template to get going fast.",
-          "Save your custom handouts to the library and print clean A4 worksheets."
+          "Start in Quick mode to set the title, instructions, text size, row space, orientation, and load a sample or saved survey.",
+          "Click directly on the A4 preview to edit titles, instructions, column headers, and cells—or paste a list or table.",
+          "Switch to Custom mode for Ready-to-Use Surveys, Shuffle, Target Language prompts, Report-Back writing, and B&W ink-saver headers.",
+          "Save your surveys to My Sets and print crisp Portrait or Landscape A4 worksheets."
         ]
       },
       "iconImage": "./media/app-icons/interview-maker.webp"
@@ -2425,7 +2428,7 @@
       "path": "./apps/printables/tracing-maker/index.html",
       "icon": "edit-3",
       "color": "text-orange",
-      "description": "Handwriting & Path Tracing Sheet Maker",
+      "description": "Handwriting, Paths, Shapes & Name Mat Maker",
       "tags": [
         "writing",
         "phonics",
@@ -2439,11 +2442,11 @@
       "featured": false,
       "active": true,
       "guide": {
-        "short": "Design A4 handwriting rows, pre-writing motor-skill paths, stepping clouds, and jumbo rainbow tracing sheets.",
+        "short": "Design A4 handwriting rows, pre-writing paths & wide roads, fluffy clouds, guided shapes, trace-and-draw cards, and multi-page student name mats.",
         "steps": [
-          "Select Rows, Fun (Paths, Clouds, or Jumbo Rainbow), or Combo mode and enter letters, CVC words, numbers, or short sentences.",
-          "Customize font size, Print/Bubble/Cursive typeface, Dashed/Dotted/Hollow/Fade Scaffold trace style, and 3-line, 4-line, or letter-box guides.",
-          "Use the Smartboard Pen to demonstrate letter strokes live on screen, or print crisp A4 handouts and save sharp print-ready files."
+          "Start in Quick mode to pick Rows, Fun (Paths, Clouds, Jumbo, Shapes, Draw, Name Mat), or Combo, choose Portrait or Landscape, adjust font size, and type one item per line.",
+          "Switch to Custom for Primary (Andika) single-storey letters, Rainbow ink, Fade & Write scaffolding, stroke arrows, finger-space dots, themed path pairs, and decorative page frames.",
+          "Use Smartboard Pen 2.0 (Marker, Highlighter, Star Stamps, Eraser, Undo) and Play Demo on paths or shapes, then print multi-page A4 packets or export crisp SVG and PNG files."
         ]
       },
       "iconImage": "./media/app-icons/tracer-whiteboard.webp"

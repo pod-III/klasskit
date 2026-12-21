@@ -23,13 +23,14 @@ Inspect only `apps/printables/<slug>/index.html`, `style.css`, and the relevant 
   - Available in **both** `Custom` mode and `Quick` mode.
 - **Empty Title / Subtitle Default Placeholders**
   - Title and subtitle inputs default to empty (`value=""`) with helpful `placeholder` attributes — no hardcoded sample title/subtitle baked into the value on first load.
-  - Blank title/subtitle do not leave awkward empty gaps or placeholder text visible when printed.
+  - When title or subtitle is empty, the worksheet preview and print output **fall back to the placeholder text** (no awkward empty gaps or blank headers).
 - **Title / Subtitle Sync on New Set & Bulk Import**
   - Starting a **new set** resets or updates both title and subtitle (does not leave stale text from the previous set).
   - **Bulk importing** updates title and subtitle as well (applies imported title/subtitle if present, or resets/clears stale values when replacing the set).
 - **Quick Mode Essentials**
   - `Quick` mode includes:
     - `Portrait` / `Landscape` orientation toggle
+    - **New Set** button (starts a fresh blank set and resets title/subtitle)
     - **Example set** trigger (loads a sample set cleanly)
     - **Library set** picker/trigger (opens `sets-library` or loads saved sets)
   - Fits `1366×768` cleanly and uses semantic 10-theme tokens (no hardcoded `bg-slate-*` / `text-white` / raw hex chrome).
