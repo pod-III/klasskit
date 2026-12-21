@@ -15,6 +15,7 @@ const GameGrid = {
     const printables = [];
     const gamesList = [];
     const workshop = [];
+    const worlds = [];
     const other = [];
 
     for (const g of games) {
@@ -22,6 +23,7 @@ const GameGrid = {
       else if (g.category === 'tool') tools.push(g);
       else if (g.category === 'game') gamesList.push(g);
       else if (g.category === 'workshop') workshop.push(g);
+      else if (g.category === 'world') worlds.push(g);
       else if (includeOther && g.category !== 'myspace') other.push(g);
     }
 
@@ -29,6 +31,9 @@ const GameGrid = {
     const searchRegex = searchRaw ? this.compileHighlightRegex(searchRaw) : null;
 
     let html = '';
+    if (worlds.length > 0) {
+      html += this.renderCategorySection('worlds', 'globe', 'var(--color-blue)', 'Worlds', worlds, 'var(--on-blue)', searchRegex, searchRaw);
+    }
     if (printables.length > 0) {
       html += this.renderCategorySection('printables', 'printer', 'var(--color-orange)', 'Printables', printables, 'var(--on-orange)', searchRegex, searchRaw);
     }
@@ -195,7 +200,7 @@ const GameGrid = {
 
   getGuideText(game) {
     if (!game.guide) {
-      return (game.category === 'tool' || game.category === 'workshop' || game.category === 'printable')
+      return (game.category === 'tool' || game.category === 'workshop' || game.category === 'printable' || game.category === 'world')
         ? "<ul class='list-disc pl-5 space-y-2'><li>Adjust settings using the on-screen controls.</li><li>Use fullscreen mode for better visibility.</li></ul>"
         : "<ul class='list-disc pl-5 space-y-2'><li>Follow the on-screen prompts to start.</li><li>Customize words in setup if available.</li></ul>";
     }
@@ -326,7 +331,7 @@ const ViewMode = {
 
 // --- VIEW MANAGER (formerly LandingPage & Filters) ---
 const ViewManager = {
-  currentView: 'landing', // 'landing', 'myspace', 'library-all', 'library-tool', 'library-printable', 'library-game', 'library-workshop'
+  currentView: 'landing', // 'landing', 'myspace', 'library-all', 'library-tool', 'library-printable', 'library-game', 'library-workshop', 'library-world'
   renderedViews: new Set(['landing', 'myspace']),
   _dirtyViews: new Set(),
 
@@ -464,12 +469,15 @@ const ViewManager = {
       printable: "Printables",
       game: "Classroom Games",
       workshop: "Workshop Tools",
+      world: "Worlds",
       'under-construction': "Under Construction"
     };
     const title = titles[category] || "Activity Library";
 
     const statsHtml = category === 'all' ? `
       <div class="flex items-center gap-2 mt-2 flex-wrap opacity-80">
+        <span class="hero-stat"><i data-lucide="globe" class="w-3.5 h-3.5"></i> <strong id="stat-worlds">0</strong> Worlds</span>
+        <span class="hero-stat-dot"></span>
         <span class="hero-stat"><i data-lucide="printer" class="w-3.5 h-3.5"></i> <strong id="stat-printables">0</strong> Printables</span>
         <span class="hero-stat-dot"></span>
         <span class="hero-stat"><i data-lucide="wrench" class="w-3.5 h-3.5"></i> <strong id="stat-tools">0</strong> Tools</span>
@@ -488,6 +496,7 @@ const ViewManager = {
       printable: "printer",
       game: "gamepad-2",
       workshop: "hammer",
+      world: "globe",
       'under-construction': "construction"
     };
     const gridHeadings = {
@@ -496,6 +505,7 @@ const ViewManager = {
       printable: 'Printables',
       game: 'Games',
       workshop: 'Workshop',
+      world: 'Worlds',
       'under-construction': 'Under Construction'
     };
     const icon = icons[category] || "layout-grid";
@@ -505,6 +515,7 @@ const ViewManager = {
       printable: 'Printables',
       game: 'Classroom Games',
       workshop: 'Workshop Tools',
+      world: 'Worlds',
       'under-construction': 'In Progress'
     };
     const categoryPill = categoryPills[category] || 'Library';
@@ -708,7 +719,7 @@ const ViewManager = {
       if (g.adminOnly && !isAdmin) continue;
 
       const inCategory = isAllCategory
-        ? (g.category === 'tool' || g.category === 'printable' || g.category === 'game' || g.category === 'workshop')
+        ? (g.category === 'tool' || g.category === 'printable' || g.category === 'game' || g.category === 'workshop' || g.category === 'world')
         : g.category === category;
       if (!inCategory) continue;
 
@@ -789,6 +800,7 @@ const ViewManager = {
           printable: 'Printables',
           game: 'Classroom Games',
           workshop: 'Workshop Tools',
+          world: 'Worlds',
           'under-construction': 'Under Construction'
         };
         const scopeLabel = categoryNames[category] || category;

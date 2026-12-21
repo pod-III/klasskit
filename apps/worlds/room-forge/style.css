@@ -1,0 +1,825 @@
+/* ==========================================================================
+   ROOMFORGE — THEME-AWARE SOFT BRUTALISM STYLES
+   Uses KlassKit semantic tokens from css/base.css across all 10 themes.
+   ========================================================================== */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  font-family: 'Nunito', system-ui, sans-serif;
+  color: var(--ink-primary);
+  background-color: var(--bg-canvas);
+  font-size: 13px;
+  line-height: 1.35;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Soft Brutalist cards & translucent floating docks */
+.kk-card {
+  background: var(--bg-surface);
+  border: 2.5px solid var(--border-ink);
+  border-radius: 16px;
+  box-shadow: var(--shadow-md);
+}
+
+.kk-glass {
+  background: color-mix(in srgb, var(--bg-surface) 92%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* App Shell */
+.rf-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* Quick | Custom Mode Pill */
+.qc-btn {
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.qc-btn.is-active {
+  background: var(--color-orange);
+  color: var(--on-orange);
+  border: 2px solid var(--border-ink);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Quick / Custom Visibility */
+body[data-mode="quick"] .rf-custom-only {
+  display: none !important;
+}
+
+body[data-mode="custom"] #quick-dock {
+  display: none !important;
+}
+
+body.clean-view .rf-sidebar-left {
+  margin-left: -296px;
+  pointer-events: none;
+}
+
+body.clean-view .rf-sidebar-right {
+  margin-right: -276px;
+  pointer-events: none;
+}
+
+/* Secondary Custom Toolbar */
+.rf-subbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--bg-tertiary);
+  border-bottom: 2px solid var(--border-ink);
+  min-height: 42px;
+  flex-shrink: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  z-index: 25;
+}
+
+.rf-subbar::-webkit-scrollbar { height: 4px; }
+.rf-subbar::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--border-ink) 35%, transparent);
+  border-radius: 4px;
+}
+
+.rf-tool-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 8px;
+  border-left: 1.5px dashed color-mix(in srgb, var(--border-ink) 35%, transparent);
+  flex-shrink: 0;
+}
+
+.rf-tool-group:first-child {
+  padding-left: 0;
+  border-left: none;
+}
+
+.rf-seed-pill {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-ink);
+  color: var(--ink-muted);
+}
+
+/* Buttons */
+.rf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 10px;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 800;
+  font-size: 12px;
+  color: var(--ink-primary);
+  background: var(--bg-surface);
+  border: 2px solid var(--border-ink);
+  border-radius: 10px;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease;
+}
+
+.rf-btn:hover:not(:disabled) {
+  background: var(--bg-tertiary);
+}
+
+.rf-btn:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--shadow-color);
+}
+
+.rf-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.rf-btn-sm {
+  padding: 4px 8px;
+  font-size: 11px;
+  border-radius: 8px;
+}
+
+.rf-btn-icon {
+  width: 29px;
+  height: 29px;
+  padding: 0;
+}
+
+.rf-btn-primary {
+  background: var(--color-orange);
+  color: var(--on-orange);
+}
+
+.rf-btn-primary:hover:not(:disabled) {
+  filter: brightness(0.94);
+  background: var(--color-orange);
+}
+
+.rf-btn-secondary {
+  background: var(--color-blue);
+  color: var(--on-blue);
+}
+
+.rf-btn-secondary:hover:not(:disabled) {
+  filter: brightness(0.94);
+  background: var(--color-blue);
+}
+
+.rf-btn-danger {
+  background: var(--color-pink);
+  color: var(--on-pink);
+}
+
+.rf-btn-danger:hover:not(:disabled) {
+  filter: brightness(0.94);
+  background: var(--color-pink);
+}
+
+.rf-btn.is-active {
+  background: var(--ink-primary);
+  color: var(--bg-surface);
+}
+
+.rf-divider-dashed {
+  border-top: 2px dashed var(--border-secondary);
+  margin: 2px 0;
+}
+
+/* Workspace & Sidebars */
+.rf-workspace {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.rf-sidebar {
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  z-index: 20;
+  flex-shrink: 0;
+  transition: margin 0.2s ease;
+}
+
+.rf-sidebar-left {
+  width: 296px;
+  border-right: 2.5px solid var(--border-ink);
+}
+
+.rf-sidebar-right {
+  width: 276px;
+  border-left: 2.5px solid var(--border-ink);
+}
+
+.rf-sidebar-left.collapsed {
+  margin-left: -296px;
+  pointer-events: none;
+}
+
+.rf-sidebar-right.collapsed {
+  margin-right: -276px;
+  pointer-events: none;
+}
+
+.rf-sidebar-tabs {
+  display: flex;
+  border-bottom: 2px solid var(--border-ink);
+  background: var(--bg-tertiary);
+  flex-shrink: 0;
+}
+
+.rf-tab-btn {
+  flex: 1;
+  padding: 9px 10px;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  background: transparent;
+  border: none;
+  border-right: 2px solid var(--border-ink);
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.rf-tab-btn:last-child { border-right: none; }
+
+.rf-tab-btn.is-active {
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+}
+
+.rf-sidebar-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rf-sidebar-scroll::-webkit-scrollbar { width: 6px; }
+.rf-sidebar-scroll::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--border-ink) 30%, transparent);
+  border-radius: 6px;
+}
+
+/* Section Cards */
+.rf-section-card {
+  background: var(--bg-surface);
+  border: 2px solid var(--border-ink);
+  border-radius: 12px;
+  padding: 10px;
+  box-shadow: var(--shadow-sm);
+}
+
+.rf-section-title {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-muted);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Inputs & Layout Helpers */
+.rf-input,
+.rf-select,
+.rf-textarea {
+  width: 100%;
+  padding: 6px 8px;
+  font-family: 'Nunito', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  background: var(--bg-surface);
+  border: 2px solid var(--border-ink);
+  border-radius: 8px;
+  outline: none;
+}
+
+.rf-input:focus,
+.rf-select:focus,
+.rf-textarea:focus {
+  border-color: var(--color-blue);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-blue) 25%, transparent);
+}
+
+.rf-row { display: flex; gap: 6px; align-items: center; }
+.rf-col { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+
+.rf-label-sm {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink-muted);
+  display: flex;
+  justify-content: space-between;
+}
+
+.rf-range {
+  width: 100%;
+  accent-color: var(--color-orange);
+  cursor: pointer;
+}
+
+/* Category Pills */
+.rf-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.rf-pill {
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 800;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-ink);
+  background: var(--bg-tertiary);
+  color: var(--ink-primary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.rf-pill.is-active {
+  background: var(--color-orange);
+  color: var(--on-orange);
+}
+
+/* Preset Grid */
+.rf-preset-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.rf-preset-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 7px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 800;
+  font-family: 'Nunito', sans-serif;
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  border: 2px solid var(--border-ink);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.rf-preset-btn:hover { background: var(--bg-tertiary); }
+
+.rf-preset-btn.is-active {
+  background: color-mix(in srgb, var(--color-orange) 16%, var(--bg-surface));
+  border-color: var(--color-orange);
+  box-shadow: 2px 2px 0 var(--color-orange);
+}
+
+.rf-preset-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  border: 1.5px solid var(--border-ink);
+  flex-shrink: 0;
+}
+
+/* Swatches */
+.rf-swatch-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.rf-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 2px solid var(--border-ink);
+  cursor: pointer;
+  position: relative;
+  transition: transform 0.08s ease;
+}
+
+.rf-swatch:hover { transform: scale(1.08); }
+
+.rf-swatch.is-active::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 2px solid #fff;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+}
+
+/* Catalog Cards */
+.rf-catalog-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.rf-catalog-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 5px;
+  background: var(--bg-surface);
+  border: 2px solid var(--border-ink);
+  border-radius: 10px;
+  cursor: grab;
+  text-align: center;
+  user-select: none;
+  transition: transform 0.08s ease, background-color 0.12s ease;
+}
+
+.rf-catalog-card:hover {
+  background: var(--bg-tertiary);
+  transform: translateY(-1px);
+}
+
+.rf-catalog-card:active { cursor: grabbing; }
+
+.rf-catalog-title {
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.rf-catalog-dim {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  color: var(--ink-muted);
+}
+
+/* Canvas Stage Wrapper (critical flex/overflow guards) */
+.rf-canvas-wrapper {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+  background-color: var(--bg-canvas);
+  background-image:
+    linear-gradient(to right, var(--grid-color) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-color) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* Optional architectural drawing styles for the floorplan stage */
+.rf-canvas-wrapper[data-plan-style="blueprint"] {
+  background-color: #0d223f;
+  background-image:
+    linear-gradient(to right, rgba(147, 197, 253, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(147, 197, 253, 0.14) 1px, transparent 1px);
+}
+
+.rf-canvas-wrapper[data-plan-style="blackboard"] {
+  background-color: #14191f;
+  background-image:
+    linear-gradient(to right, rgba(226, 232, 240, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(226, 232, 240, 0.08) 1px, transparent 1px);
+}
+
+#konva-container {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Floating Stage Chrome */
+.rf-float-tl {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  display: flex;
+  gap: 6px;
+  z-index: 15;
+}
+
+.rf-float-tr {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  display: flex;
+  gap: 6px;
+  z-index: 15;
+}
+
+.rf-float-br {
+  position: absolute;
+  right: 12px;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  z-index: 15;
+}
+
+.rf-status-chip {
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  border: 2px solid var(--border-ink);
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: var(--shadow-sm);
+  pointer-events: none;
+}
+
+.rf-zoom-readout {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  min-width: 44px;
+  text-align: center;
+}
+
+/* Bottom-Center Quick Mode Dock */
+.rf-quick-dock {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  max-width: calc(100% - 210px);
+  overflow-x: auto;
+}
+
+.rf-quick-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-tertiary);
+  border: 2px solid var(--border-ink);
+  border-radius: 10px;
+  padding: 0 10px;
+  height: 36px;
+  min-width: 190px;
+  flex-shrink: 0;
+}
+
+.rf-quick-input {
+  width: 185px;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--ink-primary);
+  font-family: 'Nunito', sans-serif;
+  font-weight: 800;
+  font-size: 12px;
+}
+
+.rf-quick-select {
+  width: 160px;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+
+/* Inspector List & Preposition Card */
+.rf-item-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 250px;
+  overflow-y: auto;
+}
+
+.rf-item-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 7px;
+  border: 1.5px solid var(--border-ink);
+  border-radius: 8px;
+  background: var(--bg-surface);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.rf-item-row:hover { background: var(--bg-tertiary); }
+
+.rf-item-row.is-selected {
+  background: color-mix(in srgb, var(--color-orange) 16%, var(--bg-surface));
+  border-color: var(--color-orange);
+}
+
+.rf-item-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  border: 1.5px solid var(--border-ink);
+  flex-shrink: 0;
+}
+
+.rf-item-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rf-item-btn {
+  background: transparent;
+  border: none;
+  color: var(--ink-muted);
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+
+.rf-item-btn:hover {
+  background: var(--bg-tertiary);
+  color: var(--ink-primary);
+}
+
+.rf-info-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--bg-tertiary);
+  border: 1.5px solid var(--border-ink);
+  border-radius: 8px;
+  padding: 8px;
+}
+
+/* Modal */
+.rf-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--backdrop-bg, rgba(15, 23, 42, 0.55));
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 16px;
+}
+
+.rf-modal-backdrop.is-open { display: flex; }
+
+.rf-modal-card {
+  width: 100%;
+  max-width: 500px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* CDN Fallback */
+.rf-cdn-error {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-surface);
+  padding: 24px;
+  text-align: center;
+  z-index: 50;
+  gap: 10px;
+}
+
+.rf-cdn-error.is-shown { display: flex; }
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .rf-sidebar {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    box-shadow: var(--shadow-lg);
+  }
+  .rf-sidebar-left { left: 0; }
+  .rf-sidebar-right { right: 0; }
+  .rf-quick-dock {
+    left: 12px;
+    transform: none;
+    max-width: calc(100% - 24px);
+    bottom: 62px;
+  }
+}
+
+/* Print-only worksheet container */
+#rf-print-sheet {
+  display: none;
+}
+
+.rf-print-canvas-box {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2.5px solid #1e293b;
+  border-radius: 10px;
+  padding: 6px;
+  background: #ffffff;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.rf-print-canvas-box img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.rf-print-notes {
+  margin-top: 6px;
+  padding: 6px 10px;
+  border: 2px dashed #64748b;
+  border-radius: 8px;
+  font-family: 'Nunito', sans-serif;
+  font-size: 9.5pt;
+  font-weight: 700;
+  color: #1e293b;
+  flex-shrink: 0;
+}
+
+@media print {
+  html, body {
+    background: #ffffff !important;
+    background-image: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    opacity: 1 !important;
+    color: #1e293b !important;
+  }
+
+  #app-shell,
+  .rf-modal-backdrop,
+  #toast-container,
+  #kk-confirm-modal {
+    display: none !important;
+  }
+
+  #rf-print-sheet {
+    display: flex !important;
+    flex-direction: column;
+    width: 100%;
+    height: calc(100vh - 2mm);
+    box-sizing: border-box;
+    padding: 0;
+    margin: 0;
+    page-break-inside: avoid;
+  }
+
+  .rf-print-canvas-box {
+    max-height: 152mm;
+  }
+
+  body[data-print-orient="portrait"] .rf-print-canvas-box {
+    max-height: 225mm;
+  }
+}

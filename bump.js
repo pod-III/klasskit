@@ -104,6 +104,7 @@ function updateGamesJson(newVersion, today, dryRun) {
         tool: 0,
         game: 0,
         workshop: 0,
+        world: 0,
         myspace: 0,
         'under-construction': 0
     };
@@ -160,12 +161,14 @@ function updateReadme(newVersion, stats, dryRun) {
             [/(### 🧰 Teaching Tools \()(\d+)(\))/g, `$1${stats.counts.tool}$3`],
             [/(### 🎮 Classroom Games \()(\d+)(\))/g, `$1${stats.counts.game}$3`],
             [/(### 🛠️ Classroom Workshop \()(\d+)(\))/g, `$1${stats.counts.workshop}$3`],
+            [/(### 🌍 Worlds \()(\d+)(\))/g, `$1${stats.counts.world}$3`],
             [/(### 🏡 My Space \()(\d+)( — Pro \/ Admin\))/g, `$1${stats.counts.myspace}$3`],
             [/(### 🚧 Work in Progress \()(\d+)(\))/g, `$1${stats.wipCount}$3`],
             [/(├── printables\/[^\n]*\()(\d+)(\))/g, `$1${stats.counts.printable}$3`],
             [/(├── tools\/[^\n]*\()(\d+)(\))/g, `$1${stats.counts.tool}$3`],
             [/(├── games\/[^\n]*\()(\d+)(\))/g, `$1${stats.counts.game}$3`],
             [/(├── workshop\/[^\n]*\()(\d+)(\))/g, `$1${stats.counts.workshop}$3`],
+            [/(├── worlds\/[^\n]*\()(\d+)(\))/g, `$1${stats.counts.world}$3`],
             [/(├── my-space\/[^\n]*\()(\d+)(, Pro\/Admin\))/g, `$1${stats.counts.myspace}$3`],
             [/(└── wip\/[^\n]*\()(\d+)(\))/g, `$1${stats.wipCount}$3`]
         ];

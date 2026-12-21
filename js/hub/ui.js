@@ -335,7 +335,8 @@ const Hero = {
     const printables = active.filter(g => g.category === 'printable').length;
     const games = active.filter(g => g.category === 'game').length;
     const workshop = active.filter(g => g.category === 'workshop').length;
-    const activities = tools + printables + games + workshop;
+    const worlds = active.filter(g => g.category === 'world').length;
+    const activities = tools + printables + games + workshop + worlds;
     const pinned = PinnedGames.get().filter(id => {
       const game = State.getGameById(id);
       if (!game) return false;
@@ -347,18 +348,21 @@ const Hero = {
     const printablesEl = document.getElementById('stat-printables');
     const gamesEl = document.getElementById('stat-games');
     const workshopEl = document.getElementById('stat-workshop');
+    const worldsEl = document.getElementById('stat-worlds');
     const pinnedEl = document.getElementById('stat-pinned');
 
     if (toolsEl) toolsEl.textContent = tools;
     if (printablesEl) printablesEl.textContent = printables;
     if (gamesEl) gamesEl.textContent = games;
     if (workshopEl) workshopEl.textContent = workshop;
+    if (worldsEl) worldsEl.textContent = worlds;
     if (pinnedEl) pinnedEl.textContent = pinned;
 
     document.querySelectorAll('[data-stat="tools"]').forEach(el => { el.textContent = tools; });
     document.querySelectorAll('[data-stat="printables"]').forEach(el => { el.textContent = printables; });
     document.querySelectorAll('[data-stat="games"]').forEach(el => { el.textContent = games; });
     document.querySelectorAll('[data-stat="workshop"]').forEach(el => { el.textContent = workshop; });
+    document.querySelectorAll('[data-stat="worlds"]').forEach(el => { el.textContent = worlds; });
     document.querySelectorAll('[data-stat="activities"]').forEach(el => { el.textContent = activities; });
 
     document.querySelectorAll('[data-skill-query]').forEach(el => {
@@ -409,7 +413,7 @@ const Hero = {
 
   surpriseMe(category = null) {
     AudioEngine.click();
-    const scoped = ['tool', 'printable', 'game', 'workshop'].includes(category);
+    const scoped = ['tool', 'printable', 'game', 'workshop', 'world'].includes(category);
     const active = State.games.filter(g => {
       if (g.active === false) return false;
       if (g.pro && !State.isPro()) return false;
@@ -1750,7 +1754,7 @@ const PinnedGames = {
 
     if (visibleGames.length === 0) return;
 
-    const categoryLabels = { tool: 'Tool', printable: 'Printable', game: 'Game', workshop: 'Workshop', myspace: 'My Space', 'under-construction': 'In Progress' };
+    const categoryLabels = { tool: 'Tool', printable: 'Printable', game: 'Game', workshop: 'Workshop', world: 'World', myspace: 'My Space', 'under-construction': 'In Progress' };
 
     container.innerHTML = visibleGames.map(game => {
       const catLabel = Utils.escapeHtml(categoryLabels[game.category] || game.category);

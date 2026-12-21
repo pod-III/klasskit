@@ -156,6 +156,11 @@
           <span>All Activities</span>
         </button>
 
+        <button data-action="filterGames" data-param="world" data-category="world" aria-pressed="false"
+          class="filter-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl border-2 border-transparent font-bold text-left transition-colors text-ink-muted hover:bg-surface-muted">
+          <i data-lucide="globe" class="w-5 h-5 text-ink-muted icon-base"></i>
+          <span>Worlds</span>
+        </button>
         <button data-action="filterGames" data-param="printable" data-category="printable" aria-pressed="false"
           class="filter-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl border-2 border-transparent font-bold text-left transition-colors text-ink-muted hover:bg-surface-muted">
           <i data-lucide="printer" class="w-5 h-5 text-ink-muted icon-base"></i>
@@ -1032,6 +1037,7 @@
         <div id="library-tool-view" class="library-view section-view" style="display:none;"></div>
         <div id="library-game-view" class="library-view section-view" style="display:none;"></div>
         <div id="library-workshop-view" class="library-view section-view" style="display:none;"></div>
+        <div id="library-world-view" class="library-view section-view" style="display:none;"></div>
         <div id="library-under-construction-view" class="library-view section-view" style="display:none;"></div>
       </div> <!-- End section-container -->
 

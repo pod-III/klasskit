@@ -786,7 +786,8 @@ function renderDashboardInsights(summary, adoptedCanonicalTools) {
                 { key: 'tool',      label: 'Tools',      color: palette['Tools'].color },
                 { key: 'printable', label: 'Printables', color: palette['Printables'].color },
                 { key: 'myspace',   label: 'My Space',   color: palette['My Space'].color },
-                { key: 'workshop',  label: 'Workshop',   color: palette['Workshop'].color }
+                { key: 'workshop',  label: 'Workshop',   color: palette['Workshop'].color },
+                { key: 'world',     label: 'Worlds',     color: palette['Tools'].color }
             ]
             categoryBarsEl.innerHTML = catGroups.map(cg => {
                 const items = activeCatalog.filter(g => (g.id === 'lessonnotes' ? 'myspace' : g.category) === cg.key)

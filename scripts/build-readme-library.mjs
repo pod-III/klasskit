@@ -43,6 +43,12 @@ const CATEGORIES = [
     intro: '*Utilities for prepping texts, visuals, PDFs, and lesson materials.*'
   },
   {
+    key: 'world',
+    heading: '🌍 Worlds',
+    label: 'World',
+    intro: '*Interactive 2D and 3D rooms, houses, and town maps for prepositions, directions, and speaking.*'
+  },
+  {
     key: 'myspace',
     heading: '🏡 My Space',
     label: 'App',

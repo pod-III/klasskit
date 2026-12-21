@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en" class="kk-app">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Room Maker — Free Interactive 2D &amp; 3D World | KlassKit</title>
+  <meta name="description" content="Generate interactive 2D room floor plans with 86 top-down furniture items, 21 room presets, seeded layouts, spatial preposition sentences. Free on KlassKit.">
+  <link rel="canonical" href="https://klasskit.fun/apps/worlds/room-forge/index.html">
+  <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
+  <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+
+  <!-- Pre-paint dark mode, 10-theme palette, and Hub iframe sync -->
+  <script src="../../../js/theme-init.js"></script>
+
+  <!-- Fonts: Fredoka, Nunito, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Precompiled Tailwind & Shared KlassKit Styles -->
+  <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
+  <link rel="stylesheet" href="../../../css/base.css" />
+  <link rel="stylesheet" href="../../../css/components.css" />
+  <link rel="stylesheet" href="../../../css/klasskit-print.css" />
+  <link rel="stylesheet" href="./style.css" />
+
+  <!-- Dynamic @page orientation style injected by script.js -->
+  <style id="rf-print-page-style"></style>
+
+  <!-- Auth, Icons, Konva.js v9, Shared Components & Analytics -->
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+  <script defer src="/supabase.js"></script>
+  <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+  <script defer src="https://unpkg.com/konva@9/konva.min.js" id="konva-cdn-script"></script>
+  <script defer src="../../../components/theme-picker.js"></script>
+  <script defer src="../../../components/modal-toast.js"></script>
+  <script defer src="./data.js"></script>
+  <script defer src="./assets.js"></script>
+  <script defer src="./script.js"></script>
+  <script defer src="/js/analytics.js"></script>
+</head>
+<body class="opacity-0 transition-opacity duration-200 flex flex-col h-screen overflow-hidden bg-canvas text-ink select-none">
+
+  <!-- PRINT-ONLY WORKSHEET VIEW (populated with high-res Konva snapshot before print) -->
+  <section id="rf-print-sheet" aria-hidden="true">
+    <div class="kk-print-header">
+      <div class="kk-print-title">
+        <h1 id="print-room-title">Living Room</h1>
+        <p id="print-room-subtitle">2D Floor Plan &amp; Prepositions of Place Worksheet</p>
+        <span class="kk-print-badge kk-badge-orange" id="print-room-meta">6.0 m × 5.0 m · 30.0 m²</span>
+      </div>
+      <div class="kk-print-meta">
+        <div class="kk-meta-line"><span>Name:</span><span class="kk-line"></span></div>
+        <div class="kk-meta-line"><span>Class:</span><span class="kk-line"></span></div>
+        <div class="kk-meta-line"><span>Date:</span><span class="kk-line"></span></div>
+      </div>
+    </div>
+
+    <div class="rf-print-canvas-box">
+      <img id="print-stage-img" alt="Room floor plan" />
+    </div>
+
+    <div id="print-notes-box" class="rf-print-notes" style="display:none;"></div>
+
+    <div class="kk-print-brand-footer">
+      <span id="print-task-text">Task: Describe where items are in the room using prepositions (next to, in front of, behind, opposite, between).</span>
+      <span>Made with KlassKit</span>
+    </div>
+  </section>
+
+  <!-- APP SHELL -->
+  <div id="app-shell" class="rf-shell">
+    <!-- TOP HEADER -->
+    <header id="app-header" class="h-[60px] shrink-0 px-3 flex items-center justify-between gap-2 border-b-3 border-line bg-card z-30">
+      <!-- Left: Brand + Active Room Badge -->
+      <div class="flex items-center gap-2 min-w-0">
+        <button id="btn-toggle-left" type="button" title="Toggle Left Panel" aria-label="Toggle Left Panel" class="btn-chunky rf-custom-only h-9 w-9 rounded-xl bg-surface-muted text-ink shrink-0">
+          <i data-lucide="panel-left-close" class="w-4 h-4"></i>
+        </button>
+        <div class="h-9 w-9 rounded-xl border-2 border-line bg-orange text-on-orange flex items-center justify-center shadow-hard-sm shrink-0">
+          <i data-lucide="layout-grid" class="w-5 h-5"></i>
+        </div>
+        <div class="leading-tight min-w-0">
+          <div class="font-display font-bold text-base uppercase tracking-wide flex items-center gap-2">
+            <span class="truncate">RoomForge</span>
+            <span class="hidden lg:inline-block text-[10px] font-mono px-1.5 py-0.5 rounded-md border-2 border-line bg-orange text-on-orange">KLASSKIT</span>
+          </div>
+          <div class="text-[11px] font-bold text-ink-muted hidden xl:block truncate" id="header-subtitle">2D Room &amp; Floor Plan Studio</div>
+        </div>
+        <div class="hidden md:flex items-center gap-1.5 ml-1 px-2.5 py-1 rounded-xl border-2 border-line bg-surface-muted shrink-0" title="Active Room and Seed">
+          <span class="font-display font-bold text-xs truncate max-w-[130px]" id="topbar-room-title">Living Room</span>
+          <span class="rf-seed-pill" id="topbar-seed">#1042</span>
+        </div>
+      </div>
+
+      <!-- Center: Quick | Custom Mode Pill -->
+      <div id="qc-mode-pill" class="flex items-center p-1 rounded-2xl border-2 border-line bg-surface-muted shadow-hard-sm shrink-0" role="tablist" aria-label="Workspace Mode">
+        <button id="btn-qc-quick" type="button" role="tab" aria-selected="true" data-qc="quick" class="qc-btn is-active px-3 py-1 rounded-xl font-display text-xs font-bold uppercase tracking-wide transition-colors flex items-center gap-1.5">
+          <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+          <span>Quick</span>
+        </button>
+        <button id="btn-qc-custom" type="button" role="tab" aria-selected="false" data-qc="custom" class="qc-btn px-3 py-1 rounded-xl font-display text-xs font-bold uppercase tracking-wide transition-colors flex items-center gap-1.5">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+          <span>Custom</span>
+        </button>
+      </div>
+
+      <!-- Right: Theme Picker + Dark Mode + Clean View + Export -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-clean-view" type="button" title="Toggle Clean Presenter View" aria-label="Clean View" class="btn-chunky rf-custom-only h-9 px-2.5 rounded-xl bg-card text-ink text-xs gap-1.5 hidden xl:inline-flex">
+          <i data-lucide="presentation" class="w-4 h-4"></i>
+          <span>Present</span>
+        </button>
+
+        <div data-kk-theme-picker data-align="right" data-close-on-select="true"></div>
+
+        <button id="btn-dark-mode" type="button" title="Toggle Light/Dark Mode" aria-label="Toggle Light/Dark Mode" class="btn-chunky h-9 w-9 rounded-xl bg-card text-ink">
+          <i data-lucide="moon" class="w-4 h-4"></i>
+        </button>
+
+        <button id="btn-print-worksheet" type="button" title="Print A4 Worksheet" aria-label="Print A4 Worksheet" class="btn-chunky h-9 px-2.5 rounded-xl bg-orange text-on-orange text-xs gap-1.5">
+          <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Print</span>
+        </button>
+
+        <div class="relative">
+          <button id="btn-export-menu" type="button" aria-haspopup="menu" aria-expanded="false" class="btn-chunky h-9 px-2.5 rounded-xl bg-blue text-on-blue text-xs gap-1.5">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Export</span>
+          </button>
+          <div id="export-dropdown" role="menu" class="hidden absolute right-0 top-11 w-48 kk-card p-2 z-50 flex flex-col gap-1.5">
+            <button id="btn-export-png" type="button" role="menuitem" class="rf-btn w-full justify-start">
+              <i data-lucide="image" class="w-3.5 h-3.5"></i> Download PNG (2×)
+            </button>
+            <button id="btn-json-modal" type="button" role="menuitem" class="rf-btn w-full justify-start">
+              <i data-lucide="file-json" class="w-3.5 h-3.5"></i> Save / Load JSON
+            </button>
+            <div class="rf-divider-dashed"></div>
+            <div class="px-1 text-[10px] font-bold uppercase tracking-wider text-ink-muted">Print Orientation</div>
+            <div class="flex gap-1">
+              <button type="button" data-orient="landscape" class="rf-btn rf-btn-sm flex-1 rf-orient-btn is-active">Landscape</button>
+              <button type="button" data-orient="portrait" class="rf-btn rf-btn-sm flex-1 rf-orient-btn">Portrait</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- CUSTOM MODE SUB-TOOLBAR (Tools, Undo/Redo, Overlays, Canvas Style) -->
+    <div id="custom-toolbar" class="rf-subbar rf-custom-only" role="toolbar" aria-label="Canvas Tools">
+      <div class="rf-tool-group">
+        <button class="rf-btn rf-btn-sm rf-btn-primary" id="btn-regenerate" type="button" title="Generate new layout with a new seed">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span>Regenerate</span>
+        </button>
+      </div>
+
+      <div class="rf-tool-group" role="group" aria-label="Interaction Tools">
+        <button class="rf-btn rf-btn-sm is-active" id="tool-select" type="button" title="Select &amp; Move (V)">
+          <i data-lucide="mouse-pointer-2" class="w-3.5 h-3.5"></i><span>Select</span>
+        </button>
+        <button class="rf-btn rf-btn-sm" id="tool-pan" type="button" title="Pan Canvas (Space + Drag)">
+          <i data-lucide="hand" class="w-3.5 h-3.5"></i><span>Pan</span>
+        </button>
+        <button class="rf-btn rf-btn-sm" id="tool-measure" type="button" title="Measure Distance (Drag)">
+          <i data-lucide="ruler" class="w-3.5 h-3.5"></i><span>Measure</span>
+        </button>
+      </div>
+
+      <div class="rf-tool-group">
+        <button class="rf-btn rf-btn-icon rf-btn-sm" id="btn-undo" type="button" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>
+          <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+        </button>
+        <button class="rf-btn rf-btn-icon rf-btn-sm" id="btn-redo" type="button" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>
+          <i data-lucide="redo-2" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+
+      <div class="rf-tool-group">
+        <button class="rf-btn rf-btn-sm is-active" id="toggle-grid" type="button" title="Toggle Grid (G)">Grid</button>
+        <button class="rf-btn rf-btn-sm is-active" id="toggle-snap" type="button" title="Toggle Snap to Grid">Snap</button>
+        <button class="rf-btn rf-btn-sm is-active" id="toggle-labels" type="button" title="Toggle Labels (L)">Labels</button>
+        <button class="rf-btn rf-btn-sm is-active" id="toggle-dims" type="button" title="Toggle Dimensions (M)">Dims</button>
+      </div>
+
+      <div class="flex-1 min-w-[8px]"></div>
+
+      <div class="rf-tool-group">
+        <span class="text-[10px] font-bold uppercase tracking-wider text-ink-muted hidden md:inline">Plan Style</span>
+        <select class="rf-select" id="select-canvas-style" style="width:auto;padding:3px 7px;font-size:11px;" aria-label="Plan Drawing Style">
+          <option value="studio">Studio</option>
+          <option value="blueprint">Blueprint</option>
+          <option value="blackboard">Blackboard</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- MAIN WORKSPACE -->
+    <div id="workspace" class="rf-workspace">
+      <!-- LEFT SIDEBAR (Custom mode) -->
+      <aside class="rf-sidebar rf-sidebar-left rf-custom-only" id="sidebar-left">
+        <div class="rf-sidebar-tabs" role="tablist" aria-label="Builder Tabs">
+          <button class="rf-tab-btn is-active" id="tab-generate" type="button" role="tab" aria-selected="true">Generate</button>
+          <button class="rf-tab-btn" id="tab-catalog" type="button" role="tab" aria-selected="false">Catalog (<span id="catalog-count-tab">0</span>)</button>
+        </div>
+
+        <!-- TAB 1: GENERATE -->
+        <div class="rf-sidebar-scroll" id="panel-generate">
+          <!-- Custom Prompt Builder -->
+          <div class="rf-section-card">
+            <div class="rf-section-title">Custom Room Builder</div>
+            <div class="rf-col" style="gap:6px;">
+              <input class="rf-input select-text" id="custom-room-input" type="text" placeholder="Try: Bakery, Dojo, Podcast Studio..." />
+              <button class="rf-btn rf-btn-secondary w-full" id="btn-generate-custom" type="button">
+                <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+                <span>Generate Custom</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Presets -->
+          <div class="rf-section-card">
+            <div class="rf-section-title">
+              <span>Presets (<span id="preset-total-label">21</span> Rooms)</span>
+              <span class="font-mono text-[10px]" id="preset-count">21</span>
+            </div>
+            <div class="rf-pill-row" id="preset-cat-pills" style="margin-bottom:8px;"></div>
+            <div class="rf-preset-grid" id="preset-grid"></div>
+          </div>
+
+          <!-- Room Geometry -->
+          <div class="rf-section-card">
+            <div class="rf-section-title">
+              <span>Room Geometry</span>
+              <button class="rf-btn rf-btn-sm" id="btn-unit-toggle" type="button" style="padding:1px 7px;font-size:10px;">Meters</button>
+            </div>
+            <div class="rf-col" style="gap:8px;">
+              <div class="rf-row">
+                <button class="rf-btn rf-btn-sm is-active flex-1" id="shape-rect" type="button">Rectangle</button>
+                <button class="rf-btn rf-btn-sm flex-1" id="shape-l" type="button">L-Shape</button>
+              </div>
+              <div class="rf-row" id="l-corner-row" style="display:none;">
+                <span class="rf-label-sm" style="min-width:78px;">Notch Corner</span>
+                <select class="rf-select" id="select-l-corner">
+                  <option value="tr">Top-Right</option>
+                  <option value="tl">Top-Left</option>
+                  <option value="br">Bottom-Right</option>
+                  <option value="bl">Bottom-Left</option>
+                </select>
+              </div>
+              <div class="rf-col">
+                <div class="rf-label-sm"><span>Width</span><span class="font-mono" id="val-width">6.0 m</span></div>
+                <input class="rf-range" type="range" id="range-width" min="3" max="16" step="0.5" value="6" />
+              </div>
+              <div class="rf-col">
+                <div class="rf-label-sm"><span>Depth</span><span class="font-mono" id="val-depth">5.0 m</span></div>
+                <input class="rf-range" type="range" id="range-depth" min="3" max="12" step="0.5" value="5" />
+              </div>
+              <div class="rf-row justify-between font-mono text-[10px] text-ink-muted">
+                <span id="readout-area">30.0 m² (323 ft²)</span>
+                <span id="readout-perim">P: 22.0 m</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Layout Engine -->
+          <div class="rf-section-card">
+            <div class="rf-section-title">Layout Engine</div>
+            <div class="rf-col" style="gap:8px;">
+              <div class="rf-row">
+                <div class="rf-col">
+                  <span class="rf-label-sm">Style</span>
+                  <select class="rf-select" id="select-style">
+                    <option value="standard">Standard</option>
+                    <option value="symmetrical">Symmetrical</option>
+                    <option value="open">Open / Airy</option>
+                    <option value="rows">Rows (Class)</option>
+                    <option value="pods">Group Pods</option>
+                    <option value="ushape">U-Shape</option>
+                  </select>
+                </div>
+                <div class="rf-col">
+                  <span class="rf-label-sm">Density</span>
+                  <select class="rf-select" id="select-density">
+                    <option value="minimal">Minimal</option>
+                    <option value="balanced" selected>Balanced</option>
+                    <option value="full">Full</option>
+                  </select>
+                </div>
+              </div>
+              <div class="rf-row">
+                <div class="rf-col">
+                  <span class="rf-label-sm">Doors</span>
+                  <select class="rf-select" id="select-doors">
+                    <option value="1" selected>1 Door</option>
+                    <option value="2">2 Doors</option>
+                    <option value="0">0 Doors</option>
+                  </select>
+                </div>
+                <div class="rf-col">
+                  <span class="rf-label-sm">Windows</span>
+                  <select class="rf-select" id="select-windows">
+                    <option value="0">0</option>
+                    <option value="1">1</option>
+                    <option value="2" selected>2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                  </select>
+                </div>
+              </div>
+              <div class="rf-row">
+                <div class="rf-col">
+                  <span class="rf-label-sm">Seed</span>
+                  <input class="rf-input font-mono select-text" id="input-seed" type="number" value="1042" />
+                </div>
+                <button class="rf-btn rf-btn-sm" id="btn-apply-seed" type="button" style="margin-top:16px;">Apply</button>
+              </div>
+              <label class="rf-row text-[11px] font-bold cursor-pointer">
+                <input type="checkbox" id="chk-keep-inside" checked />
+                <span>Keep items inside room bounds</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Floor & Wall Finish -->
+          <div class="rf-section-card">
+            <div class="rf-section-title">Floor &amp; Wall Finish</div>
+            <div class="rf-col" style="gap:8px;">
+              <div class="rf-col">
+                <span class="rf-label-sm">Floor Texture</span>
+                <select class="rf-select" id="select-floor"></select>
+              </div>
+              <div class="rf-col">
+                <span class="rf-label-sm">Wall Color</span>
+                <div class="rf-swatch-grid" id="wall-swatches"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: CATALOG -->
+        <div class="rf-sidebar-scroll" id="panel-catalog" style="display:none;">
+          <input class="rf-input select-text" id="catalog-search" type="text" placeholder="Search furniture items..." />
+          <div class="rf-pill-row" id="catalog-cat-pills"></div>
+          <div class="text-[10px] font-bold text-ink-muted">
+            Click to place inside the room, or drag directly onto the canvas.
+          </div>
+          <div class="rf-catalog-grid" id="catalog-grid"></div>
+        </div>
+      </aside>
+
+      <!-- CENTER CANVAS STAGE -->
+      <main class="rf-canvas-wrapper" id="canvas-wrapper" data-plan-style="studio">
+        <div id="konva-container"></div>
+
+        <!-- CDN error fallback -->
+        <div class="rf-cdn-error" id="cdn-error">
+          <div class="font-display text-xl font-bold">Konva.js failed to load</div>
+          <p class="max-w-sm text-ink-muted font-semibold text-sm">Check your internet connection or refresh the page to load the floor plan engine.</p>
+          <button class="rf-btn rf-btn-primary" type="button" onclick="location.reload()">Reload App</button>
+        </div>
+
+        <!-- Floating top-left indicator -->
+        <div class="rf-float-tl">
+          <div class="rf-status-chip" id="measure-chip" style="display:none;">Measure: Drag across canvas</div>
+        </div>
+
+        <!-- Floating top-right inspector toggle (Custom mode) -->
+        <div class="rf-float-tr rf-custom-only">
+          <button class="rf-btn rf-btn-sm" id="btn-toggle-right" type="button" title="Toggle Inspector" aria-label="Toggle Inspector">
+            <i data-lucide="panel-right-close" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Inspector</span>
+          </button>
+        </div>
+
+        <!-- Bottom-Center QUICK MODE DOCK (Quick mode only) -->
+        <div id="quick-dock" class="rf-quick-dock kk-card kk-glass">
+          <div class="rf-quick-input-wrap">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-ink shrink-0 hidden sm:inline-block"></i>
+            <input id="quick-room-input" type="text" maxlength="40" placeholder="Room name (e.g. Bakery, Dojo, Bedroom)..." aria-label="Room Name or Prompt" class="rf-quick-input select-text" />
+          </div>
+          <select id="quick-preset-select" class="rf-select rf-quick-select" aria-label="Room Preset"></select>
+          <button id="quick-orient-btn" type="button" title="Toggle Print Orientation" aria-label="Toggle Print Orientation" class="btn-chunky h-9 px-2.5 rounded-xl bg-surface-muted text-ink text-xs gap-1 shrink-0">
+            <i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i>
+            <span id="quick-orient-label" class="hidden md:inline">Landscape</span>
+          </button>
+          <button id="btn-quick-generate" type="button" class="btn-chunky h-9 px-3.5 rounded-xl bg-green text-on-green text-xs gap-1.5 shrink-0">
+            <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+            <span>Generate New</span>
+          </button>
+        </div>
+
+        <!-- Floating bottom-right zoom controls -->
+        <div class="rf-float-br kk-card kk-glass">
+          <button class="rf-btn rf-btn-icon rf-btn-sm" id="btn-zoom-out" type="button" title="Zoom Out" aria-label="Zoom Out">
+            <i data-lucide="minus" class="w-3.5 h-3.5"></i>
+          </button>
+          <span class="rf-zoom-readout" id="zoom-readout">100%</span>
+          <button class="rf-btn rf-btn-icon rf-btn-sm" id="btn-zoom-in" type="button" title="Zoom In" aria-label="Zoom In">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          </button>
+          <button class="rf-btn rf-btn-sm" id="btn-zoom-fit" type="button" title="Fit Room to View">Fit</button>
+        </div>
+      </main>
+
+      <!-- RIGHT INSPECTOR (Custom mode) -->
+      <aside class="rf-sidebar rf-sidebar-right rf-custom-only" id="sidebar-right">
+        <div class="rf-sidebar-tabs">
+          <div class="rf-tab-btn is-active" style="cursor:default;">Inspector</div>
+        </div>
+        <div class="rf-sidebar-scroll" id="inspector-content"></div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- JSON SAVE / LOAD MODAL -->
+  <div class="rf-modal-backdrop" id="modal-json" role="dialog" aria-modal="true" aria-labelledby="json-modal-title">
+    <div class="rf-modal-card kk-card">
+      <div class="rf-row justify-between">
+        <div class="font-display text-lg font-bold" id="json-modal-title">Save / Load Layout JSON</div>
+        <button class="rf-btn rf-btn-sm" id="btn-close-json" type="button">Close</button>
+      </div>
+      <textarea class="rf-textarea font-mono select-text" id="json-textarea" rows="10" style="font-size:11px;resize:vertical;"></textarea>
+      <div class="rf-row flex-wrap">
+        <button class="rf-btn rf-btn-primary" id="btn-download-json" type="button">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i><span>Download .json</span>
+        </button>
+        <button class="rf-btn rf-btn-secondary" id="btn-copy-json" type="button">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i><span>Copy</span>
+        </button>
+        <button class="rf-btn" id="btn-load-json" type="button">
+          <i data-lucide="upload" class="w-3.5 h-3.5"></i><span>Import Text</span>
+        </button>
+        <label class="rf-btn cursor-pointer">
+          <i data-lucide="folder-open" class="w-3.5 h-3.5"></i><span>Upload File</span>
+          <input type="file" id="file-import-json" accept=".json,application/json" style="display:none;" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        if (typeof requireAuth === 'function') {
+          await requireAuth();
+        }
+      } finally {
+        document.body.classList.remove('opacity-0');
+        if (window.lucide) lucide.createIcons();
+      }
+    });
+  </script>
+</body>
+</html>

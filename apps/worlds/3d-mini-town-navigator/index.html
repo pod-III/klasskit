@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en" class="kk-app">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Town — Free Interactive 2D &amp; 3D World | KlassKit</title>
+  <meta name="description" content="Explore Sunnybrook Town 3D—a cel-shaded coastal town with 30 unique landmarks, live traffic, a commuter train, harbour, beach, port, airport. Free on KlassKit.">
+  <link rel="canonical" href="https://klasskit.fun/apps/worlds/3d-mini-town-navigator/index.html">
+  <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
+  <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+
+  <!-- Pre-paint dark mode, 10-theme palette, and Hub iframe sync -->
+  <script src="../../../js/theme-init.js"></script>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Precompiled Tailwind & Shared Styles -->
+  <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
+  <link rel="stylesheet" href="../../../css/base.css" />
+  <link rel="stylesheet" href="../../../css/components.css" />
+  <link rel="stylesheet" href="./style.css" />
+
+  <!-- Local vendored Three.js r170 import map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/js/vendor/three/three.module.min.js",
+        "three/addons/": "/js/vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+
+  <!-- Auth, Icons & Analytics -->
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+  <script defer src="/supabase.js"></script>
+  <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+  <script type="module" src="./script.js"></script>
+  <script defer src="/js/analytics.js"></script>
+</head>
+<body class="mode-quick">
+  <div id="scene-wrap"></div>
+  <div id="labels-layer"></div>
+
+  <div id="webgl-fallback">
+    <div class="kk-card fallback-card">
+      <div class="font-display fallback-title">3D WebGL Required</div>
+      <div class="fallback-desc">Please open Sunnybrook Town 3D in a browser with WebGL enabled.</div>
+    </div>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite">Beep-beep!</div>
+  <div id="directions-pill" role="status" aria-live="polite">Go straight</div>
+
+  <!-- Top-Center Quick / Custom Workspace Mode Switch -->
+  <div id="mode-switch" class="pill-group" role="group" aria-label="Workspace mode">
+    <button type="button" data-ui-mode="quick" class="mode-pill is-active">Quick</button>
+    <button type="button" data-ui-mode="custom" class="mode-pill">Custom</button>
+  </div>
+
+  <!-- Reopen Sidebar Button -->
+  <button type="button" id="btn-open-sb" class="btn btn-accent">
+    <i data-lucide="menu" class="w-4 h-4 stroke-[2.5]"></i>
+    <span>Town (30)</span>
+  </button>
+
+  <!-- Collapsible Left Directory Sidebar -->
+  <aside id="sidebar" class="kk-card collapsed" aria-label="Town directory">
+    <div class="sb-head">
+      <div class="sb-brand">
+        <i data-lucide="home" class="w-[18px] h-[18px] stroke-[2.5]"></i>
+        <span class="font-display sb-title">Sunnybrook Town</span>
+      </div>
+      <button type="button" id="btn-hide-sb" class="btn btn-sm">Hide</button>
+    </div>
+    <div class="sb-controls">
+      <input id="dir-search" type="text" placeholder="Search 30 places (theatre/theater)..." aria-label="Search places" />
+      <div class="cat-row" id="cat-row"></div>
+    </div>
+    <div id="dir-list"></div>
+    <div class="sb-foot">
+      <span class="conn-wrap"><span class="conn-dot"></span><span id="conn-badge">30 / 30 Connected</span></span>
+      <span id="buzzy-speed">0 MPH</span>
+    </div>
+  </aside>
+
+  <!-- Top-Right Compact Toolbar -->
+  <div id="top-right">
+    <div class="pill-group" role="group" aria-label="Camera modes">
+      <button type="button" data-cam="orbit" class="btn cam-btn active-sky">1 Orbit</button>
+      <button type="button" data-cam="follow" class="btn cam-btn">2 Follow</button>
+      <button type="button" data-cam="driver" class="btn cam-btn">3 Driver</button>
+      <button type="button" data-cam="top" class="btn cam-btn">4 Top</button>
+    </div>
+    <div class="pill-group advanced-only" role="group" aria-label="Time of day">
+      <button type="button" data-tod="morning" class="btn tod-btn">Morning</button>
+      <button type="button" data-tod="day" class="btn tod-btn active">Day</button>
+      <button type="button" data-tod="sunset" class="btn tod-btn">Sunset</button>
+      <button type="button" data-tod="night" class="btn tod-btn">Night</button>
+    </div>
+    <div class="pill-group">
+      <button type="button" id="btn-labels" class="btn advanced-only">Labels [L]</button>
+      <button type="button" id="btn-sound" class="btn" aria-label="Toggle sound">
+        <i data-lucide="volume-2" class="w-3.5 h-3.5 stroke-[2.5]"></i>
+        <span>Sound</span>
+      </button>
+      <button type="button" id="btn-full" class="btn" aria-label="Toggle fullscreen">
+        <i data-lucide="maximize-2" class="w-3.5 h-3.5 stroke-[2.5]"></i>
+        <span>Full</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Selected Place Info Card -->
+  <section id="info-card" class="kk-card" aria-label="Selected place details">
+    <div class="info-head">
+      <div>
+        <span id="info-cat" class="info-cat">Town</span>
+        <div id="info-name" class="info-title">Theatre (Theater)</div>
+        <div id="info-sub" class="info-sub">Boardwalk Blvd</div>
+      </div>
+      <button type="button" id="btn-close-info" class="btn btn-sm" aria-label="Close place details">
+        <i data-lucide="x" class="w-3.5 h-3.5 stroke-[2.5]"></i>
+      </button>
+    </div>
+    <p id="info-desc" class="info-desc">Grand storybook opera house!</p>
+    <div class="info-actions">
+      <button type="button" id="btn-drive-here" class="btn btn-mint btn-sm info-primary">Drive Buzzy Here</button>
+      <button type="button" id="btn-zoom-in" class="btn btn-accent btn-sm">Zoom In</button>
+    </div>
+  </section>
+
+  <!-- Bottom-Left Controls Hint -->
+  <div id="hint-badge" class="kk-card">
+    WASD Drive · Space Hop · H Honk · R Reset · M Map
+  </div>
+
+  <!-- Bottom-Right Interactive 2D Minimap -->
+  <div id="mm-card" class="kk-card">
+    <div class="mm-head">
+      <span>Town Map</span>
+      <button type="button" id="btn-mm-toggle" class="btn btn-sm advanced-only">Expand</button>
+    </div>
+    <canvas id="minimap" width="230" height="200" aria-label="Interactive town minimap"></canvas>
+  </div>
+
+  <script>
+    window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        if (typeof requireAuth === 'function') {
+          await requireAuth();
+        }
+      } finally {
+        if (window.lucide) lucide.createIcons();
+      }
+    });
+  </script>
+</body>
+</html>

@@ -905,6 +905,10 @@
     color: var(--orange-ink);
 }
 
+.filter-btn[data-category="world"].active .icon-base {
+    color: var(--blue-ink);
+}
+
 .pro-only-card.hidden,
 .pro-only-btn.hidden,
 .lp-btn.hidden,

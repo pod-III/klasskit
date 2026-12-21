@@ -20,6 +20,7 @@ const VALID_CATEGORIES = new Set([
   'tool',
   'game',
   'workshop',
+  'world',
   'myspace',
   'under-construction',
 ]);
@@ -155,6 +156,7 @@ const counts = {
   tool: 0,
   game: 0,
   workshop: 0,
+  world: 0,
   myspace: 0,
   'under-construction': 0,
 };
@@ -229,7 +231,7 @@ if (catalog.lastUpdated !== today) {
 }
 
 // Check unregistered top-level app dirs: apps/<category>/<slug>/index.html
-const appCatDirs = ['printables', 'tools', 'games', 'workshop', 'my-space', 'wip'];
+const appCatDirs = ['printables', 'tools', 'games', 'workshop', 'worlds', 'my-space', 'wip'];
 const orphans = [];
 for (const catDir of appCatDirs) {
   const fullCat = path.join(root, 'apps', catDir);
@@ -319,6 +321,7 @@ if (!readme) {
   checkCountRegex('heading Tools', /### 🧰 Teaching Tools \((\d+)\)/, counts.tool);
   checkCountRegex('heading Games', /### 🎮 Classroom Games \((\d+)\)/, counts.game);
   checkCountRegex('heading Workshop', /### 🛠️ Classroom Workshop \((\d+)\)/, counts.workshop);
+  checkCountRegex('heading Worlds', /### 🌍 Worlds \((\d+)\)/, counts.world);
   checkCountRegex('heading My Space', /### 🏡 My Space \((\d+)/, counts.myspace);
   checkCountRegex('heading WIP', /### 🚧 Work in Progress \((\d+)\)/, wipCount);
 
@@ -326,6 +329,7 @@ if (!readme) {
   checkCountRegex('tree tools/', /├── tools\/[^\n]*\((\d+)\)/, counts.tool);
   checkCountRegex('tree games/', /├── games\/[^\n]*\((\d+)\)/, counts.game);
   checkCountRegex('tree workshop/', /├── workshop\/[^\n]*\((\d+)\)/, counts.workshop);
+  checkCountRegex('tree worlds/', /├── worlds\/[^\n]*\((\d+)\)/, counts.world);
   checkCountRegex('tree my-space/', /[├└]── my-space\/[^\n]*\((\d+), Pro\/Admin\)/, counts.myspace);
 
   checkCountRegex('Pro-Gated Modules heading', /Role-Based Access & Pro-Gated Modules \((\d+)\)/, proCount);

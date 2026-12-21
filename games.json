@@ -2,12 +2,13 @@
   "version": "1.9.35",
   "lastUpdated": "2026-12-21",
   "metadata": {
-    "totalGames": 93,
+    "totalGames": 97,
     "categories": [
       "printable",
       "tool",
       "game",
       "workshop",
+      "world",
       "myspace",
       "under-construction"
     ],
@@ -2705,7 +2706,7 @@
       "path": "./apps/tools/happy-house/index.html",
       "icon": "home",
       "color": "text-blue",
-      "description": "Positive Classroom Community Mood Tracker",
+      "description": "Living Cutaway Dollhouse Classroom World",
       "tags": [
         "classroom-management",
         "interactive",
@@ -2717,11 +2718,11 @@
       "active": true,
       "new": true,
       "guide": {
-        "short": "A cozy animated house where students move from The Yard into the Happy House. Celebrate a full house, change the weather mood, and use the non-punitive Recharge Pit Stop.",
+        "short": "A full-screen cutaway dollhouse classroom where students move from The Yard into the Cozy Loft and Living Room. Drag or tap buddies to cheer, give positive shout-out stamps, shift weather moods, and use the Calm Corner.",
         "steps": [
-          "Open Class Roster and paste one student name per line; each student gets an animated buddy.",
-          "Tap students in The Yard to invite them inside, or use All Home to celebrate the whole class.",
-          "Switch Sunny, Breezy, or Rainy weather for a gentle attention cue, and send anyone to the Recharge Pit Stop for a 60-second reset."
+          "Tap or drag student buddies from The Yard into the Cozy Loft or Living Room, or click Call Next (key R) to spotlight someone inside.",
+          "Tap buddies inside for instant high-five cheers, or click ⋯ (or right-click) to give Helpful, Focused, Brave, or Kind shout-outs and change accessories.",
+          "Switch Sunny, Breezy, or Rainy weather (keys 1–3) for ambient room lighting and a 10s Quiet Cue, ring the doorbell or mailbox, press F for Present Mode, and save multiple classes in Roster."
         ]
       },
       "iconImage": "./media/app-icons/happy-house.webp"
@@ -2818,43 +2819,44 @@
     },
     {
       "id": "town-map-maker",
-      "title": "Town Map & Direction Maker",
-      "category": "under-construction",
-      "path": "./apps/wip/town-map-maker/index.html",
+      "title": "Town Map Maker",
+      "category": "world",
+      "path": "./apps/worlds/town-map-maker/index.html",
       "icon": "map-pinned",
-      "color": "text-orange",
-      "description": "ESL Town Map & Directions Sheet Studio",
+      "color": "text-blue",
+      "description": "ESL Directions, Vocabulary & Procedural Maps",
       "tags": [
         "directions",
         "speaking",
         "vocabulary",
-        "pairwork",
+        "prepositions",
         "printable",
         "tool"
       ],
       "difficulty": "easy",
-      "ageRange": "7-14",
+      "ageRange": "6-14",
       "featured": false,
       "active": true,
       "pro": false,
       "new": true,
       "guide": {
-        "short": "Auto-generate interactive town maps with step-by-step ESL directions, a Listen & Find classroom quiz, an Asymmetric Pair Information-Gap mode, and A4 printable worksheets.",
+        "short": "Generate seeded interactive town maps with Grid, Town, or Organic layouts, edge-to-edge main roads, rivers, trains, auto-bridges, distinct illustrated buildings, a step-by-step Directions Game, and SVG/PNG/A4 worksheet export.",
         "steps": [
-          "In Quick mode, pick a Town Size (Starter, Standard, or Challenge), click any building to generate step-by-step directions from YOU ARE HERE, or click a blue intersection dot to move the start pin.",
-          "Switch to Custom mode to unlock the Listen & Find quiz, Asymmetric Info-Gap (Student A & Student B mystery maps), and the Customize modal for editing landmarks and street names.",
-          "Click Print to export A4 landscape worksheets for either whole-class direction practice or paired Student A / Student B info-gap sheets."
+          "In Quick mode, customize the town name, map size (Small, Medium, Large, or City), and river style, or click Generate New for an instant seeded map.",
+          "Use the floating stage bar to Inspect/edit places, Place Stamp icons from the 36-place catalog, Erase items, or launch the Directions Game with left/right ESL steps and Quiz mode.",
+          "Switch to Custom mode to pick Grid, Town, or Organic layouts, adjust density, train animation, overlays, place mixes, and street names, then export as SVG, 2x PNG, or a printable A4 worksheet."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/town-map-maker.webp"
     },
     {
       "id": "3d-mini-town-navigator",
-      "title": "3D Mini-Town Navigator",
-      "category": "under-construction",
-      "path": "./apps/wip/3d-mini-town-navigator/index.html",
+      "title": "3D Town",
+      "category": "world",
+      "path": "./apps/worlds/3d-mini-town-navigator/index.html",
       "icon": "map-pin",
       "color": "text-blue",
-      "description": "3D Town Driving & Prepositions Practice",
+      "description": "Sunnybrook 3D Coastal Town Driving & Directions",
       "tags": [
         "directions",
         "prepositions",
@@ -2870,44 +2872,83 @@
       "pro": false,
       "new": true,
       "guide": {
-        "short": "Drive a chunky 3D car through an asymmetrical town with 16 landmarks, then describe every turn using streets, bridges, T-junctions and prepositions.",
+        "short": "Explore Sunnybrook Town 3D—a cel-shaded coastal town with 30 unique landmarks, live traffic, a commuter train, harbour, beach, port, airport, and farm. Drive Buzzy manually or auto-route with turn-by-turn ESL directions.",
         "steps": [
-          "Read the destination on the Mission card, then drive with the on-screen pad or WASD / Arrow keys (F = full screen, M = minimap).",
-          "Give directions out loud as you go: \"Go straight along Oak Ave\", \"Cross West Bridge\", \"It is next to the park.\"",
-          "Click any building or minimap icon to inspect its preposition clue, and use Signs: Hidden for an information-gap round."
+          "Click any 3D building or minimap marker to inspect it, then click Drive Buzzy Here for live Dijkstra auto-routing and a turn-by-turn ESL directions pill.",
+          "Drive manually with WASD or Arrow keys, hop with Space, honk with H, reset with R, toggle the minimap with M, or switch cameras with keys 1–4.",
+          "Switch to Custom mode to open the searchable 30-place directory, category filters, Morning/Day/Sunset/Night lighting, floating labels [L], and expandable minimap."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/3d-mini-town-navigator.webp"
     },
     {
       "id": "3d-preposition-house",
-      "title": "3D Preposition House",
-      "category": "under-construction",
-      "path": "./apps/wip/3d-preposition-house/index.html",
+      "title": "3D House",
+      "category": "world",
+      "path": "./apps/worlds/3d-preposition-house/index.html",
       "icon": "home",
-      "color": "text-pink",
-      "description": "Two-Storey 3D House Prepositions Explorer",
+      "color": "text-blue",
+      "description": "3D Two-Story House & Prepositions Practice",
       "tags": [
         "prepositions",
         "vocabulary",
         "speaking",
         "listening",
         "3d",
-        "game"
+        "game",
+        "two-story",
+        "fullscreen"
       ],
       "difficulty": "easy",
-      "ageRange": "7-14",
+      "ageRange": "6-14",
       "featured": false,
       "active": true,
       "pro": false,
       "new": true,
       "guide": {
-        "short": "Explore a cutaway two-storey dollhouse with 12 movable items and 34 preposition spots, then play Place It!, Find & Say Quiz and Navigate & Find.",
+        "short": "Explore a bright cartoon two-story house with 8 rooms, walk the avatar upstairs and downstairs, and teleport, swap, or carry 16 items across 34 preposition spots.",
         "steps": [
-          "In Explore, pick an item and click a glowing ring to move it, then read the sentence banner with \"in\", \"on\", \"under\", \"behind\" and more.",
-          "Switch to Place It! for listen-and-place missions, Quiz for preposition choices, or Navigate & Find to walk the explorer to the right room.",
-          "Open Custom for camera shortcuts and Teacher Setup, where you choose target prepositions and active rooms."
+          "Click any floor, room button, 2D minimap spot, or press WASD / Arrow keys to walk the avatar between rooms and floors.",
+          "Select any of the 16 items to reveal its preposition sentence, bounce a pointer arrow with Find, or press Pick Up (E) to carry and drop it.",
+          "Use Teleport Mode (T), Pick Spot, Surprise, Swap 2, and Undo to move items across 34 anchor spots with instant bubble effects.",
+          "Switch between Dollhouse, Floor 1, Floor 2, and Full House views, Sunny / Golden / Cozy moods, Hide UI (H), and Fullscreen (F)."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/3d-preposition-house.webp"
+    },
+    {
+      "id": "room-forge",
+      "title": "Room Maker",
+      "category": "world",
+      "path": "./apps/worlds/room-forge/index.html",
+      "icon": "layout-grid",
+      "color": "text-blue",
+      "description": "2D Floor Plans, Furniture & ESL Prepositions",
+      "tags": [
+        "rooms",
+        "house",
+        "furniture",
+        "prepositions",
+        "vocabulary",
+        "speaking",
+        "printable",
+        "floor-plan"
+      ],
+      "difficulty": "easy",
+      "ageRange": "6-16",
+      "featured": false,
+      "active": true,
+      "pro": false,
+      "new": true,
+      "guide": {
+        "short": "Generate interactive 2D room floor plans with 86 top-down furniture items, 21 room presets, seeded layouts, spatial preposition sentences, PNG/JSON export, and A4 printable worksheets.",
+        "steps": [
+          "In Quick mode, enter a custom room name (like Bakery or Dojo) or pick a preset, choose Portrait or Landscape print orientation, and click Generate New for an instant floor plan.",
+          "Switch to Custom mode to adjust room shape (Rectangle or L-Shape), dimensions, layout style, density, doors/windows, floor textures, and drag furniture from the 86-item catalog.",
+          "Select any item to rotate, recolor, resize, or read ESL spatial preposition sentences, then export as a 2x PNG, save/load JSON, or print a clean A4 worksheet."
+        ]
+      },
+      "iconImage": "./media/app-icons/room-forge.webp"
     }
   ]
 }

@@ -71,6 +71,7 @@ const CATEGORY_LABELS = {
   tool: 'English Teaching Tool',
   printable: 'Printable ESL Worksheet Maker',
   workshop: 'Teacher Prep Tool',
+  world: 'Interactive 2D & 3D World',
 };
 
 const GENERAL_CATEGORY_LABELS = {
@@ -78,6 +79,7 @@ const GENERAL_CATEGORY_LABELS = {
   tool: 'Classroom Teaching Tool',
   printable: 'Printable Classroom Activity Maker',
   workshop: 'Teacher Prep Tool',
+  world: 'Interactive 2D & 3D World',
 };
 
 const APP_META_OVERRIDES = {
@@ -129,6 +131,18 @@ const DESCRIPTION_SUFFIXES = {
     general: [
       'Free browser-based teacher prep tool — private, fast, and no sign-in required.',
       'Free teacher tool on KlassKit.',
+      'Free on KlassKit.',
+    ],
+  },
+  world: {
+    lang: [
+      'Free interactive 2D/3D ESL world for teaching prepositions and directions — no sign-in required.',
+      'Free interactive ESL world on KlassKit.',
+      'Free on KlassKit.',
+    ],
+    general: [
+      'Free interactive 2D/3D classroom world — projector-ready with no sign-in required.',
+      'Free interactive classroom world on KlassKit.',
       'Free on KlassKit.',
     ],
   },

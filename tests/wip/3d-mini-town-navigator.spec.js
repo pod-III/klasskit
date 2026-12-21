@@ -3,41 +3,48 @@ const { setupTestEnv, trackErrors } = require('../helpers/test-env');
 
 test.use({ viewport: { width: 1366, height: 768 } });
 
-test.describe('3D Mini-Town Navigator', () => {
-  test('loads in Quick mode, drives the car, and reveals Custom tools without errors', async ({ context }) => {
+test.describe('3D Mini-Town Navigator (Sunnybrook Town 3D)', () => {
+  test('loads in Quick mode, switches to Custom directory, routes Buzzy, and persists mode', async ({ context }) => {
     test.setTimeout(60000);
     await setupTestEnv(context, { sandbox: true, clearStorage: false });
     const page = await context.newPage();
     const errors = trackErrors(page);
 
-    await page.goto('/apps/wip/3d-mini-town-navigator/index.html', { waitUntil: 'networkidle' });
+    await page.goto('/apps/worlds/3d-mini-town-navigator/index.html', { waitUntil: 'networkidle' });
 
-    await expect(page.locator('h1')).toContainText('3D Mini-Town Navigator');
-    await expect(page.locator('#town-canvas')).toBeVisible();
+    await expect(page).toHaveTitle(/3D Town/i);
+    await expect(page.locator('#scene-wrap canvas')).toBeVisible();
     await expect(page.locator('body')).toHaveClass(/mode-quick/);
-    await expect(page.locator('#btn-shuffle-town')).toBeHidden();
-    await expect(page.locator('#direction-log-card')).toBeHidden();
-    await expect(page.locator('#minimap-canvas')).toBeVisible();
+    await expect(page.locator('#sidebar')).toHaveClass(/collapsed/);
+    await expect(page.locator('#btn-open-sb')).toBeVisible();
+    await expect(page.locator('#minimap')).toBeVisible();
 
-    // Drive: the mission counter and transcript update.
-    const drivePad = page.locator('.brutal-card').filter({ hasText: 'Drive Controls' });
-    await drivePad.locator('[data-drive="straight"]').click();
-    await drivePad.locator('[data-drive="left"]').click();
-    await expect(page.locator('#direction-log li')).toHaveCount(3);
-    await expect(page.locator('#compass-dir')).toContainText('WEST');
-
-    // Camera modes and missions keep working.
-    await page.click('.cam-btn[data-cam="bird"]');
-    await page.click('#btn-new-mission');
-    await expect(page.locator('#target-name')).not.toBeEmpty();
-
-    // Custom mode reveals layout tools and the transcript.
-    await page.click('[data-ui-mode="custom"]');
+    // Switch to Custom mode -> directory sidebar opens and reveals time-of-day & labels.
+    await page.click('#mode-switch [data-ui-mode="custom"]');
     await expect(page.locator('body')).toHaveClass(/mode-custom/);
-    await expect(page.locator('#btn-shuffle-town')).toBeVisible();
-    await expect(page.locator('#direction-log-card')).toBeVisible();
+    await expect(page.locator('#sidebar')).not.toHaveClass(/collapsed/);
+    await expect(page.locator('#conn-badge')).toHaveText('30 / 30 Connected');
+    await expect(page.locator('#dir-list .dir-item')).toHaveCount(30);
 
-    // Mode preference survives a reload.
+    // Search synonym support (theater -> Theatre (Theater)).
+    await page.fill('#dir-search', 'theater');
+    await expect(page.locator('#dir-list .dir-item')).toHaveCount(1);
+    await page.click('#dir-list .dir-item');
+    await expect(page.locator('#info-card')).toHaveClass(/show/);
+    await expect(page.locator('#info-name')).toContainText('Theatre (Theater)');
+
+    // Route Buzzy -> directions pill appears and camera switches to Follow.
+    await page.click('#btn-drive-here');
+    await expect(page.locator('#directions-pill')).toHaveClass(/show/);
+    await expect(page.locator('.cam-btn[data-cam="follow"]')).toHaveClass(/active-sky/);
+
+    // Time-of-day and labels toggles work.
+    await page.click('.tod-btn[data-tod="sunset"]');
+    await expect(page.locator('.tod-btn[data-tod="sunset"]')).toHaveClass(/active/);
+    await page.click('#btn-labels');
+    await expect(page.locator('#btn-labels')).toHaveClass(/active-mint/);
+
+    // Mode preference survives reload.
     await page.reload({ waitUntil: 'networkidle' });
     await expect(page.locator('body')).toHaveClass(/mode-custom/);
 

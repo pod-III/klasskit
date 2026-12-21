@@ -755,6 +755,7 @@ function loadGamesCatalog() {
                 'tool': 'Tools',
                 'printable': 'Printables',
                 'workshop': 'Workshop',
+                'world': 'Worlds',
                 'game': 'Games',
                 'under-construction': 'Tools'
             }

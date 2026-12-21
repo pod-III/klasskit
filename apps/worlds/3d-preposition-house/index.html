@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en" class="kk-app">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D House — Free Interactive 2D &amp; 3D World | KlassKit</title>
+  <meta name="description" content="Explore a bright cartoon two-story house with 8 rooms, walk the avatar upstairs and downstairs, and teleport, swap. Free on KlassKit.">
+  <link rel="canonical" href="https://klasskit.fun/apps/worlds/3d-preposition-house/index.html">
+  <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
+  <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+
+  <!-- Pre-paint dark mode, 10-theme palette, and Hub iframe sync -->
+  <script src="../../../js/theme-init.js"></script>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Precompiled Tailwind & Shared Styles -->
+  <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
+  <link rel="stylesheet" href="../../../css/base.css" />
+  <link rel="stylesheet" href="../../../css/components.css" />
+  <link rel="stylesheet" href="./style.css" />
+
+  <!-- Vendored Three.js (r170) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/js/vendor/three/three.module.min.js",
+        "three/addons/": "/js/vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+
+  <!-- Auth, Icons, Shared Modal/Toast & Analytics -->
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+  <script defer src="/supabase.js"></script>
+  <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+  <script defer src="../../../components/modal-toast.js"></script>
+  <script type="module" src="./script.js"></script>
+  <script defer src="/js/analytics.js"></script>
+</head>
+<body class="sunny-body">
+  <!-- Loading Screen -->
+  <div id="loading" role="status" aria-live="polite">
+    <div class="kk-surface load-box">
+      <div class="load-icon" aria-hidden="true">
+        <i data-lucide="home"></i>
+      </div>
+      <h1 class="display load-title">Sunny House 3D</h1>
+      <p class="load-sub">Building rooms, stairs, furniture &amp; toys...</p>
+    </div>
+  </div>
+
+  <!-- WebGL Fallback Banner -->
+  <div id="error-banner" hidden role="alert">
+    <div class="kk-surface load-box">
+      <div class="load-icon error-icon" aria-hidden="true">
+        <i data-lucide="triangle-alert"></i>
+      </div>
+      <h2 class="display load-title">WebGL Unavailable</h2>
+      <p id="error-message" class="load-sub">Unable to start the 3D scene on this device.</p>
+    </div>
+  </div>
+
+  <!-- 3D Canvas Mount -->
+  <div id="canvas-wrap" aria-label="Interactive 3D two-story house"></div>
+
+  <!-- Floating Projected 3D Labels -->
+  <div id="labels-layer" aria-hidden="true"></div>
+
+  <!-- Teleport Pad Hover Tooltip -->
+  <div id="pad-tooltip" class="kk-surface-sm" role="tooltip"></div>
+
+  <!-- Top Bar -->
+  <header id="top-bar">
+    <div class="kk-surface-sm brand-pill">
+      <span class="brand-icon" aria-hidden="true"><i data-lucide="home"></i></span>
+      <h1 class="display brand-title">Sunny House 3D</h1>
+      <span id="room-badge" class="mono room-badge">Hallway</span>
+    </div>
+
+    <!-- View Modes -->
+    <nav class="kk-surface-sm toolbar-group" id="view-group" aria-label="House view mode">
+      <button type="button" class="kk-btn sm active" data-view="dollhouse">Dollhouse</button>
+      <button type="button" class="kk-btn sm" data-view="floor1">Floor 1</button>
+      <button type="button" class="kk-btn sm" data-view="floor2">Floor 2</button>
+      <button type="button" class="kk-btn sm" data-view="full">Full House</button>
+    </nav>
+
+    <!-- Lighting Moods -->
+    <div class="kk-surface-sm toolbar-group" id="mood-group" role="group" aria-label="Lighting mood">
+      <button type="button" class="kk-btn sm active" data-mood="day">
+        <i data-lucide="sun"></i><span>Sunny</span>
+      </button>
+      <button type="button" class="kk-btn sm" data-mood="golden">
+        <i data-lucide="sunset"></i><span>Golden</span>
+      </button>
+      <button type="button" class="kk-btn sm" data-mood="night">
+        <i data-lucide="moon"></i><span>Cozy</span>
+      </button>
+    </div>
+
+    <!-- Utilities -->
+    <div class="kk-surface-sm toolbar-group" role="group" aria-label="View utilities">
+      <button type="button" class="kk-btn sm" id="btn-labels" title="Cycle floating labels">
+        <i data-lucide="tag"></i><span id="labels-text">Labels: Rooms</span>
+      </button>
+      <button type="button" class="kk-btn sm" id="btn-sfx" title="Toggle sound effects" aria-pressed="true">
+        <i data-lucide="volume-2" id="sfx-icon"></i><span id="sfx-text">SFX</span>
+      </button>
+      <button type="button" class="kk-btn sm" id="btn-clean" title="Hide or show panels (H)" aria-pressed="false">
+        <i data-lucide="eye-off" id="clean-icon"></i><span id="clean-text">Hide UI</span>
+      </button>
+      <button type="button" class="kk-btn sm sky" id="btn-fullscreen" title="Toggle fullscreen (F)" aria-label="Toggle fullscreen" aria-pressed="false">
+        <i data-lucide="maximize" id="fullscreen-icon"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Active Teleport Mode Banner -->
+  <div id="teleport-banner" class="kk-surface-sm" role="status" aria-live="polite">
+    <i data-lucide="sparkles"></i>
+    <span>Click a glowing ring to teleport <strong id="tp-item-name">Item</strong>!</span>
+    <button type="button" class="kk-btn sm coral" id="btn-cancel-tp">Cancel (Esc)</button>
+  </div>
+
+  <!-- Left Dock -->
+  <aside id="left-dock" class="kk-surface" aria-label="Items and rooms browser">
+    <div class="dock-tabs" role="tablist">
+      <button type="button" class="kk-btn active" id="tab-items" role="tab" aria-selected="true">Items (16)</button>
+      <button type="button" class="kk-btn" id="tab-rooms" role="tab" aria-selected="false">Rooms (8)</button>
+    </div>
+
+    <!-- Items Panel -->
+    <div id="panel-items" class="dock-panel">
+      <div class="filter-row" id="floor-filters" role="group" aria-label="Filter items by floor">
+        <button type="button" class="kk-btn sm active" data-filter="all">All</button>
+        <button type="button" class="kk-btn sm" data-filter="1">F1</button>
+        <button type="button" class="kk-btn sm" data-filter="2">F2</button>
+        <button type="button" class="kk-btn sm" data-filter="0">Yard</button>
+      </div>
+      <div class="dock-scroll" id="items-list"></div>
+    </div>
+
+    <!-- Rooms Panel -->
+    <div id="panel-rooms" class="dock-panel" hidden>
+      <div class="dock-scroll" id="rooms-list"></div>
+    </div>
+  </aside>
+
+  <!-- Bottom Floating HUD -->
+  <div id="bottom-hud">
+    <div id="sentence-banner" class="kk-surface-sm">
+      <span id="sentence-text">Tap any item to see where it is!</span>
+      <button type="button" class="kk-btn sm" id="btn-toggle-sentence" title="Hide or show sentence for guessing games" aria-pressed="true">
+        <i data-lucide="eye" id="sentence-icon"></i><span id="sentence-btn-text">Hide</span>
+      </button>
+    </div>
+    <div id="bottom-actions">
+      <button type="button" class="kk-btn mint" id="btn-tp-mode">
+        <i data-lucide="radio"></i><span>Teleport</span>
+      </button>
+      <button type="button" class="kk-btn sky" id="btn-pick-spot">
+        <i data-lucide="map-pin"></i><span>Pick Spot</span>
+      </button>
+      <button type="button" class="kk-btn sun" id="btn-surprise">
+        <i data-lucide="shuffle"></i><span>Surprise</span>
+      </button>
+      <button type="button" class="kk-btn berry" id="btn-swap-modal">
+        <i data-lucide="arrow-left-right"></i><span>Swap 2</span>
+      </button>
+      <button type="button" class="kk-btn" id="btn-carry">
+        <i data-lucide="hand"></i><span id="carry-text">Pick Up</span>
+      </button>
+      <button type="button" class="kk-btn" id="btn-undo" disabled>
+        <i data-lucide="undo-2"></i><span>Undo</span>
+      </button>
+      <button type="button" class="kk-btn coral" id="btn-reset">
+        <i data-lucide="rotate-ccw"></i><span>Reset</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Bottom-Right Live 2D Minimap -->
+  <div id="minimap-box" class="kk-surface-sm" aria-label="Floor minimap">
+    <div class="minimap-head">
+      <span class="display minimap-title">Map</span>
+      <div class="minimap-floors" role="group" aria-label="Minimap floor">
+        <button type="button" class="kk-btn sm active" id="mm-f1" data-mm-floor="1">F1</button>
+        <button type="button" class="kk-btn sm" id="mm-f2" data-mm-floor="2">F2</button>
+      </div>
+    </div>
+    <canvas id="minimap-canvas" width="164" height="104" title="Click on the map to walk there"></canvas>
+  </div>
+
+  <!-- Pick Spot Modal -->
+  <div class="modal-backdrop" id="modal-pick" role="dialog" aria-modal="true" aria-labelledby="modal-pick-title">
+    <div class="kk-surface modal-card">
+      <div class="modal-header">
+        <span id="modal-pick-title" class="display modal-title">
+          <i data-lucide="map-pin"></i> Pick Teleport Spot
+        </span>
+        <button type="button" class="kk-btn sm coral" id="close-pick" aria-label="Close">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-field-row">
+          <label for="pick-item-select" class="display modal-label">Move Item:</label>
+          <select id="pick-item-select" class="kk-surface-sm modal-select"></select>
+        </div>
+        <div id="pick-spots-container"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Swap 2 Items Modal -->
+  <div class="modal-backdrop" id="modal-swap" role="dialog" aria-modal="true" aria-labelledby="modal-swap-title">
+    <div class="kk-surface modal-card modal-card-sm">
+      <div class="modal-header">
+        <span id="modal-swap-title" class="display modal-title">
+          <i data-lucide="arrow-left-right"></i> Swap Two Items
+        </span>
+        <button type="button" class="kk-btn sm coral" id="close-swap" aria-label="Close">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="modal-body modal-stack">
+        <div>
+          <label for="swap-a" class="display modal-label">First Item</label>
+          <select id="swap-a" class="kk-surface-sm modal-select full"></select>
+        </div>
+        <div class="swap-arrow" aria-hidden="true">
+          <i data-lucide="arrow-up-down"></i>
+        </div>
+        <div>
+          <label for="swap-b" class="display modal-label">Second Item</label>
+          <select id="swap-b" class="kk-surface-sm modal-select full"></select>
+        </div>
+        <button type="button" class="kk-btn mint modal-confirm-btn" id="confirm-swap">
+          <i data-lucide="check"></i> Swap Places!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.addEventListener('DOMContentLoaded', async () => {
+      if (typeof requireAuth === 'function') await requireAuth();
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+</body>
+</html>

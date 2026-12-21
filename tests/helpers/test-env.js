@@ -253,6 +253,7 @@ const KONVA_STUB_BODY = `
     text(v) { return arguments.length ? this._prop('text', v) : this.attrs.text; }
     image(v) { return arguments.length ? this._prop('image', v) : this.attrs.image; }
     name(v) { return arguments.length ? this._prop('name', v) : (this.attrs.name || ''); }
+    listening(v) { return arguments.length ? this._prop('listening', v) : (this.attrs.listening !== false); }
     draggable(v) { return arguments.length ? this._prop('draggable', v) : !!this.attrs.draggable; }
     position(p) {
       if (!p) return { x: this.x(), y: this.y() };
@@ -297,11 +298,13 @@ const KONVA_STUB_BODY = `
     }
   }
   class KonvaLayer extends KonvaNode {
-    add(node) {
-      if (node) {
-        node._layer = this;
-        this.children.push(node);
-      }
+    add(...nodes) {
+      nodes.forEach((node) => {
+        if (node) {
+          node._layer = this;
+          this.children.push(node);
+        }
+      });
       return this;
     }
     getChildren() { return this.children; }
@@ -324,6 +327,7 @@ const KONVA_STUB_BODY = `
       const w = attrs.width || 800;
       const h = attrs.height || 600;
       if (container) {
+        this._container = container;
         container.innerHTML = '';
         const wrap = document.createElement('div');
         wrap.className = 'konvajs-content';
@@ -356,6 +360,13 @@ const KONVA_STUB_BODY = `
       if (this._canvas) { this._canvas.height = v; this._canvas.style.height = v + 'px'; }
       return this;
     }
+    size(s) {
+      if (!s) return { width: this.width(), height: this.height() };
+      if (s.width != null) this.width(s.width);
+      if (s.height != null) this.height(s.height);
+      return this;
+    }
+    container() { return this._container || null; }
     getPointerPosition() { return { x: 0, y: 0 }; }
     getAbsoluteTransform() {
       const t = { copy: () => t, invert: () => t, point: (p) => p };
@@ -386,6 +397,9 @@ const KONVA_STUB_BODY = `
     Image: class Image extends KonvaNode {},
     Shape: class Shape extends KonvaNode {},
     Star: class Star extends KonvaNode {},
+    Arc: class Arc extends KonvaNode {},
+    Label: class Label extends KonvaLayer {},
+    Tag: class Tag extends KonvaNode {},
     Animation: class Animation {
       constructor(fn, layer) { this._fn = fn; this._layer = layer; }
       start() {
