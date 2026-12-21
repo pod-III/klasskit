@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Puzzle Maker — Free Printable ESL Worksheet Maker | KlassKit</title>
-  <meta name="description" content="Upload images and overlay customizable puzzle cut lines for printable jigsaw activities. Free printable ESL worksheet on KlassKit.">
+  <title>Puzzle Maker — Free Printable Classroom Activity Maker | KlassKit</title>
+  <meta name="description" content="Turn any picture or text card into printable overlay, cut-out, or scrambled jigsaw puzzles—with a live warm-up mode for your screen. Free on KlassKit.">
   <link rel="canonical" href="https://klasskit.fun/apps/printables/puzzle-maker/index.html">
   <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
   <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
@@ -16,225 +16,401 @@
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=JetBrains+Mono:wght@500;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 
-  <!-- Libraries -->
+  <!-- Libraries & Shared Components -->
   <script src="https://unpkg.com/lucide@1.16.0/dist/umd/lucide.min.js"></script>
   <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
+  <script src="../../../components/modal-toast.js"></script>
   <script src="../../../components/bulk-import-modal.js"></script>
   <script src="../../../components/sets-library.js"></script>
   <script src="../../../components/media-input.js"></script>
+  <script src="../../../components/theme-picker.js"></script>
 
   <!-- Theme sync: tool-specific → hub → system -->
   <script src="../../../js/theme-init.js" data-migrate-theme="theme_puzzle-maker"></script>
 
   <link rel="stylesheet" href="../../../css/base.css" />
   <link rel="stylesheet" href="../../../css/components.css" />
+  <link rel="stylesheet" href="../../../css/klasskit-print.css" />
   <link rel="stylesheet" href="style.css" />
   <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="flex min-h-screen bg-canvas text-ink font-body" style="height:100vh;overflow:hidden">
+<body data-mode="quick" class="flex h-[100dvh] overflow-hidden bg-canvas text-ink font-body">
 
   <!-- ── SIDEBAR ─────────────────────────────────────────────────────────── -->
-  <aside class="sidebar no-print flex flex-col p-5">
+  <aside id="sidebar" class="sidebar no-print flex flex-col p-4">
 
     <!-- Header -->
-    <div class="mb-6 border-b-2 border-line-muted pb-5 flex items-center justify-between">
-      <div>
-        <h1 class="text-3xl font-heading text-ink tracking-tight leading-none">
+    <div class="mb-3 border-b-2 border-line-muted pb-3 flex items-center justify-between gap-2 shrink-0">
+      <div class="min-w-0">
+        <h1 class="text-2xl font-heading text-ink tracking-tight leading-none">
           PUZZLE<span class="text-pink-ink">MAKER</span>
         </h1>
-        <div class="flex items-center gap-2 mt-2">
-          <span class="px-2 py-0.5 rounded bg-pink text-on-pink text-[10px] font-bold uppercase tracking-widest">KlassKit</span>
-          <span class="text-[10px] text-ink-muted font-bold uppercase tracking-widest">Edition</span>
+        <div class="flex items-center gap-1.5 mt-1.5">
+          <span id="modeBadge" class="px-2 py-0.5 rounded bg-ink text-card text-[10px] font-bold uppercase tracking-widest">Quick</span>
+          <span id="pieceCountBadge" class="text-[10px] text-ink-muted font-bold font-mono uppercase tracking-wider">16 pcs</span>
         </div>
       </div>
-      <button id="darkToggle"
-        class="bg-card text-ink p-2 rounded-full border-2 border-line shadow-hard-sm hover:-translate-y-1 transition-all focus:outline-none">
-        <i data-lucide="moon" id="darkIcon" class="w-4 h-4"></i>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <div data-kk-theme-picker data-align="right"></div>
+        <button id="darkToggle" type="button" aria-label="Toggle dark mode" title="Toggle light or dark mode"
+          class="bg-card text-ink p-2 rounded-full border-2 border-line shadow-hard-sm hover:-translate-y-0.5 transition-transform focus:outline-none">
+          <i data-lucide="moon" id="darkIcon" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Quick Mode Essentials -->
+    <div data-mode-only="quick" class="grid grid-cols-3 gap-1.5 mb-3 shrink-0">
+      <button id="quickNewBtn" type="button" title="Start a fresh blank puzzle set"
+        class="btn-chunky bg-card text-ink py-2 px-1.5 rounded-xl text-[10px] flex items-center justify-center gap-1">
+        <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i> New Set
+      </button>
+      <button id="quickExampleBtn" type="button" title="Load a ready-to-print sample pack"
+        class="btn-chunky bg-green text-on-green py-2 px-1.5 rounded-xl text-[10px] flex items-center justify-center gap-1">
+        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Example
+      </button>
+      <button id="quickLibraryBtn" type="button" title="Open your saved puzzle sets"
+        class="btn-chunky bg-card text-ink py-2 px-1.5 rounded-xl text-[10px] flex items-center justify-center gap-1">
+        <i data-lucide="folder-heart" class="w-3.5 h-3.5"></i> Library
       </button>
     </div>
 
-    <!-- My Library Bar -->
-    <div id="sets-library-slot" class="mb-4 shrink-0"></div>
+    <!-- Custom Mode My Library Bar -->
+    <div id="sets-library-slot" data-mode-only="custom" class="mb-3 shrink-0"></div>
 
     <!-- Scrollable Controls -->
-    <div class="space-y-6 flex-1 overflow-y-auto pr-1 custom-scrollbar">
+    <div class="sidebar-scroll space-y-4 flex-1 min-h-0 overflow-y-auto pr-1 custom-scrollbar">
 
       <!-- Upload -->
       <section>
-        <label class="section-label"><i data-lucide="image-plus" class="inline w-3.5 h-3.5 mr-1 text-pink-ink"></i>Upload Image</label>
-        <div id="dropZone"
-          class="drop-zone border-[3px] border-dashed border-line rounded-2xl p-5 text-center cursor-pointer hover:bg-surface-muted transition-colors">
-          <i data-lucide="upload-cloud" class="w-8 h-8 text-blue-ink mx-auto mb-2"></i>
-          <p class="text-xs font-bold text-ink-muted"><span class="text-pink-ink">Click</span> or drag image</p>
-          <p class="text-[10px] text-ink-muted mt-0.5 font-bold">PNG · JPG · GIF · WebP (single or multiple)</p>
+        <label class="section-label">
+          <i data-lucide="image-plus" class="inline w-3.5 h-3.5 mr-1 text-pink-ink"></i>Picture Input
+        </label>
+        <div id="dropZone" role="button" tabindex="0" aria-label="Upload or drag image files"
+          class="drop-zone border-[3px] border-dashed border-line rounded-2xl p-3 text-center cursor-pointer bg-card hover:bg-surface-muted transition-colors">
+          <i data-lucide="upload-cloud" class="w-6 h-6 text-blue-ink mx-auto mb-1"></i>
+          <p class="text-xs font-bold text-ink-muted"><span class="text-pink-ink">Click</span> or drag pictures here</p>
+          <p class="text-[10px] text-ink-muted mt-0.5 font-bold">PNG · JPG · GIF · WebP (one or many)</p>
           <input type="file" id="fileIn" accept="image/*" multiple class="hidden">
         </div>
-        <div class="grid grid-cols-2 gap-2 mt-2.5">
-          <button id="bulkImportBtn" type="button" class="btn-chunky bg-pink text-on-pink py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5">
-            <i data-lucide="file-up" class="w-3.5 h-3.5"></i> Paste Text Cards
+        <div class="grid grid-cols-2 gap-1.5 mt-2">
+          <button id="bulkImportBtn" type="button"
+            class="btn-chunky bg-pink text-on-pink py-1.5 px-2 rounded-xl text-[11px] flex items-center justify-center gap-1">
+            <i data-lucide="file-up" class="w-3.5 h-3.5"></i> Paste Cards
           </button>
-          <button id="bulkImagesBtn" type="button" class="btn-chunky bg-surface-muted text-ink py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5">
-            <i data-lucide="images" class="w-3.5 h-3.5"></i> Add Many Pictures
+          <button id="bulkImagesBtn" type="button" data-mode-only="custom"
+            class="btn-chunky bg-card text-ink py-1.5 px-2 rounded-xl text-[11px] flex items-center justify-center gap-1">
+            <i data-lucide="images" class="w-3.5 h-3.5"></i> Add Pictures
+          </button>
+          <button id="mediaLibraryBtn" type="button" data-mode-only="quick"
+            class="btn-chunky bg-card text-ink py-1.5 px-2 rounded-xl text-[11px] flex items-center justify-center gap-1">
+            <i data-lucide="folder-open" class="w-3.5 h-3.5"></i> My Pictures
           </button>
         </div>
-        <button id="mediaLibraryBtn" type="button" class="btn-chunky w-full mt-2 bg-blue/15 text-blue-ink py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5">
-          <i data-lucide="folder-open" class="w-3.5 h-3.5"></i> Pick from Picture Library
+        <button id="mediaLibraryCustomBtn" type="button" data-mode-only="custom"
+          class="btn-chunky w-full mt-1.5 bg-surface-muted text-blue-ink py-1.5 px-3 rounded-xl text-[11px] flex items-center justify-center gap-1.5">
+          <i data-lucide="folder-open" class="w-3.5 h-3.5"></i> Picture Library
         </button>
-        <p id="imgInfo" class="mt-2 text-[10px] text-ink-muted font-bold truncate hidden"></p>
+        <p id="imgInfo" class="mt-1.5 text-[10px] text-ink-muted font-bold truncate hidden"></p>
       </section>
 
       <!-- Pages -->
-      <section id="pagesSection" class="hidden border-t-2 border-line-muted pt-4">
-        <div class="flex items-center justify-between mb-3">
-          <label class="section-label mb-0"><i data-lucide="layers" class="inline w-3.5 h-3.5 mr-1 text-blue-ink"></i>Pages</label>
-          <button id="addPageBtn" class="btn-chunky bg-blue text-on-blue px-3 py-1.5 rounded-xl text-[11px] flex items-center gap-1">
-            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Page
+      <section id="pagesSection" class="sidebar-section hidden border-t-2 border-line-muted pt-3">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <label class="section-label mb-0">
+            <i data-lucide="layers" class="inline w-3.5 h-3.5 mr-1 text-blue-ink"></i>Pages
+            <span id="pageCountLbl" class="ml-1 font-mono text-pink-ink">0</span>
+          </label>
+          <div class="flex items-center gap-1">
+            <button id="addPageBtn" type="button" title="Add another picture page"
+              class="btn-chunky bg-blue text-on-blue px-2.5 py-1 rounded-lg text-[10px] flex items-center gap-1">
+              <i data-lucide="plus" class="w-3 h-3"></i> Add
+            </button>
+            <button id="dupPageBtn" type="button" data-mode-only="custom" title="Duplicate current page"
+              aria-label="Duplicate current page"
+              class="btn-chunky bg-card text-ink p-1 rounded-lg text-[10px]">
+              <i data-lucide="copy" class="w-3 h-3"></i>
+            </button>
+            <button id="clearPagesBtn" type="button" data-mode-only="custom" title="Clear all pages"
+              aria-label="Clear all pages"
+              class="btn-chunky bg-card text-pink-ink p-1 rounded-lg text-[10px]">
+              <i data-lucide="trash-2" class="w-3 h-3"></i>
+            </button>
+          </div>
+        </div>
+        <div id="pagesList" class="flex flex-wrap gap-1.5"></div>
+        <div data-mode-only="custom" class="flex items-center gap-1.5 mt-2">
+          <button id="moveLeftBtn" type="button" title="Move page earlier"
+            class="btn-chunky flex-1 bg-card text-ink py-1 px-2 rounded-lg text-[10px]">
+            <i data-lucide="arrow-left" class="w-3 h-3"></i> Move
+          </button>
+          <button id="moveRightBtn" type="button" title="Move page later"
+            class="btn-chunky flex-1 bg-card text-ink py-1 px-2 rounded-lg text-[10px]">
+            Move <i data-lucide="arrow-right" class="w-3 h-3"></i>
+          </button>
+          <button id="applyAllBtn" type="button" title="Copy current cut style and grid to every page"
+            class="btn-chunky bg-surface-muted text-ink py-1 px-2 rounded-lg text-[10px]">
+            Apply All
           </button>
         </div>
-        <div id="pagesList" class="flex flex-wrap gap-2"></div>
       </section>
 
       <!-- Grid Size -->
-      <section class="border-t-2 border-line-muted pt-4">
-        <label class="section-label"><i data-lucide="grid-3x3" class="inline w-3.5 h-3.5 mr-1 text-blue-ink"></i>Grid Size</label>
-        <div class="space-y-3">
+      <section class="sidebar-section border-t-2 border-line-muted pt-3">
+        <div class="flex items-center justify-between mb-2">
+          <label class="section-label mb-0">
+            <i data-lucide="grid-3x3" class="inline w-3.5 h-3.5 mr-1 text-blue-ink"></i>Rows &amp; Columns
+          </label>
+          <span id="gridSummaryLbl" class="text-[10px] font-mono font-bold text-ink-muted">4×4 = 16</span>
+        </div>
+        <!-- Quick Piece Counts -->
+        <div class="grid grid-cols-5 gap-1 mb-2.5">
+          <button type="button" class="grid-quick-btn btn-chunky bg-card text-ink py-1 rounded-lg text-[10px]" data-rows="2" data-cols="2">2×2</button>
+          <button type="button" class="grid-quick-btn btn-chunky bg-card text-ink py-1 rounded-lg text-[10px]" data-rows="3" data-cols="3">3×3</button>
+          <button type="button" class="grid-quick-btn btn-chunky bg-card text-ink py-1 rounded-lg text-[10px] active" data-rows="4" data-cols="4">4×4</button>
+          <button type="button" class="grid-quick-btn btn-chunky bg-card text-ink py-1 rounded-lg text-[10px]" data-rows="4" data-cols="5">4×5</button>
+          <button type="button" class="grid-quick-btn btn-chunky bg-card text-ink py-1 rounded-lg text-[10px]" data-rows="5" data-cols="6">5×6</button>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
           <div>
             <div class="flex justify-between mb-1">
-              <span class="text-xs font-bold text-ink-muted">Rows</span>
-              <span id="rowsLbl" class="font-heading text-sm font-bold text-pink-ink">4</span>
+              <span class="text-[11px] font-bold text-ink-muted">Rows</span>
+              <span id="rowsLbl" class="font-heading text-xs font-bold text-pink-ink">4</span>
             </div>
-            <input type="range" id="rowsR" min="2" max="20" value="4">
+            <input type="range" id="rowsR" min="2" max="16" value="4" aria-label="Rows">
           </div>
           <div>
             <div class="flex justify-between mb-1">
-              <span class="text-xs font-bold text-ink-muted">Columns</span>
-              <span id="colsLbl" class="font-heading text-sm font-bold text-pink-ink">4</span>
+              <span class="text-[11px] font-bold text-ink-muted">Columns</span>
+              <span id="colsLbl" class="font-heading text-xs font-bold text-pink-ink">4</span>
             </div>
-            <input type="range" id="colsR" min="2" max="20" value="4">
+            <input type="range" id="colsR" min="2" max="16" value="4" aria-label="Columns">
           </div>
         </div>
       </section>
 
       <!-- Cut Style -->
-      <section class="border-t-2 border-line-muted pt-4">
-        <label class="section-label"><i data-lucide="pen-tool" class="inline w-3.5 h-3.5 mr-1 text-orange-ink"></i>Cut Style</label>
-        <div class="grid grid-cols-2 gap-2">
-          <button class="btn-chunky style-btn active bg-surface-muted text-ink py-2 px-3 rounded-xl text-xs flex items-center gap-2" data-style="straight">
-            <svg width="30" height="12" viewBox="0 0 44 18" fill="none"><line x1="2" y1="9" x2="42" y2="9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <section class="sidebar-section border-t-2 border-line-muted pt-3">
+        <label class="section-label">
+          <i data-lucide="pen-tool" class="inline w-3.5 h-3.5 mr-1 text-orange-ink"></i>Cut Style
+        </label>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button type="button" class="btn-chunky style-btn active bg-surface-muted text-ink py-1.5 px-1 rounded-xl text-[10px] flex flex-col items-center gap-0.5" data-style="straight">
+            <svg width="28" height="12" viewBox="0 0 44 18" fill="none" aria-hidden="true"><line x1="2" y1="9" x2="42" y2="9" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
             Straight
           </button>
-          <button class="btn-chunky style-btn bg-surface-muted text-ink py-2 px-3 rounded-xl text-xs flex items-center gap-2" data-style="jigsaw">
-            <svg width="30" height="12" viewBox="0 0 44 18" fill="none"><path d="M2,9 L14,9 Q15,5 17,4 Q19,3 22,4 Q25,5 26,9 L42,9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <button type="button" class="btn-chunky style-btn bg-surface-muted text-ink py-1.5 px-1 rounded-xl text-[10px] flex flex-col items-center gap-0.5" data-style="jigsaw">
+            <svg width="28" height="12" viewBox="0 0 44 18" fill="none" aria-hidden="true"><path d="M2,11 L16,11 C17,11 18,9 17,7 C15.5,4 18,2 22,2 C26,2 28.5,4 27,7 C26,9 27,11 28,11 L42,11" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
             Jigsaw
           </button>
-          <button class="btn-chunky style-btn bg-surface-muted text-ink py-2 px-3 rounded-xl text-xs flex items-center gap-2" data-style="jagged">
-            <svg width="30" height="12" viewBox="0 0 44 18" fill="none"><path d="M2,9 L8,3 L14,15 L20,3 L26,15 L32,3 L38,15 L42,9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <button type="button" class="btn-chunky style-btn bg-surface-muted text-ink py-1.5 px-1 rounded-xl text-[10px] flex flex-col items-center gap-0.5" data-style="jagged">
+            <svg width="28" height="12" viewBox="0 0 44 18" fill="none" aria-hidden="true"><path d="M2,9 L8,3 L14,15 L20,3 L26,15 L32,3 L38,15 L42,9" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
             Zigzag
           </button>
-          <button class="btn-chunky style-btn bg-surface-muted text-ink py-2 px-3 rounded-xl text-xs flex items-center gap-2" data-style="wavy">
-            <svg width="30" height="12" viewBox="0 0 44 18" fill="none"><path d="M2,9 C8,2 14,16 22,9 C30,2 36,16 42,9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <button type="button" class="btn-chunky style-btn bg-surface-muted text-ink py-1.5 px-1 rounded-xl text-[10px] flex flex-col items-center gap-0.5" data-style="wavy">
+            <svg width="28" height="12" viewBox="0 0 44 18" fill="none" aria-hidden="true"><path d="M2,9 C8,2 14,16 22,9 C30,2 36,16 42,9" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
             Wavy
           </button>
-          <button class="btn-chunky style-btn bg-surface-muted text-ink py-2 px-3 rounded-xl text-xs flex items-center gap-2" data-style="curved">
-            <svg width="30" height="12" viewBox="0 0 44 18" fill="none"><path d="M2,9 C14,1 30,17 42,9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <button type="button" class="btn-chunky style-btn bg-surface-muted text-ink py-1.5 px-1 rounded-xl text-[10px] flex flex-col items-center gap-0.5" data-style="curved">
+            <svg width="28" height="12" viewBox="0 0 44 18" fill="none" aria-hidden="true"><path d="M2,9 C14,1 30,17 42,9" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
             S-Curve
           </button>
-          <button class="btn-chunky style-btn bg-surface-muted text-ink py-2 px-3 rounded-xl text-xs flex items-center gap-2" data-style="bumpy">
-            <svg width="30" height="12" viewBox="0 0 44 18" fill="none"><path d="M2,9 Q7,4 11,9 Q16,14 20,9 Q25,4 29,9 Q34,14 38,9 L42,9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <button type="button" class="btn-chunky style-btn bg-surface-muted text-ink py-1.5 px-1 rounded-xl text-[10px] flex flex-col items-center gap-0.5" data-style="bumpy">
+            <svg width="28" height="12" viewBox="0 0 44 18" fill="none" aria-hidden="true"><path d="M2,9 Q7,4 11,9 Q16,14 20,9 Q25,4 29,9 Q34,14 38,9 L42,9" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
             Bumpy
           </button>
         </div>
       </section>
 
-      <!-- Line Appearance -->
-      <section class="border-t-2 border-line-muted pt-4">
-        <label class="section-label"><i data-lucide="palette" class="inline w-3.5 h-3.5 mr-1 text-green-ink"></i>Line Appearance</label>
-        <div class="space-y-3">
-
-          <div>
-            <span class="text-[10px] font-bold uppercase tracking-widest text-ink-muted mb-2 block">Color</span>
-            <div class="flex flex-wrap gap-2 items-center">
-              <div class="swatch sel" style="background:#ffffff" data-color="#ffffff" title="White"></div>
-              <div class="swatch" style="background:#000000" data-color="#000000" title="Black"></div>
-              <div class="swatch" style="background:#ff4785" data-color="#ff4785" title="Pink"></div>
-              <div class="swatch" style="background:#1ea7fd" data-color="#1ea7fd" title="Blue"></div>
-              <div class="swatch" style="background:#00d063" data-color="#00d063" title="Green"></div>
-              <div class="swatch" style="background:#ff7e33" data-color="#ff7e33" title="Orange"></div>
-              <div class="swatch" style="background:#FFEB3B" data-color="#FFEB3B" title="Yellow"></div>
-              <input type="color" id="colorPick" value="#ffffff" class="swatch" style="padding:2px" title="Custom">
-            </div>
+      <!-- Layout & Orientation (Both Modes) -->
+      <section class="sidebar-section border-t-2 border-line-muted pt-3 space-y-2.5">
+        <div>
+          <label class="section-label">
+            <i data-lucide="layout-grid" class="inline w-3.5 h-3.5 mr-1 text-green-ink"></i>Page Layout
+          </label>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" class="layout-btn btn-chunky bg-surface-muted text-ink py-1.5 px-1 rounded-xl text-[10px] active" data-layout="overlay">Overlay</button>
+            <button type="button" class="layout-btn btn-chunky bg-surface-muted text-ink py-1.5 px-1 rounded-xl text-[10px]" data-layout="separated">Cut-Out</button>
+            <button type="button" class="layout-btn btn-chunky bg-surface-muted text-ink py-1.5 px-1 rounded-xl text-[10px]" data-layout="scrambled">Scrambled</button>
           </div>
-
-          <div>
+          <div id="gapRow" class="mt-2 hidden">
             <div class="flex justify-between mb-1">
-              <span class="text-xs font-bold text-ink-muted">Line Width</span>
-              <span id="widthLbl" class="font-heading text-sm font-bold text-orange-ink">2px</span>
+              <span class="text-[11px] font-bold text-ink-muted">Piece Spacing</span>
+              <span id="gapLbl" class="font-heading text-xs font-bold text-orange-ink">14px</span>
             </div>
-            <input type="range" id="widthR" min="1" max="12" value="2">
+            <input type="range" id="gapR" min="4" max="36" value="14" aria-label="Piece spacing">
           </div>
+        </div>
 
-          <div>
-            <div class="flex justify-between mb-1">
-              <span class="text-xs font-bold text-ink-muted">Opacity</span>
-              <span id="opacLbl" class="font-heading text-sm font-bold text-orange-ink">100%</span>
-            </div>
-            <input type="range" id="opacR" min="5" max="100" value="100">
-          </div>
-
-          <div>
-            <div class="flex justify-between mb-1">
-              <span class="text-xs font-bold text-ink-muted">Cut Depth</span>
-              <span id="depthLbl" class="font-heading text-sm font-bold text-orange-ink">50%</span>
-            </div>
-            <input type="range" id="depthR" min="10" max="100" value="50">
-          </div>
-
-          <div id="freqRow">
-            <div class="flex justify-between mb-1">
-              <span class="text-xs font-bold text-ink-muted">Frequency</span>
-              <span id="freqLbl" class="font-heading text-sm font-bold text-orange-ink">3</span>
-            </div>
-            <input type="range" id="freqR" min="1" max="8" value="3">
+        <div>
+          <label class="section-label">
+            <i data-lucide="printer" class="inline w-3.5 h-3.5 mr-1 text-blue-ink"></i>Orientation
+          </label>
+          <div class="flex gap-1.5">
+            <button id="orientPortrait" type="button" data-orient="portrait" aria-pressed="true"
+              class="btn-chunky flex-1 bg-surface-muted text-ink py-1.5 rounded-xl text-[11px] flex items-center justify-center gap-1.5 active">
+              <svg width="13" height="16" viewBox="0 0 18 24" fill="none" class="shrink-0" aria-hidden="true"><rect x="1" y="1" width="16" height="22" rx="2" stroke="currentColor" stroke-width="2.2"/></svg>
+              Portrait
+            </button>
+            <button id="orientLandscape" type="button" data-orient="landscape" aria-pressed="false"
+              class="btn-chunky flex-1 bg-surface-muted text-ink py-1.5 rounded-xl text-[11px] flex items-center justify-center gap-1.5">
+              <svg width="16" height="13" viewBox="0 0 24 18" fill="none" class="shrink-0" aria-hidden="true"><rect x="1" y="1" width="22" height="16" rx="2" stroke="currentColor" stroke-width="2.2"/></svg>
+              Landscape
+            </button>
           </div>
         </div>
       </section>
 
-      <!-- Print Settings -->
-      <section class="border-t-2 border-line-muted pt-4">
-        <label class="section-label"><i data-lucide="printer" class="inline w-3.5 h-3.5 mr-1 text-blue-ink"></i>Orientation</label>
-        <div class="flex gap-2">
-          <button id="orientPortrait" data-orient="portrait"
-            class="btn-chunky flex-1 bg-surface-muted text-ink py-2 rounded-xl text-xs flex items-center justify-center gap-2 active">
-            <svg width="14" height="18" viewBox="0 0 18 24" fill="none" style="flex-shrink:0"><rect x="1" y="1" width="16" height="22" rx="2" stroke="currentColor" stroke-width="2"/></svg>
-            Portrait
-          </button>
-          <button id="orientLandscape" data-orient="landscape"
-            class="btn-chunky flex-1 bg-surface-muted text-ink py-2 rounded-xl text-xs flex items-center justify-center gap-2">
-            <svg width="18" height="14" viewBox="0 0 24 18" fill="none" style="flex-shrink:0"><rect x="1" y="1" width="22" height="16" rx="2" stroke="currentColor" stroke-width="2"/></svg>
-            Landscape
-          </button>
+      <!-- Custom Mode: Line Appearance -->
+      <section data-mode-only="custom" class="border-t-2 border-line-muted pt-3 space-y-3">
+        <label class="section-label mb-0">
+          <i data-lucide="palette" class="inline w-3.5 h-3.5 mr-1 text-green-ink"></i>Line Appearance
+        </label>
+
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-widest text-ink-muted mb-1.5 block">Cut Line Color</span>
+          <div class="flex flex-wrap gap-1.5 items-center">
+            <button type="button" class="swatch sel" style="background:#ffffff" data-color="#ffffff" title="White" aria-label="White line"></button>
+            <button type="button" class="swatch" style="background:#0f172a" data-color="#0f172a" title="Black" aria-label="Black line"></button>
+            <button type="button" class="swatch" style="background:#ff4785" data-color="#ff4785" title="Pink" aria-label="Pink line"></button>
+            <button type="button" class="swatch" style="background:#1ea7fd" data-color="#1ea7fd" title="Blue" aria-label="Blue line"></button>
+            <button type="button" class="swatch" style="background:#00d063" data-color="#00d063" title="Green" aria-label="Green line"></button>
+            <button type="button" class="swatch" style="background:#ff7e33" data-color="#ff7e33" title="Orange" aria-label="Orange line"></button>
+            <button type="button" class="swatch" style="background:#facc15" data-color="#facc15" title="Yellow" aria-label="Yellow line"></button>
+            <input type="color" id="colorPick" value="#ffffff" class="swatch p-0.5" title="Custom line color" aria-label="Custom line color">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" id="dashSolidBtn" class="dash-btn btn-chunky bg-surface-muted text-ink py-1 rounded-lg text-[10px] active" data-dash="solid">Solid Line</button>
+          <button type="button" id="dashDashedBtn" class="dash-btn btn-chunky bg-surface-muted text-ink py-1 rounded-lg text-[10px]" data-dash="dashed">Dashed Cut</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <label class="toggle-chip">
+            <input type="checkbox" id="haloToggle" checked class="sr-only">
+            <span class="toggle-chip-box"><i data-lucide="contrast" class="w-3.5 h-3.5"></i> Outline Halo</span>
+          </label>
+          <label class="toggle-chip">
+            <input type="checkbox" id="borderToggle" checked class="sr-only">
+            <span class="toggle-chip-box"><i data-lucide="square" class="w-3.5 h-3.5"></i> Trim Border</span>
+          </label>
+        </div>
+
+        <div>
+          <div class="flex justify-between mb-1">
+            <span class="text-xs font-bold text-ink-muted">Line Width</span>
+            <span id="widthLbl" class="font-heading text-xs font-bold text-orange-ink">3px</span>
+          </div>
+          <input type="range" id="widthR" min="1" max="12" value="3" aria-label="Line width">
+        </div>
+
+        <div>
+          <div class="flex justify-between mb-1">
+            <span class="text-xs font-bold text-ink-muted">Line Opacity</span>
+            <span id="opacLbl" class="font-heading text-xs font-bold text-orange-ink">100%</span>
+          </div>
+          <input type="range" id="opacR" min="10" max="100" value="100" aria-label="Line opacity">
+        </div>
+
+        <div>
+          <div class="flex justify-between mb-1">
+            <span class="text-xs font-bold text-ink-muted">Curve Size</span>
+            <span id="depthLbl" class="font-heading text-xs font-bold text-orange-ink">55%</span>
+          </div>
+          <input type="range" id="depthR" min="10" max="100" value="55" aria-label="Curve size">
+        </div>
+
+        <div id="freqRow">
+          <div class="flex justify-between mb-1">
+            <span class="text-xs font-bold text-ink-muted">Wave Count</span>
+            <span id="freqLbl" class="font-heading text-xs font-bold text-orange-ink">3</span>
+          </div>
+          <input type="range" id="freqR" min="1" max="8" value="3" aria-label="Wave count">
+        </div>
+
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-widest text-ink-muted mb-1.5 block">Piece Numbers</span>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" class="label-mode-btn btn-chunky bg-surface-muted text-ink py-1 rounded-lg text-[10px] active" data-labels="none">Off</button>
+            <button type="button" class="label-mode-btn btn-chunky bg-surface-muted text-ink py-1 rounded-lg text-[10px]" data-labels="num">1, 2, 3</button>
+            <button type="button" class="label-mode-btn btn-chunky bg-surface-muted text-ink py-1 rounded-lg text-[10px]" data-labels="grid">A1, B2</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Custom Mode: Sheet Header & Print Options -->
+      <section data-mode-only="custom" class="border-t-2 border-line-muted pt-3 space-y-2.5">
+        <label class="section-label mb-0">
+          <i data-lucide="file-text" class="inline w-3.5 h-3.5 mr-1 text-pink-ink"></i>Worksheet Header
+        </label>
+        <div>
+          <label for="sheetTitle" class="text-[10px] font-bold uppercase tracking-wider text-ink-muted block mb-1">Title</label>
+          <input id="sheetTitle" type="text" value="" placeholder="Classroom Puzzle"
+            class="input-chunky text-xs py-2 px-3">
+        </div>
+        <div>
+          <label for="sheetSubtitle" class="text-[10px] font-bold uppercase tracking-wider text-ink-muted block mb-1">Instructions</label>
+          <input id="sheetSubtitle" type="text" value="" placeholder="Cut along the lines and solve the picture."
+            class="input-chunky text-xs py-2 px-3">
+        </div>
+        <div>
+          <div class="flex justify-between items-center mb-1">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-ink-muted">Text &amp; Label Size</span>
+            <span id="fontSizeLbl" class="font-mono text-[10px] font-bold text-blue-ink">Medium</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" class="header-size-btn btn-chunky bg-surface-muted text-ink py-1 rounded-lg text-[10px]" data-header-size="sm">Small</button>
+            <button type="button" class="header-size-btn btn-chunky bg-surface-muted text-ink py-1 rounded-lg text-[10px] active" data-header-size="md">Medium</button>
+            <button type="button" class="header-size-btn btn-chunky bg-surface-muted text-ink py-1 rounded-lg text-[10px]" data-header-size="lg">Large</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <label class="toggle-chip">
+            <input type="checkbox" id="showHeaderToggle" class="sr-only">
+            <span class="toggle-chip-box">Show Header</span>
+          </label>
+          <label class="toggle-chip">
+            <input type="checkbox" id="showNameDateToggle" checked class="sr-only">
+            <span class="toggle-chip-box">Name &amp; Date</span>
+          </label>
+          <label class="toggle-chip">
+            <input type="checkbox" id="showFooterToggle" class="sr-only">
+            <span class="toggle-chip-box">Footer Mark</span>
+          </label>
+          <label class="toggle-chip">
+            <input type="checkbox" id="showAnswerKeyToggle" class="sr-only">
+            <span class="toggle-chip-box">Answer Key</span>
+          </label>
+        </div>
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-ink-muted mb-1 block">Picture Fit</span>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" class="fit-btn btn-chunky bg-surface-muted text-ink py-1 rounded-lg text-[10px] active" data-fit="contain">Keep Full Pic</button>
+            <button type="button" class="fit-btn btn-chunky bg-surface-muted text-ink py-1 rounded-lg text-[10px]" data-fit="cover">Fill Whole Page</button>
+          </div>
         </div>
       </section>
 
     </div><!-- /scrollable -->
 
     <!-- Bottom Actions -->
-    <div class="mt-4 pt-4 border-t-2 border-line space-y-2">
-      <button id="shuffleBtn"
-        class="btn-chunky w-full bg-orange text-on-orange py-3 rounded-xl text-sm flex items-center justify-center gap-2">
-        <i data-lucide="shuffle" class="w-4 h-4"></i> Shuffle Tabs
+    <div class="mt-3 pt-3 border-t-2 border-line space-y-1.5 shrink-0">
+      <button id="shuffleBtn" type="button"
+        class="btn-chunky w-full bg-orange text-on-orange py-2.5 rounded-xl text-xs flex items-center justify-center gap-2">
+        <i data-lucide="shuffle" class="w-4 h-4"></i> Shuffle Cuts
       </button>
-      <div class="grid grid-cols-2 gap-2">
-        <button id="downloadBtn"
-          class="btn-chunky bg-green text-on-green py-3 rounded-xl text-sm flex items-center justify-center gap-1">
+      <div class="grid grid-cols-2 gap-1.5">
+        <button id="downloadBtn" type="button"
+          class="btn-chunky bg-green text-on-green py-2.5 rounded-xl text-xs flex items-center justify-center gap-1">
           <i data-lucide="image" class="w-4 h-4"></i> PNG
         </button>
-        <button id="printBtn"
-          class="btn-chunky bg-blue text-on-blue py-3 rounded-xl text-sm flex items-center justify-center gap-1">
-          <i data-lucide="printer" class="w-4 h-4"></i> Print
+        <button id="printBtn" type="button"
+          class="btn-chunky bg-blue text-on-blue py-2.5 rounded-xl text-xs flex items-center justify-center gap-1">
+          <i data-lucide="printer" class="w-4 h-4"></i> <span id="printBtnLabel">Print</span>
         </button>
       </div>
     </div>
@@ -242,24 +418,140 @@
   </aside>
 
   <!-- ── PREVIEW AREA ────────────────────────────────────────────────────── -->
-  <main class="preview-area no-print">
+  <main id="previewArea" class="preview-area no-print">
+
+    <!-- Top-Left Sidebar Toggle -->
+    <button id="sidebarToggleBtn" type="button" aria-label="Toggle controls panel" title="Hide or show controls"
+      class="stage-float-btn absolute top-3 left-3 z-40">
+      <i data-lucide="panel-left-close" id="sidebarToggleIcon" class="w-4 h-4"></i>
+    </button>
+
+    <!-- Quick / Custom Mode Pill (shared styling from klasskit-print.css) -->
+    <div id="ws-qc-pill" class="no-print" role="tablist" aria-label="Editor mode">
+      <button type="button" id="qc-btn-quick" class="ws-qc-btn active" role="tab" aria-selected="true">
+        <i data-lucide="zap"></i> Quick
+      </button>
+      <button type="button" id="qc-btn-custom" class="ws-qc-btn" role="tab" aria-selected="false">
+        <i data-lucide="sliders-horizontal"></i> Custom
+      </button>
+    </div>
+
+    <!-- Top-Right Action Chips -->
+    <div class="absolute top-3 right-3 z-40 flex items-center gap-1.5">
+      <button id="tryPuzzleBtn" type="button" title="Test and solve this puzzle live on screen"
+        class="btn-chunky bg-card text-ink px-3 py-1.5 rounded-xl text-[11px] flex items-center gap-1.5">
+        <i data-lucide="puzzle" class="w-3.5 h-3.5 text-pink-ink"></i>
+        <span id="tryPuzzleBtnLbl">Try Puzzle</span>
+      </button>
+    </div>
 
     <!-- Empty state -->
-    <div id="empty" class="flex flex-col items-center justify-center text-center p-10">
-      <div class="w-28 h-28 rounded-3xl border-4 border-line-muted bg-surface-muted flex items-center justify-center mb-6">
-        <i data-lucide="image" class="w-14 h-14 text-ink-muted opacity-40"></i>
+    <div id="empty" class="flex flex-col items-center justify-center text-center p-8 max-w-md">
+      <div class="w-24 h-24 rounded-3xl border-4 border-line-muted bg-card shadow-hard-md flex items-center justify-center mb-5">
+        <i data-lucide="scissors" class="w-11 h-11 text-pink-ink"></i>
       </div>
-      <p class="font-heading text-3xl text-ink-muted uppercase tracking-tight">Upload an image</p>
-      <p class="text-sm text-ink-muted opacity-75 mt-2 font-bold">Your puzzle template will appear here</p>
+      <h2 class="font-heading text-3xl text-ink uppercase tracking-tight">Ready to Build a Puzzle</h2>
+      <p class="text-sm text-ink-muted mt-2 font-bold">Upload your own picture, paste vocab cards, or load a ready-to-print sample pack.</p>
+      <div class="flex flex-wrap items-center justify-center gap-2.5 mt-5">
+        <button id="emptyUploadBtn" type="button" class="btn-chunky bg-blue text-on-blue px-4 py-2.5 rounded-xl text-xs">
+          <i data-lucide="upload-cloud" class="w-4 h-4"></i> Upload Picture
+        </button>
+        <button id="emptyExampleBtn" type="button" class="btn-chunky bg-green text-on-green px-4 py-2.5 rounded-xl text-xs">
+          <i data-lucide="sparkles" class="w-4 h-4"></i> Load Example Set
+        </button>
+        <button id="emptyPasteBtn" type="button" class="btn-chunky bg-pink text-on-pink px-4 py-2.5 rounded-xl text-xs">
+          <i data-lucide="file-up" class="w-4 h-4"></i> Paste Cards
+        </button>
+      </div>
     </div>
 
-    <!-- Canvas -->
-    <div id="canvasWrap" class="hidden items-center justify-center" style="padding:24px;width:100%;height:100%">
-      <canvas id="canvas"></canvas>
+    <!-- Live Worksheet / Puzzle Preview -->
+    <div id="canvasWrap" class="hidden stage-content items-center justify-center">
+      <div id="sheetFrame" class="sheet-frame" data-orient="portrait" data-header-size="md">
+        <div id="previewHeader" class="kk-print-header sheet-header hidden">
+          <div class="kk-print-title">
+            <h2 id="previewTitle">Classroom Puzzle</h2>
+            <p id="previewSubtitle">Cut along the lines and solve the picture.</p>
+            <span id="previewBadge" class="kk-print-badge kk-badge-pink">16 Pieces</span>
+          </div>
+          <div id="previewMeta" class="kk-print-meta">
+            <div class="kk-meta-line"><span>Name:</span><span class="kk-line"></span></div>
+            <div class="kk-meta-line"><span>Date:</span><span class="kk-line"></span></div>
+          </div>
+        </div>
+
+        <div id="canvasStage" class="canvas-stage">
+          <canvas id="canvas"></canvas>
+          <img id="answerKeyThumb" alt="Answer key preview" class="answer-key-thumb hidden" />
+        </div>
+
+        <div id="previewFooter" class="kk-print-brand-footer sheet-footer hidden">
+          <span id="previewFooterNote" class="kk-print-footer-note">Page 1 of 1 · Cut along the lines</span>
+          <span class="kk-print-brand-mark">Made with <strong>KlassKit</strong></span>
+        </div>
+      </div>
     </div>
 
-    <!-- Size label -->
-    <span id="sizeLbl" class="absolute bottom-3 right-4 text-[10px] font-bold text-ink-muted font-mono pointer-events-none"></span>
+    <!-- Interactive Classroom Warm-Up ("Try Puzzle") Stage -->
+    <div id="playWrap" class="hidden play-stage">
+      <div class="play-canvas-shell">
+        <canvas id="playCanvas" aria-label="Interactive scrambled puzzle board"></canvas>
+        <div id="playHintOverlay" class="play-hint-overlay hidden">
+          <img id="playHintImg" alt="Reference image hint" />
+        </div>
+        <div id="playWinOverlay" class="play-win-overlay hidden">
+          <div class="play-win-card">
+            <div class="text-4xl mb-1">🎉</div>
+            <h2 class="font-heading text-3xl text-ink uppercase tracking-tight">Puzzle Solved!</h2>
+            <p id="playWinStats" class="text-sm font-bold text-ink-muted mt-1 font-mono">0 moves · 00:00</p>
+            <div class="flex flex-wrap items-center justify-center gap-2 mt-4">
+              <button id="playAgainBtn" type="button" class="btn-chunky bg-green text-on-green px-4 py-2 rounded-xl text-xs">
+                <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Play Again
+              </button>
+              <button id="playWinPrintBtn" type="button" class="btn-chunky bg-blue text-on-blue px-4 py-2 rounded-xl text-xs">
+                <i data-lucide="printer" class="w-4 h-4"></i> Print This Puzzle
+              </button>
+              <button id="playWinEditBtn" type="button" class="btn-chunky bg-card text-ink px-4 py-2 rounded-xl text-xs">
+                <i data-lucide="pencil" class="w-4 h-4"></i> Back to Edit
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compact Play HUD -->
+      <div class="play-hud">
+        <div class="play-stat">
+          <span class="text-ink-muted">Moves</span>
+          <strong id="playMoves" class="font-mono text-ink">0</strong>
+        </div>
+        <div class="play-stat">
+          <span class="text-ink-muted">Time</span>
+          <strong id="playTimer" class="font-mono text-ink">00:00</strong>
+        </div>
+        <div class="play-stat hidden sm:flex">
+          <span class="text-ink-muted">Matched</span>
+          <strong id="playProgress" class="font-mono text-green-ink">0/0</strong>
+        </div>
+        <div class="h-5 w-px bg-line-muted"></div>
+        <button id="playHintBtn" type="button" class="hud-btn" title="Peek at the solved picture">
+          <i data-lucide="eye" class="w-3.5 h-3.5"></i> Peek
+        </button>
+        <button id="playReshuffleBtn" type="button" class="hud-btn" title="Scramble pieces again">
+          <i data-lucide="shuffle" class="w-3.5 h-3.5"></i> Mix Up
+        </button>
+        <button id="playMuteBtn" type="button" class="hud-btn" title="Toggle sound effects" aria-label="Toggle sound effects">
+          <i data-lucide="volume-2" id="playMuteIcon" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom Stage Status Pill -->
+    <div id="stageStatusBar" class="stage-status-bar">
+      <span id="sizeLbl" class="font-mono text-[10px] font-bold text-ink-muted">No picture loaded</span>
+      <span class="hidden sm:inline text-line-muted">·</span>
+      <span id="layoutStatusLbl" class="hidden sm:inline font-mono text-[10px] font-bold text-ink-muted">Portrait · Overlay</span>
+    </div>
 
   </main>
 
