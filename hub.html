@@ -228,6 +228,10 @@
           <i data-lucide="bug" class="w-4 h-4"></i>
           Send Feedback
         </button>
+        <button type="button" data-action="openUserReview" class="hub-review-btn btn-chunky w-full py-3 bg-card text-ink rounded-xl text-xs gap-2">
+          <i data-lucide="star" class="w-4 h-4 text-orange-ink" aria-hidden="true"></i>
+          <span>Leave a Review</span>
+        </button>
       </div>
     </nav>
 
@@ -376,6 +380,11 @@
           class="hidden md:flex w-10 h-10 bg-surface-muted rounded-lg items-center justify-center hover:brightness-95 dark:hover:brightness-110 transition-colors border-2 border-transparent hover:border-line group"
           title="Send Feedback">
           <i data-lucide="bug" class="w-5 h-5 text-ink-muted group-hover:text-orange-ink group-hover:animate-bounce transition-colors" aria-hidden="true"></i>
+        </button>
+        <button id="hub-review-btn" type="button" data-action="openUserReview" aria-label="Leave a Review"
+          class="hub-review-btn hidden md:flex w-10 h-10 bg-surface-muted rounded-lg items-center justify-center hover:brightness-95 dark:hover:brightness-110 transition-colors border-2 border-transparent hover:border-line group"
+          title="Leave a Review">
+          <i data-lucide="star" class="w-5 h-5 text-ink-muted group-hover:text-orange-ink transition-colors" aria-hidden="true"></i>
         </button>
         <button onclick="HistoryManager.openUI()" id="history-btn" aria-label="View Tab History"
           class="hidden md:flex w-10 h-10 bg-surface-muted rounded-lg items-center justify-center hover:brightness-95 dark:hover:brightness-110 transition-colors border-2 border-transparent hover:border-line group"
@@ -1343,23 +1352,23 @@
         <div class="text-center">
           <div id="user-review-stars" role="radiogroup" aria-label="Rate KlassKit from 1 to 5 stars"
             class="inline-flex items-center justify-center gap-2 sm:gap-3">
-            <button type="button" role="radio" aria-checked="false" aria-label="1 star — Needs work" data-star="1"
+            <button type="button" role="radio" aria-checked="false" aria-label="1 star — Needs work" data-star="1" tabindex="0"
               class="review-star-btn focus-ring p-1.5 rounded-xl border-2 border-transparent hover:border-line-muted hover:bg-surface-muted transition-all text-ink-muted/40">
               <i data-lucide="star" class="w-8 h-8 sm:w-9 sm:h-9 pointer-events-none" aria-hidden="true"></i>
             </button>
-            <button type="button" role="radio" aria-checked="false" aria-label="2 stars — Fair" data-star="2"
+            <button type="button" role="radio" aria-checked="false" aria-label="2 stars — Fair" data-star="2" tabindex="-1"
               class="review-star-btn focus-ring p-1.5 rounded-xl border-2 border-transparent hover:border-line-muted hover:bg-surface-muted transition-all text-ink-muted/40">
               <i data-lucide="star" class="w-8 h-8 sm:w-9 sm:h-9 pointer-events-none" aria-hidden="true"></i>
             </button>
-            <button type="button" role="radio" aria-checked="false" aria-label="3 stars — Good" data-star="3"
+            <button type="button" role="radio" aria-checked="false" aria-label="3 stars — Good" data-star="3" tabindex="-1"
               class="review-star-btn focus-ring p-1.5 rounded-xl border-2 border-transparent hover:border-line-muted hover:bg-surface-muted transition-all text-ink-muted/40">
               <i data-lucide="star" class="w-8 h-8 sm:w-9 sm:h-9 pointer-events-none" aria-hidden="true"></i>
             </button>
-            <button type="button" role="radio" aria-checked="false" aria-label="4 stars — Great" data-star="4"
+            <button type="button" role="radio" aria-checked="false" aria-label="4 stars — Great" data-star="4" tabindex="-1"
               class="review-star-btn focus-ring p-1.5 rounded-xl border-2 border-transparent hover:border-line-muted hover:bg-surface-muted transition-all text-ink-muted/40">
               <i data-lucide="star" class="w-8 h-8 sm:w-9 sm:h-9 pointer-events-none" aria-hidden="true"></i>
             </button>
-            <button type="button" role="radio" aria-checked="false" aria-label="5 stars — Love it!" data-star="5"
+            <button type="button" role="radio" aria-checked="false" aria-label="5 stars — Love it!" data-star="5" tabindex="-1"
               class="review-star-btn focus-ring p-1.5 rounded-xl border-2 border-transparent hover:border-line-muted hover:bg-surface-muted transition-all text-ink-muted/40">
               <i data-lucide="star" class="w-8 h-8 sm:w-9 sm:h-9 pointer-events-none" aria-hidden="true"></i>
             </button>

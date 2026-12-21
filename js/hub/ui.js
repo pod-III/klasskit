@@ -526,23 +526,72 @@ const UserReviewPrompt = {
   _timerId: null,
 
   _userId: null,
+  _status: null, // null | 'submitted' | 'dismissed'
+  _openedManually: false,
 
   _storageKey() {
     return this._userId ? `${this.STORAGE_KEY}_${this._userId}` : this.STORAGE_KEY;
   },
 
-  _isDoneLocally() {
+  _getLocalState() {
     try {
-      return localStorage.getItem(this._storageKey()) === '1';
+      const val = localStorage.getItem(this._storageKey());
+      if (val === 'submitted' || val === 'dismissed') return val;
+      if (val === '1') return 'done';
+      return null;
     } catch (_) {
-      return false;
+      return null;
     }
   },
 
-  _markDoneLocally() {
+  _isDoneLocally() {
+    return this._getLocalState() !== null;
+  },
+
+  _markDoneLocally(state = 'dismissed') {
     try {
-      localStorage.setItem(this._storageKey(), '1');
+      const value = state === 'submitted' ? 'submitted' : 'dismissed';
+      localStorage.setItem(this._storageKey(), value);
     } catch (_) { /* ignore storage quota */ }
+  },
+
+  async _ensureUser() {
+    if (typeof isSandbox === 'function' && isSandbox()) return null;
+    if (typeof getUser !== 'function') return null;
+    const user = await getUser();
+    if (!user || user.is_sandbox) return null;
+    this._userId = user.id || null;
+    return user;
+  },
+
+  _syncHeaderButton() {
+    const submitted = this._status === 'submitted';
+    document.querySelectorAll('.hub-review-btn').forEach((btn) => {
+      const label = submitted ? 'Review submitted — Thank you!' : 'Leave a Review';
+      btn.setAttribute('title', label);
+      btn.setAttribute('aria-label', label);
+      const icon = btn.querySelector('svg, i');
+      if (icon) {
+        icon.classList.toggle('text-orange', submitted);
+        icon.classList.toggle('text-ink-muted', !submitted && btn.id === 'hub-review-btn');
+        if (icon.tagName && icon.tagName.toLowerCase() === 'svg') {
+          icon.setAttribute('fill', submitted ? 'currentColor' : 'none');
+        }
+      }
+      const span = btn.querySelector('span');
+      if (span) span.textContent = submitted ? 'Review Sent' : 'Leave a Review';
+    });
+  },
+
+  _computeAppsUsedCount(cloudCount = 0) {
+    const safeCloud = Math.max(0, Number(cloudCount) || 0);
+    if (typeof HistoryManager !== 'undefined' && HistoryManager.historyMap.size === 0) {
+      HistoryManager.loadLocalHistory?.();
+    }
+    const localCount = (typeof HistoryManager !== 'undefined' && HistoryManager.historyMap)
+      ? HistoryManager.historyMap.size
+      : 0;
+    return Math.max(safeCloud, localCount);
   },
 
   _isAnyBlockingModalOpen() {
@@ -564,29 +613,34 @@ const UserReviewPrompt = {
     if (typeof getMyReviewStatus !== 'function') return;
 
     try {
-      const user = await (typeof getUser === 'function' ? getUser() : null);
-      if (!user || user.is_sandbox) return;
-      this._userId = user.id || null;
+      const user = await this._ensureUser();
+      if (!user) return;
 
-      if (this._isDoneLocally()) return;
+      const localState = this._getLocalState();
+      if (localState === 'submitted' || localState === 'dismissed') {
+        this._status = localState;
+        this._syncHeaderButton();
+        return;
+      }
+      if (localState === 'done') {
+        this._syncHeaderButton();
+        return;
+      }
 
       const res = await getMyReviewStatus();
       if (!res || res.status === 'unauthenticated') return;
 
       if (res.status === 'submitted' || res.status === 'dismissed') {
-        this._markDoneLocally();
+        this._status = res.status;
+        this._markDoneLocally(res.status);
+        this._syncHeaderButton();
         return;
       }
 
-      const cloudCount = Math.max(0, Number(res.cloud_apps_count) || 0);
-      if (typeof HistoryManager !== 'undefined' && HistoryManager.historyMap.size === 0) {
-        HistoryManager.loadLocalHistory?.();
+      if (typeof HistoryManager !== 'undefined' && HistoryManager._initPromise) {
+        await HistoryManager._initPromise.catch(() => {});
       }
-      const localCount = (typeof HistoryManager !== 'undefined' && HistoryManager.historyMap)
-        ? HistoryManager.historyMap.size
-        : 0;
-
-      this._appsUsedCount = Math.max(cloudCount, localCount);
+      this._appsUsedCount = this._computeAppsUsedCount(res.cloud_apps_count);
       if (this._appsUsedCount <= this.MIN_APPS_EXCLUSIVE) return;
 
       this._scheduleOpen();
@@ -595,16 +649,19 @@ const UserReviewPrompt = {
     }
   },
 
-  _scheduleOpen(delayMs = this.OPEN_DELAY_MS) {
+  _scheduleOpen(delayMs = this.OPEN_DELAY_MS, retriesLeft = 3) {
     if (this._timerId) clearTimeout(this._timerId);
     this._timerId = setTimeout(() => {
       this._timerId = null;
       if (this._isDoneLocally()) return;
+      if (this._status === 'submitted' || this._status === 'dismissed') return;
       if (this._isAnyBlockingModalOpen()) {
-        // Retry once later in case the user quickly closed a modal on boot
+        if (retriesLeft > 0) {
+          this._scheduleOpen(10000, retriesLeft - 1);
+        }
         return;
       }
-      this.open();
+      this.open({ manual: false });
     }, delayMs);
   },
 
@@ -613,6 +670,27 @@ const UserReviewPrompt = {
     const modal = document.getElementById('user-review-modal');
     if (!modal) return;
     this._bound = true;
+
+    // Focus trap inside modal dialog
+    modal.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab' || modal.classList.contains('hidden')) return;
+      const focusable = Array.from(modal.querySelectorAll(
+        'button:not([disabled]), textarea:not([disabled]), input:not([disabled]), a[href], select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )).filter((el) => el.offsetParent !== null && !el.closest('[aria-hidden="true"]'));
+      if (focusable.length === 0) return;
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey) {
+        if (document.activeElement === first || !modal.contains(document.activeElement)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (document.activeElement === last || !modal.contains(document.activeElement)) {
+        e.preventDefault();
+        first.focus();
+      }
+    });
 
     const starsWrap = document.getElementById('user-review-stars');
     if (starsWrap) {
@@ -635,12 +713,18 @@ const UserReviewPrompt = {
       });
 
       starsWrap.addEventListener('keydown', (e) => {
-        const keys = ['ArrowRight', 'ArrowUp', 'ArrowLeft', 'ArrowDown'];
-        if (!keys.includes(e.key)) return;
+        let next = null;
+        if (e.key === 'Home') {
+          next = 1;
+        } else if (e.key === 'End') {
+          next = 5;
+        } else if (['ArrowRight', 'ArrowUp', 'ArrowLeft', 'ArrowDown'].includes(e.key)) {
+          const delta = (e.key === 'ArrowRight' || e.key === 'ArrowUp') ? 1 : -1;
+          const base = this._selectedRating || (delta > 0 ? 0 : 6);
+          next = Math.min(5, Math.max(1, base + delta));
+        }
+        if (next === null) return;
         e.preventDefault();
-        const delta = (e.key === 'ArrowRight' || e.key === 'ArrowUp') ? 1 : -1;
-        const base = this._selectedRating || (delta > 0 ? 0 : 6);
-        const next = Math.min(5, Math.max(1, base + delta));
         this.setRating(next);
         starsWrap.querySelector(`button[data-star="${next}"]`)?.focus();
       });
@@ -671,12 +755,14 @@ const UserReviewPrompt = {
 
   _renderStars() {
     const active = this._hoveredRating || this._selectedRating;
+    const tabTarget = this._selectedRating || 1;
     const starsWrap = document.getElementById('user-review-stars');
     if (starsWrap) {
       starsWrap.querySelectorAll('button[data-star]').forEach((btn) => {
         const val = Number(btn.dataset.star);
         const lit = val <= active;
         btn.setAttribute('aria-checked', String(val === this._selectedRating));
+        btn.setAttribute('tabindex', val === tabTarget ? '0' : '-1');
         btn.classList.toggle('text-orange', lit);
         btn.classList.toggle('text-ink-muted/40', !lit);
         const svg = btn.querySelector('svg');
@@ -698,10 +784,56 @@ const UserReviewPrompt = {
     errEl.classList.toggle('hidden', !msg);
   },
 
-  open() {
+  async openManual() {
+    if (typeof MobileUI !== 'undefined') MobileUI.closeSidebar();
+    if (typeof AudioEngine !== 'undefined' && AudioEngine.click) {
+      AudioEngine.click();
+    }
+
+    const user = await this._ensureUser();
+    if (!user) {
+      UI.showToast('Please sign in to leave a review.', 'warning');
+      return;
+    }
+
+    if (this._timerId) {
+      clearTimeout(this._timerId);
+      this._timerId = null;
+    }
+
+    if (this._status === null && typeof getMyReviewStatus === 'function') {
+      try {
+        const res = await getMyReviewStatus();
+        if (res?.status === 'submitted' || res?.status === 'dismissed') {
+          this._status = res.status;
+          this._markDoneLocally(res.status);
+          this._syncHeaderButton();
+        }
+        this._appsUsedCount = Math.max(this._appsUsedCount, this._computeAppsUsedCount(res?.cloud_apps_count));
+      } catch (err) {
+        console.warn('[UserReviewPrompt] Status check failed:', err);
+      }
+    } else if (this._appsUsedCount === 0) {
+      this._appsUsedCount = this._computeAppsUsedCount(0);
+    }
+
+    if (this._status === 'submitted') {
+      this._syncHeaderButton();
+      UI.showToast("Thanks! You've already submitted your review.", 'info');
+      return;
+    }
+
+    this.open({ manual: true });
+  },
+
+  open({ manual = false } = {}) {
+    if (!manual && (this._isDoneLocally() || this._status === 'submitted' || this._status === 'dismissed')) {
+      return;
+    }
     const modal = document.getElementById('user-review-modal');
     if (!modal || !modal.classList.contains('hidden')) return;
 
+    this._openedManually = manual;
     this._bindEvents();
     this._selectedRating = 0;
     this._hoveredRating = 0;
@@ -709,8 +841,12 @@ const UserReviewPrompt = {
     this._setError('');
 
     const subtitleEl = document.getElementById('user-review-subtitle');
-    if (subtitleEl && this._appsUsedCount > this.MIN_APPS_EXCLUSIVE) {
-      subtitleEl.textContent = `You've used ${this._appsUsedCount} apps — share a quick rating`;
+    if (subtitleEl) {
+      if (this._appsUsedCount > this.MIN_APPS_EXCLUSIVE) {
+        subtitleEl.textContent = `You've used ${this._appsUsedCount} apps — share a quick rating`;
+      } else {
+        subtitleEl.textContent = 'Share a quick rating for KlassKit';
+      }
     }
 
     const commentEl = document.getElementById('user-review-comment');
@@ -751,14 +887,22 @@ const UserReviewPrompt = {
     }
     if (wasVisible) UI.restoreFocus('user-review-modal');
 
-    this._markDoneLocally();
-    if (typeof dismissUserReviewPrompt === 'function') {
-      try {
-        await dismissUserReviewPrompt(this._appsUsedCount);
-      } catch (err) {
-        console.warn('[UserReviewPrompt] Dismiss sync failed:', err);
+    const alreadyTerminal = this._status === 'submitted' || this._status === 'dismissed';
+    if (!alreadyTerminal) {
+      this._status = 'dismissed';
+      if (!this._userId) {
+        await this._ensureUser().catch(() => null);
+      }
+      this._markDoneLocally('dismissed');
+      if (typeof dismissUserReviewPrompt === 'function') {
+        try {
+          await dismissUserReviewPrompt(this._appsUsedCount);
+        } catch (err) {
+          console.warn('[UserReviewPrompt] Dismiss sync failed:', err);
+        }
       }
     }
+    this._openedManually = false;
   },
 
   async submit() {
@@ -777,18 +921,37 @@ const UserReviewPrompt = {
     const labelEl = submitBtn?.querySelector('span');
 
     this._submitting = true;
+    if (this._timerId) {
+      clearTimeout(this._timerId);
+      this._timerId = null;
+    }
     this._setError('');
     if (submitBtn) submitBtn.disabled = true;
     if (labelEl) labelEl.textContent = 'Submitting…';
 
     try {
-      await submitUserReview({
+      if (!this._userId) {
+        await this._ensureUser().catch(() => null);
+      }
+      const res = await submitUserReview({
         rating: this._selectedRating,
         comment: commentEl ? commentEl.value : '',
         appsUsedCount: this._appsUsedCount
       });
 
-      this._markDoneLocally();
+      if (res && res.recorded === false && res.status === 'dismissed') {
+        console.warn('[UserReviewPrompt] DB rejected upgrading dismissed row. Re-run supabase/sql/phase18_user_reviews.sql.');
+        this._setError('Could not save your review right now. Please try again later.');
+        if (submitBtn) submitBtn.disabled = false;
+        if (labelEl) labelEl.textContent = 'Submit Review';
+        return;
+      }
+
+      this._status = 'submitted';
+      this._markDoneLocally('submitted');
+      this._syncHeaderButton();
+      this._openedManually = false;
+
       const modal = document.getElementById('user-review-modal');
       if (modal) {
         modal.classList.add('hidden');
@@ -798,7 +961,10 @@ const UserReviewPrompt = {
       if (typeof AudioEngine !== 'undefined' && AudioEngine.click) {
         AudioEngine.click();
       }
-      UI.showToast('Thank you for reviewing KlassKit!', 'success');
+      const message = (res && res.recorded === false && res.status === 'submitted')
+        ? "Thanks! You've already submitted your review."
+        : 'Thank you for reviewing KlassKit!';
+      UI.showToast(message, res?.recorded === false ? 'info' : 'success');
     } catch (err) {
       console.warn('[UserReviewPrompt] Submit failed:', err);
       this._setError(err?.message || 'Could not save your review. Please try again.');
@@ -1308,13 +1474,18 @@ const RecentGames = {
 const HistoryManager = {
   historyMap: new Map(), // gameId -> timestamp string
   searchTerm: '',
+  _initPromise: null,
 
-  async init() {
+  init() {
+    if (this._initPromise) return this._initPromise;
     this.loadLocalHistory();
     // Only backfill from legacy user_progress rows once if kk_tab_history isn't in klasskit_hub yet
     if (localStorage.getItem(CONFIG.storageKeys.tabHistory) === null) {
-      await this.syncWithCloud();
+      this._initPromise = this.syncWithCloud();
+    } else {
+      this._initPromise = Promise.resolve();
     }
+    return this._initPromise;
   },
 
   loadLocalHistory() {

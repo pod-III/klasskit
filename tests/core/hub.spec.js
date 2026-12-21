@@ -370,4 +370,164 @@ test.describe('KlassKit Hub & Landing', () => {
 
     errors.assertClean(expect);
   });
+
+  test('header review button opens modal, closing prevents repeat prompts, and manual submit still works', async ({ page }) => {
+    const errors = trackErrors(page);
+    await setupTestEnv(page, {
+      sandbox: false,
+      supabaseSession: {
+        user: { id: 'user-review-1', email: 'teacher@klasskit.fun' },
+      },
+    });
+
+    await page.route('**/@supabase/supabase-js*', (route) => {
+      route.fulfill({
+        status: 200,
+        contentType: 'application/javascript',
+        body: `
+          window.supabase = {
+            createClient: () => {
+              const storeKey = '__kk_test_review_state';
+              const readState = () => {
+                try {
+                  return JSON.parse(sessionStorage.getItem(storeKey) || '{"status":null,"dismissCalls":0,"submitCalls":0}');
+                } catch (_) {
+                  return { status: null, dismissCalls: 0, submitCalls: 0 };
+                }
+              };
+              const writeState = (next) => sessionStorage.setItem(storeKey, JSON.stringify(next));
+              const queryChain = () => {
+                const chain = {
+                  select: () => chain,
+                  insert: () => chain,
+                  update: () => chain,
+                  upsert: () => chain,
+                  delete: () => chain,
+                  eq: () => chain,
+                  neq: () => chain,
+                  in: () => chain,
+                  order: () => chain,
+                  limit: () => chain,
+                  maybeSingle: async () => ({ data: { id: 'user-review-1', role: 'user', display_name: 'Teacher' }, error: null }),
+                  single: async () => ({ data: { id: 'user-review-1', role: 'user', display_name: 'Teacher' }, error: null }),
+                  then: (resolve, reject) => Promise.resolve({ data: [], error: null }).then(resolve, reject),
+                };
+                return chain;
+              };
+              return {
+                auth: {
+                  getSession: async () => ({ data: { session: { user: { id: 'user-review-1', email: 'teacher@klasskit.fun' } } } }),
+                  getUser: async () => ({ data: { user: { id: 'user-review-1', email: 'teacher@klasskit.fun' } } }),
+                  onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+                  signOut: async () => ({ error: null }),
+                },
+                from: () => queryChain(),
+                rpc: async (fn, args) => {
+                  const s = readState();
+                  if (fn === 'get_my_review_status') {
+                    return { data: { status: s.status, cloud_apps_count: 18 }, error: null };
+                  }
+                  if (fn === 'dismiss_user_review_prompt') {
+                    s.dismissCalls += 1;
+                    if (!s.status) s.status = 'dismissed';
+                    writeState(s);
+                    return { data: { recorded: true, status: s.status }, error: null };
+                  }
+                  if (fn === 'submit_user_review') {
+                    s.submitCalls += 1;
+                    const alreadySubmitted = s.status === 'submitted';
+                    s.status = 'submitted';
+                    s.lastRating = args?.p_rating;
+                    s.lastComment = args?.p_comment;
+                    writeState(s);
+                    return { data: { recorded: !alreadySubmitted, status: 'submitted' }, error: null };
+                  }
+                  return { data: null, error: null };
+                },
+                storage: {
+                  from: () => ({
+                    upload: async () => ({ data: null, error: null }),
+                    createSignedUrl: async () => ({ data: null, error: null }),
+                    list: async () => ({ data: [], error: null }),
+                    remove: async () => ({ data: [], error: null }),
+                  }),
+                },
+              };
+            },
+          };
+        `,
+      });
+    });
+
+    await page.goto('/hub.html', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#hub-loading-state')).toBeHidden({ timeout: 30000 });
+
+    const reviewBtn = page.locator('#hub-review-btn');
+    await expect(reviewBtn).toBeVisible();
+    await expect(reviewBtn).toHaveAttribute('aria-label', 'Leave a Review');
+
+    // Open manually from the header and close it — should persist dismissal
+    await reviewBtn.click();
+    const modal = page.locator('#user-review-modal');
+    await expect(modal).toBeVisible();
+    await modal.locator('[data-action="closeUserReview"]').last().click();
+    await expect(modal).toBeHidden();
+
+    const stored = await page.evaluate(() => localStorage.getItem('kk_review_prompt_done_user-review-1'));
+    expect(stored).toBe('dismissed');
+
+    // Reloading with 18 apps used should NOT auto-prompt again
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#hub-loading-state')).toBeHidden({ timeout: 30000 });
+    await page.waitForTimeout(3000);
+    await expect(modal).toBeHidden();
+
+    // Clicking the header Review button still allows submitting after a prior dismiss
+    await reviewBtn.click();
+    await expect(modal).toBeVisible();
+
+    // Roving tabindex + Home/End keyboard navigation on star radiogroup
+    const star1 = modal.locator('button[data-star="1"]');
+    const star2 = modal.locator('button[data-star="2"]');
+    const star5 = modal.locator('button[data-star="5"]');
+    await expect(star1).toHaveAttribute('tabindex', '0');
+    await expect(star2).toHaveAttribute('tabindex', '-1');
+    await star1.focus();
+    await page.keyboard.press('End');
+    await expect(star5).toBeFocused();
+    await expect(star5).toHaveAttribute('tabindex', '0');
+    await expect(star1).toHaveAttribute('tabindex', '-1');
+    await page.keyboard.press('Home');
+    await expect(star1).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(star5).toBeFocused();
+
+    // Focus trap keeps Tab inside modal (Submit -> Close X)
+    const submitBtn = modal.locator('#user-review-submit');
+    const closeIconBtn = modal.locator('button[aria-label="Close review pop-up"]');
+    await submitBtn.focus();
+    await page.keyboard.press('Tab');
+    await expect(closeIconBtn).toBeFocused();
+
+    await modal.locator('#user-review-comment').fill('Super helpful for ESL lessons!');
+    await submitBtn.click();
+    await expect(modal).toBeHidden();
+
+    await expect(reviewBtn).toHaveAttribute('aria-label', 'Review submitted — Thank you!');
+    const finalStored = await page.evaluate(() => localStorage.getItem('kk_review_prompt_done_user-review-1'));
+    expect(finalStored).toBe('submitted');
+
+    // Subsequent click notifies user instead of reopening
+    await reviewBtn.click();
+    await expect(modal).toBeHidden();
+    await expect(page.locator('.toast')).toContainText('already submitted');
+
+    const state = await page.evaluate(() => JSON.parse(sessionStorage.getItem('__kk_test_review_state')));
+    expect(state.dismissCalls).toBe(1);
+    expect(state.submitCalls).toBe(1);
+    expect(state.lastRating).toBe(5);
+    expect(state.lastComment).toBe('Super helpful for ESL lessons!');
+
+    errors.assertClean(expect);
+  });
 });

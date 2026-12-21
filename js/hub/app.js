@@ -686,6 +686,7 @@ const App = {
       openFeedback: () => BugReport.open(),
       openBugReport: () => BugReport.open(),
       closeBugReport: () => BugReport.close(),
+      openUserReview: () => UserReviewPrompt.openManual(),
       closeUserReview: () => UserReviewPrompt.dismiss(),
       submitUserReview: () => UserReviewPrompt.submit(),
       toggleShortcuts: () => ShortcutsModal.toggle(),
