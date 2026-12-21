@@ -28,6 +28,7 @@
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
     <script src="../../../components/bulk-import-modal.js"></script>
     <script src="../../../components/sets-library.js"></script>
+    <script src="../../../components/custom-prompts-print.js"></script>
 
     <!-- Shared KlassKit Styles -->
     <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
@@ -845,6 +846,10 @@
                         <i data-lucide="key-round" class="w-4 h-4"></i> KEY
                     </button>
                 </div>
+                <button id="print-cards-btn" type="button"
+                    class="w-full btn-chunky bg-surface-muted text-blue-ink py-2 rounded-lg text-[11px] border-2 border-line flex items-center justify-center gap-1.5" title="Print prompts as Paper Grass strips, Cut Cards, or Large Sheet">
+                    <i data-lucide="scissors" class="w-3.5 h-3.5"></i> PROMPTS PRINT (CARDS / STRIPS)
+                </button>
             </div>
         </aside>
 
@@ -985,6 +990,7 @@
                 <button type="button" id="ws-dock-custom" class="ws-dock-btn" title="Open Custom settings &amp; control panel"><i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i><span>Settings</span></button>
                 <div class="ws-dock-sep"></div>
                 <button type="button" id="ws-dock-key" class="ws-dock-btn ws-dock-key-btn" aria-pressed="false" title="Print Teacher Answer Key"><i data-lucide="key-round" class="w-3.5 h-3.5"></i><span>Key</span></button>
+                <button type="button" id="ws-dock-cards" class="ws-dock-btn" title="Print Prompts as Cut Cards, Strips, or Large Sheet"><i data-lucide="scissors" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Cards</span></button>
                 <div class="ws-dock-sep"></div>
                 <button type="button" id="ws-dock-print" class="btn-chunky bg-blue text-on-blue px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="printer" class="w-3.5 h-3.5"></i><span>Print</span></button>
             </div>
@@ -2001,6 +2007,32 @@
                 preparePrint(asKey);
                 setTimeout(() => window.print(), 60);
             }
+
+            function openPromptsPrintModal() {
+                if (!window.KlassKitPromptsPrint) return;
+                const promptItems = [];
+                if (Array.isArray(tiles) && tiles.length) {
+                    tiles.forEach((t, i) => {
+                        if (t && t.kind === 'normal' && t.text) {
+                            promptItems.push({ badge: `#${i}`, text: t.text, answer: t.answer || '' });
+                        }
+                    });
+                }
+                const items = promptItems.length
+                    ? promptItems
+                    : parsePrompts(el.input.value).map((p, i) => ({ badge: `#${i + 1}`, text: p.text, answer: p.answer || '' }));
+                const baseTitle = el.customTitle.value.trim() || 'Path Board Game';
+                window.KlassKitPromptsPrint.open({
+                    title: baseTitle,
+                    modalTitle: 'Print Board Prompts',
+                    unitLabelPlural: 'Prompts',
+                    footerNote: `${baseTitle} · Path Board Game`,
+                    items
+                });
+            }
+
+            document.getElementById('print-cards-btn')?.addEventListener('click', openPromptsPrintModal);
+            document.getElementById('ws-dock-cards')?.addEventListener('click', openPromptsPrintModal);
 
             window.addEventListener('beforeprint', () => preparePrint(printingAsKey));
             window.addEventListener('afterprint', () => {

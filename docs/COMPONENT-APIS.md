@@ -59,6 +59,11 @@ Compact reference for `components/*.js` so you do not need to read full componen
 - Auto-wires `#view-switch[data-app]`, `#worksheet-view`, `#sheet-viewport`, `#sheet-scaled`, and `#print-area`.
 - Exposes `window.__kkWorksheetView.fit()` to re-fit after regenerating worksheet content.
 
+## `components/custom-prompts-print.js` (`window.KlassKitPromptsPrint`)
+- Shared modal + multi-page A4 print renderer for board-game prompts (Paper Grass tear-off strips, Cut Cards dashed grid, Large Sheet rows) matching Crossword & Word Search UX.
+- `KlassKitPromptsPrint.open({ title, modalTitle, unitLabelPlural, footerNote, showTagOptionLabel, items: [{ badge, tag, tagTone, text, answer }] })`, `close()`, `cleanup()`.
+- Unlocks multi-page `@media print` via `html[data-kk-prompts-print="1"]` and cleans up automatically on `afterprint`.
+
 ## Quick / Custom Mode Pattern (Per-App, Category-Specific)
 - Quick / Custom is implemented per-app rather than via a shared UI injector, so each app tailors its Quick input and layout to its own mechanic and category:
   - **Printables WITH Game Mode** (`worksheet-view.js` apps): Owns `#ws-qc-pill`, `#ws-quick-panel` (side-by-side dock or centered setup screen depending on the app), `#ws-sheet-dock`, and Game `Settings` / `Edit Board`.

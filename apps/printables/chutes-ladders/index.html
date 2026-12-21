@@ -30,6 +30,7 @@
     <script defer src="../../../components/bulk-import-modal.js"></script>
     <script defer src="../../../components/sets-library.js"></script>
     <script defer src="../../../components/input-modal.js"></script>
+    <script defer src="../../../components/custom-prompts-print.js"></script>
 
     <!-- Shared KlassKit Styles -->
     <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=2" />
@@ -388,6 +389,9 @@
                         <i data-lucide="file-code" class="w-4 h-4 text-pink-ink"></i>
                     </button>
                 </div>
+                <button id="print-cards-btn" type="button" onclick="openPromptsPrintModal()" class="w-full btn-chunky bg-card text-blue-ink py-2 rounded-xl text-[11px] gap-1.5" title="Print square prompts as Paper Grass strips, Cut Cards, or Large Sheet">
+                    <i data-lucide="scissors" class="w-3.5 h-3.5"></i> PROMPTS PRINT (CARDS / STRIPS)
+                </button>
             </div>
         </aside>
 
@@ -633,6 +637,10 @@
                 <button type="button" id="ws-dock-key" onclick="toggleWorksheetAnswerKey()" class="ws-dock-btn ws-dock-key-btn" aria-pressed="false" title="Toggle Teacher Answer Key Preview">
                     <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
                     <span>Key</span>
+                </button>
+                <button type="button" id="ws-dock-cards" onclick="openPromptsPrintModal()" class="ws-dock-btn" title="Print Prompts as Cut Cards, Strips, or Large Sheet">
+                    <i data-lucide="scissors" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Cards</span>
                 </button>
                 <div class="ws-dock-sep"></div>
                 <button type="button" id="ws-dock-print" onclick="printCurrentWorksheet()" class="btn-chunky bg-blue text-on-blue px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1.5">

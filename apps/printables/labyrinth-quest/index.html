@@ -18,6 +18,7 @@
     <script src="/supabase.js"></script>
     <script src="../../../components/bulk-import-modal.js"></script>
     <script src="../../../components/sets-library.js"></script>
+    <script src="../../../components/custom-prompts-print.js"></script>
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -850,6 +851,10 @@ Act out a job and let your partner guess it! | 50</textarea>
                         <i data-lucide="key-round" class="w-4 h-4"></i> KEY
                     </button>
                 </div>
+                <button id="print-cards-btn" type="button"
+                    class="w-full btn-chunky bg-card text-blue-ink border-2 border-line py-2 rounded-lg text-[11px] flex items-center justify-center gap-1.5" title="Print quest prompts as Paper Grass strips, Cut Cards, or Large Sheet">
+                    <i data-lucide="scissors" class="w-3.5 h-3.5"></i> PROMPTS PRINT (CARDS / STRIPS)
+                </button>
             </div>
         </aside>
 
@@ -988,6 +993,7 @@ Act out a job and let your partner guess it! | 50</textarea>
                     <button type="button" id="ws-dock-custom" class="ws-dock-btn" title="Open Custom settings &amp; control panel"><i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i><span>Settings</span></button>
                     <div class="ws-dock-sep"></div>
                     <button type="button" id="ws-dock-key" class="ws-dock-btn ws-dock-key-btn" aria-pressed="false" title="Toggle Answer Key Preview"><i data-lucide="key-round" class="w-3.5 h-3.5"></i><span>Key</span></button>
+                    <button type="button" id="ws-dock-cards" class="ws-dock-btn" title="Print Quest Prompts as Cut Cards, Strips, or Large Sheet"><i data-lucide="scissors" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Cards</span></button>
                     <div class="ws-dock-sep"></div>
                     <button type="button" id="ws-dock-print" class="btn-chunky bg-blue text-on-blue px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="printer" class="w-3.5 h-3.5"></i><span>Print</span></button>
                 </div>
@@ -1929,6 +1935,29 @@ Act out a job and let your partner guess it! | 50</textarea>
 
             el.printBtn.addEventListener('click', () => printHandout(false));
             el.printKeyBtn.addEventListener('click', () => printHandout(true));
+
+            const openPromptsPrintModal = () => {
+                if (!window.KlassKitPromptsPrint) return;
+                const parsed = parsePrompts(el.promptsInput.value);
+                const items = parsed.map((p) => ({
+                    badge: `#${p.id}`,
+                    tag: `${p.pts} pts`,
+                    tagTone: p.pts >= 40 ? 'pink' : (p.pts >= 20 ? 'orange' : 'blue'),
+                    text: p.text,
+                    answer: p.answer || ''
+                }));
+                const baseTitle = el.customTitle.value.trim() || 'Speaking Labyrinth Quest';
+                window.KlassKitPromptsPrint.open({
+                    title: baseTitle,
+                    modalTitle: 'Print Quest Prompts',
+                    unitLabelPlural: 'Prompts',
+                    footerNote: `${baseTitle} · Labyrinth Quest`,
+                    showTagOptionLabel: 'Show point badges (e.g. 20 pts)',
+                    items
+                });
+            };
+            document.getElementById('print-cards-btn')?.addEventListener('click', openPromptsPrintModal);
+            document.getElementById('ws-dock-cards')?.addEventListener('click', openPromptsPrintModal);
 
             // Sound & Theme toggles
             el.soundBtn.addEventListener('click', () => {

@@ -3837,6 +3837,46 @@
         triggerPrint(clPreviewAsKey);
     };
 
+    window.openPromptsPrintModal = function () {
+        if (!window.KlassKitPromptsPrint) return;
+        const source = (Array.isArray(state.prompts) && state.prompts.length) ? state.prompts : parsePromptsInput();
+        const items = source.map((p, idx) => {
+            let tag = '';
+            let tagTone = 'blue';
+            if (p && p.special) {
+                if (p.special === 'plus2') {
+                    tag = '+2';
+                    tagTone = 'green';
+                } else if (p.special === 'back2') {
+                    tag = '-2';
+                    tagTone = 'pink';
+                } else if (p.special === 'roll_again') {
+                    tag = 'ROLL AGAIN';
+                    tagTone = 'orange';
+                } else if (p.special === 'skip') {
+                    tag = 'SKIP TURN';
+                    tagTone = 'blue';
+                }
+            }
+            return {
+                badge: `#${idx + 2}`,
+                tag,
+                tagTone,
+                text: (p && (p.prompt || p.raw)) || '',
+                answer: (p && p.answer) || ''
+            };
+        });
+        const baseTitle = document.getElementById('custom-title')?.value.trim() || 'Slides & Ladders';
+        window.KlassKitPromptsPrint.open({
+            title: baseTitle,
+            modalTitle: 'Print Square Prompts',
+            unitLabelPlural: 'Prompts',
+            footerNote: `${baseTitle} · Slides & Ladders`,
+            showTagOptionLabel: 'Show action tags (e.g. +2, ROLL, SKIP)',
+            items
+        });
+    };
+
     document.addEventListener('DOMContentLoaded', () => {
         syncThemeButtonAria();
         initSoundState();
