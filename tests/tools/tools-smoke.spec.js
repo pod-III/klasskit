@@ -7,7 +7,7 @@ const CASES = [
     check: async (page) => {
       await expect(page.locator('#themeSelect')).toHaveCount(1);
       await expect(page.locator('#themeSelect option')).toHaveCount(10);
-      await expect(page.locator('.kk-card-sm').first()).toBeVisible();
+      await expect(page.locator('.hh-buddy').first()).toBeVisible();
     },
   },
   {

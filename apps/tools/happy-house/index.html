@@ -16,1252 +16,671 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=4" />
-  <link rel="stylesheet" href="../../../css/base.css?v=4" />
-  <link rel="stylesheet" href="../../../css/components.css?v=4" />
+  <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=5" />
+  <link rel="stylesheet" href="../../../css/base.css?v=5" />
+  <link rel="stylesheet" href="../../../css/components.css?v=5" />
+  <link rel="stylesheet" href="./style.css?v=5" />
 
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
   <script defer src="/supabase.js"></script>
   <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+  <script defer src="../../../components/modal-toast.js"></script>
+  <script defer src="../../../components/input-modal.js"></script>
+  <script defer src="./js/config.js?v=5"></script>
+  <script defer src="./js/audio.js?v=5"></script>
+  <script defer src="./js/fx.js?v=5"></script>
+  <script defer src="./js/art.js?v=5"></script>
+  <script defer src="./script.js?v=5"></script>
   <script defer src="/js/analytics.js"></script>
-
-  <style>
-    /* Map this design's local token names onto KlassKit semantic tokens.
-       Every value below resolves through the shared 10-theme palette. */
-    :root {
-      --canvas: var(--bg-canvas);
-      --card: var(--surface-card);
-      --surface-muted: var(--bg-tertiary);
-      --glass: var(--surface-overlay);
-      --ink: var(--text-primary);
-      --line: var(--border-primary);
-      --line-muted: var(--border-secondary);
-      --pink: var(--color-pink);
-      --orange: var(--color-orange);
-      --green: var(--color-green);
-      --blue: var(--color-blue);
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
-      font-family: 'Nunito', sans-serif;
-      background-color: var(--canvas);
-      color: var(--ink);
-      background-image:
-        linear-gradient(to right, var(--grid-color) 1px, transparent 1px),
-        linear-gradient(to bottom, var(--grid-color) 1px, transparent 1px);
-      background-size: 32px 32px;
-      margin: 0;
-      min-height: 100vh;
-      overflow-x: hidden;
-      transition: background-color 0.25s ease, color 0.25s ease;
-    }
-
-    h1, h2, h3, .font-display { font-family: 'Fredoka', sans-serif; }
-    .font-mono-kk { font-family: 'JetBrains Mono', monospace; }
-
-    .kk-card {
-      background: var(--card);
-      border: 3px solid var(--line);
-      border-radius: 22px;
-      box-shadow: 5px 5px 0 var(--line);
-    }
-
-    .kk-card-sm {
-      background: var(--card);
-      border: 2.5px solid var(--line);
-      border-radius: 16px;
-      box-shadow: 3px 3px 0 var(--line);
-    }
-
-    .btn-chunky {
-      border: 2.5px solid var(--line);
-      border-radius: 14px;
-      box-shadow: 3px 3px 0 var(--line);
-      font-family: 'Fredoka', sans-serif;
-      font-weight: 600;
-      transition: transform 0.12s ease, box-shadow 0.12s ease;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      user-select: none;
-    }
-    .btn-chunky:hover { transform: translateY(-2px); box-shadow: 3px 5px 0 var(--line); }
-    .btn-chunky:active { transform: translateY(2px); box-shadow: 1px 1px 0 var(--line); }
-
-    /* =========================================================
-       WEATHER SKY BACKDROPS & ATMOSPHERIC ANIMATIONS
-       ========================================================= */
-    .weather-stage {
-      position: relative;
-      overflow: hidden;
-      transition: background 0.6s ease;
-    }
-
-    .weather-stage.is-sunny {
-      background: linear-gradient(180deg, #93E5FF 0%, #DFF7FF 62%, #FFF7DC 100%);
-    }
-    .dark .weather-stage.is-sunny {
-      background: linear-gradient(180deg, #1E3A5F 0%, #2B4C7E 65%, #3B4968 100%);
-    }
-
-    .weather-stage.is-breezy {
-      background: linear-gradient(180deg, #7DD3FC 0%, #BAE6FD 65%, #E0F2FE 100%);
-    }
-    .dark .weather-stage.is-breezy {
-      background: linear-gradient(180deg, #16324A 0%, #1E4460 70%, #264A5E 100%);
-    }
-
-    .weather-stage.is-rainy {
-      background: linear-gradient(180deg, #475569 0%, #64748B 65%, #94A3B8 100%);
-    }
-    .dark .weather-stage.is-rainy {
-      background: linear-gradient(180deg, #0F172A 0%, #1E293B 65%, #334155 100%);
-    }
-
-    /* Sun spin & pulse */
-    @keyframes spinSlow {
-      from { transform: rotate(0deg); }
-      to   { transform: rotate(360deg); }
-    }
-    @keyframes sunPulse {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.06); }
-    }
-    .sun-rays { transform-origin: 50px 50px; animation: spinSlow 24s linear infinite; }
-    .sun-core { transform-origin: 50px 50px; animation: sunPulse 3.5s ease-in-out infinite; }
-
-    /* Drifting Clouds */
-    @keyframes cloudDriftSlow {
-      0% { transform: translateX(-18%); }
-      100% { transform: translateX(115%); }
-    }
-    @keyframes cloudDriftFast {
-      0% { transform: translateX(-22%); }
-      100% { transform: translateX(118%); }
-    }
-    .cloud-a { animation: cloudDriftSlow 32s linear infinite; }
-    .cloud-b { animation: cloudDriftSlow 46s linear infinite; animation-delay: -18s; }
-    .is-breezy .cloud-a { animation: cloudDriftFast 12s linear infinite; }
-    .is-breezy .cloud-b { animation: cloudDriftFast 16s linear infinite; animation-delay: -6s; }
-    .is-rainy .cloud-a { animation: cloudDriftSlow 22s linear infinite; }
-    .is-rainy .cloud-b { animation: cloudDriftSlow 28s linear infinite; animation-delay: -10s; }
-
-    /* Fluttering Birds (Sunny) */
-    @keyframes birdFly {
-      0%   { transform: translate(-40px, 12px); }
-      25%  { transform: translate(25vw, -4px); }
-      50%  { transform: translate(50vw, 10px); }
-      75%  { transform: translate(75vw, -6px); }
-      100% { transform: translate(105vw, 8px); }
-    }
-    @keyframes wingFlap {
-      0%, 100% { transform: scaleY(1); }
-      50% { transform: scaleY(-0.5); }
-    }
-    .bird-group { animation: birdFly 22s linear infinite; }
-    .bird-wings { transform-origin: center; animation: wingFlap 0.45s ease-in-out infinite; }
-
-    /* Wind Streaks & Leaves (Breezy) */
-    @keyframes windGust {
-      0% { stroke-dashoffset: 180; opacity: 0; }
-      25% { opacity: 0.9; }
-      75% { opacity: 0.9; }
-      100% { stroke-dashoffset: -180; opacity: 0; }
-    }
-    @keyframes leafTumble {
-      0%   { transform: translate(-30px, 0px) rotate(0deg); opacity: 0; }
-      15%  { opacity: 1; }
-      50%  { transform: translate(260px, 28px) rotate(220deg); }
-      85%  { opacity: 1; }
-      100% { transform: translate(560px, -12px) rotate(420deg); opacity: 0; }
-    }
-    .wind-line { stroke-dasharray: 85 180; animation: windGust 2.8s ease-in-out infinite; }
-    .leaf-fly  { animation: leafTumble 4.2s ease-in-out infinite; }
-
-    /* Raindrops (Rainy) */
-    @keyframes rainFall {
-      0%   { transform: translate(12px, -30px); opacity: 0; }
-      15%  { opacity: 0.85; }
-      85%  { opacity: 0.85; }
-      100% { transform: translate(-18px, 145px); opacity: 0; }
-    }
-    .rain-drop { animation: rainFall 0.95s linear infinite; }
-
-    /* Chimney Smoke Puffs */
-    @keyframes smokeRise {
-      0%   { transform: translate(0, 0) scale(0.5); opacity: 0; }
-      20%  { opacity: 0.85; }
-      100% { transform: translate(18px, -38px) scale(1.4); opacity: 0; }
-    }
-    .smoke-1 { animation: smokeRise 3.2s ease-out infinite; }
-    .smoke-2 { animation: smokeRise 3.2s ease-out infinite 1.1s; }
-    .smoke-3 { animation: smokeRise 3.2s ease-out infinite 2.2s; }
-
-    /* =========================================================
-       CHARACTER & LIFE ANIMATIONS
-       ========================================================= */
-    @keyframes charHappyHop {
-      0%, 100% { transform: translateY(0) scale(1, 1); }
-      35%      { transform: translateY(-9px) scale(0.97, 1.04); }
-      55%      { transform: translateY(-4px) scale(1.02, 0.98); }
-      75%      { transform: translateY(0) scale(1.04, 0.95); }
-    }
-    @keyframes charPartyDance {
-      0%, 100% { transform: translateY(0) rotate(-4deg) scale(1); }
-      25%      { transform: translateY(-13px) rotate(5deg) scale(1.05); }
-      50%      { transform: translateY(0) rotate(-5deg) scale(0.97); }
-      75%      { transform: translateY(-11px) rotate(4deg) scale(1.05); }
-    }
-    @keyframes charBreathe {
-      0%, 100% { transform: scale(1, 1); }
-      50%      { transform: scale(1.03, 0.97); }
-    }
-    @keyframes eyeBlink {
-      0%, 92%, 100% { transform: scaleY(1); }
-      96% { transform: scaleY(0.1); }
-    }
-    @keyframes armWaveLeft {
-      0%, 100% { transform: rotate(0deg); }
-      50%      { transform: rotate(-22deg); }
-    }
-    @keyframes armWaveRight {
-      0%, 100% { transform: rotate(0deg); }
-      50%      { transform: rotate(22deg); }
-    }
-    @keyframes floatZzz {
-      0%   { transform: translate(0, 0) scale(0.7); opacity: 0; }
-      30%  { opacity: 1; }
-      100% { transform: translate(8px, -16px) scale(1.1); opacity: 0; }
-    }
-    @keyframes popIn {
-      0%   { transform: scale(0.72) translateY(10px); opacity: 0; }
-      70%  { transform: scale(1.06) translateY(-2px); opacity: 1; }
-      100% { transform: scale(1) translateY(0); opacity: 1; }
-    }
-    @keyframes cheerJump {
-      0%   { transform: translateY(0) scale(1); }
-      30%  { transform: translateY(-18px) scale(1.12) rotate(-5deg); }
-      65%  { transform: translateY(-6px) scale(1.05) rotate(5deg); }
-      100% { transform: translateY(0) scale(1) rotate(0deg); }
-    }
-    @keyframes bubblePop {
-      0%   { transform: translate(-50%, 6px) scale(0.5); opacity: 0; }
-      18%  { transform: translate(-50%, -4px) scale(1.05); opacity: 1; }
-      82%  { transform: translate(-50%, -8px) scale(1); opacity: 1; }
-      100% { transform: translate(-50%, -14px) scale(0.9); opacity: 0; }
-    }
-    @keyframes grassSway {
-      0%, 100% { transform: rotate(-3deg); }
-      50%      { transform: rotate(4deg); }
-    }
-
-    .char-happy  { animation: charHappyHop 2.1s ease-in-out infinite; }
-    .party-mode .char-happy { animation: charPartyDance 0.9s ease-in-out infinite; }
-    .char-yard   { animation: charBreathe 2.8s ease-in-out infinite; }
-    .char-eyes   { transform-origin: center; transform-box: fill-box; animation: eyeBlink 4.2s infinite; }
-    .arm-l       { transform-origin: 24px 54px; animation: armWaveLeft 1.1s ease-in-out infinite; }
-    .arm-r       { transform-origin: 76px 54px; animation: armWaveRight 1.1s ease-in-out infinite; }
-    .zzz-float   { animation: floatZzz 2.2s ease-out infinite; }
-    .anim-pop    { animation: popIn 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
-    .anim-cheer  { animation: cheerJump 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) !important; }
-    .grass-sway  { transform-origin: bottom center; animation: grassSway 3s ease-in-out infinite; }
-
-    .speech-bubble {
-      position: absolute;
-      top: -12px;
-      left: 50%;
-      z-index: 20;
-      white-space: nowrap;
-      background: var(--orange);
-      color: var(--on-orange);
-      border: 2px solid var(--line);
-      border-radius: 999px;
-      padding: 2px 9px;
-      font-family: 'Fredoka', sans-serif;
-      font-size: 11px;
-      font-weight: 700;
-      box-shadow: 2px 2px 0 var(--line);
-      pointer-events: none;
-      animation: bubblePop 1.3s ease-out forwards;
-    }
-
-    /* Cozy house interior wallpaper */
-    .house-interior {
-      background-color: var(--card);
-      background-image: radial-gradient(var(--grid-color) 1.5px, transparent 1.5px);
-      background-size: 18px 18px;
-      position: relative;
-    }
-    .house-floor {
-      border-top: 3px solid var(--line);
-      background: var(--surface-muted);
-    }
-
-    /* Confetti */
-    .confetti-piece {
-      position: fixed;
-      width: 11px;
-      height: 11px;
-      border: 2px solid var(--line);
-      border-radius: 3px;
-      pointer-events: none;
-      z-index: 9999;
-      animation: confettiFall 1.6s ease-out forwards;
-    }
-    @keyframes confettiFall {
-      0%   { transform: translateY(0) rotate(0deg) scale(1); opacity: 1; }
-      100% { transform: translateY(250px) rotate(520deg) scale(0.7); opacity: 0; }
-    }
-
-    ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: var(--line-muted); border-radius: 999px; }
-  </style>
 </head>
-<body class="p-3 md:p-4">
+<body class="hh-body">
 
-  <!-- TOP HEADER -->
-  <header class="max-w-7xl mx-auto mb-3.5 flex flex-wrap items-center justify-between gap-2.5 kk-card px-4 py-2.5">
-    <div class="flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl flex items-center justify-center border-2 border-[var(--line)] shadow-[3px_3px_0_var(--line)]"
-           style="background: var(--green); color: var(--on-green);">
-        <i data-lucide="home" class="w-5 h-5"></i>
-      </div>
-      <div>
-        <h1 class="text-xl font-bold uppercase tracking-wide leading-none">Happy House</h1>
-        <p class="text-xs font-bold text-[var(--ink-muted)] mt-0.5">Positive Classroom World • Click buddies inside to cheer!</p>
-      </div>
+  <!-- =========================================================
+       FULL-VIEWPORT LIVING CLASSROOM WORLD
+       ========================================================= -->
+  <div id="hhWorld" class="hh-world is-sunny" style="--house-warmth: 0.4;">
+
+    <!-- FULL-BLEED LIVING SKY & HORIZON -->
+    <div id="skyBackdrop" class="hh-sky-backdrop" aria-hidden="false">
+      <!-- Interactive Sun / Moon -->
+      <button id="skyOrbBtn" type="button" class="hh-sky-orb" title="Click to cycle weather mood (Keys 1–3)" aria-label="Cycle classroom weather mood">
+        <svg viewBox="0 0 110 110" class="w-full h-full overflow-visible">
+          <g class="sun-only">
+            <g class="sun-rays" stroke="var(--line)" stroke-width="3.2" stroke-linecap="round">
+              <line x1="55" y1="6" x2="55" y2="20" />
+              <line x1="55" y1="90" x2="55" y2="104" />
+              <line x1="6" y1="55" x2="20" y2="55" />
+              <line x1="90" y1="55" x2="104" y2="55" />
+              <line x1="20" y1="20" x2="30" y2="30" />
+              <line x1="80" y1="80" x2="90" y2="90" />
+              <line x1="90" y1="20" x2="80" y2="30" />
+              <line x1="30" y1="80" x2="20" y2="90" />
+            </g>
+            <g class="sun-core">
+              <circle cx="55" cy="55" r="28" fill="#FDE047" stroke="var(--line)" stroke-width="3.4"/>
+              <circle cx="47" cy="51" r="2.7" fill="var(--line)"/>
+              <circle cx="63" cy="51" r="2.7" fill="var(--line)"/>
+              <path d="M48 60 Q55 66 62 60" fill="none" stroke="var(--line)" stroke-width="2.8" stroke-linecap="round"/>
+              <circle cx="41" cy="58" r="3.4" fill="#FB7185" opacity="0.55"/>
+              <circle cx="69" cy="58" r="3.4" fill="#FB7185" opacity="0.55"/>
+            </g>
+          </g>
+          <g class="moon-only">
+            <path d="M68 25 A28 28 0 1 0 84 74 A22 22 0 1 1 68 25 Z" fill="#FEF08A" stroke="var(--line)" stroke-width="3.2" stroke-linejoin="round"/>
+            <circle cx="38" cy="24" r="3" fill="#FEF9C3"/>
+            <circle cx="88" cy="30" r="2.2" fill="#FEF9C3"/>
+          </g>
+        </svg>
+      </button>
+
+      <!-- Atmospheric SVG Layer (Clouds, Birds, Wind, Leaves, Rain) -->
+      <svg class="hh-sky-svg" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+        <!-- Drifting Clouds -->
+        <g class="cloud-a">
+          <path d="M120 112 H240 C258 112 268 100 268 85 C268 71 257 60 242 61 C234 45 216 38 198 46 C185 37 162 42 154 60 C134 57 116 70 116 89 C116 102 108 112 120 112 Z"
+                class="hh-cloud-fill" stroke="var(--line)" stroke-width="3" stroke-linejoin="round"/>
+        </g>
+        <g class="cloud-b">
+          <path d="M760 96 H860 C876 96 884 85 884 73 C884 61 875 51 862 52 C855 39 840 33 825 40 C814 32 794 37 788 51 C772 49 757 60 757 76 C757 87 750 96 760 96 Z"
+                class="hh-cloud-fill" stroke="var(--line)" stroke-width="2.8" stroke-linejoin="round"/>
+        </g>
+        <g class="cloud-c">
+          <path d="M1140 132 H1228 C1242 132 1249 122 1249 111 C1249 101 1241 92 1229 93 C1223 82 1210 77 1197 83 C1187 76 1170 80 1164 92 C1150 90 1137 100 1137 114 C1137 124 1131 132 1140 132 Z"
+                class="hh-cloud-fill" stroke="var(--line)" stroke-width="2.6" stroke-linejoin="round"/>
+        </g>
+
+        <!-- Sunny: Birds & Butterflies -->
+        <g class="layer-sunny">
+          <g class="bird-group">
+            <path class="bird-wings" transform="translate(0, 128)" d="M0 6 Q8 -5 16 6 Q24 -5 32 6" fill="none" stroke="var(--line)" stroke-width="2.8" stroke-linecap="round"/>
+            <path class="bird-wings" style="animation-delay:0.2s" transform="translate(44, 148) scale(0.75)" d="M0 6 Q8 -5 16 6 Q24 -5 32 6" fill="none" stroke="var(--line)" stroke-width="2.8" stroke-linecap="round"/>
+          </g>
+        </g>
+
+        <!-- Breezy: Wind streaks & tumbling leaves -->
+        <g class="layer-breezy">
+          <path class="wind-line" d="M60 118 Q240 88 430 118 T790 106" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+          <path class="wind-line" style="animation-delay:1.1s" d="M520 176 Q730 148 960 182 T1320 162" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+          <path class="wind-line" style="animation-delay:1.9s" d="M180 218 Q360 198 560 222" fill="none" stroke="var(--line)" stroke-width="2" stroke-linecap="round" opacity="0.28"/>
+          <g class="leaf-fly" transform="translate(90, 108)">
+            <path d="M0 10 Q14 -6 26 7 Q12 20 0 10 Z" fill="#84CC16" stroke="var(--line)" stroke-width="2.2"/>
+          </g>
+          <g class="leaf-fly" style="animation-delay:1.8s" transform="translate(320, 152)">
+            <path d="M0 10 Q14 -6 26 7 Q12 20 0 10 Z" fill="#F59E0B" stroke="var(--line)" stroke-width="2.2"/>
+          </g>
+          <g class="leaf-fly" style="animation-delay:3s" transform="translate(680, 128)">
+            <path d="M0 10 Q14 -6 26 7 Q12 20 0 10 Z" fill="#FB7185" stroke="var(--line)" stroke-width="2.2"/>
+          </g>
+        </g>
+
+        <!-- Rainy: Falling raindrops -->
+        <g class="layer-rainy" stroke="#BAE6FD" stroke-width="3" stroke-linecap="round">
+          <line class="rain-drop" x1="120" y1="0" x2="106" y2="30" style="animation-delay:0.0s"/>
+          <line class="rain-drop" x1="250" y1="20" x2="236" y2="50" style="animation-delay:0.3s"/>
+          <line class="rain-drop" x1="390" y1="10" x2="376" y2="40" style="animation-delay:0.65s"/>
+          <line class="rain-drop" x1="530" y1="0" x2="516" y2="30" style="animation-delay:0.15s"/>
+          <line class="rain-drop" x1="680" y1="30" x2="666" y2="60" style="animation-delay:0.5s"/>
+          <line class="rain-drop" x1="820" y1="10" x2="806" y2="40" style="animation-delay:0.8s"/>
+          <line class="rain-drop" x1="970" y1="0" x2="956" y2="30" style="animation-delay:0.25s"/>
+          <line class="rain-drop" x1="1120" y1="24" x2="1106" y2="54" style="animation-delay:0.55s"/>
+          <line class="rain-drop" x1="1270" y1="6" x2="1256" y2="36" style="animation-delay:0.1s"/>
+          <line class="rain-drop" x1="1380" y1="18" x2="1366" y2="48" style="animation-delay:0.45s"/>
+        </g>
+
+        <!-- Distant Party Stars (Dark / Full House) -->
+        <g class="layer-stars" fill="#FEF08A">
+          <circle cx="140" cy="52" r="2.5"/><circle cx="310" cy="78" r="2"/><circle cx="480" cy="40" r="3"/>
+          <circle cx="660" cy="64" r="2.2"/><circle cx="880" cy="44" r="2.8"/><circle cx="1050" cy="82" r="2"/>
+          <circle cx="1220" cy="48" r="2.6"/><circle cx="1360" cy="90" r="2.2"/>
+        </g>
+      </svg>
+
+      <!-- Rolling Hills & Unified Ground Meadow -->
+      <svg class="hh-ground-svg" viewBox="0 0 1440 340" preserveAspectRatio="none" aria-hidden="true">
+        <!-- Back soft hill -->
+        <path d="M0 118 Q260 40 540 108 T1080 96 T1440 112 L1440 340 L0 340 Z" class="hh-hill-back"/>
+        <!-- Mid rolling hill -->
+        <path d="M0 156 Q340 94 710 148 T1440 128 L1440 340 L0 340 Z" class="hh-hill-mid"/>
+        <!-- Foreground lawn meadow -->
+        <path d="M0 186 Q480 166 960 184 T1440 176 L1440 340 L0 340 Z" class="hh-hill-front" stroke="var(--line)" stroke-width="3"/>
+      </svg>
     </div>
 
-    <div class="flex flex-wrap items-center gap-2">
-      <select id="themeSelect" aria-label="Color Theme"
-              class="btn-chunky px-2.5 py-1.5 text-xs bg-[var(--surface-muted)] text-[var(--ink)]">
-        <option value="nusantara">Nusantara</option>
-        <option value="rainbow">Rainbow</option>
-        <option value="sunset-coral">Sunset Coral</option>
-        <option value="berry-pop">Berry Pop</option>
-        <option value="solaris-gold">Solaris Gold</option>
-        <option value="cobalt-lime">Cobalt &amp; Lime</option>
-        <option value="paper">Paper</option>
-        <option value="earthy">Earthy</option>
-        <option value="sky">Sky</option>
-        <option value="forest">Forest</option>
-      </select>
-
-      <button id="modeToggle" class="btn-chunky px-2.5 py-1.5 text-xs bg-[var(--surface-muted)] text-[var(--ink)]" title="Blackboard Dark Mode">
-        <i data-lucide="moon" class="w-4 h-4"></i>
-      </button>
-
-      <button id="soundToggle" class="btn-chunky px-2.5 py-1.5 text-xs bg-[var(--surface-muted)] text-[var(--ink)]" title="Sound Effects">
-        <i data-lucide="volume-2" class="w-4 h-4"></i>
-      </button>
-
-      <button id="openRosterBtn" class="btn-chunky px-3 py-1.5 text-xs"
-              style="background: var(--orange); color: var(--on-orange);">
-        <i data-lucide="users" class="w-4 h-4"></i>
-        <span>Class Roster</span>
-      </button>
-
-      <button id="resetAllBtn" class="btn-chunky px-3 py-1.5 text-xs bg-[var(--surface-muted)] text-[var(--ink)]" title="Send everyone back to the Yard">
-        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-        <span class="hidden sm:inline">New Round</span>
-      </button>
-    </div>
-  </header>
-
-  <!-- MAIN WORKSPACE (1366x768 Optimized) -->
-  <main class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-
-    <!-- LEFT / CENTER: LIVING WEATHER SKY + ILLUSTRATED HAPPY HOUSE (8 cols) -->
-    <section id="houseStage" class="lg:col-span-8 kk-card overflow-hidden">
-
-      <!-- ANIMATED WEATHER SKY + ROOF SCENE -->
-      <div id="weatherSky" class="weather-stage is-sunny pt-3 px-4 pb-0 border-b-[3px] border-[var(--line)]">
-
-        <!-- Sky Controls Overlay -->
-        <div class="relative z-20 flex flex-wrap items-center justify-between gap-2 mb-1">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border-2 border-[var(--line)] bg-[var(--glass)] backdrop-blur-xs shadow-[2px_2px_0_var(--line)]">
-            <span id="weatherBadgeText" class="text-xs font-extrabold text-[var(--ink)]">
-              ☀️ Bright & Focused Class!
-            </span>
-          </div>
-
-          <div class="flex items-center gap-1 bg-[var(--card)] text-[var(--ink)] p-1 rounded-xl border-2 border-[var(--line)] shadow-[2px_2px_0_var(--line)]">
-            <button data-weather="sunny" class="weather-btn px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition-all">
-              <i data-lucide="sun" class="w-3.5 h-3.5"></i> Sunny
-            </button>
-            <button data-weather="breezy" class="weather-btn px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition-all">
-              <i data-lucide="wind" class="w-3.5 h-3.5"></i> Breezy
-            </button>
-            <button data-weather="rainy" class="weather-btn px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition-all">
-              <i data-lucide="cloud-rain" class="w-3.5 h-3.5"></i> Reset
-            </button>
-          </div>
+    <!-- =========================================================
+         FLOATING SOFT BRUTALISM HUD PILLS
+         ========================================================= -->
+    <header id="hudLayer" class="hh-hud">
+      <!-- Left: Brand + Class + Live Progress -->
+      <div class="hh-pill hh-hud-left">
+        <div class="hh-logo-dot" title="Happy House">
+          <i data-lucide="home" class="w-4 h-4"></i>
         </div>
+        <h1 class="font-display font-bold text-sm sm:text-base uppercase tracking-wide leading-none whitespace-nowrap">
+          Happy House
+        </h1>
+        <span id="activeClassBadge" class="hidden xl:inline-flex hh-micro-chip">My Class</span>
+        <span class="hh-divider"></span>
+        <span id="houseCountBadge" class="font-mono-kk text-[11px] font-bold px-2 py-0.5 rounded-full border-2 border-[var(--line)] whitespace-nowrap"
+              style="background: var(--orange); color: var(--on-orange);">
+          0 / 0
+        </span>
+        <span id="totalCheersBadge" class="hidden sm:inline-flex font-mono-kk text-[11px] font-bold px-2 py-0.5 rounded-full border-2 border-[var(--line-muted)] bg-[var(--surface-muted)] whitespace-nowrap"
+              title="Total high-five cheers &amp; shout-outs this round">
+          ★ 0
+        </span>
+      </div>
 
-        <!-- SVG LIVING SKY & HOUSE ROOF -->
-        <div class="relative w-full h-[128px] select-none pointer-events-none">
-          <svg id="skySvg" viewBox="0 0 800 135" preserveAspectRatio="xMidYMax slice" class="w-full h-full overflow-visible">
+      <!-- Center: Weather Mood + Breathing Quiet Cue -->
+      <div class="hh-pill hh-hud-center" role="group" aria-label="Classroom weather mood">
+        <button type="button" data-weather="sunny" class="weather-btn" title="Sunny mood (Key 1)">
+          <i data-lucide="sun" class="w-3.5 h-3.5"></i><span>Sunny</span>
+        </button>
+        <button type="button" data-weather="breezy" class="weather-btn" title="Breezy — gentle voice cue (Key 2)">
+          <i data-lucide="wind" class="w-3.5 h-3.5"></i><span>Breezy</span>
+        </button>
+        <button type="button" data-weather="rainy" class="weather-btn" title="Rainy — cozy reset (Key 3)">
+          <i data-lucide="cloud-rain" class="w-3.5 h-3.5"></i><span>Rainy</span>
+        </button>
+        <button id="quietTimerBtn" type="button" class="hidden hh-quiet-btn" title="Start or stop a calm 10s quiet countdown">
+          <span class="hh-breath-dot" aria-hidden="true"></span>
+          <span id="quietTimerLabel" class="font-mono-kk">10s Cue</span>
+        </button>
+      </div>
 
-            <!-- SUNNY LAYER -->
-            <g id="layerSunny">
-              <!-- Spinning Sun -->
-              <g transform="translate(650, 8)">
-                <g class="sun-rays" stroke="#1E1B18" stroke-width="3" stroke-linecap="round">
-                  <line x1="50" y1="6" x2="50" y2="18" />
-                  <line x1="50" y1="82" x2="50" y2="94" />
-                  <line x1="6" y1="50" x2="18" y2="50" />
-                  <line x1="82" y1="50" x2="94" y2="50" />
-                  <line x1="19" y1="19" x2="27" y2="27" />
-                  <line x1="73" y1="73" x2="81" y2="81" />
-                  <line x1="81" y1="19" x2="73" y2="27" />
-                  <line x1="27" y1="73" x2="19" y2="81" />
-                </g>
-                <g class="sun-core">
-                  <circle cx="50" cy="50" r="24" fill="#FDE047" stroke="#1E1B18" stroke-width="3"/>
-                  <!-- Cute smiling sun face -->
-                  <circle cx="43" cy="47" r="2.3" fill="#1E1B18"/>
-                  <circle cx="57" cy="47" r="2.3" fill="#1E1B18"/>
-                  <path d="M44 54 Q50 59 56 54" fill="none" stroke="#1E1B18" stroke-width="2.4" stroke-linecap="round"/>
-                  <circle cx="38" cy="52" r="2.8" fill="#FB7185" opacity="0.55"/>
-                  <circle cx="62" cy="52" r="2.8" fill="#FB7185" opacity="0.55"/>
-                </g>
-              </g>
-              <!-- Flying Birds -->
-              <g class="bird-group">
-                <g transform="translate(0, 32)">
-                  <path class="bird-wings" d="M0 4 Q6 -4 12 4 Q18 -4 24 4" fill="none" stroke="#1E1B18" stroke-width="2.5" stroke-linecap="round"/>
-                </g>
-                <g transform="translate(34, 48) scale(0.8)">
-                  <path class="bird-wings" style="animation-delay:0.18s" d="M0 4 Q6 -4 12 4 Q18 -4 24 4" fill="none" stroke="#1E1B18" stroke-width="2.5" stroke-linecap="round"/>
-                </g>
-              </g>
+      <!-- Right: Classroom Action Controls -->
+      <div class="hh-pill hh-hud-right">
+        <button id="callNextBtn" type="button" class="hh-icon-btn hh-accent-green" title="Randomly welcome one student inside (Key R)">
+          <i data-lucide="dices" class="w-4 h-4"></i>
+          <span class="hidden md:inline">Call Next</span>
+        </button>
+        <button id="celebrateAllBtn" type="button" class="hh-icon-btn hh-accent-orange" title="Welcome everyone inside for a Full House Party">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+          <span class="hidden lg:inline">All Home</span>
+        </button>
+        <button id="undoBtn" type="button" disabled class="hh-icon-btn" title="Undo last move (Ctrl+Z)" aria-label="Undo last move">
+          <i data-lucide="undo-2" class="w-4 h-4"></i>
+        </button>
+        <button id="openRosterBtn" type="button" class="hh-icon-btn" title="Class Roster, Saved Classes &amp; Buddies">
+          <i data-lucide="users" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Roster</span>
+        </button>
+        <button id="presentBtn" type="button" class="hh-icon-btn" title="Present Mode — hide toolbar (Key F)" aria-label="Toggle Present Mode">
+          <i data-lucide="maximize-2" class="w-4 h-4"></i>
+        </button>
+        <select id="themeSelect" aria-label="Color Theme" class="hh-theme-select">
+          <option value="nusantara">Nusantara</option>
+          <option value="rainbow">Rainbow</option>
+          <option value="sunset-coral">Sunset Coral</option>
+          <option value="berry-pop">Berry Pop</option>
+          <option value="solaris-gold">Solaris Gold</option>
+          <option value="cobalt-lime">Cobalt &amp; Lime</option>
+          <option value="paper">Paper</option>
+          <option value="earthy">Earthy</option>
+          <option value="sky">Sky</option>
+          <option value="forest">Forest</option>
+        </select>
+        <button id="modeToggle" type="button" class="hh-icon-btn" title="Toggle Dark Mode" aria-label="Toggle Dark Mode">
+          <i data-lucide="moon" class="w-4 h-4"></i>
+        </button>
+        <button id="soundToggle" type="button" class="hh-icon-btn" title="Toggle Sound (Key M)" aria-label="Toggle Sound">
+          <i data-lucide="volume-2" class="w-4 h-4"></i>
+        </button>
+        <button id="resetAllBtn" type="button" class="hh-icon-btn" title="New Round — send everyone back to The Yard" aria-label="New Round">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Floating Exit Pill shown only in Present Mode -->
+    <div id="presentExitBar" class="hh-present-exit">
+      <span id="presentCountText" class="font-mono-kk text-xs font-bold">0 / 0 Home</span>
+      <button id="presentExitBtn" type="button" class="btn-chunky px-2.5 py-1 text-xs bg-[var(--card)] text-[var(--ink)]">
+        <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i> Exit <span class="opacity-60 font-mono-kk text-[10px]">F</span>
+      </button>
+    </div>
+
+    <!-- =========================================================
+         UNIFIED CUTAWAY DOLLHOUSE & FRONT LAWN DIORAMA
+         ========================================================= -->
+    <main id="dioramaStage" class="hh-stage">
+
+      <!-- LEFT (~67%): CUTAWAY HAPPY HOUSE -->
+      <section id="houseDiorama" class="hh-house-shell" aria-label="Inside the Happy House">
+
+        <!-- CHUNKY PITCHED ROOF + CHIMNEY + SKYLIGHT + PARTY LIGHTS -->
+        <div class="hh-roof-wrap">
+          <svg viewBox="0 0 920 112" preserveAspectRatio="none" class="hh-roof-svg" aria-hidden="true">
+            <!-- Chimney -->
+            <g transform="translate(690, 0)">
+              <circle class="smoke-1" cx="28" cy="24" r="9" fill="#FFFFFF" stroke="var(--line)" stroke-width="2.4"/>
+              <circle class="smoke-2" cx="34" cy="18" r="11" fill="#FFFFFF" stroke="var(--line)" stroke-width="2.4"/>
+              <circle class="smoke-3" cx="24" cy="20" r="8" fill="#FFFFFF" stroke="var(--line)" stroke-width="2.4"/>
+              <!-- Party Hearts rising from chimney at 100% -->
+              <text class="heart-1" x="20" y="24" font-size="16">💛</text>
+              <text class="heart-2" x="34" y="16" font-size="14">💖</text>
+              <rect x="8" y="26" width="42" height="50" rx="5" fill="var(--pink)" stroke="var(--line)" stroke-width="3.4"/>
+              <rect x="2" y="22" width="54" height="12" rx="4" fill="var(--orange)" stroke="var(--line)" stroke-width="3.4"/>
             </g>
 
-            <!-- DRIFTING CLOUDS (Color swaps with weather via JS) -->
-            <g class="cloud-a">
-              <g id="cloudShapeA" transform="translate(20, 14)">
-                <path d="M22 40 H96 C106 40 112 33 112 24 C112 16 105 10 96 11 C92 2 81 -2 71 2 C63 -3 49 0 44 10 C32 8 20 16 20 28 C20 35 16 40 22 40 Z"
-                      fill="#FFFFFF" stroke="#1E1B18" stroke-width="2.8" stroke-linejoin="round"/>
-              </g>
-            </g>
-            <g class="cloud-b">
-              <g id="cloudShapeB" transform="translate(0, 38) scale(0.78)">
-                <path d="M22 40 H96 C106 40 112 33 112 24 C112 16 105 10 96 11 C92 2 81 -2 71 2 C63 -3 49 0 44 10 C32 8 20 16 20 28 C20 35 16 40 22 40 Z"
-                      fill="#FFFFFF" stroke="#1E1B18" stroke-width="2.8" stroke-linejoin="round"/>
-              </g>
-            </g>
+            <!-- Main Roof Slope -->
+            <path d="M12 108 L112 24 L808 24 L908 108 Z" fill="var(--pink)" stroke="var(--line)" stroke-width="4.2" stroke-linejoin="round"/>
+            <!-- Subtle Shingle Scallops / Lines -->
+            <line x1="78" y1="54" x2="842" y2="54" stroke="var(--line)" stroke-width="2.2" stroke-dasharray="16 12" opacity="0.22"/>
+            <line x1="46" y1="82" x2="874" y2="82" stroke="var(--line)" stroke-width="2.2" stroke-dasharray="16 12" opacity="0.22"/>
 
-            <!-- BREEZY LAYER (Wind gusts & swirling leaves) -->
-            <g id="layerBreezy" class="hidden">
-              <path class="wind-line" d="M30 42 Q120 24 220 42 T390 36" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
-              <path class="wind-line" style="animation-delay:1.1s" d="M260 72 Q370 55 480 74 T680 62" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
-              <path class="wind-line" style="animation-delay:2s" d="M80 86 Q190 74 300 88" fill="none" stroke="#1E1B18" stroke-width="2" stroke-linecap="round" opacity="0.35"/>
-              <!-- Swirling leaves -->
-              <g class="leaf-fly" transform="translate(40, 35)">
-                <path d="M0 8 Q10 -4 20 6 Q10 16 0 8 Z" fill="#84CC16" stroke="#1E1B18" stroke-width="2"/>
-                <line x1="2" y1="8" x2="18" y2="6" stroke="#1E1B18" stroke-width="1.5"/>
-              </g>
-              <g class="leaf-fly" style="animation-delay:1.9s" transform="translate(140, 62)">
-                <path d="M0 8 Q10 -4 20 6 Q10 16 0 8 Z" fill="#F59E0B" stroke="#1E1B18" stroke-width="2"/>
-              </g>
-            </g>
+            <!-- Center Attic Gable & Glowing Round Skylight -->
+            <path d="M358 108 L460 12 L562 108 Z" fill="var(--green)" stroke="var(--line)" stroke-width="4.2" stroke-linejoin="round"/>
+            <circle cx="460" cy="68" r="26" class="hh-attic-window" stroke="var(--line)" stroke-width="3.4"/>
+            <line x1="460" y1="42" x2="460" y2="94" stroke="var(--line)" stroke-width="2.6"/>
+            <line x1="434" y1="68" x2="486" y2="68" stroke="var(--line)" stroke-width="2.6"/>
 
-            <!-- RAINY LAYER (Storm clouds + Raindrops) -->
-            <g id="layerRainy" class="hidden">
-              <!-- Extra moody foreground clouds -->
-              <path d="M510 56 H640 C654 56 662 46 662 34 C662 22 652 14 640 16 C634 4 618 -1 604 5 C592 -2 572 3 565 16 C548 13 532 24 532 39 C532 48 502 56 510 56 Z"
-                    fill="#94A3B8" stroke="#1E1B18" stroke-width="3"/>
-              <!-- Slanted Raindrops -->
-              <g stroke="#BAE6FD" stroke-width="3" stroke-linecap="round">
-                <line class="rain-drop" x1="80" y1="10" x2="72" y2="28" style="animation-delay:0.0s"/>
-                <line class="rain-drop" x1="150" y1="5" x2="142" y2="23" style="animation-delay:0.35s"/>
-                <line class="rain-drop" x1="230" y1="12" x2="222" y2="30" style="animation-delay:0.7s"/>
-                <line class="rain-drop" x1="310" y1="2" x2="302" y2="20" style="animation-delay:0.2s"/>
-                <line class="rain-drop" x1="400" y1="14" x2="392" y2="32" style="animation-delay:0.55s"/>
-                <line class="rain-drop" x1="490" y1="8" x2="482" y2="26" style="animation-delay:0.1s"/>
-                <line class="rain-drop" x1="560" y1="16" x2="552" y2="34" style="animation-delay:0.45s"/>
-                <line class="rain-drop" x1="630" y1="4" x2="622" y2="22" style="animation-delay:0.8s"/>
-                <line class="rain-drop" x1="710" y1="12" x2="702" y2="30" style="animation-delay:0.25s"/>
-                <line class="rain-drop" x1="190" y1="0" x2="182" y2="18" style="animation-delay:0.6s"/>
-                <line class="rain-drop" x1="440" y1="0" x2="432" y2="18" style="animation-delay:0.85s"/>
-                <line class="rain-drop" x1="670" y1="0" x2="662" y2="18" style="animation-delay:0.4s"/>
-              </g>
-            </g>
+            <!-- Eave Trim -->
+            <rect x="6" y="100" width="908" height="12" rx="6" fill="var(--orange)" stroke="var(--line)" stroke-width="3.4"/>
 
-            <!-- COZY HOUSE ROOF + CHIMNEY -->
-            <g transform="translate(0, 10)">
-              <!-- Chimney + Puffing Smoke -->
-              <circle class="smoke-1" cx="614" cy="40" r="8" fill="#FFFFFF" stroke="#1E1B18" stroke-width="2"/>
-              <circle class="smoke-2" cx="618" cy="36" r="10" fill="#FFFFFF" stroke="#1E1B18" stroke-width="2"/>
-              <circle class="smoke-3" cx="612" cy="38" r="7" fill="#FFFFFF" stroke="#1E1B18" stroke-width="2"/>
-              <rect x="595" y="45" width="38" height="44" rx="5" fill="var(--pink)" stroke="#1E1B18" stroke-width="3.2"/>
-              <rect x="590" y="42" width="48" height="11" rx="4" fill="var(--orange)" stroke="#1E1B18" stroke-width="3.2"/>
-
-              <!-- Main Chunky Pitched Roof -->
-              <path d="M22 126 L125 60 L675 60 L778 126 Z" fill="var(--pink)" stroke="#1E1B18" stroke-width="3.8" stroke-linejoin="round"/>
-              <!-- Roof Shingle Accent Line -->
-              <line x1="88" y1="92" x2="712" y2="92" stroke="#1E1B18" stroke-width="2.5" stroke-dasharray="14 10" opacity="0.28"/>
-
-              <!-- Center Attic Gable & Glowing Window -->
-              <path d="M312 126 L400 44 L488 126 Z" fill="var(--green)" stroke="#1E1B18" stroke-width="3.8" stroke-linejoin="round"/>
-              <circle cx="400" cy="95" r="22" fill="#FEF08A" stroke="#1E1B18" stroke-width="3.2"/>
-              <line x1="400" y1="73" x2="400" y2="117" stroke="#1E1B18" stroke-width="2.5"/>
-              <line x1="378" y1="95" x2="422" y2="95" stroke="#1E1B18" stroke-width="2.5"/>
+            <!-- Party Fairy Lights Garland (glows brightly in Party / Dark mode) -->
+            <g class="hh-fairy-lights">
+              <path d="M32 108 Q145 124 250 108 Q350 124 460 108 Q570 124 670 108 Q775 124 888 108" fill="none" stroke="var(--line)" stroke-width="2"/>
+              <circle cx="90" cy="116" r="5" fill="#FDE047" stroke="var(--line)" stroke-width="1.6"/>
+              <circle cx="165" cy="117" r="5" fill="var(--pink)" stroke="var(--line)" stroke-width="1.6"/>
+              <circle cx="240" cy="110" r="5" fill="#4ADE80" stroke="var(--line)" stroke-width="1.6"/>
+              <circle cx="325" cy="117" r="5" fill="#38BDF8" stroke="var(--line)" stroke-width="1.6"/>
+              <circle cx="410" cy="112" r="5" fill="#FDE047" stroke="var(--line)" stroke-width="1.6"/>
+              <circle cx="510" cy="112" r="5" fill="var(--pink)" stroke="var(--line)" stroke-width="1.6"/>
+              <circle cx="595" cy="117" r="5" fill="#FDE047" stroke="var(--line)" stroke-width="1.6"/>
+              <circle cx="680" cy="110" r="5" fill="#38BDF8" stroke="var(--line)" stroke-width="1.6"/>
+              <circle cx="755" cy="117" r="5" fill="#4ADE80" stroke="var(--line)" stroke-width="1.6"/>
+              <circle cx="830" cy="116" r="5" fill="var(--orange)" stroke="var(--line)" stroke-width="1.6"/>
             </g>
           </svg>
         </div>
-      </div>
 
-      <!-- INSIDE THE HAPPY HOUSE -->
-      <div class="house-interior">
-        <!-- Progress Header Strip -->
-        <div class="px-5 py-3 border-b-2 border-[var(--line-muted)] flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-2.5">
-            <h2 class="text-lg font-bold uppercase tracking-wide">Inside The Happy House</h2>
-            <span id="houseCountBadge" class="font-mono-kk text-xs font-bold px-2.5 py-0.5 rounded-full border-2 border-[var(--line)]"
-                  style="background: var(--orange); color: var(--on-orange);">
-              0 / 0 HOME
+        <!-- 2-STORY CUTAWAY INTERIOR -->
+        <div class="hh-interior-frame">
+
+          <!-- TOP FLOOR: COZY LOFT -->
+          <div id="zoneLoft" class="hh-room hh-room-loft hh-drop-zone" data-drop-zone="loft" aria-label="Cozy Loft">
+            <!-- Loft Illustrated Furniture Backdrop -->
+            <svg class="hh-room-svg" viewBox="0 0 900 210" preserveAspectRatio="none" aria-hidden="true">
+              <!-- Warm wood rafters -->
+              <rect x="0" y="0" width="900" height="12" fill="var(--surface-muted)" opacity="0.6"/>
+              <!-- Hanging warm string lights -->
+              <path d="M20 20 Q225 46 450 18 Q675 46 880 20" fill="none" stroke="var(--line)" stroke-width="2" opacity="0.55"/>
+              <circle cx="150" cy="34" r="4.5" fill="#FEF08A" stroke="var(--line)" stroke-width="1.5"/>
+              <circle cx="290" cy="32" r="4.5" fill="#FEF08A" stroke="var(--line)" stroke-width="1.5"/>
+              <circle cx="450" cy="19" r="4.5" fill="#FEF08A" stroke="var(--line)" stroke-width="1.5"/>
+              <circle cx="610" cy="32" r="4.5" fill="#FEF08A" stroke="var(--line)" stroke-width="1.5"/>
+              <circle cx="750" cy="34" r="4.5" fill="#FEF08A" stroke="var(--line)" stroke-width="1.5"/>
+
+              <!-- Left Bookshelf -->
+              <g transform="translate(36, 48)">
+                <rect x="0" y="0" width="110" height="130" rx="6" fill="var(--surface-muted)" stroke="var(--line)" stroke-width="3"/>
+                <line x1="0" y1="42" x2="110" y2="42" stroke="var(--line)" stroke-width="2.6"/>
+                <line x1="0" y1="86" x2="110" y2="86" stroke="var(--line)" stroke-width="2.6"/>
+                <!-- Cute books -->
+                <rect x="10" y="14" width="14" height="28" rx="2" fill="var(--pink)" stroke="var(--line)" stroke-width="1.8"/>
+                <rect x="26" y="18" width="12" height="24" rx="2" fill="var(--blue)" stroke="var(--line)" stroke-width="1.8"/>
+                <rect x="40" y="12" width="16" height="30" rx="2" fill="var(--green)" stroke="var(--line)" stroke-width="1.8"/>
+                <rect x="60" y="20" width="22" height="22" rx="2" fill="var(--orange)" stroke="var(--line)" stroke-width="1.8"/>
+                <rect x="12" y="54" width="18" height="32" rx="2" fill="var(--orange)" stroke="var(--line)" stroke-width="1.8"/>
+                <rect x="33" y="58" width="14" height="28" rx="2" fill="var(--pink)" stroke="var(--line)" stroke-width="1.8"/>
+                <rect x="52" y="52" width="15" height="34" rx="2" fill="#FDE047" stroke="var(--line)" stroke-width="1.8"/>
+                <circle cx="88" cy="70" r="10" fill="var(--green)" stroke="var(--line)" stroke-width="1.8"/>
+                <rect x="14" y="96" width="24" height="34" rx="2" fill="var(--blue)" stroke="var(--line)" stroke-width="1.8"/>
+                <rect x="42" y="102" width="14" height="28" rx="2" fill="var(--pink)" stroke="var(--line)" stroke-width="1.8"/>
+                <rect x="62" y="98" width="32" height="32" rx="4" fill="var(--orange)" stroke="var(--line)" stroke-width="1.8"/>
+              </g>
+
+              <!-- Center Cozy Window looking at sky -->
+              <g transform="translate(384, 42)">
+                <rect x="0" y="0" width="132" height="84" rx="14" class="hh-room-window" stroke="var(--line)" stroke-width="3.4"/>
+                <line x1="66" y1="0" x2="66" y2="84" stroke="var(--line)" stroke-width="2.6"/>
+                <line x1="0" y1="42" x2="132" y2="42" stroke="var(--line)" stroke-width="2.6"/>
+                <rect x="-8" y="80" width="148" height="10" rx="4" fill="var(--orange)" stroke="var(--line)" stroke-width="2.6"/>
+              </g>
+
+              <!-- Beanbag Cushions -->
+              <ellipse cx="265" cy="176" rx="58" ry="24" fill="var(--blue)" opacity="0.72" stroke="var(--line)" stroke-width="2.8"/>
+              <ellipse cx="645" cy="176" rx="58" ry="24" fill="var(--pink)" opacity="0.72" stroke="var(--line)" stroke-width="2.8"/>
+
+              <!-- Right Loft Potted Plant & Poster -->
+              <g transform="translate(768, 56)">
+                <rect x="0" y="0" width="68" height="54" rx="6" fill="var(--card)" stroke="var(--line)" stroke-width="2.6"/>
+                <circle cx="34" cy="27" r="14" fill="var(--green)" stroke="var(--line)" stroke-width="2"/>
+                <text x="34" y="32" text-anchor="middle" font-size="14">⭐</text>
+              </g>
+              <g transform="translate(780, 130)">
+                <path d="M16 42 Q8 18 0 10 Q18 14 22 36 Z" fill="#4ADE80" stroke="var(--line)" stroke-width="2"/>
+                <path d="M24 42 Q34 14 44 8 Q34 26 28 42 Z" fill="#86EFAC" stroke="var(--line)" stroke-width="2"/>
+                <polygon points="8,40 36,40 32,62 12,62" fill="var(--orange)" stroke="var(--line)" stroke-width="2.4" stroke-linejoin="round"/>
+              </g>
+
+              <!-- Wooden Loft Floor -->
+              <rect x="0" y="182" width="900" height="28" fill="var(--surface-muted)" stroke="var(--line)" stroke-width="3"/>
+              <!-- Tiny Loft Ladder/Stair rails hint -->
+              <g transform="translate(718, 182)">
+                <line x1="0" y1="0" x2="0" y2="28" stroke="var(--line)" stroke-width="2.5"/>
+                <line x1="36" y1="0" x2="36" y2="28" stroke="var(--line)" stroke-width="2.5"/>
+                <line x1="0" y1="10" x2="36" y2="10" stroke="var(--line)" stroke-width="2.2"/>
+                <line x1="0" y1="20" x2="36" y2="20" stroke="var(--line)" stroke-width="2.2"/>
+              </g>
+            </svg>
+
+            <span class="hh-room-tag" aria-hidden="true">
+              <i data-lucide="book-open" class="w-3 h-3"></i> Cozy Loft
             </span>
           </div>
 
-          <div class="flex items-center gap-3 flex-1 max-w-xs justify-end">
-            <div class="w-full h-3.5 rounded-full border-2 border-[var(--line)] bg-[var(--surface-muted)] overflow-hidden">
-              <div id="houseProgressBar" class="h-full transition-all duration-500 rounded-full"
-                   style="width: 0%; background: var(--green);"></div>
+          <!-- BOTTOM FLOOR: MAIN LIVING ROOM -->
+          <div id="zoneLiving" class="hh-room hh-room-living hh-drop-zone" data-drop-zone="living" aria-label="Main Living Room">
+            <!-- Diagonal Sunbeams (Sunny mode) -->
+            <div class="hh-sunbeams" aria-hidden="true"></div>
+            <!-- Warm Floor Lamp Glow (Rainy / Dark mode) -->
+            <div class="hh-lamp-glow" aria-hidden="true"></div>
+
+            <!-- Living Room Illustrated Furniture Backdrop -->
+            <svg class="hh-room-svg" viewBox="0 0 900 340" preserveAspectRatio="none" aria-hidden="true">
+              <!-- Subtle Wallpaper Wainscoting -->
+              <rect x="0" y="196" width="900" height="66" fill="var(--surface-muted)" opacity="0.45"/>
+              <line x1="0" y1="196" x2="900" y2="196" stroke="var(--line-muted)" stroke-width="3"/>
+
+              <!-- Left Cozy Fireplace (glows brighter via --house-warmth!) -->
+              <g transform="translate(38, 118)">
+                <!-- Mantelpiece -->
+                <rect x="-8" y="0" width="136" height="16" rx="5" fill="var(--orange)" stroke="var(--line)" stroke-width="3"/>
+                <rect x="0" y="16" width="120" height="128" fill="var(--pink)" opacity="0.82" stroke="var(--line)" stroke-width="3"/>
+                <!-- Hearth opening -->
+                <path d="M24 144 V82 A36 36 0 0 1 96 82 V144 Z" fill="rgba(18,16,14,0.9)" stroke="var(--line)" stroke-width="3"/>
+                <!-- Dynamic Fire Glow -->
+                <g class="hh-fire-group">
+                  <path d="M36 138 Q42 98 60 88 Q78 98 84 138 Z" fill="#F97316"/>
+                  <path d="M46 138 Q50 110 60 102 Q70 110 74 138 Z" fill="#FDE047"/>
+                </g>
+                <!-- Logs -->
+                <rect x="34" y="132" width="52" height="10" rx="4" fill="#78350F" stroke="var(--line)" stroke-width="2"/>
+              </g>
+
+              <!-- Cozy Floor Lamp next to Fireplace -->
+              <g transform="translate(178, 92)">
+                <line x1="22" y1="42" x2="22" y2="168" stroke="var(--line)" stroke-width="4" stroke-linecap="round"/>
+                <ellipse cx="22" cy="170" rx="16" ry="5" fill="var(--orange)" stroke="var(--line)" stroke-width="2.4"/>
+                <polygon points="4,46 12,10 32,10 40,46" fill="#FEF08A" stroke="var(--line)" stroke-width="2.8" stroke-linejoin="round"/>
+              </g>
+
+              <!-- Plush Big Sofa -->
+              <g transform="translate(274, 152)">
+                <rect x="0" y="18" width="286" height="68" rx="18" fill="var(--green)" opacity="0.85" stroke="var(--line)" stroke-width="3.2"/>
+                <rect x="-12" y="42" width="32" height="58" rx="12" fill="var(--green)" stroke="var(--line)" stroke-width="3.2"/>
+                <rect x="266" y="42" width="32" height="58" rx="12" fill="var(--green)" stroke="var(--line)" stroke-width="3.2"/>
+                <rect x="14" y="56" width="258" height="44" rx="12" fill="var(--card)" opacity="0.32" stroke="var(--line)" stroke-width="2.6"/>
+                <!-- Decorative Cushions -->
+                <rect x="28" y="34" width="46" height="36" rx="10" transform="rotate(-6 51 52)" fill="var(--orange)" stroke="var(--line)" stroke-width="2.4"/>
+                <rect x="212" y="34" width="46" height="36" rx="10" transform="rotate(6 235 52)" fill="var(--pink)" stroke="var(--line)" stroke-width="2.4"/>
+              </g>
+
+              <!-- Big Cozy Arched Window behind sofa -->
+              <g transform="translate(604, 52)">
+                <rect x="0" y="0" width="120" height="106" rx="16" class="hh-room-window" stroke="var(--line)" stroke-width="3.4"/>
+                <line x1="60" y1="0" x2="60" y2="106" stroke="var(--line)" stroke-width="2.6"/>
+                <line x1="0" y1="53" x2="120" y2="53" stroke="var(--line)" stroke-width="2.6"/>
+                <!-- Cute Curtains -->
+                <path d="M0 0 H28 Q22 50 0 88 Z" fill="var(--pink)" opacity="0.7" stroke="var(--line)" stroke-width="2.2"/>
+                <path d="M120 0 H92 Q98 50 120 88 Z" fill="var(--pink)" opacity="0.7" stroke="var(--line)" stroke-width="2.2"/>
+                <rect x="-8" y="102" width="136" height="10" rx="4" fill="var(--orange)" stroke="var(--line)" stroke-width="2.6"/>
+              </g>
+
+              <!-- Living Room Floorboards -->
+              <rect x="0" y="256" width="900" height="84" fill="var(--surface-muted)" stroke="var(--line)" stroke-width="3.2"/>
+              <line x1="0" y1="286" x2="900" y2="286" stroke="var(--line-muted)" stroke-width="2"/>
+              <line x1="0" y1="316" x2="900" y2="316" stroke="var(--line-muted)" stroke-width="2"/>
+
+              <!-- Big Cozy Woven Rug -->
+              <ellipse cx="428" cy="296" rx="252" ry="34" fill="var(--orange)" opacity="0.45" stroke="var(--line)" stroke-width="2.8"/>
+              <ellipse cx="428" cy="296" rx="190" ry="22" fill="var(--card)" opacity="0.55" stroke="var(--line)" stroke-width="2" stroke-dasharray="10 6"/>
+
+              <!-- Potted Blooming Plant -->
+              <g transform="translate(612, 200)" class="hh-bloom-plant">
+                <path d="M22 44 Q8 14 2 4 Q22 10 26 38 Z" fill="#4ADE80" stroke="var(--line)" stroke-width="2.2"/>
+                <path d="M28 44 Q42 12 52 4 Q38 22 32 44 Z" fill="#86EFAC" stroke="var(--line)" stroke-width="2.2"/>
+                <circle class="hh-flower-bud" cx="12" cy="14" r="6" fill="var(--pink)" stroke="var(--line)" stroke-width="1.8"/>
+                <circle class="hh-flower-bud" cx="40" cy="12" r="6" fill="#FDE047" stroke="var(--line)" stroke-width="1.8"/>
+                <polygon points="10,42 42,42 36,68 16,68" fill="var(--orange)" stroke="var(--line)" stroke-width="2.6" stroke-linejoin="round"/>
+              </g>
+
+              <!-- Welcome Doormat (clearly readable beside/before the front door) -->
+              <rect x="688" y="294" width="118" height="26" rx="9" fill="var(--orange)" stroke="var(--line)" stroke-width="2.6"/>
+              <text x="747" y="311" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="11.5" font-weight="700" fill="var(--on-orange)">WELCOME</text>
+            </svg>
+
+            <!-- Interactive Framed Goal Banner hung on the wall -->
+            <button id="editGoalBtn" type="button" class="hh-goal-banner" title="Click to edit your Full House reward goal">
+              <i data-lucide="award" class="w-3.5 h-3.5 shrink-0"></i>
+              <span id="partyStatusHint">Goal: Full House Party 🎉</span>
+            </button>
+
+            <!-- Interactive Front Door leading out to The Yard -->
+            <button id="frontDoorBtn" type="button" class="hh-front-door" title="Ding-dong! Tap to ring the doorbell" aria-label="Ring front doorbell">
+              <div class="hh-door-arch">
+                <div class="hh-door-window"></div>
+                <div class="hh-door-knob"></div>
+              </div>
+              <span class="hh-door-bell-badge" aria-hidden="true">🔔</span>
+            </button>
+
+            <!-- Living Room Progress Strip pinned bottom-left -->
+            <div class="hh-room-progress">
+              <span class="hh-room-tag-inline">
+                <i data-lucide="sofa" class="w-3 h-3"></i> Living Room
+              </span>
+              <div class="hh-mini-bar" role="progressbar" id="houseProgressWrap" aria-label="Students inside Happy House" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div id="houseProgressBar" class="hh-mini-bar-fill" style="width: 0%;"></div>
+              </div>
             </div>
-            <button id="celebrateAllBtn" class="btn-chunky px-2.5 py-1 text-xs shrink-0"
-                    style="background: var(--green); color: var(--on-green);">
-              All Home
+          </div>
+
+        </div>
+      </section>
+
+      <!-- RIGHT (~33%): CONNECTED FRONT YARD & CALM CORNER GAZEBO -->
+      <aside class="hh-lawn-col" aria-label="The Yard and Calm Corner">
+
+        <!-- THE YARD (Outdoor Grass Lawn connected to the Front Door) -->
+        <section id="zoneYard" class="hh-yard-zone hh-drop-zone" data-drop-zone="yard" aria-label="The Yard">
+          <svg class="hh-yard-svg" viewBox="0 0 420 340" preserveAspectRatio="none" aria-hidden="true">
+            <!-- Charming Picket Fence along horizon -->
+            <g fill="var(--card)" stroke="var(--line)" stroke-width="2.6">
+              <rect x="0" y="34" width="420" height="8"/>
+              <rect x="0" y="64" width="420" height="8"/>
+              <path d="M12 20 L22 10 L32 20 V86 H12 Z"/>
+              <path d="M52 20 L62 10 L72 20 V86 H52 Z"/>
+              <path d="M92 20 L102 10 L112 20 V86 H92 Z"/>
+              <path d="M132 20 L142 10 L152 20 V86 H132 Z"/>
+              <path d="M172 20 L182 10 L192 20 V86 H172 Z"/>
+              <path d="M212 20 L222 10 L232 20 V86 H212 Z"/>
+              <path d="M252 20 L262 10 L272 20 V86 H252 Z"/>
+              <path d="M292 20 L302 10 L312 20 V86 H292 Z"/>
+              <path d="M332 20 L342 10 L352 20 V86 H332 Z"/>
+              <path d="M372 20 L382 10 L392 20 V86 H372 Z"/>
+            </g>
+
+            <!-- Curved Stepping-Stone Path from the Front Door -->
+            <ellipse cx="22" cy="186" rx="22" ry="12" fill="var(--surface-muted)" stroke="var(--line)" stroke-width="2.4"/>
+            <ellipse cx="78" cy="196" rx="24" ry="12" fill="var(--surface-muted)" stroke="var(--line)" stroke-width="2.4"/>
+            <ellipse cx="144" cy="206" rx="22" ry="11" fill="var(--surface-muted)" stroke="var(--line)" stroke-width="2.4"/>
+            <ellipse cx="212" cy="218" rx="24" ry="11" fill="var(--surface-muted)" stroke="var(--line)" stroke-width="2.4"/>
+
+            <!-- Swaying Grass Tufts & Wildflowers -->
+            <g class="grass-sway">
+              <path d="M74 134 Q68 118 60 112 M74 134 Q74 114 76 106 M74 134 Q82 118 88 114" stroke="var(--green)" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+            </g>
+            <g class="grass-sway" style="animation-delay:0.7s">
+              <path d="M312 146 Q306 130 298 124 M312 146 Q312 126 314 118 M312 146 Q320 130 326 126" stroke="var(--green)" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+            </g>
+            <circle cx="96" cy="272" r="7" fill="var(--pink)" stroke="var(--line)" stroke-width="2"/>
+            <circle cx="96" cy="272" r="2.5" fill="#FDE047"/>
+            <circle cx="348" cy="264" r="7" fill="#FDE047" stroke="var(--line)" stroke-width="2"/>
+            <circle cx="348" cy="264" r="2.5" fill="var(--orange)"/>
+
+            <!-- Little Spinning Pinwheel (high right corner, clear of yard buddies!) -->
+            <g transform="translate(378, 114)">
+              <line x1="0" y1="0" x2="0" y2="54" stroke="var(--line)" stroke-width="3.2"/>
+              <g class="hh-pinwheel">
+                <path d="M0 0 L-18 -6 L-6 -18 Z" fill="var(--pink)" stroke="var(--line)" stroke-width="2"/>
+                <path d="M0 0 L6 -18 L18 -6 Z" fill="#FDE047" stroke="var(--line)" stroke-width="2"/>
+                <path d="M0 0 L18 6 L6 18 Z" fill="var(--blue)" stroke="var(--line)" stroke-width="2"/>
+                <path d="M0 0 L-6 18 L-18 6 Z" fill="var(--green)" stroke="var(--line)" stroke-width="2"/>
+                <circle cx="0" cy="0" r="3.5" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>
+              </g>
+            </g>
+          </svg>
+
+          <!-- Zone Badge -->
+          <div class="hh-zone-header">
+            <span class="hh-zone-pill" style="background: var(--green); color: var(--on-green);">
+              <i data-lucide="trees" class="w-3.5 h-3.5"></i>
+              The Yard
+              <span id="yardCountBadge" class="hh-count-num">0</span>
+            </span>
+          </div>
+
+          <!-- Interactive Mailbox Prop -->
+          <button id="mailboxBtn" type="button" class="hh-mailbox" title="Tap for a positive classroom note!" aria-label="Open kindness mailbox">
+            <svg viewBox="0 0 60 80" class="w-full h-full overflow-visible">
+              <rect x="26" y="40" width="8" height="38" fill="var(--orange)" stroke="var(--line)" stroke-width="2.6"/>
+              <path d="M10 42 V24 A18 18 0 0 1 46 24 V42 Z" fill="var(--blue)" stroke="var(--line)" stroke-width="2.8"/>
+              <rect x="22" y="20" width="26" height="22" rx="3" fill="var(--blue)" stroke="var(--line)" stroke-width="2.6"/>
+              <path d="M36 22 V8 L48 11 L36 16" fill="var(--pink)" stroke="var(--line)" stroke-width="2.2" stroke-linejoin="round"/>
+            </svg>
+          </button>
+
+          <!-- Empty State Hint -->
+          <div id="yardEmptyHint" class="hh-empty-pill hidden">
+            Everyone is home! 🎉
+          </div>
+        </section>
+
+        <!-- CALM CORNER / RECHARGE GAZEBO -->
+        <section id="zoneRecharge" class="hh-recharge-zone hh-drop-zone" data-drop-zone="recharge" aria-label="Calm Corner Recharge Nook">
+          <!-- Gazebo Roof Banner -->
+          <div class="hh-gazebo-roof">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <i data-lucide="battery-charging" class="w-4 h-4 shrink-0"></i>
+              <span class="font-display font-bold text-sm uppercase tracking-wide truncate">Calm Corner</span>
+              <span id="rechargeCountBadge" class="hh-count-num">0</span>
+            </div>
+            <select id="rechargeDurationSelect" aria-label="Recharge timer length" class="hh-mini-select">
+              <option value="30">30s</option>
+              <option value="60" selected>60s</option>
+              <option value="90">90s</option>
+              <option value="120">2m</option>
+            </select>
+          </div>
+
+          <div class="hh-gazebo-interior">
+            <!-- Soft Cushions & Hanging Lanterns Backdrop -->
+            <svg class="hh-gazebo-svg" viewBox="0 0 420 180" preserveAspectRatio="none" aria-hidden="true">
+              <ellipse cx="105" cy="144" rx="54" ry="18" class="hh-cushion hh-cushion-a" stroke="var(--line)" stroke-width="2.2"/>
+              <ellipse cx="210" cy="146" rx="54" ry="18" class="hh-cushion hh-cushion-b" stroke="var(--line)" stroke-width="2.2"/>
+              <ellipse cx="315" cy="144" rx="54" ry="18" class="hh-cushion hh-cushion-c" stroke="var(--line)" stroke-width="2.2"/>
+              <!-- Hanging soft lanterns -->
+              <line x1="90" y1="0" x2="90" y2="20" stroke="var(--line)" stroke-width="2"/>
+              <circle cx="90" cy="26" r="8" fill="#FEF08A" stroke="var(--line)" stroke-width="2"/>
+              <line x1="330" y1="0" x2="330" y2="20" stroke="var(--line)" stroke-width="2"/>
+              <circle cx="330" cy="26" r="8" fill="#FEF08A" stroke="var(--line)" stroke-width="2"/>
+            </svg>
+
+            <div id="rechargeEmptyHint" class="hh-empty-pill hh-empty-subtle">
+              Drag or send a buddy here for a calm recharge ✨
+            </div>
+          </div>
+        </section>
+
+      </aside>
+    </main>
+
+    <!-- =========================================================
+         FLOATING POSITIVE STAMP & QUICK MOVE POPOVER
+         ========================================================= -->
+    <div id="stampPopover" class="hh-popover hidden" role="menu" aria-label="Buddy shout-out and quick actions">
+      <div class="flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b-2 border-[var(--line-muted)]">
+        <span id="popoverBuddyName" class="font-display font-bold text-sm truncate">Buddy</span>
+        <button id="closePopoverBtn" type="button" class="text-[var(--ink-muted)] hover:text-[var(--ink)] font-bold text-xs cursor-pointer" aria-label="Close menu">✕</button>
+      </div>
+      <div class="text-[10px] font-extrabold uppercase tracking-wider text-[var(--ink-muted)] mb-1">Give a Shout-Out</div>
+      <div id="popoverStamps" class="grid grid-cols-2 gap-1.5 mb-2">
+        <!-- Populated from STAMPS -->
+      </div>
+      <div class="text-[10px] font-extrabold uppercase tracking-wider text-[var(--ink-muted)] mb-1">Move To</div>
+      <div class="grid grid-cols-2 gap-1.5 mb-2">
+        <button type="button" data-pop-move="loft" class="hh-pop-btn">Loft</button>
+        <button type="button" data-pop-move="living" class="hh-pop-btn">Living Room</button>
+        <button type="button" data-pop-move="yard" class="hh-pop-btn">The Yard</button>
+        <button type="button" data-pop-move="recharge" class="hh-pop-btn">Calm Corner</button>
+      </div>
+      <button type="button" id="cycleAccessoryBtn" class="hh-pop-btn w-full">
+        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Change Accessory
+      </button>
+    </div>
+
+    <!-- =========================================================
+         CLASS ROSTER & BUDDIES MODAL
+         ========================================================= -->
+    <div id="rosterModal" class="fixed inset-0 z-[120] hidden items-center justify-center bg-black/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="rosterModalTitle">
+      <div class="kk-card w-full max-w-md p-5 anim-pop max-h-[90vh] flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <h3 id="rosterModalTitle" class="text-lg font-bold uppercase flex items-center gap-2 font-display">
+            <i data-lucide="users" class="w-5 h-5"></i> Class Roster
+          </h3>
+          <button id="closeRosterBtn" type="button" class="btn-chunky p-1.5 bg-[var(--surface-muted)] text-[var(--ink)]" aria-label="Close Class Roster">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Saved Classes Switcher -->
+        <div class="mb-3 p-2.5 rounded-xl border-2 border-[var(--line-muted)] bg-[var(--surface-muted)]">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="text-[11px] font-extrabold uppercase tracking-wide text-[var(--ink-muted)]">Saved Classes</span>
+            <button id="saveAsNewClassBtn" type="button" class="text-[11px] font-bold px-2 py-0.5 rounded-lg border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] hover:bg-[var(--green)] hover:text-[var(--on-green)] transition-colors cursor-pointer">
+              + Save As New
             </button>
           </div>
+          <div id="savedClassesList" class="flex flex-wrap gap-1.5"></div>
         </div>
 
-        <!-- Living Room Student Buddies Grid -->
-        <div id="houseGrid" class="p-4 sm:p-5 min-h-[345px] grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5 content-start">
-          <!-- Rendered dynamically -->
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <label for="rosterTextarea" class="text-xs font-bold text-[var(--ink-muted)]">
+            One student name per line (auto-saved):
+          </label>
+          <span id="rosterCountPreview" class="font-mono-kk text-[11px] font-bold text-[var(--ink-muted)]">0 students</span>
         </div>
 
-        <!-- Cozy Wood/Trim Floor Accent -->
-        <div class="house-floor px-5 py-2 flex items-center justify-between text-xs font-bold text-[var(--ink-muted)]">
-          <span class="flex items-center gap-1.5">
-            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-            Click any buddy inside for a high-five cheer!
-          </span>
-          <span id="partyStatusHint" class="font-mono-kk text-[11px] uppercase">Goal: Full House Party 🎉</span>
-        </div>
-      </div>
-    </section>
+        <textarea id="rosterTextarea" rows="7"
+                  class="w-full p-3 rounded-xl border-2 border-[var(--line)] bg-[var(--surface-muted)] text-[var(--ink)] font-bold text-sm focus:outline-none focus:ring-2 focus:ring-[var(--blue)] mb-3 flex-1 min-h-[135px]"
+                  placeholder="Alya&#10;Bima&#10;Chloe&#10;Dafa"></textarea>
 
-    <!-- RIGHT SIDEBAR: THE YARD + RECHARGE PIT STOP (4 cols) -->
-    <aside class="lg:col-span-4 flex flex-col gap-4">
-
-      <!-- THE YARD (Outdoor Grass Zone) -->
-      <section class="kk-card overflow-hidden">
-        <div class="px-4 py-2.5 border-b-[3px] border-[var(--line)] flex items-center justify-between relative overflow-hidden"
-             style="background: var(--green); color: var(--on-green);">
-          <div class="flex items-center gap-2 relative z-10">
-            <i data-lucide="trees" class="w-5 h-5"></i>
-            <h2 class="text-base font-bold uppercase tracking-wide">The Yard</h2>
-          </div>
-          <span id="yardCountBadge" class="relative z-10 font-mono-kk text-xs font-bold px-2 py-0.5 rounded-full border-2 border-[var(--line)] bg-[var(--card)] text-[var(--ink)]">
-            0
-          </span>
+        <div class="mb-3">
+          <label for="goalInput" class="block text-xs font-bold text-[var(--ink-muted)] mb-1">
+            Full House Reward Goal (optional)
+          </label>
+          <input id="goalInput" type="text" maxlength="42"
+                 class="w-full px-3 py-1.5 rounded-xl border-2 border-[var(--line)] bg-[var(--surface-muted)] text-[var(--ink)] font-bold text-sm focus:outline-none focus:ring-2 focus:ring-[var(--blue)]"
+                 placeholder="Full House Party 🎉" />
         </div>
 
-        <!-- Little Swaying Grass Strip -->
-        <div class="h-5 w-full bg-[var(--surface-muted)] border-b-2 border-[var(--line-muted)] flex items-end justify-around overflow-hidden px-3">
-          <svg viewBox="0 0 24 16" class="w-5 h-4 grass-sway"><path d="M12 16 Q8 8 4 3 M12 16 Q12 6 12 1 M12 16 Q16 8 20 4" stroke="var(--green)" stroke-width="2.8" fill="none" stroke-linecap="round"/></svg>
-          <svg viewBox="0 0 24 16" class="w-5 h-4 grass-sway" style="animation-delay:0.4s"><path d="M12 16 Q8 8 4 3 M12 16 Q12 6 12 1 M12 16 Q16 8 20 4" stroke="var(--green)" stroke-width="2.8" fill="none" stroke-linecap="round"/></svg>
-          <svg viewBox="0 0 20 16" class="w-4 h-4 grass-sway" style="animation-delay:0.8s"><circle cx="10" cy="6" r="4" fill="var(--orange)" stroke="#1E1B18" stroke-width="1.5"/><line x1="10" y1="10" x2="10" y2="16" stroke="var(--green)" stroke-width="2.5"/></svg>
-          <svg viewBox="0 0 24 16" class="w-5 h-4 grass-sway" style="animation-delay:1.1s"><path d="M12 16 Q8 8 4 3 M12 16 Q12 6 12 1 M12 16 Q16 8 20 4" stroke="var(--green)" stroke-width="2.8" fill="none" stroke-linecap="round"/></svg>
-          <svg viewBox="0 0 20 16" class="w-4 h-4 grass-sway" style="animation-delay:0.2s"><circle cx="10" cy="6" r="4" fill="var(--pink)" stroke="#1E1B18" stroke-width="1.5"/><line x1="10" y1="10" x2="10" y2="16" stroke="var(--green)" stroke-width="2.5"/></svg>
-        </div>
-
-        <p class="px-4 pt-2.5 text-xs font-bold text-[var(--ink-muted)]">
-          Tap a student to welcome them inside!
-        </p>
-        <div id="yardGrid" class="p-3.5 min-h-[180px] grid grid-cols-2 gap-2.5 content-start">
-          <!-- Rendered dynamically -->
-        </div>
-      </section>
-
-      <!-- RECHARGE PIT STOP (Non-Punitive Focus Charger) -->
-      <section class="kk-card overflow-hidden">
-        <div class="px-4 py-2.5 border-b-[3px] border-[var(--line)] flex items-center justify-between"
-             style="background: var(--blue); color: var(--on-blue);">
-          <div class="flex items-center gap-2">
-            <i data-lucide="battery-charging" class="w-5 h-5"></i>
-            <h2 class="text-base font-bold uppercase tracking-wide">Recharge Pit Stop</h2>
-          </div>
-          <span id="rechargeCountBadge" class="font-mono-kk text-xs font-bold px-2 py-0.5 rounded-full border-2 border-[var(--line)] bg-[var(--card)] text-[var(--ink)]">
-            0
-          </span>
-        </div>
-        <p class="px-4 pt-2.5 text-xs font-bold text-[var(--ink-muted)]">
-          Quick 60s focus recharge. Tap when ready to jump back home!
-        </p>
-        <div id="rechargeGrid" class="p-3.5 min-h-[125px] flex flex-col gap-2.5">
-          <!-- Rendered dynamically -->
-        </div>
-      </section>
-
-    </aside>
-  </main>
-
-  <!-- ROSTER SETUP MODAL -->
-  <div id="rosterModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-    <div class="kk-card w-full max-w-md p-5 anim-pop">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="text-lg font-bold uppercase flex items-center gap-2">
-          <i data-lucide="users" class="w-5 h-5"></i> Edit Class Roster
-        </h3>
-        <button id="closeRosterBtn" class="btn-chunky p-1.5 bg-[var(--surface-muted)]">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
-      </div>
-      <p class="text-xs font-bold text-[var(--ink-muted)] mb-2">
-        One student name per line. Each student gets their own animated buddy!
-      </p>
-      <textarea id="rosterTextarea" rows="8"
-                class="w-full p-3 rounded-xl border-2 border-[var(--line)] bg-[var(--surface-muted)] text-[var(--ink)] font-bold text-sm focus:outline-none mb-3"
-                placeholder="Alya&#10;Bima&#10;Chloe&#10;Dafa"></textarea>
-      <div class="flex items-center justify-between gap-2">
-        <button id="shuffleBuddiesBtn" class="btn-chunky px-3 py-2 text-xs bg-[var(--surface-muted)] text-[var(--ink)]">
-          <i data-lucide="shuffle" class="w-3.5 h-3.5"></i> New Buddies
-        </button>
-        <div class="flex gap-2">
-          <button id="cancelRosterBtn" class="btn-chunky px-4 py-2 text-sm bg-[var(--surface-muted)]">Cancel</button>
-          <button id="saveRosterBtn" class="btn-chunky px-4 py-2 text-sm"
-                  style="background: var(--green); color: var(--on-green);">
-            Save Roster
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button id="shuffleBuddiesBtn" type="button" class="btn-chunky px-3 py-2 text-xs bg-[var(--surface-muted)] text-[var(--ink)]">
+            <i data-lucide="shuffle" class="w-3.5 h-3.5"></i> Mix Up Buddies
           </button>
+          <div class="flex gap-2">
+            <button id="cancelRosterBtn" type="button" class="btn-chunky px-3.5 py-2 text-sm bg-[var(--surface-muted)] text-[var(--ink)]">Cancel</button>
+            <button id="saveRosterBtn" type="button" class="btn-chunky px-4 py-2 text-sm"
+                    style="background: var(--green); color: var(--on-green);">
+              Save Roster
+            </button>
+          </div>
         </div>
       </div>
     </div>
+
   </div>
-
-  <script>
-    // =========================================================
-    // KlassKit tool: Happy House
-    // Auth guard runs from the deferred /supabase.js bundle; theme
-    // tokens come from js/theme-init.js + tailwind.generated.css.
-    // =========================================================
-
-    const STORAGE_KEY = 'klasskit_happy-house_v1';
-
-    // Expressive SVG Character Species & Crisp Sticker Palettes
-    const SPECIES = ['cat', 'bear', 'sprout', 'bunny', 'dino', 'star', 'frog', 'owl'];
-    const BUDDY_COLORS = [
-      { body: '#FF9EAA', belly: '#FFE3E8', accent: '#FF6B8B' },
-      { body: '#7DD3FC', belly: '#E0F2FE', accent: '#38BDF8' },
-      { body: '#86EFAC', belly: '#DCFCE7', accent: '#22C55E' },
-      { body: '#FDE047', belly: '#FEF9C3', accent: '#F59E0B' },
-      { body: '#C4B5FD', belly: '#EDE9FE', accent: '#8B5CF6' },
-      { body: '#FDBA74', belly: '#FFEDD5', accent: '#F97316' },
-      { body: '#5EEAD4', belly: '#CCFBF1', accent: '#14B8A6' },
-      { body: '#FCA5A5', belly: '#FEE2E2', accent: '#EF4444' }
-    ];
-
-    const CHEER_LINES = ['Yay! ✨', 'Woohoo!', 'Nice job!', 'Ready!', 'Awesome!', 'Let’s go!', 'High five!', 'Super!'];
-
-    const DEFAULT_STUDENTS = [
-      { id: 's1', name: 'Alya',   zone: 'house', species: 'cat',    colorIdx: 0 },
-      { id: 's2', name: 'Bima',   zone: 'house', species: 'bear',   colorIdx: 5 },
-      { id: 's3', name: 'Chloe',  zone: 'house', species: 'sprout', colorIdx: 2 },
-      { id: 's4', name: 'Dafa',   zone: 'yard',  species: 'dino',   colorIdx: 6 },
-      { id: 's5', name: 'Eka',    zone: 'yard',  species: 'bunny',  colorIdx: 4 },
-      { id: 's6', name: 'Farhan', zone: 'yard',  species: 'star',   colorIdx: 3 },
-      { id: 's7', name: 'Gita',   zone: 'house', species: 'owl',    colorIdx: 1 },
-      { id: 's8', name: 'Hana',   zone: 'yard',  species: 'frog',   colorIdx: 2 },
-      { id: 's9', name: 'Irfan',  zone: 'yard',  species: 'bear',   colorIdx: 7 },
-      { id: 's10', name: 'Jihan', zone: 'yard',  species: 'cat',    colorIdx: 4 }
-    ];
-
-    const WEATHER_META = {
-      sunny:  { label: '☀️ Bright & Focused Class!', cloudFill: '#FFFFFF' },
-      breezy: { label: '🌬️ Getting Windy — Bring Voices Down!', cloudFill: '#F1F5F9' },
-      rainy:  { label: '🌧️ Cozy Reset — 10 Seconds Quiet!', cloudFill: '#CBD5E1' }
-    };
-
-    let state = {
-      students: [],
-      weather: 'sunny',
-      soundOn: true
-    };
-
-    // =========================================================
-    // CUSTOM ANIMATED SVG CHARACTER GENERATOR
-    // =========================================================
-    function renderBuddySVG(student, mood, sizeClass = 'w-16 h-16') {
-      const palette = BUDDY_COLORS[student.colorIdx % BUDDY_COLORS.length];
-      const sp = student.species || 'cat';
-      const ink = 'var(--line)';
-
-      // Species-specific ears/headgear
-      let headTop = '';
-      if (sp === 'cat') {
-        headTop = `
-          <polygon points="24,38 22,12 42,26" fill="${palette.body}" stroke="${ink}" stroke-width="3.2" stroke-linejoin="round"/>
-          <polygon points="26,33 25,19 37,27" fill="${palette.belly}"/>
-          <polygon points="76,38 78,12 58,26" fill="${palette.body}" stroke="${ink}" stroke-width="3.2" stroke-linejoin="round"/>
-          <polygon points="74,33 75,19 63,27" fill="${palette.belly}"/>`;
-      } else if (sp === 'bear') {
-        headTop = `
-          <circle cx="28" cy="24" r="11" fill="${palette.body}" stroke="${ink}" stroke-width="3.2"/>
-          <circle cx="28" cy="24" r="5" fill="${palette.belly}"/>
-          <circle cx="72" cy="24" r="11" fill="${palette.body}" stroke="${ink}" stroke-width="3.2"/>
-          <circle cx="72" cy="24" r="5" fill="${palette.belly}"/>`;
-      } else if (sp === 'bunny') {
-        headTop = `
-          <ellipse cx="36" cy="18" rx="7" ry="15" transform="rotate(-10 36 18)" fill="${palette.body}" stroke="${ink}" stroke-width="3.2"/>
-          <ellipse cx="36" cy="18" rx="3" ry="9" transform="rotate(-10 36 18)" fill="${palette.belly}"/>
-          <ellipse cx="64" cy="18" rx="7" ry="15" transform="rotate(10 64 18)" fill="${palette.body}" stroke="${ink}" stroke-width="3.2"/>
-          <ellipse cx="64" cy="18" rx="3" ry="9" transform="rotate(10 64 18)" fill="${palette.belly}"/>`;
-      } else if (sp === 'sprout') {
-        headTop = `
-          <path d="M50 26 Q50 14 50 10" stroke="${ink}" stroke-width="3.2" stroke-linecap="round"/>
-          <path d="M50 16 Q34 4 30 16 Q40 24 50 16 Z" fill="#4ADE80" stroke="${ink}" stroke-width="2.8" stroke-linejoin="round"/>
-          <path d="M50 14 Q66 2 70 14 Q60 22 50 14 Z" fill="#86EFAC" stroke="${ink}" stroke-width="2.8" stroke-linejoin="round"/>`;
-      } else if (sp === 'dino') {
-        headTop = `
-          <polygon points="36,27 42,11 49,25" fill="${palette.accent}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>
-          <polygon points="48,25 56,9 63,26" fill="${palette.accent}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>
-          <polygon points="60,28 70,15 73,32" fill="${palette.accent}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`;
-      } else if (sp === 'star') {
-        headTop = `
-          <line x1="50" y1="26" x2="50" y2="14" stroke="${ink}" stroke-width="3.2"/>
-          <polygon points="50,3 53,10 61,11 55,16 57,23 50,19 43,23 45,16 39,11 47,10" fill="#FDE047" stroke="${ink}" stroke-width="2.6" stroke-linejoin="round"/>`;
-      } else if (sp === 'frog') {
-        headTop = `
-          <circle cx="34" cy="27" r="10" fill="${palette.body}" stroke="${ink}" stroke-width="3.2"/>
-          <circle cx="66" cy="27" r="10" fill="${palette.body}" stroke="${ink}" stroke-width="3.2"/>`;
-      } else if (sp === 'owl') {
-        headTop = `
-          <path d="M24 30 L20 14 L38 24" fill="${palette.accent}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>
-          <path d="M76 30 L80 14 L62 24" fill="${palette.accent}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`;
-      }
-
-      // Mood-based Arms
-      let arms = '';
-      if (mood === 'happy') {
-        arms = `
-          <path class="arm-l" d="M24 55 Q10 42 15 34" fill="none" stroke="${ink}" stroke-width="6.5" stroke-linecap="round"/>
-          <path class="arm-l" d="M24 55 Q10 42 15 34" fill="none" stroke="${palette.body}" stroke-width="3" stroke-linecap="round"/>
-          <path class="arm-r" d="M76 55 Q90 42 85 34" fill="none" stroke="${ink}" stroke-width="6.5" stroke-linecap="round"/>
-          <path class="arm-r" d="M76 55 Q90 42 85 34" fill="none" stroke="${palette.body}" stroke-width="3" stroke-linecap="round"/>`;
-      } else if (mood === 'yard') {
-        arms = `
-          <path d="M24 58 Q15 64 18 72" fill="none" stroke="${ink}" stroke-width="6.5" stroke-linecap="round"/>
-          <path d="M24 58 Q15 64 18 72" fill="none" stroke="${palette.body}" stroke-width="3" stroke-linecap="round"/>
-          <path d="M76 58 Q85 64 82 72" fill="none" stroke="${ink}" stroke-width="6.5" stroke-linecap="round"/>
-          <path d="M76 58 Q85 64 82 72" fill="none" stroke="${palette.body}" stroke-width="3" stroke-linecap="round"/>`;
-      } else {
-        arms = `
-          <path d="M24 60 Q18 68 26 71" fill="none" stroke="${ink}" stroke-width="6.5" stroke-linecap="round"/>
-          <path d="M24 60 Q18 68 26 71" fill="none" stroke="${palette.body}" stroke-width="3" stroke-linecap="round"/>
-          <path d="M76 60 Q82 68 74 71" fill="none" stroke="${ink}" stroke-width="6.5" stroke-linecap="round"/>
-          <path d="M76 60 Q82 68 74 71" fill="none" stroke="${palette.body}" stroke-width="3" stroke-linecap="round"/>`;
-      }
-
-      // Mood-based Face
-      let face = '';
-      if (mood === 'happy') {
-        face = `
-          <g class="char-eyes">
-            <path d="M34 49 Q39 42 44 49" fill="none" stroke="${ink}" stroke-width="3.2" stroke-linecap="round"/>
-            <path d="M56 49 Q61 42 66 49" fill="none" stroke="${ink}" stroke-width="3.2" stroke-linecap="round"/>
-          </g>
-          <ellipse cx="32" cy="56" rx="4.5" ry="2.8" fill="#FB7185" opacity="0.65"/>
-          <ellipse cx="68" cy="56" rx="4.5" ry="2.8" fill="#FB7185" opacity="0.65"/>
-          <path d="M41 55 Q50 67 59 55 Z" fill="#FB7185" stroke="${ink}" stroke-width="2.6" stroke-linejoin="round"/>
-          <path d="M43 56 Q50 58 57 56" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>`;
-      } else if (mood === 'yard') {
-        face = `
-          <g class="char-eyes">
-            <circle cx="39" cy="49" r="4.2" fill="${ink}"/>
-            <circle cx="37.6" cy="47.5" r="1.4" fill="#FFFFFF"/>
-            <circle cx="61" cy="49" r="4.2" fill="${ink}"/>
-            <circle cx="59.6" cy="47.5" r="1.4" fill="#FFFFFF"/>
-          </g>
-          <ellipse cx="32" cy="56" rx="4" ry="2.4" fill="#FB7185" opacity="0.45"/>
-          <ellipse cx="68" cy="56" rx="4" ry="2.4" fill="#FB7185" opacity="0.45"/>
-          <path d="M44 56 Q50 61 56 56" fill="none" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/>`;
-      } else {
-        // Calm recharging face + floating Zzz / bolt
-        face = `
-          <path d="M34 50 Q39 54 44 50" fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>
-          <path d="M56 50 Q61 54 66 50" fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>
-          <circle cx="50" cy="59" r="2.6" fill="${ink}"/>
-          <text x="74" y="25" font-family="Fredoka, sans-serif" font-size="14" font-weight="700" fill="#F59E0B" stroke="${ink}" stroke-width="0.8" class="zzz-float">⚡</text>`;
-      }
-
-      const animClass = mood === 'happy' ? 'char-happy' : (mood === 'yard' ? 'char-yard' : '');
-      const delay = ((student.colorIdx * 0.23) % 1.4).toFixed(2);
-
-      return `
-        <svg viewBox="0 0 100 100" class="${sizeClass} ${animClass} overflow-visible drop-shadow-[0_3px_0_rgba(30,27,24,0.18)]" style="animation-delay:${delay}s">
-          <!-- Ground shadow -->
-          <ellipse cx="50" cy="91" rx="22" ry="5" fill="#1E1B18" opacity="0.16"/>
-          <!-- Feet -->
-          <ellipse cx="38" cy="84" rx="7.5" ry="5" fill="${palette.accent}" stroke="${ink}" stroke-width="3"/>
-          <ellipse cx="62" cy="84" rx="7.5" ry="5" fill="${palette.accent}" stroke="${ink}" stroke-width="3"/>
-          <!-- Arms -->
-          ${arms}
-          <!-- Ears / Headgear -->
-          ${headTop}
-          <!-- Chunky Bean Body -->
-          <rect x="22" y="25" width="56" height="58" rx="26" fill="${palette.body}" stroke="${ink}" stroke-width="3.4"/>
-          <!-- Soft Belly Patch -->
-          <ellipse cx="50" cy="69" rx="16" ry="11" fill="${palette.belly}"/>
-          <!-- Face -->
-          ${face}
-        </svg>`;
-    }
-
-    // =========================================================
-    // WEB AUDIO API SOUND EFFECTS
-    // =========================================================
-    let audioCtx = null;
-    function playTone(type) {
-      if (!state.soundOn) return;
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const now = audioCtx.currentTime;
-
-        if (type === 'happy' || type === 'cheer') {
-          const notes = type === 'cheer' ? [587.33, 880] : [523.25, 659.25, 783.99];
-          notes.forEach((f, i) => {
-            const osc = audioCtx.createOscillator();
-            const g = audioCtx.createGain();
-            osc.type = 'triangle';
-            osc.connect(g); g.connect(audioCtx.destination);
-            osc.frequency.setValueAtTime(f, now + i * 0.07);
-            g.gain.setValueAtTime(0.15, now + i * 0.07);
-            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.25);
-            osc.start(now + i * 0.07); osc.stop(now + i * 0.07 + 0.26);
-          });
-        } else if (type === 'recharge') {
-          const osc = audioCtx.createOscillator();
-          const g = audioCtx.createGain();
-          osc.type = 'sine';
-          osc.connect(g); g.connect(audioCtx.destination);
-          osc.frequency.setValueAtTime(420, now);
-          osc.frequency.linearRampToValueAtTime(320, now + 0.2);
-          g.gain.setValueAtTime(0.11, now);
-          g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-          osc.start(now); osc.stop(now + 0.25);
-        } else if (type === 'weather') {
-          const osc = audioCtx.createOscillator();
-          const g = audioCtx.createGain();
-          osc.type = 'sine';
-          osc.connect(g); g.connect(audioCtx.destination);
-          osc.frequency.setValueAtTime(350, now);
-          osc.frequency.exponentialRampToValueAtTime(520, now + 0.14);
-          g.gain.setValueAtTime(0.08, now);
-          g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-          osc.start(now); osc.stop(now + 0.19);
-        } else if (type === 'party') {
-          [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
-            const osc = audioCtx.createOscillator();
-            const g = audioCtx.createGain();
-            osc.type = 'triangle';
-            osc.connect(g); g.connect(audioCtx.destination);
-            osc.frequency.setValueAtTime(f, now + i * 0.08);
-            g.gain.setValueAtTime(0.17, now + i * 0.08);
-            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.35);
-            osc.start(now + i * 0.08); osc.stop(now + i * 0.08 + 0.36);
-          });
-        }
-      } catch (e) {}
-    }
-
-    function launchConfetti(count = 40) {
-      const colors = ['var(--pink)', 'var(--orange)', 'var(--green)', 'var(--blue)', '#FDE047'];
-      for (let i = 0; i < count; i++) {
-        const el = document.createElement('div');
-        el.className = 'confetti-piece';
-        el.style.left = (12 + Math.random() * 76) + 'vw';
-        el.style.top = (14 + Math.random() * 28) + 'vh';
-        el.style.background = colors[i % colors.length];
-        el.style.animationDuration = (1.1 + Math.random() * 0.9) + 's';
-        document.body.appendChild(el);
-        setTimeout(() => el.remove(), 2100);
-      }
-    }
-
-    // =========================================================
-    // STATE & MIGRATION
-    // =========================================================
-    function loadState() {
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          state = { ...state, ...parsed };
-          // Smoothly upgrade older saved students without species/colorIdx
-          state.students = (state.students || []).map((s, i) => ({
-            ...s,
-            species: s.species || SPECIES[i % SPECIES.length],
-            colorIdx: typeof s.colorIdx === 'number' ? s.colorIdx : (i % BUDDY_COLORS.length),
-            rechargeAt: s.rechargeAt || null
-          }));
-        } else {
-          state.students = JSON.parse(JSON.stringify(DEFAULT_STUDENTS));
-        }
-      } catch (e) {
-        state.students = JSON.parse(JSON.stringify(DEFAULT_STUDENTS));
-      }
-    }
-
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    }
-
-    // =========================================================
-    // ACTIONS
-    // =========================================================
-    function moveStudent(id, targetZone, evt) {
-      if (evt) evt.stopPropagation();
-      const student = state.students.find(s => s.id === id);
-      if (!student) return;
-      student.zone = targetZone;
-      student.rechargeAt = targetZone === 'recharge' ? Date.now() : null;
-      saveState();
-      render();
-
-      if (targetZone === 'house') {
-        const allHome = state.students.length > 0 && state.students.every(s => s.zone === 'house');
-        if (allHome) {
-          playTone('party');
-          launchConfetti(52);
-        } else {
-          playTone('happy');
-        }
-      } else if (targetZone === 'recharge') {
-        playTone('recharge');
-      }
-    }
-
-    function cheerBuddy(id, cardEl) {
-      playTone('cheer');
-      const svg = cardEl.querySelector('svg');
-      if (svg) {
-        svg.classList.remove('anim-cheer');
-        void svg.offsetWidth;
-        svg.classList.add('anim-cheer');
-        setTimeout(() => svg.classList.remove('anim-cheer'), 600);
-      }
-      // Show floating speech bubble
-      const old = cardEl.querySelector('.speech-bubble');
-      if (old) old.remove();
-      const bubble = document.createElement('div');
-      bubble.className = 'speech-bubble';
-      bubble.textContent = CHEER_LINES[Math.floor(Math.random() * CHEER_LINES.length)];
-      cardEl.appendChild(bubble);
-      setTimeout(() => bubble.remove(), 1350);
-    }
-
-    function setWeather(weather) {
-      state.weather = weather;
-      saveState();
-      playTone('weather');
-      render();
-    }
-
-    function currentColorTheme() {
-      if (window.KlassKitTheme && typeof KlassKitTheme.getColorTheme === 'function') {
-        return KlassKitTheme.getColorTheme();
-      }
-      return document.documentElement.getAttribute('data-theme') || 'nusantara';
-    }
-
-    function applyTheme() {
-      const themeSelect = document.getElementById('themeSelect');
-      const themeId = currentColorTheme();
-      themeSelect.value = themeId;
-      if (themeSelect.value !== themeId) themeSelect.value = 'nusantara';
-
-      const isDark = document.documentElement.classList.contains('dark');
-      document.getElementById('modeToggle').innerHTML = isDark
-        ? '<i data-lucide="sun" class="w-4 h-4"></i>'
-        : '<i data-lucide="moon" class="w-4 h-4"></i>';
-      document.getElementById('soundToggle').innerHTML = state.soundOn
-        ? '<i data-lucide="volume-2" class="w-4 h-4"></i>'
-        : '<i data-lucide="volume-x" class="w-4 h-4"></i>';
-    }
-
-    // =========================================================
-    // RENDER
-    // =========================================================
-    function render() {
-      applyTheme();
-
-      const houseStudents = state.students.filter(s => s.zone === 'house');
-      const yardStudents = state.students.filter(s => s.zone === 'yard');
-      const rechargeStudents = state.students.filter(s => s.zone === 'recharge');
-      const total = state.students.length;
-      const isFullHouse = total > 0 && houseStudents.length === total;
-
-      // Badges & Progress
-      document.getElementById('houseCountBadge').textContent = `${houseStudents.length} / ${total} HOME`;
-      document.getElementById('yardCountBadge').textContent = yardStudents.length;
-      document.getElementById('rechargeCountBadge').textContent = rechargeStudents.length;
-      const pct = total ? Math.round((houseStudents.length / total) * 100) : 0;
-      document.getElementById('houseProgressBar').style.width = `${pct}%`;
-
-      // Full House Party Mode class
-      const stage = document.getElementById('houseStage');
-      stage.classList.toggle('party-mode', isFullHouse);
-      document.getElementById('partyStatusHint').textContent = isFullHouse
-        ? '🎉 FULL HOUSE PARTY MODE!'
-        : `Goal: ${total - houseStudents.length} more for Full House!`;
-
-      // Weather Sky & SVG Layers
-      const weatherSky = document.getElementById('weatherSky');
-      weatherSky.classList.remove('is-sunny', 'is-breezy', 'is-rainy');
-      weatherSky.classList.add(`is-${state.weather}`);
-
-      const meta = WEATHER_META[state.weather];
-      document.getElementById('weatherBadgeText').textContent = meta.label;
-      document.getElementById('layerSunny').classList.toggle('hidden', state.weather !== 'sunny');
-      document.getElementById('layerBreezy').classList.toggle('hidden', state.weather !== 'breezy');
-      document.getElementById('layerRainy').classList.toggle('hidden', state.weather !== 'rainy');
-
-      // Tint clouds to match sky mood
-      document.querySelectorAll('#cloudShapeA path, #cloudShapeB path').forEach(p => {
-        p.setAttribute('fill', meta.cloudFill);
-      });
-
-      document.querySelectorAll('.weather-btn').forEach(btn => {
-        const active = btn.dataset.weather === state.weather;
-        btn.style.background = active ? 'var(--orange)' : 'transparent';
-        btn.style.color = active ? 'var(--on-orange)' : 'var(--ink)';
-      });
-
-      // Render Happy House Grid
-      const houseGrid = document.getElementById('houseGrid');
-      if (houseStudents.length === 0) {
-        houseGrid.innerHTML = `
-          <div class="col-span-full flex flex-col items-center justify-center py-12 text-center text-[var(--ink-muted)]">
-            <div class="w-16 h-16 rounded-2xl border-2 border-[var(--line)] bg-[var(--surface-muted)] flex items-center justify-center mb-2.5 shadow-[3px_3px_0_var(--line)]">
-              <i data-lucide="door-open" class="w-8 h-8 text-[var(--ink)]"></i>
-            </div>
-            <p class="font-display text-lg font-bold text-[var(--ink)]">The front door is open!</p>
-            <p class="text-xs font-bold mt-1">Tap students in The Yard to invite them inside.</p>
-          </div>`;
-      } else {
-        houseGrid.innerHTML = houseStudents.map(s => `
-          <div onclick="cheerBuddy('${s.id}', this)"
-               class="kk-card-sm p-2.5 pt-3 flex flex-col items-center text-center relative anim-pop cursor-pointer select-none hover:-translate-y-0.5 transition-transform">
-            <!-- Gentle Recharge Shortcut -->
-            <button onclick="moveStudent('${s.id}', 'recharge', event)"
-                    title="Send to Recharge Pit Stop"
-                    class="absolute top-1.5 right-1.5 w-6 h-6 rounded-lg border-2 border-[var(--line)] bg-[var(--surface-muted)] flex items-center justify-center opacity-70 hover:opacity-100 hover:bg-[var(--blue)] hover:text-[var(--on-blue)] cursor-pointer transition-colors">
-              <i data-lucide="battery-charging" class="w-3.5 h-3.5"></i>
-            </button>
-
-            ${renderBuddySVG(s, 'happy', 'w-16 h-16 sm:w-[70px] sm:h-[70px]')}
-
-            <div class="font-display font-bold text-[15px] leading-tight truncate w-full mt-1">
-              ${escapeHtml(s.name)}
-            </div>
-            <span class="mt-1 text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full border border-[var(--line)]"
-                  style="background: var(--orange); color: var(--on-orange);">
-              ★ Happy
-            </span>
-          </div>
-        `).join('');
-      }
-
-      // Render Yard Grid
-      const yardGrid = document.getElementById('yardGrid');
-      if (yardStudents.length === 0) {
-        yardGrid.innerHTML = `
-          <div class="col-span-2 text-center py-6 text-xs font-bold text-[var(--ink-muted)]">
-            Everyone is inside the house! 🎉
-          </div>`;
-      } else {
-        yardGrid.innerHTML = yardStudents.map(s => `
-          <button onclick="moveStudent('${s.id}', 'house')"
-                  class="btn-chunky p-2 bg-[var(--surface-muted)] text-[var(--ink)] hover:bg-[var(--green)] flex items-center justify-start gap-2 text-left w-full">
-            <div class="shrink-0">${renderBuddySVG(s, 'yard', 'w-10 h-10')}</div>
-            <div class="min-w-0 flex-1">
-              <div class="font-display font-bold text-sm truncate">${escapeHtml(s.name)}</div>
-              <div class="text-[10px] font-extrabold opacity-70 flex items-center gap-0.5">
-                Invite in <i data-lucide="arrow-up-left" class="w-3 h-3"></i>
-              </div>
-            </div>
-          </button>
-        `).join('');
-      }
-
-      // Render Recharge Pit Stop Grid
-      renderRechargeList();
-
-      if (window.lucide) lucide.createIcons();
-    }
-
-    function renderRechargeList() {
-      const rechargeStudents = state.students.filter(s => s.zone === 'recharge');
-      const rechargeGrid = document.getElementById('rechargeGrid');
-      if (rechargeStudents.length === 0) {
-        rechargeGrid.innerHTML = `<p class="text-xs font-bold text-[var(--ink-muted)] italic py-3 text-center">Battery station clear — everyone’s energized!</p>`;
-        return;
-      }
-
-      const now = Date.now();
-      rechargeGrid.innerHTML = rechargeStudents.map(s => {
-        const elapsedSec = s.rechargeAt ? Math.floor((now - s.rechargeAt) / 1000) : 0;
-        const pct = Math.min(100, Math.max(12, Math.round((elapsedSec / 60) * 100)));
-        const ready = pct >= 100;
-        return `
-          <button onclick="moveStudent('${s.id}', 'house')"
-                  class="btn-chunky p-2 bg-[var(--surface-muted)] text-[var(--ink)] flex items-center gap-2.5 w-full text-left anim-pop">
-            <div class="shrink-0">${renderBuddySVG(s, 'recharge', 'w-11 h-11')}</div>
-            <div class="flex-1 min-w-0">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-display font-bold text-sm truncate">${escapeHtml(s.name)}</span>
-                <span class="font-mono-kk text-[10px] font-bold px-1.5 py-0.5 rounded-md border border-[var(--line)]"
-                      style="background:${ready ? 'var(--green)' : 'var(--orange)'}; color:${ready ? 'var(--on-green)' : 'var(--on-orange)'};">
-                  ${ready ? 'READY! 100%' : pct + '%'}
-                </span>
-              </div>
-              <div class="w-full h-2.5 mt-1.5 rounded-full border-2 border-[var(--line)] bg-[var(--card)] overflow-hidden">
-                <div class="h-full transition-all duration-500 rounded-full"
-                     style="width:${pct}%; background:${ready ? 'var(--green)' : 'var(--pink)'};"></div>
-              </div>
-            </div>
-          </button>`;
-      }).join('');
-    }
-
-    // Live recharge battery updater (runs gently every 2 seconds only if someone is recharging)
-    setInterval(() => {
-      if (state.students.some(s => s.zone === 'recharge')) {
-        renderRechargeList();
-      }
-    }, 2000);
-
-    function escapeHtml(str) {
-      return str.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
-    }
-
-    // =========================================================
-    // EVENT LISTENERS
-    // =========================================================
-    document.getElementById('themeSelect').addEventListener('change', (e) => {
-      if (window.KlassKitTheme && typeof KlassKitTheme.setColorTheme === 'function') {
-        KlassKitTheme.setColorTheme(e.target.value);
-      } else {
-        document.documentElement.setAttribute('data-theme', e.target.value);
-      }
-      render();
-    });
-
-    document.getElementById('modeToggle').addEventListener('click', () => {
-      const nextDark = !document.documentElement.classList.contains('dark');
-      if (window.KlassKitTheme && typeof KlassKitTheme.applyMode === 'function') {
-        KlassKitTheme.applyMode(nextDark);
-      } else {
-        document.documentElement.classList.toggle('dark', nextDark);
-      }
-      try { localStorage.setItem('theme_happy-house', nextDark ? 'dark' : 'light'); } catch (_) {}
-      render();
-    });
-
-    document.getElementById('soundToggle').addEventListener('click', () => {
-      state.soundOn = !state.soundOn;
-      saveState();
-      render();
-    });
-
-    document.querySelectorAll('.weather-btn').forEach(btn => {
-      btn.addEventListener('click', () => setWeather(btn.dataset.weather));
-    });
-
-    document.getElementById('resetAllBtn').addEventListener('click', () => {
-      state.students.forEach(s => { s.zone = 'yard'; s.rechargeAt = null; });
-      state.weather = 'sunny';
-      saveState();
-      render();
-    });
-
-    document.getElementById('celebrateAllBtn').addEventListener('click', () => {
-      state.students.forEach(s => { s.zone = 'house'; s.rechargeAt = null; });
-      saveState();
-      render();
-      playTone('party');
-      launchConfetti(52);
-    });
-
-    // Roster Modal
-    const rosterModal = document.getElementById('rosterModal');
-    const rosterTextarea = document.getElementById('rosterTextarea');
-
-    document.getElementById('openRosterBtn').addEventListener('click', () => {
-      rosterTextarea.value = state.students.map(s => s.name).join('\n');
-      rosterModal.classList.remove('hidden');
-      rosterModal.classList.add('flex');
-    });
-
-    function closeRoster() {
-      rosterModal.classList.add('hidden');
-      rosterModal.classList.remove('flex');
-    }
-
-    document.getElementById('closeRosterBtn').addEventListener('click', closeRoster);
-    document.getElementById('cancelRosterBtn').addEventListener('click', closeRoster);
-
-    document.getElementById('shuffleBuddiesBtn').addEventListener('click', () => {
-      state.students.forEach((s, i) => {
-        s.species = SPECIES[Math.floor(Math.random() * SPECIES.length)];
-        s.colorIdx = Math.floor(Math.random() * BUDDY_COLORS.length);
-      });
-      saveState();
-      render();
-    });
-
-    document.getElementById('saveRosterBtn').addEventListener('click', () => {
-      const names = rosterTextarea.value.split('\n').map(n => n.trim()).filter(Boolean);
-      if (names.length === 0) return;
-
-      const existingMap = new Map(state.students.map(s => [s.name.toLowerCase(), s]));
-      state.students = names.map((name, i) => {
-        const prev = existingMap.get(name.toLowerCase());
-        return prev ? { ...prev, name } : {
-          id: 's_' + Date.now() + '_' + i,
-          name,
-          zone: 'yard',
-          species: SPECIES[i % SPECIES.length],
-          colorIdx: i % BUDDY_COLORS.length,
-          rechargeAt: null
-        };
-      });
-      saveState();
-      closeRoster();
-      render();
-    });
-
-    // Boot — require an authenticated (or sandbox) session first.
-    async function boot() {
-      if (typeof requireAuth === 'function') {
-        await requireAuth();
-      }
-      loadState();
-      render();
-      if (window.lucide) lucide.createIcons();
-    }
-
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', boot);
-    } else {
-      boot();
-    }
-  </script>
 </body>
 </html>
