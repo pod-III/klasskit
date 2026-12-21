@@ -5,918 +5,406 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Running Dictation — Free Printable ESL Worksheet Maker | KlassKit</title>
-    <meta name="description" content="Create a large-print wall reading poster and a matching fill-in-the-blank worksheet in seconds. Free printable ESL worksheet on KlassKit.">
+    <meta name="description" content="Create a large-print wall reading poster or cut-out sentence strips, a matching gap-fill worksheet, and a teacher answer key in seconds. Free on KlassKit.">
     <link rel="canonical" href="https://klasskit.fun/apps/printables/running-dictation/index.html">
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
 
-    <!-- Fonts: Fredoka (Headings) & Nunito (Body) -->
+    <!-- Fonts: Fredoka (Headings), Nunito (Body), JetBrains Mono (Timer) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
 
-    <!-- Supabase Auth & Persistence -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
-    <script src="/supabase.js"></script>
-    <script src="../../../components/bulk-import-modal.js"></script>
-    <script src="../../../components/sets-library.js"></script>
-
-    <!-- Precompiled Tailwind CSS & Lucide Icons -->
-    <link rel="stylesheet" href="../../../css/tailwind.generated.css">
-    <script src="https://unpkg.com/lucide@1.16.0"></script>
-
-    <!-- Theme synchronization with KlassKit Hub -->
+    <!-- Theme sync before paint -->
     <script src="../../../js/theme-init.js" data-migrate-theme="theme_running-dictation"></script>
 
-    <!-- Global KlassKit Design System CSS -->
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="../../../css/tailwind.generated.css">
     <link rel="stylesheet" href="../../../css/base.css">
     <link rel="stylesheet" href="../../../css/components.css">
     <link rel="stylesheet" href="../../../css/klasskit-print.css">
-
-    <style>
-        /* ---------- Theme tokens ---------- */
-        :root {
-            --bg-primary: var(--bg-canvas);
-            --bg-secondary: rgb(var(--surface-card-rgb) / 0.9);
-            --line: var(--border-primary);
-            --shadow: var(--shadow-ink);
-            --surface: var(--surface-card);
-            --ink: var(--text-primary);
-            --muted: var(--text-secondary);
-            --track: var(--bg-tertiary);
-            --dots: rgb(var(--border-primary-rgb, 30 41 59) / 0.16);
-            --word-hover: var(--bg-tertiary);
-        }
-
-        body {
-            font-family: "Nunito", sans-serif;
-            background-color: var(--bg-canvas);
-            color: var(--text-primary);
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        @media screen {
-            .hidden { display: none !important; }
-        }
-
-        button:focus-visible,
-        input:focus-visible,
-        textarea:focus-visible,
-        select:focus-visible,
-        .view-tab:focus-visible {
-            outline: 3px solid #1ea7fd;
-            outline-offset: 2px;
-        }
-
-        .custom-scrollbar::-webkit-scrollbar { width: 8px; height: 8px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: rgba(30, 41, 59, 0.05); border-radius: 4px; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-
-        /* Card Maker Sidebar & Preview Area */
-        .sidebar {
-            width: 100%;
-            background: rgba(255, 255, 255, 0.85);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border-bottom: 4px solid var(--border-primary);
-            z-index: 50;
-        }
-
-        @media (min-width: 768px) {
-            .sidebar {
-                width: 340px;
-                border-bottom: none;
-                border-right: 4px solid var(--border-primary);
-                height: 100vh;
-                position: sticky;
-                top: 0;
-                overflow-y: auto;
-            }
-        }
-
-        @media (min-width: 1440px) {
-            .sidebar { width: 380px; }
-        }
-
-        .dark .sidebar {
-            background: rgba(30, 41, 59, 0.85);
-        }
-
-        .preview-area {
-            background-color: #f8fafc;
-            background-image:
-                linear-gradient(rgba(30, 41, 59, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(30, 41, 59, 0.05) 1px, transparent 1px);
-            background-size: 20px 20px;
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding: 28px 28px 80px;
-            overflow-y: auto;
-            gap: 32px;
-            min-width: 0;
-        }
-
-        .dark .preview-area {
-            background-color: #020617;
-            background-image:
-                linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-        }
-
-        .section-label {
-            font-size: 11px;
-            font-weight: 700;
-            color: #94a3b8;
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
-            margin-bottom: 0.5rem;
-            display: block;
-            font-family: "Fredoka", sans-serif;
-        }
-
-        .glass {
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-        }
-
-        .glass-edge { border: 1px solid rgba(255, 255, 255, 0.3); }
-
-        .btn-chunky {
-            font-family: 'Fredoka', sans-serif;
-            font-weight: 700;
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
-            user-select: none;
-            border: 3px solid var(--border-primary);
-            box-shadow: var(--shadow-hard-md);
-            transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease, color 0.15s ease;
-        }
-
-        .btn-chunky:hover:not(:disabled) {
-            transform: translateY(-2px);
-            box-shadow: 6px 6px 0px 0px var(--border-primary);
-        }
-
-        .dark .btn-chunky:hover:not(:disabled) {
-            box-shadow: 6px 6px 0px 0px #000000;
-        }
-
-        .btn-chunky:active:not(:disabled) {
-            transform: translate(4px, 4px);
-            box-shadow: none !important;
-        }
-
-        .btn-chunky:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-
-        .input-chunky {
-            width: 100%;
-            border: 3px solid var(--border-primary);
-            border-radius: 0.75rem;
-            padding: 0.55rem 0.85rem;
-            font-weight: 700;
-            background: white;
-            color: #1e293b;
-            outline: none;
-            box-shadow: var(--shadow-hard-sm);
-            transition: box-shadow 0.15s ease;
-        }
-
-        .dark .input-chunky {
-            background: #1e293b;
-            color: white;
-        }
-
-        .input-chunky:focus {
-            box-shadow: 0 0 0 4px rgba(30, 167, 253, 0.3);
-        }
-
-        /* Toggle Switch (matches Card Maker) */
-        .toggle-container {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            background: #f8fafc;
-            padding: 0.65rem 0.85rem;
-            border: 2px solid #1e293b;
-            border-radius: 12px;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-
-        .dark .toggle-container {
-            background: #0f172a;
-            border-color: #64748b;
-        }
-
-        .toggle-container.hidden {
-            display: none;
-        }
-
-        .toggle-container:hover { background: #f1f5f9; }
-        .dark .toggle-container:hover { background: #1e293b; }
-
-        .toggle-switch {
-            width: 44px;
-            height: 24px;
-            background: #cbd5e1;
-            border-radius: 12px;
-            position: relative;
-            transition: background 0.2s;
-            border: 2px solid #1e293b;
-            flex-shrink: 0;
-        }
-
-        .toggle-switch::after {
-            content: "";
-            position: absolute;
-            width: 16px;
-            height: 16px;
-            background: white;
-            border-radius: 50%;
-            top: 2px;
-            left: 2px;
-            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            border: 2px solid #1e293b;
-        }
-
-        input:checked + .toggle-switch { background: #00e676; }
-        input:checked + .toggle-switch::after { transform: translateX(20px); }
-
-        /* Segmented radio buttons */
-        .seg { position: relative; display: block; }
-        .seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-
-        .seg span {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.35rem;
-            padding: 0.45rem 0.25rem;
-            font-family: 'Fredoka', sans-serif;
-            font-size: 0.72rem;
-            font-weight: 700;
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
-            user-select: none;
-            color: var(--ink);
-            background: var(--surface);
-            border: 3px solid var(--border-primary);
-            border-radius: 0.75rem;
-            box-shadow: var(--shadow-hard-md);
-            transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease, color 0.15s ease;
-        }
-
-        .seg:hover input:not(:checked) + span { transform: translateY(-2px); box-shadow: 6px 6px 0 var(--shadow); }
-        .seg:active input + span { transform: translate(4px, 4px); box-shadow: none; }
-        .seg input:checked + span {
-            background: #1e293b;
-            color: #ffffff;
-            transform: translate(4px, 4px);
-            box-shadow: none;
-        }
-        .dark .seg input:checked + span { background: #475569; }
-        .seg input:focus-visible + span { outline: 3px solid var(--color-blue); outline-offset: 2px; }
-
-        /* Chunky range slider */
-        .chunky-range {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 100%;
-            height: 24px;
-            background: transparent;
-            cursor: pointer;
-        }
-
-        .chunky-range::-webkit-slider-runnable-track {
-            height: 12px;
-            box-sizing: border-box;
-            border: 2.5px solid var(--line);
-            border-radius: 9999px;
-            background: var(--track);
-        }
-
-        .chunky-range::-moz-range-track {
-            height: 12px;
-            box-sizing: border-box;
-            border: 2.5px solid var(--line);
-            border-radius: 9999px;
-            background: var(--track);
-        }
-
-        .chunky-range::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 24px;
-            height: 24px;
-            margin-top: -8px;
-            border-radius: 9999px;
-            background: var(--color-blue);
-            border: 3px solid var(--line);
-            box-shadow: 0 2px 0 var(--shadow);
-            transition: transform 0.1s ease;
-        }
-
-        .chunky-range::-webkit-slider-thumb:hover { transform: scale(1.1); }
-
-        .chunky-range::-moz-range-thumb {
-            width: 18px;
-            height: 18px;
-            border-radius: 9999px;
-            background: var(--color-blue);
-            border: 3px solid var(--line);
-            box-shadow: 0 2px 0 var(--shadow);
-        }
-
-        textarea {
-            background-image: radial-gradient(var(--dots) 1.5px, transparent 1.5px);
-            background-size: 16px 16px;
-            line-height: 1.5;
-            user-select: text;
-        }
-
-        /* View tabs */
-        .view-tab {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.35rem;
-            padding: 0.4rem 0.7rem;
-            border-radius: 0.75rem;
-            font-family: 'Fredoka', sans-serif;
-            font-size: 0.72rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            border: 2px solid transparent;
-            color: var(--ink);
-            transition: background-color 0.15s ease, transform 0.12s ease, border-color 0.15s ease;
-        }
-        .view-tab:hover { transform: translateY(-1px); background: var(--word-hover); }
-        .view-tab[aria-selected="true"] {
-            background: var(--color-blue);
-            color: #ffffff;
-            border-color: var(--line);
-            box-shadow: 0 2px 0 var(--shadow);
-        }
-
-        /* Interactive text */
-        .ln {
-            white-space: pre-wrap;
-            overflow-wrap: anywhere;
-            margin-bottom: 0.5rem;
-            line-height: 2.05;
-        }
-
-        .ln-gap { height: 1.5rem; }
-
-        .word {
-            cursor: pointer;
-            padding: 2px 5px;
-            margin: 0 1px;
-            border: 2px solid transparent;
-            border-radius: 8px;
-            user-select: none;
-            -webkit-user-select: none;
-            touch-action: none;
-            transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
-        }
-
-        .word:hover:not(.blanked) {
-            background-color: #e2e8f0;
-            border-color: #cbd5e1;
-        }
-
-        .word.blanked {
-            display: inline-block;
-            line-height: 1.4;
-            font-weight: 800;
-            background-color: #ff4785;
-            color: #ffffff;
-            border-color: #1e293b;
-            box-shadow: 2px 2px 0 0 #1e293b;
-            transform: translateY(-2px);
-        }
-
-        #interactive-area.painting { cursor: grabbing; }
-
-        /* Page Wrapper & A4 Sheet (matches Card Maker) */
-        .page-wrapper {
-            position: relative;
-            transition: transform 0.2s ease;
-        }
-
-        .a4-sheet {
-            box-sizing: border-box;
-            width: 210mm;
-            min-height: 297mm;
-            background: white;
-            color: #1e293b;
-            border: 4px solid #1e293b;
-            box-shadow: 12px 12px 0px rgba(30, 41, 59, 0.15);
-            padding: 15mm;
-            transition: width 0.25s ease, min-height 0.25s ease;
-        }
-
-        html[data-orient="landscape"] .a4-sheet {
-            width: 297mm;
-            min-height: 210mm;
-        }
-
-        .sheet-card {
-            box-sizing: border-box;
-            width: 100%;
-            color: #1e293b;
-            background: transparent;
-        }
-
-        /* Printed & Preview text styles */
-        .wall-text {
-            white-space: pre-wrap;
-            overflow-wrap: break-word;
-            line-height: 1.65;
-            font-weight: 700;
-        }
-
-        .strips-grid {
-            display: flex;
-            flex-direction: column;
-            gap: 14px;
-        }
-
-        .strip-card {
-            position: relative;
-            display: flex;
-            align-items: flex-start;
-            gap: 14px;
-            padding: 14px 18px;
-            border: 3px dashed #1e293b;
-            border-radius: 14px;
-            background: #ffffff;
-            color: #1e293b;
-            break-inside: avoid;
-            page-break-inside: avoid;
-        }
-
-        .strip-num {
-            flex-shrink: 0;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-width: 44px;
-            height: 44px;
-            padding: 0 10px;
-            border-radius: 12px;
-            border: 3px solid #1e293b;
-            background: #ff7e33;
-            color: #1e293b;
-            font-family: 'Fredoka', sans-serif;
-            font-size: 1.25rem;
-            font-weight: 700;
-            box-shadow: 2px 2px 0 #1e293b;
-        }
-
-        .strip-body {
-            flex: 1;
-            font-weight: 800;
-            line-height: 1.5;
-            overflow-wrap: anywhere;
-        }
-
-        .strip-cut-tag {
-            position: absolute;
-            top: -11px;
-            right: 14px;
-            padding: 1px 8px;
-            font-family: 'Fredoka', sans-serif;
-            font-size: 10px;
-            font-weight: 700;
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
-            background: #f8fafc;
-            color: #64748b;
-            border: 1.5px solid #94a3b8;
-            border-radius: 999px;
-        }
-
-        .ws-text {
-            white-space: pre-wrap;
-            overflow-wrap: break-word;
-            line-height: 2.3;
-            font-weight: 600;
-        }
-
-        .ws-text .blank {
-            position: relative;
-            display: inline-block;
-            min-width: 3.5em;
-            padding: 0 4px;
-            margin: 0 2px;
-            text-align: center;
-            color: transparent;
-            border-bottom: 3px solid currentColor;
-            user-select: none;
-        }
-
-        .ws-text .blank::before {
-            content: attr(data-n);
-            position: absolute;
-            left: 2px;
-            top: -0.15em;
-            font-family: 'Fredoka', sans-serif;
-            font-size: 0.55em;
-            font-weight: 700;
-            line-height: 1;
-            color: #1e293b;
-        }
-
-        .ws-text .blank-clue {
-            position: relative;
-            display: inline-block;
-            padding: 0 4px 0 18px;
-            margin: 0 2px;
-            font-weight: 800;
-            letter-spacing: 0.08em;
-            color: #1e293b;
-            border-bottom: 3px solid currentColor;
-            user-select: none;
-        }
-
-        .ws-text .blank-clue::before {
-            content: attr(data-n);
-            position: absolute;
-            left: 2px;
-            top: -0.15em;
-            font-family: 'Fredoka', sans-serif;
-            font-size: 0.55em;
-            font-weight: 700;
-            letter-spacing: 0;
-            line-height: 1;
-            color: #ff4785;
-        }
-
-        .ws-text .blank-dashes {
-            border-bottom: none;
-            letter-spacing: 0.14em;
-            font-family: 'Fredoka', sans-serif;
-        }
-
-        .key-word {
-            display: inline-block;
-            line-height: 1.35;
-            padding: 0 6px;
-            margin: 0 1px;
-            font-weight: 800;
-            border-radius: 7px;
-            border: 2px solid #1e293b;
-            background: #ff4785;
-            color: #fff;
-        }
-        .key-word sup {
-            font-family: 'Fredoka', sans-serif;
-            font-size: 0.62em;
-            margin-right: 3px;
-            opacity: 0.92;
-        }
-
-        .word-bank-box {
-            margin-top: 1.5rem;
-            padding: 1rem 1.25rem;
-            border: 3px solid #1e293b;
-            border-radius: 0.9rem;
-            break-inside: avoid;
-        }
-
-        .word-bank-box h3 {
-            margin: 0 0 0.6rem;
-            font-family: 'Fredoka', sans-serif;
-            font-size: 0.95rem;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-        }
-
-        .word-bank-items {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.5rem 1rem;
-            font-family: 'Nunito', sans-serif;
-            font-weight: 800;
-            font-size: 1.05rem;
-        }
-
-        /* ---------- PRINT (always light, strict A4 dimensions) ---------- */
-        @page { size: A4 portrait; margin: 0; }
-
-        #print-area { color: #1e293b; font-family: 'Nunito', sans-serif; }
-
-        @media print {
-            html, body {
-                display: block !important;
-                width: 210mm !important;
-                height: auto !important;
-                padding: 0 !important;
-                margin: 0 !important;
-                overflow: visible !important;
-                background: #fff !important;
-                background-image: none !important;
-                -webkit-print-color-adjust: exact !important;
-                print-color-adjust: exact !important;
-            }
-
-            html[data-orient="landscape"],
-            html[data-orient="landscape"] body {
-                width: 297mm !important;
-            }
-
-            body > :not(#print-area) {
-                display: none !important;
-            }
-
-            #print-area {
-                display: block !important;
-                width: 100% !important;
-                margin: 0 !important;
-                padding: 0 !important;
-                -webkit-print-color-adjust: exact !important;
-                print-color-adjust: exact !important;
-            }
-
-            .page-wall-text,
-            .page-worksheet,
-            .page-teacher-key {
-                display: flex;
-                flex-direction: column;
-                width: 210mm !important;
-                min-height: 295mm !important;
-                padding: 15mm !important;
-                margin: 0 auto !important;
-                box-sizing: border-box !important;
-                background: #fff !important;
-            }
-
-            html[data-orient="landscape"] .page-wall-text,
-            html[data-orient="landscape"] .page-worksheet,
-            html[data-orient="landscape"] .page-teacher-key {
-                width: 297mm !important;
-                min-height: 208mm !important;
-            }
-
-            #print-area .kk-print-brand-footer {
-                margin-top: auto !important;
-                padding-top: 6px !important;
-            }
-
-            html[data-print="wall"] .page-worksheet,
-            html[data-print="wall"] .page-teacher-key,
-            html[data-print="sheet"] .page-wall-text,
-            html[data-print="sheet"] .page-teacher-key,
-            html[data-print="key"] .page-wall-text,
-            html[data-print="key"] .page-worksheet { display: none !important; }
-
-            html[data-print="all"] .page-wall-text,
-            html[data-print="all"] .page-worksheet { break-after: page; page-break-after: always; }
-
-            #print-area .ws-text .blank,
-            #print-area .ws-text .blank-clue {
-                border-bottom-color: #1e293b;
-                color: #1e293b;
-            }
-            #print-area .ws-text .blank { color: transparent; }
-            #print-area .ws-text .blank::before,
-            #print-area .ws-text .blank-clue::before { color: #1e293b; }
-
-            #print-area .word-bank-box { border-color: #1e293b; }
-            #print-area .strip-card { border-color: #1e293b; background: #fff; color: #1e293b; }
-            #print-area .key-word {
-                background: #ffe0ea;
-                color: #1e293b;
-                border-color: #ff4785;
-            }
-
-            .wall-header {
-                margin-bottom: 1.25rem;
-                padding-bottom: 10px;
-                border-bottom: 4px solid #1e293b;
-                display: flex;
-                justify-content: space-between;
-                align-items: flex-end;
-                gap: 1rem;
-            }
-
-            .wall-header h1 {
-                font-family: 'Fredoka', sans-serif;
-                text-transform: uppercase;
-                font-size: 2.2rem;
-                line-height: 1.05;
-                margin: 0;
-            }
-
-            .wall-badge {
-                display: inline-block;
-                margin-top: 6px;
-                padding: 2px 12px;
-                font-family: 'Fredoka', sans-serif;
-                font-size: 0.95rem;
-                font-weight: 700;
-                text-transform: uppercase;
-                letter-spacing: 0.05em;
-                border: 2.5px solid #1e293b;
-                border-radius: 999px;
-                background: #ffedd5;
-            }
-
-            .key-list {
-                margin-top: 1.25rem;
-                padding-top: 0.75rem;
-                border-top: 3px solid #1e293b;
-                columns: 3;
-                column-gap: 1.5rem;
-                list-style: decimal;
-                padding-left: 1.5rem;
-                font-weight: 700;
-                font-size: 11.5pt;
-                line-height: 1.75;
-            }
-        }
-    </style>
+    <link rel="stylesheet" href="style.css">
     <style id="page-style"></style>
-  <script defer src="/js/analytics.js"></script>
+
+    <!-- Deferred Dependencies & App Script -->
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+    <script defer src="/supabase.js"></script>
+    <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+    <script defer src="../../../components/input-modal.js"></script>
+    <script defer src="../../../components/modal-toast.js"></script>
+    <script defer src="../../../components/theme-picker.js"></script>
+    <script defer src="../../../components/bulk-import-modal.js"></script>
+    <script defer src="../../../components/sets-library.js"></script>
+    <script defer src="script.js"></script>
+    <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="flex flex-col md:flex-row min-h-screen bg-canvas text-ink font-body transition-colors duration-300">
+<body data-mode="quick" class="flex flex-col md:flex-row min-h-screen bg-canvas text-ink font-body transition-colors duration-300">
 
-    <!-- SIDEBAR CONTROLS (matches Card Maker) -->
-    <aside id="sidebar" class="sidebar glass-panel no-print flex flex-col p-4 sm:p-5">
-
-        <!-- Header -->
-        <div class="mb-4 border-b-2 border-line-muted pb-4 flex items-center justify-between gap-2">
-            <div>
-                <h1 class="text-2xl font-heading text-ink tracking-tight leading-none">
+    <!-- QUICK MODE SIDEBAR -->
+    <aside id="ws-quick-panel" class="quick-sidebar glass-panel no-print flex flex-col p-4">
+        <div class="mb-3 border-b-2 border-line-muted pb-3 flex items-center justify-between gap-2 shrink-0">
+            <div class="min-w-0">
+                <h1 class="text-xl font-heading text-ink tracking-tight leading-none truncate">
                     RUNNING<span class="text-blue-ink">DICTATION</span>
                 </h1>
-                <div class="flex items-center gap-2 mt-2">
-                    <span class="px-2 py-0.5 rounded bg-blue text-on-blue text-[10px] font-bold uppercase tracking-widest">KlassKit</span>
-                    <span class="text-[10px] text-ink-muted font-bold uppercase tracking-widest">Edition</span>
+                <div class="flex items-center gap-2 mt-1.5">
+                    <span class="px-2 py-0.5 rounded bg-blue text-on-blue text-[10px] font-bold uppercase tracking-widest">Quick</span>
+                    <span id="quick-word-badge" class="text-[10px] text-ink-muted font-bold uppercase tracking-wider">0w · 0 blanks</span>
                 </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-                <button id="help-btn" type="button" title="How to Play Running Dictation" aria-label="How to play"
-                    class="bg-card text-orange-ink p-2 rounded-full border-2 border-line shadow-hard-sm hover:-translate-y-1 transition-all">
+                <button id="quick-help-btn" type="button" title="How to Play" aria-label="How to play" class="icon-chip text-orange-ink">
                     <i data-lucide="help-circle" class="w-4 h-4"></i>
                 </button>
-                <button id="theme-btn" type="button" aria-pressed="false" aria-label="Toggle dark mode" title="Toggle Dark Mode"
-                    class="bg-card text-ink p-2 rounded-full border-2 border-line shadow-hard-sm hover:-translate-y-1 transition-all group">
-                    <i data-lucide="moon" class="w-4 h-4 dark:hidden group-hover:rotate-12 transition-transform"></i>
-                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-orange-ink group-hover:rotate-90 transition-transform"></i>
+                <button id="quick-theme-btn" type="button" aria-pressed="false" aria-label="Toggle dark mode" title="Toggle Dark Mode" class="icon-chip">
+                    <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-orange-ink"></i>
                 </button>
             </div>
         </div>
 
-        <!-- Standardized Sets Library Control Bar -->
-        <div id="sets-library-slot" class="mb-5 shrink-0"></div>
+        <div class="space-y-3.5 flex-1 overflow-y-auto pr-1 custom-scrollbar min-h-0">
+            <!-- Quick Actions: New, My Sets (Library), Example -->
+            <div class="grid grid-cols-3 gap-1.5">
+                <button id="quick-new-btn" type="button" class="btn-chunky bg-surface-muted text-ink py-2 px-1.5 rounded-xl text-[10px] flex items-center justify-center gap-1" title="Start a blank passage">
+                    <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i> New
+                </button>
+                <button id="quick-library-btn" type="button" class="btn-chunky bg-card text-ink py-2 px-1.5 rounded-xl text-[10px] flex items-center justify-center gap-1" title="Open saved passages">
+                    <i data-lucide="folder-open" class="w-3.5 h-3.5 text-blue-ink"></i> My Sets
+                </button>
+                <button id="quick-example-btn" type="button" class="btn-chunky bg-card text-ink py-2 px-1.5 rounded-xl text-[10px] flex items-center justify-center gap-1" title="Load a sample passage">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-ink"></i> Example
+                </button>
+            </div>
 
-        <!-- Scrollable Controls -->
-        <div class="space-y-6 flex-1 overflow-y-auto pr-2 custom-scrollbar">
+            <!-- Optional Title -->
+            <div>
+                <label for="quick-title" class="section-label">Activity Title</label>
+                <input id="quick-title" type="text" maxlength="80" placeholder="Optional title (e.g., The Secret Garden)"
+                    class="input-chunky py-1.5 text-xs" />
+            </div>
 
-            <!-- Quick Actions -->
-            <section>
-                <div class="grid grid-cols-2 gap-2">
-                    <button id="new-set-btn" type="button"
-                        class="btn-chunky bg-surface-muted py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 text-ink">
-                        <i data-lucide="sparkles" class="w-4 h-4"></i> New
-                    </button>
-                    <button id="open-import-btn" type="button"
-                        class="btn-chunky bg-orange text-on-orange py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5">
-                        <i data-lucide="file-up" class="w-4 h-4"></i> Import
+            <!-- Passage Input -->
+            <div>
+                <div class="flex items-center justify-between gap-2 mb-1">
+                    <label for="quick-source" class="section-label mb-0">Passage Text</label>
+                    <div class="flex items-center gap-2.5">
+                        <button type="button" id="quick-import-btn" class="text-[11px] font-bold text-orange-ink hover:underline">Paste Passages</button>
+                        <button type="button" id="quick-clear-btn" class="text-[11px] font-bold text-pink-ink hover:underline">Clear</button>
+                    </div>
+                </div>
+                <textarea id="quick-source" spellcheck="false" rows="5"
+                    class="input-chunky text-xs min-h-[112px] max-h-[210px] resize-y"
+                    placeholder="Paste a short story or numbered sentences..."></textarea>
+                <div class="mt-2 flex items-center justify-between gap-2">
+                    <span class="text-[10px] font-bold text-ink-muted">Click words on the sheet to toggle blanks.</span>
+                    <button id="quick-pick-blanks-btn" type="button" class="btn-chunky bg-pink text-on-pink px-2.5 py-1 rounded-lg text-[10px] inline-flex items-center gap-1 shrink-0" title="Pick new blanks automatically">
+                        <i data-lucide="shuffle" class="w-3 h-3"></i> Mix Up
                     </button>
                 </div>
+            </div>
+
+            <!-- Orientation & Wall Format -->
+            <div class="grid grid-cols-2 gap-2.5 border-t-2 border-line-muted pt-3">
+                <div>
+                    <span class="section-label">Orientation</span>
+                    <div class="grid grid-cols-2 gap-1">
+                        <button type="button" data-q-orient="portrait" class="size-pill active" title="Portrait A4">Port.</button>
+                        <button type="button" data-q-orient="landscape" class="size-pill" title="Landscape A4">Land.</button>
+                    </div>
+                </div>
+                <div>
+                    <span class="section-label">Wall Layout</span>
+                    <div class="grid grid-cols-2 gap-1">
+                        <button type="button" data-q-format="poster" class="size-pill active">Poster</button>
+                        <button type="button" data-q-format="strips" class="size-pill">Strips</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Font Size Steppers (Synced with Custom & Print) -->
+            <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                    <span class="section-label">Wall Size</span>
+                    <div class="flex items-center justify-between gap-1 bg-surface-muted border-2 border-line rounded-xl p-1">
+                        <button id="quick-wall-down" type="button" aria-label="Decrease wall text size" class="w-7 h-7 rounded-lg bg-card border-2 border-line flex items-center justify-center font-bold text-ink hover:bg-blue hover:text-on-blue transition-colors">
+                            <i data-lucide="minus" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <output id="quick-wall-val" class="font-mono text-[11px] font-bold text-ink">26pt</output>
+                        <button id="quick-wall-up" type="button" aria-label="Increase wall text size" class="w-7 h-7 rounded-lg bg-card border-2 border-line flex items-center justify-center font-bold text-ink hover:bg-blue hover:text-on-blue transition-colors">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+                <div>
+                    <span class="section-label">Sheet Size</span>
+                    <div class="flex items-center justify-between gap-1 bg-surface-muted border-2 border-line rounded-xl p-1">
+                        <button id="quick-ws-down" type="button" aria-label="Decrease worksheet text size" class="w-7 h-7 rounded-lg bg-card border-2 border-line flex items-center justify-center font-bold text-ink hover:bg-blue hover:text-on-blue transition-colors">
+                            <i data-lucide="minus" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <output id="quick-ws-val" class="font-mono text-[11px] font-bold text-ink">16pt</output>
+                        <button id="quick-ws-up" type="button" aria-label="Increase worksheet text size" class="w-7 h-7 rounded-lg bg-card border-2 border-line flex items-center justify-center font-bold text-ink hover:bg-blue hover:text-on-blue transition-colors">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sticky Quick Footer Print Actions -->
+        <div class="mt-3 pt-3 border-t-2 border-line space-y-2 shrink-0">
+            <div class="grid grid-cols-3 gap-1.5">
+                <button id="quick-print-wall-btn" type="button" class="btn-chunky py-1.5 rounded-xl text-[10px] flex items-center justify-center gap-1 bg-surface-muted text-ink">
+                    <i data-lucide="printer" class="w-3 h-3 text-orange-ink"></i> Wall
+                </button>
+                <button id="quick-print-sheet-btn" type="button" class="btn-chunky py-1.5 rounded-xl text-[10px] flex items-center justify-center gap-1 bg-surface-muted text-ink">
+                    <i data-lucide="printer" class="w-3 h-3 text-pink-ink"></i> Sheet
+                </button>
+                <button id="quick-print-key-btn" type="button" class="btn-chunky py-1.5 rounded-xl text-[10px] flex items-center justify-center gap-1 bg-surface-muted text-ink">
+                    <i data-lucide="key-round" class="w-3 h-3 text-green-ink"></i> Key
+                </button>
+            </div>
+            <button id="quick-print-all-btn" type="button" class="btn-chunky w-full py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 bg-green text-on-green">
+                <i data-lucide="layers" class="w-4 h-4"></i> Print All 3
+            </button>
+        </div>
+    </aside>
+
+    <!-- CUSTOM MODE SIDEBAR -->
+    <aside id="sidebar" class="sidebar glass-panel no-print flex flex-col p-4">
+
+        <!-- Header -->
+        <div class="mb-3 border-b-2 border-line-muted pb-3 flex items-center justify-between gap-2 shrink-0">
+            <div class="min-w-0">
+                <h1 class="text-xl font-heading text-ink tracking-tight leading-none truncate">
+                    RUNNING<span class="text-blue-ink">DICTATION</span>
+                </h1>
+                <div class="flex items-center gap-2 mt-1.5">
+                    <span class="px-2 py-0.5 rounded bg-blue text-on-blue text-[10px] font-bold uppercase tracking-widest">KlassKit</span>
+                    <span class="text-[10px] text-ink-muted font-bold uppercase tracking-widest">Printable</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button id="help-btn" type="button" title="How to Play Running Dictation" aria-label="How to play" class="icon-chip text-orange-ink">
+                    <i data-lucide="help-circle" class="w-4 h-4"></i>
+                </button>
+                <button id="theme-btn" type="button" aria-pressed="false" aria-label="Toggle dark mode" title="Toggle Dark Mode" class="icon-chip">
+                    <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-orange-ink"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Sets Library Control Bar -->
+        <div id="sets-library-slot" class="mb-3 shrink-0"></div>
+
+        <!-- Scrollable Controls -->
+        <div class="space-y-5 flex-1 overflow-y-auto pr-1.5 custom-scrollbar min-h-0">
+
+            <!-- New & Import -->
+            <section class="grid grid-cols-2 gap-2">
+                <button id="new-set-btn" type="button" class="btn-chunky bg-surface-muted py-2 rounded-xl text-xs flex items-center justify-center gap-1.5 text-ink">
+                    <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i> New Set
+                </button>
+                <button id="open-import-btn" type="button" class="btn-chunky bg-orange text-on-orange py-2 rounded-xl text-xs flex items-center justify-center gap-1.5">
+                    <i data-lucide="file-up" class="w-3.5 h-3.5"></i> Import
+                </button>
             </section>
 
-            <!-- Source Text & Title -->
-            <section class="border-t-2 border-line-muted pt-4 space-y-3">
-                <label class="section-label">Source Text &amp; Title</label>
+            <!-- Passage & Title -->
+            <section class="border-t-2 border-line-muted pt-3.5 space-y-2.5">
+                <span class="section-label mb-1">Passage &amp; Title</span>
                 <div id="presets-slot"></div>
                 <div>
-                    <span class="text-[10px] font-bold text-ink-muted uppercase mb-1 block">Activity Title</span>
-                    <input id="activity-title" type="text" maxlength="80" placeholder="e.g., The Secret Garden"
-                        class="input-chunky py-2 text-xs" />
+                    <label for="activity-title" class="text-[10px] font-bold text-ink-muted uppercase mb-1 block">Activity Title</label>
+                    <input id="activity-title" type="text" maxlength="80" value="" placeholder="e.g., The Secret Garden"
+                        class="input-chunky py-1.5 text-xs" />
+                </div>
+                <div>
+                    <label for="activity-subtitle" class="text-[10px] font-bold text-ink-muted uppercase mb-1 block">Subtitle / Instructions</label>
+                    <input id="activity-subtitle" type="text" maxlength="140" value="" placeholder="e.g., Listen to your runner and fill in the blanks."
+                        class="input-chunky py-1.5 text-xs" />
                 </div>
                 <div>
                     <div class="flex items-center justify-between gap-2 mb-1">
-                        <span class="text-[10px] font-bold text-ink-muted uppercase">Passage Text</span>
-                        <div class="flex items-center gap-3">
+                        <label for="source-text" class="text-[10px] font-bold text-ink-muted uppercase">Passage Text</label>
+                        <div class="flex items-center gap-2.5">
                             <button type="button" id="load-example-btn" class="text-[11px] font-bold text-blue-ink hover:underline">Example</button>
                             <button type="button" id="clear-text-btn" class="text-[11px] font-bold text-pink-ink hover:underline">Clear</button>
                         </div>
                     </div>
-                    <textarea id="source-text" spellcheck="false" rows="6"
-                        class="input-chunky w-full min-h-[130px] p-3 text-sm resize-y"
-                        placeholder="Paste or type your passage here..."></textarea>
-                    <p id="passage-meta" class="text-[11px] font-bold text-ink-muted text-right mt-1" aria-live="polite"></p>
+                    <textarea id="source-text" spellcheck="false" rows="5"
+                        class="input-chunky text-xs min-h-[110px] resize-y"
+                        placeholder="Paste or type your passage here. Wrap [words] in brackets to mark exact blanks..."></textarea>
+                    <div class="mt-1 flex items-center justify-between gap-2">
+                        <button type="button" id="apply-brackets-btn" class="hidden text-[10px] font-heading font-bold uppercase px-2 py-0.5 rounded-lg bg-pink/15 text-pink-ink border border-pink">
+                            Apply [brackets]
+                        </button>
+                        <p id="passage-meta" class="text-[11px] font-bold text-ink-muted ml-auto" aria-live="polite"></p>
+                    </div>
                 </div>
             </section>
 
-            <!-- Blank & Clue Mechanics -->
-            <section class="border-t-2 border-line-muted pt-4 space-y-3">
-                <label class="section-label">Blank Mechanics</label>
+            <!-- Blank Settings -->
+            <section class="border-t-2 border-line-muted pt-3.5 space-y-2.5">
+                <span class="section-label mb-1">Blank Settings</span>
                 <div class="grid grid-cols-2 gap-2">
-                    <label class="seg" title="Blank a random percentage of content words">
+                    <label class="seg" title="Blank a random percentage of words">
                         <input type="radio" name="blank-mode" value="percent" checked>
                         <span>Random %</span>
                     </label>
-                    <label class="seg" title="Blank every N-th content word">
+                    <label class="seg" title="Blank every N-th word">
                         <input type="radio" name="blank-mode" value="nth">
                         <span>Every N-th</span>
                     </label>
                 </div>
 
+                <div class="flex items-center justify-between gap-2">
+                    <label for="blank-target" class="text-xs font-bold text-ink shrink-0">Word Choice</label>
+                    <select id="blank-target" class="input-chunky w-auto py-1 px-2 text-xs">
+                        <option value="content">Content Words</option>
+                        <option value="long">Long Words (5+)</option>
+                        <option value="all">All Words</option>
+                    </select>
+                </div>
+
                 <div id="percent-box">
                     <div class="flex justify-between items-center mb-1">
-                        <span class="text-xs font-bold text-ink">Blank Density</span>
-                        <output id="rand-display" for="rand-slider" class="text-[11px] font-bold text-pink-ink uppercase">25%</output>
+                        <span class="text-xs font-bold text-ink">Amount of Blanks</span>
+                        <output id="rand-display" for="rand-slider" class="text-[11px] font-mono font-bold text-pink-ink">25%</output>
                     </div>
                     <input type="range" id="rand-slider" class="chunky-range" min="10" max="60" step="5" value="25">
                 </div>
 
                 <div id="nth-box" class="hidden flex items-center justify-between gap-3">
-                    <span class="text-xs font-bold text-ink">Every N-th Word</span>
-                    <input id="nth-input" type="number" min="2" max="12" value="4"
-                        class="input-chunky w-20 px-3 py-1.5 text-center text-sm" />
+                    <label for="nth-input" class="text-xs font-bold text-ink">Every N-th Word</label>
+                    <input id="nth-input" type="number" min="2" max="12" value="4" class="input-chunky w-20 px-2.5 py-1 text-center text-xs" />
                 </div>
 
-                <div class="grid grid-cols-3 gap-2">
-                    <button id="reroll-btn" type="button" title="Apply Auto-Blank rule"
-                        class="btn-chunky py-2 rounded-xl text-[10px] flex items-center justify-center gap-1 bg-pink text-on-pink">
-                        <i data-lucide="dices" class="w-3.5 h-3.5"></i> Roll
+                <div class="grid grid-cols-4 gap-1.5">
+                    <button id="reroll-btn" type="button" title="Pick new blanks automatically"
+                        class="btn-chunky py-1.5 rounded-xl text-[10px] flex items-center justify-center gap-1 bg-pink text-on-pink col-span-1">
+                        <i data-lucide="shuffle" class="w-3 h-3"></i> Mix
                     </button>
                     <button id="undo-btn" type="button" title="Undo (Ctrl+Z)"
-                        class="btn-chunky py-2 rounded-xl text-[10px] flex items-center justify-center gap-1 bg-surface-muted text-ink">
-                        <i data-lucide="undo-2" class="w-3.5 h-3.5"></i> Undo
+                        class="btn-chunky py-1.5 rounded-xl text-[10px] flex items-center justify-center gap-1 bg-surface-muted text-ink">
+                        <i data-lucide="undo-2" class="w-3 h-3"></i>
+                    </button>
+                    <button id="redo-btn" type="button" title="Redo (Ctrl+Y)"
+                        class="btn-chunky py-1.5 rounded-xl text-[10px] flex items-center justify-center gap-1 bg-surface-muted text-ink">
+                        <i data-lucide="redo-2" class="w-3 h-3"></i>
                     </button>
                     <button id="clear-btn" type="button" title="Remove all blanks"
-                        class="btn-chunky py-2 rounded-xl text-[10px] flex items-center justify-center gap-1 bg-orange text-on-orange">
-                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Clear
+                        class="btn-chunky py-1.5 rounded-xl text-[10px] flex items-center justify-center gap-1 bg-orange text-on-orange">
+                        <i data-lucide="trash-2" class="w-3 h-3"></i>
                     </button>
                 </div>
             </section>
 
-            <!-- Wall Poster Setup -->
-            <section class="border-t-2 border-line-muted pt-4 space-y-3">
-                <label class="section-label">Wall Poster Setup</label>
+            <!-- Wall Poster -->
+            <section class="border-t-2 border-line-muted pt-3.5 space-y-2.5">
+                <span class="section-label mb-1">Wall Poster</span>
                 <div class="grid grid-cols-2 gap-2">
                     <label class="seg"><input type="radio" name="wall-format" value="poster" checked><span>Poster</span></label>
                     <label class="seg"><input type="radio" name="wall-format" value="strips"><span>Strips</span></label>
                 </div>
 
-                <label id="shuffle-strips-row" class="hidden toggle-container">
-                    <span class="text-xs font-bold text-ink">Shuffle Strip Order</span>
-                    <input type="checkbox" id="shuffle-strips" class="sr-only">
-                    <div class="toggle-switch"></div>
-                </label>
+                <div id="strip-options" class="hidden space-y-2">
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="seg"><input type="radio" name="strip-cols" value="1" checked><span>1 Column</span></label>
+                        <label class="seg"><input type="radio" name="strip-cols" value="2"><span>2 Columns</span></label>
+                    </div>
+                    <label class="toggle-container">
+                        <span class="text-xs font-bold text-ink">Show Strip Numbers</span>
+                        <input type="checkbox" id="strip-numbers-toggle" class="sr-only" checked>
+                        <div class="toggle-switch"></div>
+                    </label>
+                    <div class="flex items-center gap-1.5">
+                        <label class="toggle-container flex-1">
+                            <span class="text-xs font-bold text-ink">Shuffle Strip Order</span>
+                            <input type="checkbox" id="shuffle-strips" class="sr-only">
+                            <div class="toggle-switch"></div>
+                        </label>
+                        <button id="reshuffle-strips-btn" type="button" title="Reshuffle strip order" aria-label="Reshuffle strip order" class="hidden icon-chip h-full min-h-[38px] bg-orange text-on-orange">
+                            <i data-lucide="dices" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
 
                 <div>
-                    <span class="text-[10px] font-bold text-ink-muted uppercase mb-1.5 block">Wall Text Size</span>
-                    <div class="grid grid-cols-3 gap-2">
-                        <label class="seg"><input type="radio" name="wall-size" value="huge"><span>Huge</span></label>
-                        <label class="seg"><input type="radio" name="wall-size" value="large" checked><span>Large</span></label>
-                        <label class="seg"><input type="radio" name="wall-size" value="medium"><span>Medium</span></label>
+                    <div class="flex justify-between items-center mb-1">
+                        <label for="wall-pt-slider" class="text-[10px] font-bold text-ink-muted uppercase">Wall Text Size</label>
+                        <output id="wall-pt-val" for="wall-pt-slider" class="text-[11px] font-mono font-bold text-blue-ink">26pt</output>
+                    </div>
+                    <input type="range" id="wall-pt-slider" class="chunky-range" min="16" max="44" step="1" value="26">
+                    <div class="grid grid-cols-3 gap-1.5 mt-1">
+                        <button type="button" data-wall-pt="20" class="size-pill">Medium</button>
+                        <button type="button" data-wall-pt="26" class="size-pill active">Large</button>
+                        <button type="button" data-wall-pt="34" class="size-pill">Huge</button>
+                    </div>
+                    <div class="sr-only">
+                        <input type="radio" name="wall-size" value="medium">
+                        <input type="radio" name="wall-size" value="large" checked>
+                        <input type="radio" name="wall-size" value="huge">
                     </div>
                 </div>
             </section>
 
-            <!-- Worksheet Setup -->
-            <section class="border-t-2 border-line-muted pt-4 space-y-3">
-                <label class="section-label">Worksheet Setup</label>
+            <!-- Student Worksheet -->
+            <section class="border-t-2 border-line-muted pt-3.5 space-y-2.5">
+                <span class="section-label mb-1">Student Worksheet</span>
                 <div>
-                    <span class="text-[10px] font-bold text-ink-muted uppercase mb-1.5 block">Blank Style</span>
+                    <span class="text-[10px] font-bold text-ink-muted uppercase mb-1 block">Blank Style</span>
                     <div class="grid grid-cols-3 gap-1.5">
                         <label class="seg"><input type="radio" name="blank-style" value="line" checked><span>Line</span></label>
-                        <label class="seg"><input type="radio" name="blank-style" value="first"><span>1st Ltr</span></label>
+                        <label class="seg"><input type="radio" name="blank-style" value="first"><span>1st Letter</span></label>
                         <label class="seg"><input type="radio" name="blank-style" value="dashes"><span>Dashes</span></label>
                     </div>
                 </div>
 
                 <label class="toggle-container">
-                    <span class="text-xs font-bold text-ink">Shuffled Word Bank</span>
+                    <span class="text-xs font-bold text-ink">Show Name &amp; Date Bar</span>
+                    <input type="checkbox" id="show-meta-toggle" class="sr-only" checked>
+                    <div class="toggle-switch"></div>
+                </label>
+
+                <label class="toggle-container">
+                    <span class="text-xs font-bold text-ink">Include Word Bank</span>
                     <input type="checkbox" id="word-bank-toggle" class="sr-only">
                     <div class="toggle-switch"></div>
                 </label>
 
+                <div id="word-bank-order-row" class="hidden flex items-center gap-1.5">
+                    <div class="grid grid-cols-2 gap-1.5 flex-1">
+                        <label class="seg"><input type="radio" name="bank-order" value="shuffled" checked><span>Shuffled</span></label>
+                        <label class="seg"><input type="radio" name="bank-order" value="alpha"><span>A–Z</span></label>
+                    </div>
+                    <button id="reshuffle-bank-btn" type="button" title="Reshuffle word bank" aria-label="Reshuffle word bank" class="icon-chip bg-orange text-on-orange">
+                        <i data-lucide="dices" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
                 <div>
-                    <span class="text-[10px] font-bold text-ink-muted uppercase mb-1.5 block">Worksheet Text Size</span>
-                    <div class="grid grid-cols-3 gap-2">
-                        <label class="seg"><input type="radio" name="ws-size" value="large"><span>Large</span></label>
-                        <label class="seg"><input type="radio" name="ws-size" value="medium" checked><span>Medium</span></label>
-                        <label class="seg"><input type="radio" name="ws-size" value="small"><span>Small</span></label>
+                    <div class="flex justify-between items-center mb-1">
+                        <label for="ws-pt-slider" class="text-[10px] font-bold text-ink-muted uppercase">Worksheet Text Size</label>
+                        <output id="ws-pt-val" for="ws-pt-slider" class="text-[11px] font-mono font-bold text-blue-ink">16pt</output>
+                    </div>
+                    <input type="range" id="ws-pt-slider" class="chunky-range" min="11" max="24" step="1" value="16">
+                    <div class="grid grid-cols-3 gap-1.5 mt-1">
+                        <button type="button" data-ws-pt="13" class="size-pill">Small</button>
+                        <button type="button" data-ws-pt="16" class="size-pill active">Medium</button>
+                        <button type="button" data-ws-pt="20" class="size-pill">Large</button>
+                    </div>
+                    <div class="sr-only">
+                        <input type="radio" name="ws-size" value="small">
+                        <input type="radio" name="ws-size" value="medium" checked>
+                        <input type="radio" name="ws-size" value="large">
                     </div>
                 </div>
 
                 <div>
-                    <span class="text-[10px] font-bold text-ink-muted uppercase mb-1.5 block">Orientation</span>
+                    <span class="text-[10px] font-bold text-ink-muted uppercase mb-1 block">Orientation</span>
                     <div class="grid grid-cols-2 gap-2">
                         <label class="seg"><input type="radio" name="page-orient" value="portrait" checked><span>Portrait</span></label>
                         <label class="seg"><input type="radio" name="page-orient" value="landscape"><span>Landscape</span></label>
@@ -926,101 +414,173 @@
         </div>
 
         <!-- Sticky Footer Print Actions -->
-        <div class="mt-4 space-y-2 pt-4 border-t-2 border-line">
-            <div class="grid grid-cols-3 gap-2">
+        <div class="mt-3 pt-3 border-t-2 border-line space-y-2 shrink-0">
+            <div class="grid grid-cols-3 gap-1.5">
                 <button id="print-wall-btn" type="button" title="Print Wall Poster or Strips"
-                    class="btn-chunky py-2 rounded-xl text-[11px] flex items-center justify-center gap-1 bg-surface-muted text-ink">
+                    class="btn-chunky py-1.5 rounded-xl text-[10px] flex items-center justify-center gap-1 bg-surface-muted text-ink">
                     <i data-lucide="printer" class="w-3.5 h-3.5 text-orange-ink"></i> Wall
                 </button>
                 <button id="print-sheet-btn" type="button" title="Print Student Worksheet"
-                    class="btn-chunky py-2 rounded-xl text-[11px] flex items-center justify-center gap-1 bg-surface-muted text-ink">
+                    class="btn-chunky py-1.5 rounded-xl text-[10px] flex items-center justify-center gap-1 bg-surface-muted text-ink">
                     <i data-lucide="printer" class="w-3.5 h-3.5 text-pink-ink"></i> Sheet
                 </button>
                 <button id="print-key-btn" type="button" title="Print Teacher Key"
-                    class="btn-chunky py-2 rounded-xl text-[11px] flex items-center justify-center gap-1 bg-surface-muted text-ink">
+                    class="btn-chunky py-1.5 rounded-xl text-[10px] flex items-center justify-center gap-1 bg-surface-muted text-ink">
                     <i data-lucide="key-round" class="w-3.5 h-3.5 text-green-ink"></i> Key
                 </button>
             </div>
             <button id="print-all-btn" type="button" title="Print Wall Poster, Student Worksheet, and Answer Key"
-                class="btn-chunky w-full py-3 rounded-xl text-xs flex items-center justify-center gap-1.5 bg-green text-on-green">
-                <i data-lucide="layers" class="w-4 h-4"></i> PRINT ALL 3 (WALL + SHEET + KEY)
+                class="btn-chunky w-full py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 bg-green text-on-green">
+                <i data-lucide="layers" class="w-4 h-4"></i> Print All 3 (Wall + Sheet + Key)
             </button>
         </div>
     </aside>
 
-    <!-- FLOATING ZOOM BAR (matches Card Maker) -->
-    <div id="zoom-bar" class="no-print fixed bottom-4 right-4 z-[60] flex items-center gap-1 bg-card/90 backdrop-blur-md border-[3px] border-line rounded-2xl p-1 shadow-hard">
-        <button onclick="setPreviewZoom(0.5)" id="zoom-0.5" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-ink-muted hover:bg-surface-muted transition-colors">50%</button>
-        <button onclick="setPreviewZoom(0.75)" id="zoom-0.75" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-ink-muted hover:bg-surface-muted transition-colors">75%</button>
-        <button onclick="setPreviewZoom(1)" id="zoom-1" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold bg-blue text-on-blue transition-colors">100%</button>
-        <button onclick="setPreviewZoom('fit')" id="zoom-fit" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-ink-muted hover:bg-surface-muted transition-colors" title="Fit page to screen">FIT</button>
+    <!-- MAIN WORKSPACE -->
+    <div class="main-workspace no-print">
+
+        <!-- Sticky Workspace Header Bar -->
+        <header class="workspace-topbar">
+            <div class="flex items-center gap-2 min-w-0">
+                <button id="panel-toggle-btn" type="button" class="icon-chip hidden md:inline-flex" aria-label="Hide setup panel" title="Hide setup panel">
+                    <i data-lucide="panel-left-close" class="w-4 h-4"></i>
+                </button>
+                <span id="stats" class="px-2.5 py-1 rounded-xl bg-card border-2 border-line text-[11px] font-heading font-bold text-ink shadow-hard-sm whitespace-nowrap" aria-live="polite">0 / 0 blanked</span>
+            </div>
+
+            <!-- Centered Quick / Custom Pill -->
+            <div id="ws-qc-pill" role="tablist" aria-label="Editor mode">
+                <button type="button" id="btn-qc-quick" class="ws-qc-btn active" role="tab" aria-selected="true">
+                    <i data-lucide="zap"></i><span>Quick</span>
+                </button>
+                <button type="button" id="btn-qc-custom" class="ws-qc-btn" role="tab" aria-selected="false">
+                    <i data-lucide="sliders-horizontal"></i><span>Custom</span>
+                </button>
+            </div>
+
+            <div class="flex items-center justify-end gap-1.5">
+                <button id="timer-open-btn" type="button" class="btn-chunky px-2.5 py-1.5 rounded-xl text-[10px] bg-orange text-on-orange inline-flex items-center gap-1" title="Open Classroom Timer">
+                    <i data-lucide="timer" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Timer</span>
+                </button>
+                <div data-kk-theme-picker data-align="right" data-close-on-select="true"></div>
+            </div>
+        </header>
+
+        <!-- Scrollable Graph-Paper Preview -->
+        <main id="preview" class="preview-area custom-scrollbar">
+
+            <!-- View Tabs -->
+            <div role="tablist" aria-label="Preview mode" class="glass flex flex-wrap items-center justify-center gap-1 bg-card/90 p-1.5 rounded-2xl border-[3px] border-line shadow-hard shrink-0">
+                <button type="button" role="tab" data-view="editor" class="view-tab"><i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5"></i>Interactive Editor</button>
+                <button type="button" role="tab" data-view="wall" class="view-tab"><i data-lucide="scroll-text" class="w-3.5 h-3.5 text-orange-ink"></i>Wall Poster</button>
+                <button type="button" role="tab" data-view="worksheet" class="view-tab"><i data-lucide="file-pen" class="w-3.5 h-3.5 text-pink-ink"></i>Student Worksheet</button>
+                <button type="button" role="tab" data-view="key" class="view-tab"><i data-lucide="key-round" class="w-3.5 h-3.5 text-green-ink"></i>Teacher Key</button>
+            </div>
+
+            <!-- A4 Page Wrapper -->
+            <div id="page-wrapper" class="page-wrapper">
+                <div class="mb-2 flex items-center justify-between gap-2">
+                    <span id="preview-title" class="font-heading font-bold text-ink-muted text-xs uppercase tracking-widest">Interactive Editor</span>
+                </div>
+
+                <div class="a4-sheet">
+                    <p id="preview-subtitle" class="sheet-subtitle-note"></p>
+
+                    <!-- Empty State -->
+                    <div id="preview-empty" class="hidden my-8 flex flex-col items-center text-center px-4">
+                        <div class="sheet-empty-icon">
+                            <i data-lucide="footprints" stroke-width="2.75" class="w-10 h-10"></i>
+                        </div>
+                        <h3 class="font-heading text-2xl uppercase">No passage yet</h3>
+                        <p class="mt-2 max-w-md text-sm font-semibold opacity-75">Paste a reading passage on the left, or load the example to try Running Dictation right away.</p>
+                        <div class="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+                            <button id="empty-example-btn" type="button" class="btn-chunky px-5 py-2.5 rounded-xl text-xs bg-green text-on-green inline-flex items-center gap-1.5">
+                                <i data-lucide="book-open" class="w-4 h-4"></i> Load Example
+                            </button>
+                            <button id="empty-import-btn" type="button" class="btn-chunky px-5 py-2.5 rounded-xl text-xs bg-orange text-on-orange inline-flex items-center gap-1.5">
+                                <i data-lucide="file-up" class="w-4 h-4"></i> Import Passages
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Notice Banner -->
+                    <div id="view-notice" class="hidden mb-4 p-3 rounded-2xl flex items-start gap-2 text-xs font-extrabold bg-orange/15 border-2 border-orange text-ink">
+                        <i data-lucide="info" class="w-4 h-4 shrink-0 text-orange-ink mt-0.5"></i>
+                        <span id="view-notice-text"></span>
+                    </div>
+
+                    <div id="interactive-area" class="font-body text-xl"></div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Floating Zoom Bar -->
+        <div id="zoom-bar" class="no-print fixed bottom-4 right-4 z-[60] flex items-center gap-1 bg-card/90 backdrop-blur-md border-[3px] border-line rounded-2xl p-1 shadow-hard">
+            <button type="button" onclick="setPreviewZoom(0.5)" id="zoom-0.5" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-ink-muted hover:bg-surface-muted transition-colors">50%</button>
+            <button type="button" onclick="setPreviewZoom(0.75)" id="zoom-0.75" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-ink-muted hover:bg-surface-muted transition-colors">75%</button>
+            <button type="button" onclick="setPreviewZoom(1)" id="zoom-1" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold bg-blue text-on-blue transition-colors">100%</button>
+            <button type="button" onclick="setPreviewZoom('fit')" id="zoom-fit" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-ink-muted hover:bg-surface-muted transition-colors" title="Fit page to screen">FIT</button>
+        </div>
     </div>
 
-    <!-- MAIN WORKSPACE (matches Card Maker .preview-area) -->
-    <main id="preview" class="preview-area flex-1 no-print transition-all duration-500">
-
-        <!-- Sticky View Tabs Bar -->
-        <div role="tablist" aria-label="Preview mode" class="sticky top-0 z-30 glass flex flex-wrap items-center gap-1 bg-card/90 p-1.5 rounded-2xl border-[3px] border-line shadow-hard">
-            <button type="button" role="tab" data-view="editor" class="view-tab"><i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5"></i>Interactive Editor</button>
-            <button type="button" role="tab" data-view="wall" class="view-tab"><i data-lucide="scroll-text" class="w-3.5 h-3.5 text-orange-ink"></i>Wall Poster</button>
-            <button type="button" role="tab" data-view="worksheet" class="view-tab"><i data-lucide="file-pen" class="w-3.5 h-3.5 text-pink-ink"></i>Student Worksheet</button>
-            <button type="button" role="tab" data-view="key" class="view-tab"><i data-lucide="key-round" class="w-3.5 h-3.5 text-green-ink"></i>Teacher Key</button>
-        </div>
-
-        <!-- A4 Page Wrapper -->
-        <div class="page-wrapper mt-6">
-            <div class="absolute -top-9 left-0 w-full flex justify-between items-end no-print pb-2 gap-2">
-                <div class="font-heading font-bold text-ink-muted text-sm uppercase tracking-widest">
-                    <span id="preview-title">Interactive Editor</span>
-                </div>
-                <span id="stats" class="px-3 py-1 rounded-lg bg-card border-2 border-line text-[11px] font-heading font-bold text-ink shadow-hard-sm" aria-live="polite"></span>
-            </div>
-
-            <div class="a4-sheet">
-                <p id="preview-subtitle" class="mb-4 pb-3 border-b-2 border-dashed border-slate-200 text-xs font-bold leading-relaxed text-slate-500"></p>
-
-                <!-- Empty state -->
-                <div id="preview-empty" class="hidden my-8 flex flex-col items-center text-center px-4">
-                    <div class="w-20 h-20 mb-4 rounded-2xl flex items-center justify-center bg-slate-50 border-4 border-slate-800 shadow-hard rotate-2">
-                        <i data-lucide="footprints" stroke-width="2.75" class="w-10 h-10 text-orange"></i>
+    <!-- CLASSROOM TIMER MODAL -->
+    <div id="timerModal" role="dialog" aria-modal="true" aria-labelledby="timer-title" class="hidden no-print fixed inset-0 bg-oled/65 glass z-[500] items-center justify-center p-4">
+        <div class="bg-card w-full max-w-md rounded-[2rem] border-4 border-line shadow-hard-lg animate-pop-in overflow-hidden">
+            <div class="p-4 border-b-4 border-line bg-orange/15 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-orange text-on-orange flex items-center justify-center border-2 border-line shadow-hard-sm">
+                        <i data-lucide="timer" class="w-5 h-5"></i>
                     </div>
-                    <h3 class="font-heading text-2xl uppercase text-slate-800">No passage yet</h3>
-                    <p class="mt-2 max-w-md text-sm font-semibold text-slate-500">Paste a reading passage on the left, or load the example to try Running Dictation right away.</p>
-                    <div class="mt-4 flex flex-wrap items-center justify-center gap-2.5">
-                        <button id="empty-example-btn" type="button" class="btn-chunky px-5 py-2.5 rounded-xl text-xs bg-green text-on-green inline-flex items-center gap-1.5">
-                            <i data-lucide="book-open" class="w-4 h-4"></i> Load Example
-                        </button>
-                        <button id="empty-import-btn" type="button" class="btn-chunky px-5 py-2.5 rounded-xl text-xs bg-orange text-on-orange inline-flex items-center gap-1.5">
-                            <i data-lucide="file-up" class="w-4 h-4"></i> Paste List
-                        </button>
+                    <div>
+                        <h3 id="timer-title" class="text-lg font-heading font-bold text-ink uppercase leading-tight">Classroom Timer</h3>
+                        <p id="timer-status-label" class="text-xs font-bold text-ink-muted">Ready for runners</p>
                     </div>
                 </div>
-
-                <!-- Notice -->
-                <div id="view-notice" class="hidden mb-4 p-3 rounded-2xl flex items-start gap-2 text-xs font-extrabold bg-orange/15 border-2 border-orange animate-slide-down">
-                    <i data-lucide="info" class="w-4 h-4 shrink-0 text-orange mt-0.5"></i>
-                    <span id="view-notice-text"></span>
+                <div class="flex items-center gap-1.5">
+                    <button id="timer-mute-btn" type="button" aria-pressed="false" title="Mute chime" aria-label="Mute chime" class="icon-chip">
+                        <i data-lucide="volume-2" class="w-4 h-4"></i>
+                    </button>
+                    <button id="timer-close-btn" type="button" aria-label="Close timer" class="icon-chip bg-surface-muted">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
                 </div>
-
-                <div id="interactive-area" class="font-body text-xl text-slate-800"></div>
+            </div>
+            <div class="p-6 flex flex-col items-center gap-5">
+                <div id="timer-display" class="timer-digits">05:00</div>
+                <div class="grid grid-cols-4 gap-2 w-full">
+                    <button type="button" data-timer-set="180" class="btn-chunky py-2 rounded-xl text-xs bg-surface-muted text-ink">3 min</button>
+                    <button type="button" data-timer-set="300" class="btn-chunky py-2 rounded-xl text-xs bg-surface-muted text-ink">5 min</button>
+                    <button type="button" data-timer-set="480" class="btn-chunky py-2 rounded-xl text-xs bg-surface-muted text-ink">8 min</button>
+                    <button type="button" data-timer-set="600" class="btn-chunky py-2 rounded-xl text-xs bg-surface-muted text-ink">10 min</button>
+                </div>
+                <div class="flex items-center gap-2 w-full">
+                    <button type="button" data-timer-delta="-60" class="btn-chunky px-3 py-2.5 rounded-xl text-xs bg-card text-ink">−1m</button>
+                    <button id="timer-start-btn" type="button" class="btn-chunky flex-1 py-2.5 rounded-xl text-sm bg-green text-on-green inline-flex items-center justify-center gap-1.5">
+                        <i data-lucide="play" class="w-4 h-4"></i> Start
+                    </button>
+                    <button id="timer-reset-btn" type="button" class="btn-chunky px-3 py-2.5 rounded-xl text-xs bg-pink text-on-pink inline-flex items-center gap-1">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset
+                    </button>
+                    <button type="button" data-timer-delta="60" class="btn-chunky px-3 py-2.5 rounded-xl text-xs bg-card text-ink">+1m</button>
+                </div>
             </div>
         </div>
-    </main>
+    </div>
 
     <!-- HOW TO PLAY / HELP MODAL -->
-    <div id="helpModal" role="dialog" aria-modal="true" aria-labelledby="help-title" class="hidden fixed inset-0 bg-oled/65 glass z-[500] items-center justify-center p-4">
-        <div class="glass glass-edge bg-card/95 w-full max-w-2xl rounded-[2rem] border-4 border-line shadow-hard-lg animate-pop-in overflow-hidden">
+    <div id="helpModal" role="dialog" aria-modal="true" aria-labelledby="help-title" class="hidden no-print fixed inset-0 bg-oled/65 glass z-[500] items-center justify-center p-4">
+        <div class="bg-card w-full max-w-2xl rounded-[2rem] border-4 border-line shadow-hard-lg animate-pop-in overflow-hidden">
             <div class="p-5 border-b-4 border-line bg-orange/15 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-2xl bg-orange flex items-center justify-center border-3 border-line shadow-hard-sm shrink-0 -rotate-2">
-                        <i data-lucide="footprints" class="w-6 h-6 text-on-orange"></i>
+                    <div class="w-11 h-11 rounded-2xl bg-orange text-on-orange flex items-center justify-center border-3 border-line shadow-hard-sm shrink-0 -rotate-2">
+                        <i data-lucide="footprints" class="w-6 h-6"></i>
                     </div>
                     <div>
                         <h3 id="help-title" class="text-xl font-heading font-bold text-ink uppercase leading-tight">How to Play Running Dictation</h3>
                         <p class="text-xs font-semibold text-ink-muted">A high-energy 4-skills classroom favourite (Reading, Speaking, Listening &amp; Writing)</p>
                     </div>
                 </div>
-                <button id="help-close-btn" type="button" aria-label="Close help" class="btn-chunky w-9 h-9 rounded-xl bg-surface-muted text-ink flex items-center justify-center">
+                <button id="help-close-btn" type="button" aria-label="Close help" class="icon-chip bg-surface-muted">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
@@ -1029,27 +589,28 @@
                     <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
                         <i data-lucide="users" class="w-4 h-4 text-orange-ink"></i> Classroom Roles: Runner &amp; Writer
                     </h4>
-                    <p class="text-xs leading-relaxed">Put students in pairs (or small teams). One student is the <b>Writer</b> (sits at the desk with the gapped Worksheet) and the other is the <b>Runner</b>. Tape the <b>Wall Poster</b> (or cut-out <b>Sentence Strips</b>) on the walls away from the desks. The Runner walks/runs to the wall, reads and memorizes a chunk, returns to the desk, and <b>dictates it aloud</b> (no shouting across the room, no photos!). Swap roles halfway through!</p>
+                    <p class="text-xs leading-relaxed">Put students in pairs or small teams. One student is the <b>Writer</b> at the desk with the Student Worksheet, and the other is the <b>Runner</b>. Post the <b>Wall Poster</b> (or cut-out <b>Sentence Strips</b>) away from the desks. Runners read and memorize a chunk, return to the desk, and <b>dictate it aloud</b> (no shouting or photos). Swap roles halfway through!</p>
                 </div>
                 <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-line">
                     <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
                         <i data-lucide="sliders-horizontal" class="w-4 h-4 text-blue-ink"></i> Preparing Your Handouts
                     </h4>
                     <ol class="text-xs leading-relaxed list-decimal pl-5 space-y-1">
-                        <li><b>Source Text &amp; Title:</b> Paste a short story or numbered sentences in Step 1.</li>
-                        <li><b>Blanks:</b> Click or drag across words in the Interactive Editor to make <b class="text-pink-ink">pink blanks</b>, or use <b>Random %</b> / <b>Every N-th Word</b> (which automatically skips tiny stop words like <i>the, and, is</i>).</li>
-                        <li><b>Wall Format:</b> Choose a <b>Single Poster</b> or <b>Sentence Strips</b> (numbered cut-out cards `#1, #2…` with dashed scissor lines to post around the room).</li>
-                        <li><b>Worksheet Clues:</b> Scaffold for younger learners with <b>1st Letter Clues</b> (<code>d_______</code>), <b>Letter Count Dashes</b> (<code>_ _ _ _ _</code>), or a <b>Shuffled Word Bank</b>.</li>
+                        <li><b>Quick Mode:</b> Paste text, adjust font size or orientation, mix up blanks, and print all 3 pages right away.</li>
+                        <li><b>Custom Mode → Passage &amp; Title:</b> Add an optional title &amp; subtitle, pick from <b>Ready-to-Use Passages</b>, or wrap <code>[words]</code> in brackets and click <b>Apply [brackets]</b>.</li>
+                        <li><b>Blank Settings:</b> Click or drag across words in the Interactive Editor, or choose <b>Random %</b> / <b>Every N-th</b> with <b>Content Words</b>, <b>Long Words (5+)</b>, or <b>All Words</b>.</li>
+                        <li><b>Wall Poster &amp; Strips:</b> Switch to <b>Sentence Strips</b> for 1- or 2-column cut-outs. Hide numbers for a sequencing challenge!</li>
+                        <li><b>Shortcuts:</b> <code>Ctrl+Z</code> Undo, <code>Ctrl+Y</code> Redo, <code>Esc</code> Close dialog.</li>
                     </ol>
                 </div>
                 <div class="p-3.5 rounded-2xl bg-green/10 border-2 border-green">
                     <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
-                        <i data-lucide="sparkles" class="w-4 h-4 text-green-ink"></i> Teacher Pro-Tips
+                        <i data-lucide="sparkles" class="w-4 h-4 text-green-ink"></i> Teacher Tips
                     </h4>
                     <ul class="text-xs leading-relaxed list-disc pl-5 space-y-1">
-                        <li>Print 2–3 copies of the Wall Poster for larger classes so runners don't crowd one spot.</li>
-                        <li>When using <b>Sentence Strips</b>, scatter them around the room so pairs hunt for `#1`, `#2`, `#3` in order.</li>
-                        <li>When a pair finishes, check their spelling against the <b>Teacher Key</b>!</li>
+                        <li>Print 2–3 copies of the Wall Poster for larger classes so runners spread out.</li>
+                        <li>Add a <b>Shuffled</b> or <b>A–Z Word Bank</b> to support younger learners.</li>
+                        <li>Use the built-in <b>Timer</b> button to pace the activity on your projector.</li>
                     </ul>
                 </div>
                 <div class="flex justify-end pt-1">
@@ -1059,18 +620,17 @@
         </div>
     </div>
 
-    <!-- TOAST CONTAINER -->
-    <div id="toast-container" class="print:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[700] flex flex-col gap-2 pointer-events-none"></div>
+    <!-- Fallback Toast Container (ModalToast injects its own if loaded) -->
+    <div id="toast-container" class="no-print fixed bottom-6 left-1/2 -translate-x-1/2 z-[700] flex flex-col gap-2 pointer-events-none"></div>
 
-    <!-- PRINT LAYOUT (hidden on screen, filled just before printing; strict A4 pages) -->
+    <!-- PRINT LAYOUT (Hidden on screen, filled just before printing; strict A4 pages) -->
     <div id="print-area" class="hidden">
         <!-- Page 1: Wall Poster / Sentence Strips -->
         <section class="page-wall-text">
-            <div class="wall-header">
-                <div>
-                    <h1 class="print-title-text">Running Dictation</h1>
-                    <span id="print-wall-badge" class="wall-badge">Wall Reading Poster</span>
-                </div>
+            <div id="print-wall-header" class="wall-header">
+                <h1 id="print-wall-title" class="print-title-text hidden"></h1>
+                <p id="print-wall-subtitle" class="wall-subtitle print-subtitle-text hidden"></p>
+                <span id="print-wall-badge" class="wall-badge">Wall Reading Poster</span>
             </div>
             <div id="print-wall-content"></div>
             <div class="kk-print-brand-footer" style="margin-top: 14px;">
@@ -1083,12 +643,12 @@
 
         <!-- Page 2: Student Worksheet -->
         <section class="page-worksheet">
-            <div class="kk-print-header">
+            <div id="print-ws-header" class="kk-print-header">
                 <div class="kk-print-title">
-                    <h1 class="print-title-text">Running Dictation</h1>
-                    <p>Listen to your runner and write the missing words in the numbered blanks.</p>
+                    <h1 id="print-ws-title" class="print-title-text hidden"></h1>
+                    <p id="print-ws-subtitle" class="print-subtitle-text hidden"></p>
                 </div>
-                <div class="kk-print-meta">
+                <div id="print-ws-meta" class="kk-print-meta">
                     <div class="kk-meta-line"><span>Runner:</span><span class="kk-line"></span></div>
                     <div class="kk-meta-line"><span>Writer:</span><span class="kk-line"></span></div>
                     <div class="kk-meta-line"><span>Date:</span><span class="kk-line"></span></div>
@@ -1111,7 +671,7 @@
         <section class="page-teacher-key">
             <div class="kk-print-header">
                 <div class="kk-print-title">
-                    <h1 class="print-title-text">Running Dictation</h1>
+                    <h1 id="print-key-title" class="print-title-text hidden"></h1>
                     <span class="kk-print-badge kk-badge-green">Teacher Answer Key</span>
                 </div>
             </div>
@@ -1125,1234 +685,6 @@
             </div>
         </section>
     </div>
-
-    <script>
-        (() => {
-            'use strict';
-
-            // ===== PURE LOGIC ===================================================
-
-            const WORD_RE = /[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu;
-            const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-            const esc = (s) => (s || '').replace(/[&<>"']/g, (c) => ESCAPES[c]);
-
-            const DEFAULT_TITLE = 'The Secret Garden';
-            const DEFAULT_PASSAGE = `Last Saturday, Mia and Leo found an old wooden door behind the school library. Inside, there was a quiet garden full of bright sunflowers and small stone benches.
-
-They brought a watering can, planted fresh strawberry seeds, and painted a colourful sign for their classmates.`;
-
-            const STOP_WORDS = new Set((
-                'the and a an of to in on at is are was were it for with that this by as be or but from he she they we you i my his her our their not do does did can will so if into'
-            ).split(' '));
-
-            const WALL_PT = { huge: 34, large: 26, medium: 20 };
-            const WS_PT = { large: 20, medium: 16, small: 13 };
-            const VIEWS = ['editor', 'wall', 'worksheet', 'key'];
-
-            function parse(raw) {
-                const text = (raw || '').replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
-                const words = [];
-                const lines = [];
-                if (!text) return { text, lines, words };
-
-                for (const line of text.split('\n')) {
-                    const items = [];
-                    if (line.trim()) {
-                        let last = 0;
-                        for (const m of line.matchAll(WORD_RE)) {
-                            if (m.index > last) items.push(line.slice(last, m.index));
-                            items.push(words.push(m[0]) - 1);
-                            last = m.index + m[0].length;
-                        }
-                        if (last < line.length) items.push(line.slice(last));
-                    }
-                    lines.push(items);
-                }
-                return { text, lines, words };
-            }
-
-            /** Split passage into clean sentences for Sentence Strips mode. */
-            function splitSentences(text) {
-                if (!text) return [];
-                const out = [];
-                for (const para of text.split(/\n+/)) {
-                    const trimmed = para.trim();
-                    if (!trimmed) continue;
-                    const matches = trimmed.match(/[^.!?]+[.!?]+["'”’)]*|[^.!?]+$/g) || [trimmed];
-                    for (const s of matches) {
-                        const clean = s.trim().replace(/^\d+[\).\s-]+/, '').trim();
-                        if (clean) out.push(clean);
-                    }
-                }
-                return out;
-            }
-
-            /** Carry blanks across text edits by matching unchanged words (LCS). */
-            function remapBlanked(oldWords, oldBlanked, newWords) {
-                const n = oldWords.length, m = newWords.length;
-                const out = new Uint8Array(m);
-                if (!n || !m || !oldBlanked || !oldBlanked.some((x) => x)) return out;
-                if (n * m > 4e6) {
-                    for (let i = 0; i < Math.min(n, m); i++) if (oldWords[i] === newWords[i]) out[i] = oldBlanked[i];
-                    return out;
-                }
-                const W = m + 1;
-                const dp = new Uint16Array((n + 1) * W);
-                for (let i = n - 1; i >= 0; i--) {
-                    for (let j = m - 1; j >= 0; j--) {
-                        dp[i * W + j] = oldWords[i] === newWords[j]
-                            ? dp[(i + 1) * W + j + 1] + 1
-                            : Math.max(dp[(i + 1) * W + j], dp[i * W + j + 1]);
-                    }
-                }
-                let i = 0, j = 0;
-                while (i < n && j < m) {
-                    if (oldWords[i] === newWords[j]) {
-                        out[j] = oldBlanked[i];
-                        i++; j++;
-                    } else if (dp[(i + 1) * W + j] >= dp[i * W + j + 1]) {
-                        i++;
-                    } else {
-                        j++;
-                    }
-                }
-                return out;
-            }
-
-            function isContentWord(w) {
-                const clean = (w || '').toLowerCase().replace(/['’]/g, '');
-                return clean.length >= 3 && !STOP_WORDS.has(clean);
-            }
-
-            function renderLines(lines, renderWord) {
-                return lines.map((items) => items.length
-                    ? `<div class="ln">${items.map((x) => typeof x === 'number' ? renderWord(x) : esc(x)).join('')}</div>`
-                    : '<div class="ln-gap"></div>'
-                ).join('');
-            }
-
-            const editorHTML = (doc, blanked) =>
-                renderLines(doc.lines, (i) => `<span class="word${blanked[i] ? ' blanked' : ''}" data-i="${i}">${esc(doc.words[i])}</span>`);
-
-            function formatBlankToken(word, num, style) {
-                if (style === 'first') {
-                    const first = esc(word.slice(0, 1));
-                    const rest = '_'.repeat(Math.max(4, word.length - 1));
-                    return `<span class="blank-clue" data-n="${num}">${first}${rest}</span>`;
-                }
-                if (style === 'dashes') {
-                    const chars = Array.from(word).map((ch) => (ch === "'" || ch === '’' || ch === '-') ? ch : '_').join(' ');
-                    return `<span class="blank-clue blank-dashes" data-n="${num}">${esc(chars)}</span>`;
-                }
-                return `<span class="blank" data-n="${num}">${esc(word)}</span>`;
-            }
-
-            function worksheetHTML(doc, blanked, style) {
-                let n = 0;
-                return renderLines(doc.lines, (i) => {
-                    if (!blanked[i]) return esc(doc.words[i]);
-                    n++;
-                    return formatBlankToken(doc.words[i], n, style);
-                });
-            }
-
-            function keyPassageHTML(doc, blanked) {
-                let n = 0;
-                return renderLines(doc.lines, (i) => {
-                    if (!blanked[i]) return esc(doc.words[i]);
-                    n++;
-                    return `<span class="key-word"><sup>${n}</sup>${esc(doc.words[i])}</span>`;
-                });
-            }
-
-            function shuffleArray(arr) {
-                const copy = [...arr];
-                for (let i = copy.length - 1; i > 0; i--) {
-                    const j = Math.floor(Math.random() * (i + 1));
-                    [copy[i], copy[j]] = [copy[j], copy[i]];
-                }
-                return copy;
-            }
-
-            // ===== UI & PERSISTENCE =============================================
-
-            const STORAGE_KEY = 'klasskit_running_dictation_v1';
-            const SETS_KEY = 'klasskit_running_dictation_sets_v1';
-            const CLOUD_TOOL_KEY = 'running-dictation';
-
-            const $ = (id) => document.getElementById(id);
-            const el = {
-                sidebar: $('sidebar'),
-                toggleSidebar: $('toggle-sidebar-btn'),
-                toggleSidebarIcon: $('sidebar-toggle-icon'),
-                title: $('activity-title'),
-                source: $('source-text'),
-                passageMeta: $('passage-meta'),
-                percentBox: $('percent-box'),
-                nthBox: $('nth-box'),
-                slider: $('rand-slider'),
-                display: $('rand-display'),
-                nthInput: $('nth-input'),
-                reroll: $('reroll-btn'),
-                undo: $('undo-btn'),
-                clear: $('clear-btn'),
-                shuffleStripsRow: $('shuffle-strips-row'),
-                shuffleStrips: $('shuffle-strips'),
-                wordBankToggle: $('word-bank-toggle'),
-                printWall: $('print-wall-btn'),
-                printSheet: $('print-sheet-btn'),
-                printKey: $('print-key-btn'),
-                printAll: $('print-all-btn'),
-                theme: $('theme-btn'),
-                help: $('help-btn'),
-                loadExample: $('load-example-btn'),
-                emptyExample: $('empty-example-btn'),
-                openImport: $('open-import-btn'),
-                emptyImport: $('empty-import-btn'),
-                presetsSlot: $('presets-slot'),
-                clearText: $('clear-text-btn'),
-                previewTitle: $('preview-title'),
-                previewSubtitle: $('preview-subtitle'),
-                stats: $('stats'),
-                empty: $('preview-empty'),
-                notice: $('view-notice'),
-                noticeText: $('view-notice-text'),
-                area: $('interactive-area'),
-                printArea: $('print-area'),
-                printWallBadge: $('print-wall-badge'),
-                printWallContent: $('print-wall-content'),
-                printWsContent: $('print-ws-content'),
-                printWordBank: $('print-word-bank'),
-                printWordBankItems: $('print-word-bank-items'),
-                printKeyPassage: $('print-key-passage'),
-                printKeyList: $('print-key-list'),
-                pageStyle: $('page-style'),
-                newSet: $('new-set-btn'),
-            };
-
-            let doc = { text: '', lines: [], words: [] };
-            let blanked = new Uint8Array(0);
-            let spans = [];
-            let blankCount = 0;
-            let builtSource = '';
-            let rebuildTimer = null;
-            let currentView = 'editor';
-            let undoStack = [];
-            let stroke = null;
-            let printMode = null;
-            let rdSetsLib = null;
-
-            const choice = (name, fallback = '') => document.querySelector(`input[name="${name}"]:checked`)?.value || fallback;
-            const setRadio = (name, val) => {
-                const r = document.querySelector(`input[name="${name}"][value="${val}"]`);
-                if (r) r.checked = true;
-            };
-
-            const titleText = () => el.title.value.trim() || 'Running Dictation';
-
-            // ----- Toast & Modals -----
-            function showToast(message, type = 'info') {
-                const container = $('toast-container');
-                if (!container) return;
-                const toast = document.createElement('div');
-                const colors = {
-                    success: 'bg-green text-on-green border-line',
-                    error: 'bg-pink text-on-pink border-line',
-                    info: 'bg-blue text-on-blue border-line',
-                    warning: 'bg-orange text-on-orange border-line',
-                };
-                const icons = {
-                    success: 'check-circle',
-                    error: 'alert-circle',
-                    info: 'info',
-                    warning: 'alert-triangle',
-                };
-                toast.className = `${colors[type] || colors.info} px-5 py-3 rounded-2xl shadow-hard border-3 font-extrabold text-xs uppercase tracking-wider flex items-center gap-2 pointer-events-auto animate-pop-in`;
-                toast.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i><span></span>`;
-                toast.querySelector('span').textContent = message;
-                container.appendChild(toast);
-                if (window.lucide) window.lucide.createIcons();
-                setTimeout(() => {
-                    toast.style.opacity = '0';
-                    toast.style.transform = 'translateY(12px)';
-                    toast.style.transition = 'all 0.3s ease';
-                    setTimeout(() => toast.remove(), 320);
-                }, 2600);
-            }
-
-            function showConfirm(title, message, yesLabel = 'Yes, Continue') {
-                if (rdSetsLib) {
-                    return rdSetsLib.confirm(title, message, yesLabel, 'triangle-alert', 'pink');
-                }
-                return Promise.resolve(window.confirm(`${title}\n\n${message}`));
-            }
-
-            // ----- Persistence (LocalStorage + Cloud) -----
-            function getWorkspaceData() {
-                return {
-                    title: el.title.value,
-                    source: el.source.value,
-                    blanked: Array.from(blanked),
-                    blankMode: choice('blank-mode', 'percent'),
-                    randPct: parseInt(el.slider.value, 10) || 25,
-                    nthStep: parseInt(el.nthInput.value, 10) || 4,
-                    wallFormat: choice('wall-format', 'poster'),
-                    shuffleStrips: el.shuffleStrips.checked,
-                    wallSize: choice('wall-size', 'large'),
-                    blankStyle: choice('blank-style', 'line'),
-                    wordBank: el.wordBankToggle.checked,
-                    wsSize: choice('ws-size', 'medium'),
-                    orient: choice('page-orient', 'portrait'),
-                    view: currentView,
-                    activeSetId: rdSetsLib ? rdSetsLib.getActiveId() : null,
-                };
-            }
-
-            function applyWorkspaceData(data, opts = {}) {
-                if (!data) return;
-                if (typeof data.title === 'string') el.title.value = data.title;
-                if (typeof data.source === 'string') el.source.value = data.source;
-                if (!opts.keepPrefs) {
-                    if (data.blankMode) setRadio('blank-mode', data.blankMode);
-                    if (typeof data.randPct === 'number') el.slider.value = data.randPct;
-                    if (typeof data.nthStep === 'number') el.nthInput.value = data.nthStep;
-                    if (data.wallFormat) setRadio('wall-format', data.wallFormat);
-                    if (typeof data.shuffleStrips === 'boolean') el.shuffleStrips.checked = data.shuffleStrips;
-                    if (data.wallSize) setRadio('wall-size', data.wallSize);
-                    if (data.blankStyle) setRadio('blank-style', data.blankStyle);
-                    if (typeof data.wordBank === 'boolean') el.wordBankToggle.checked = data.wordBank;
-                    if (data.wsSize) setRadio('ws-size', data.wsSize);
-                    if (data.orient) setRadio('page-orient', data.orient);
-                    if (data.view && VIEWS.includes(data.view)) currentView = data.view;
-                }
-
-                syncModeVisibility();
-                syncPageSetup();
-                updateSliderLabel();
-                updateTabs();
-                build(Array.isArray(data.blanked) ? data.blanked : null, true);
-            }
-
-            function persistState() {
-                if (rdSetsLib) {
-                    rdSetsLib.markDirty();
-                } else {
-                    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(getWorkspaceData())); } catch (e) { /* ignore */ }
-                }
-            }
-
-            function initRdSetsLibrary() {
-                if (!window.KlassKitSets) return null;
-                return window.KlassKitSets.create({
-                    id: 'rd-sets-library',
-                    appId: 'running-dictation',
-                    title: 'My Library',
-                    accentColor: 'blue',
-                    unitLabel: 'passage',
-                    unitLabelPlural: 'passages',
-                    untitledLabel: 'Untitled Passage',
-                    mountBar: '#sets-library-slot',
-                    storageKey: STORAGE_KEY,
-                    libraryKey: SETS_KEY,
-                    cloudToolKey: CLOUD_TOOL_KEY,
-                    useToolSetsTable: true,
-                    getWorkspace: () => getWorkspaceData(),
-                    deserializeSet: (rec) => ({
-                        ...rec,
-                        title: rec.sheetTitle ?? rec.title ?? rec.name ?? DEFAULT_TITLE
-                    }),
-                    getSetMeta: (s) => {
-                        const bCount = Array.isArray(s.blanked) ? s.blanked.reduce((a, b) => a + (b ? 1 : 0), 0) : 0;
-                        return `${bCount} blanks`;
-                    },
-                    applyWorkspace(data, ctx) {
-                        if (!data || typeof data.source !== 'string') return;
-                        applyWorkspaceData(data, { keepPrefs: ctx?.source === 'library' });
-                    },
-                    createBlankWorkspace() {
-                        el.title.value = '';
-                        el.source.value = '';
-                        build(null, true);
-                        setView('editor');
-                        el.source.focus();
-                    },
-                    onToast: (msg, type) => showToast(msg, type)
-                });
-            }
-
-            // ----- Core UI Helpers -----
-            function recountBlanks() {
-                blankCount = 0;
-                for (let i = 0; i < blanked.length; i++) if (blanked[i]) blankCount++;
-            }
-
-            function pushUndo() {
-                undoStack.push(blanked.slice());
-                if (undoStack.length > 40) undoStack.shift();
-            }
-
-            function undo() {
-                if (!undoStack.length) return;
-                blanked = undoStack.pop();
-                recountBlanks();
-                syncSpans();
-                showToast('Undid last blank change', 'info');
-            }
-
-            function setNotice(msg) {
-                el.notice.classList.toggle('hidden', !msg);
-                el.noticeText.textContent = msg || '';
-            }
-
-            function updateUI() {
-                const total = doc.words.length;
-                const sentences = splitSentences(doc.text).length;
-                const empty = total === 0;
-                el.stats.textContent = `${blankCount} / ${total} blanked`;
-                el.passageMeta.textContent = `${total} word${total === 1 ? '' : 's'} · ${sentences} sentence${sentences === 1 ? '' : 's'}`;
-                el.empty.classList.toggle('hidden', !empty);
-                el.area.classList.toggle('hidden', empty);
-                el.reroll.disabled = empty;
-                el.undo.disabled = undoStack.length === 0;
-                el.clear.disabled = blankCount === 0;
-                el.printWall.disabled = empty;
-                el.printSheet.disabled = empty;
-                el.printKey.disabled = empty;
-                el.printAll.disabled = empty;
-            }
-
-            function wallPreviewHTML(forPrint = false) {
-                const format = choice('wall-format', 'poster');
-                const pt = WALL_PT[choice('wall-size', 'large')] || 26;
-                if (format === 'strips') {
-                    let sentences = splitSentences(doc.text);
-                    const items = sentences.map((text, idx) => ({ num: idx + 1, text }));
-                    if (el.shuffleStrips.checked) {
-                        items.sort((a, b) => ((a.num * 7) % 13) - ((b.num * 7) % 13));
-                    }
-                    const cards = items.map((item) => `
-                        <div class="strip-card">
-                            <span class="strip-cut-tag">✂ Cut Strip</span>
-                            <span class="strip-num">#${item.num}</span>
-                            <div class="strip-body" style="font-size:${Math.max(16, pt - 4)}pt">${esc(item.text)}</div>
-                        </div>
-                    `).join('');
-                    if (forPrint) return `<div class="strips-grid">${cards}</div>`;
-                    return `
-                        <div class="sheet-card">
-                            <div class="mb-4 pb-3 border-b-4 border-dark dark:border-slate-500 flex justify-between items-end gap-2">
-                                <div>
-                                    <h3 class="font-heading text-2xl uppercase">${esc(titleText())}</h3>
-                                    <span class="inline-block mt-1 px-3 py-0.5 rounded-full text-xs font-heading uppercase bg-orange/20 border-2 border-dark dark:border-slate-400">Cut-Out Sentence Strips (${items.length})</span>
-                                </div>
-                            </div>
-                            <div class="strips-grid">${cards}</div>
-                        </div>`;
-                }
-
-                if (forPrint) {
-                    return `<div class="wall-text" style="font-size:${pt}pt">${esc(doc.text)}</div>`;
-                }
-                return `
-                    <div class="sheet-card">
-                        <div class="mb-5 pb-3 border-b-4 border-dark dark:border-slate-500">
-                            <h3 class="font-heading text-3xl uppercase">${esc(titleText())}</h3>
-                            <span class="inline-block mt-1.5 px-3 py-0.5 rounded-full text-xs font-heading uppercase bg-orange/20 border-2 border-dark dark:border-slate-400">Wall Reading Poster</span>
-                        </div>
-                        <div class="wall-text" style="font-size:${Math.min(26, pt)}pt">${esc(doc.text)}</div>
-                    </div>`;
-            }
-
-            function getBlankedWordsList() {
-                const words = [];
-                for (let i = 0; i < doc.words.length; i++) {
-                    if (blanked[i]) words.push(doc.words[i]);
-                }
-                return words;
-            }
-
-            function worksheetPreviewHTML() {
-                const style = choice('blank-style', 'line');
-                const pt = WS_PT[choice('ws-size', 'medium')] || 16;
-                const blankWords = getBlankedWordsList();
-                const bankBlock = (el.wordBankToggle.checked && blankWords.length > 0)
-                    ? `<div class="word-bank-box">
-                           <h3>Word Bank</h3>
-                           <div class="word-bank-items">${shuffleArray(blankWords).map((w) => `<span>• ${esc(w)}</span>`).join('')}</div>
-                       </div>`
-                    : '';
-                return `
-                    <div class="sheet-card">
-                        <div class="mb-5 pb-3 border-b-4 border-dark dark:border-slate-500 flex flex-wrap justify-between items-end gap-4">
-                            <div>
-                                <h3 class="font-heading text-2xl uppercase">${esc(titleText())}</h3>
-                                <p class="text-xs font-bold text-slate-500 dark:text-slate-400 mt-1">Listen to your runner and write the missing words in the numbered blanks.</p>
-                            </div>
-                            <div class="text-xs font-bold space-y-1.5 min-w-[180px]">
-                                <div class="flex justify-between"><span>Runner:</span><span class="flex-1 ml-2 border-b-2 border-dark dark:border-slate-400"></span></div>
-                                <div class="flex justify-between"><span>Writer:</span><span class="flex-1 ml-2 border-b-2 border-dark dark:border-slate-400"></span></div>
-                            </div>
-                        </div>
-                        <div class="ws-text" style="font-size:${pt}pt">${worksheetHTML(doc, blanked, style)}</div>
-                        ${bankBlock}
-                    </div>`;
-            }
-
-            function keyPreviewHTML() {
-                const blankWords = getBlankedWordsList();
-                const listItems = blankWords.map((w, idx) => `<li><b>#${idx + 1}:</b> ${esc(w)}</li>`).join('');
-                return `
-                    <div class="sheet-card">
-                        <div class="mb-5 pb-3 border-b-4 border-dark dark:border-slate-500">
-                            <h3 class="font-heading text-2xl uppercase">${esc(titleText())}</h3>
-                            <span class="inline-block mt-1 px-3 py-0.5 rounded-full text-xs font-heading uppercase bg-green/25 border-2 border-dark dark:border-slate-400">Teacher Answer Key (${blankWords.length} answers)</span>
-                        </div>
-                        <div class="ws-text" style="font-size:15pt">${keyPassageHTML(doc, blanked)}</div>
-                        ${blankWords.length ? `<ol class="mt-6 pt-4 border-t-3 border-dark dark:border-slate-600 grid grid-cols-2 sm:grid-cols-3 gap-2 text-sm">${listItems}</ol>` : ''}
-                    </div>`;
-            }
-
-            const VIEW_META = {
-                editor: ['Interactive Editor', 'Click or drag across words to toggle pink blanks. Pink words become blanks on the Student Worksheet.'],
-                wall: ['Wall Poster / Strips (A4)', 'What Runners read on the classroom wall. Switch between Single Poster and Sentence Strips in Step 3.'],
-                worksheet: ['Student Worksheet (A4)', 'What Writers fill in at their desks. Customize blank clues and the Word Bank in Step 4.'],
-                key: ['Teacher Answer Key (A4)', 'Numbered answers highlighted in sequence for quick checking.'],
-            };
-
-            function renderCurrentView() {
-                const [title, sub] = VIEW_META[currentView] || VIEW_META.editor;
-                el.previewTitle.textContent = title;
-                el.previewSubtitle.textContent = sub;
-
-                if (!doc.words.length) {
-                    el.area.innerHTML = '';
-                    spans = [];
-                    setNotice('');
-                    return;
-                }
-
-                if (currentView === 'editor') {
-                    setNotice(blankCount === 0 ? 'No words blanked yet. Click words below or press Re-Roll in Step 2.' : '');
-                    el.area.className = 'font-body text-xl';
-                    el.area.innerHTML = editorHTML(doc, blanked);
-                    spans = Array.from(el.area.querySelectorAll('.word'));
-                    return;
-                }
-
-                spans = [];
-                el.area.className = 'font-body';
-                if (currentView === 'wall') {
-                    setNotice('');
-                    el.area.innerHTML = wallPreviewHTML(false);
-                } else if (currentView === 'worksheet') {
-                    setNotice(blankCount === 0 ? 'No blanks selected yet — the worksheet currently shows the full text.' : '');
-                    el.area.innerHTML = worksheetPreviewHTML();
-                } else {
-                    setNotice(blankCount === 0 ? 'No blanks selected yet.' : '');
-                    el.area.innerHTML = keyPreviewHTML();
-                }
-            }
-
-            function refreshSpanClasses() {
-                for (let i = 0; i < spans.length; i++) {
-                    spans[i].classList.toggle('blanked', Boolean(blanked[i]));
-                }
-            }
-
-            function syncSpans() {
-                if (currentView === 'editor' && spans.length === blanked.length && spans.length) {
-                    refreshSpanClasses();
-                    setNotice(blankCount === 0 ? 'No words blanked yet. Click words below or press Re-Roll in Step 2.' : '');
-                } else {
-                    renderCurrentView();
-                }
-                updateUI();
-                persistState();
-            }
-
-            function build(initialBlanked = null, skipSave = false) {
-                const oldWords = doc.words;
-                const oldBlanked = blanked;
-                const textChanged = el.source.value !== builtSource;
-                doc = parse(el.source.value);
-                builtSource = el.source.value;
-                if (Array.isArray(initialBlanked) && initialBlanked.length === doc.words.length) {
-                    blanked = Uint8Array.from(initialBlanked, (x) => (x ? 1 : 0));
-                } else if (initialBlanked === null && oldWords.length) {
-                    blanked = remapBlanked(oldWords, oldBlanked, doc.words);
-                } else {
-                    blanked = new Uint8Array(doc.words.length);
-                }
-                if (textChanged) undoStack = [];
-                recountBlanks();
-                renderCurrentView();
-                updateUI();
-                if (!skipSave) persistState();
-            }
-
-            function scheduleRebuild() {
-                clearTimeout(rebuildTimer);
-                rebuildTimer = setTimeout(() => build(), 450);
-            }
-
-            function flushRebuild() {
-                if (el.source.value !== builtSource) {
-                    clearTimeout(rebuildTimer);
-                    build();
-                }
-            }
-
-            // ----- Auto-blanking (Random % or Every N-th Content Word) -----
-            function applyAutoBlanks(silent = false) {
-                flushRebuild();
-                const n = doc.words.length;
-                if (!n) return;
-                pushUndo();
-                blanked.fill(0);
-
-                const candidates = [];
-                for (let i = 0; i < n; i++) {
-                    if (isContentWord(doc.words[i])) candidates.push(i);
-                }
-                const pool = candidates.length ? candidates : Array.from({ length: n }, (_, i) => i);
-                const mode = choice('blank-mode', 'percent');
-
-                if (mode === 'nth') {
-                    const step = Math.max(2, Math.min(12, parseInt(el.nthInput.value, 10) || 4));
-                    for (let k = step - 1; k < pool.length; k += step) {
-                        blanked[pool[k]] = 1;
-                    }
-                } else {
-                    const pct = parseInt(el.slider.value, 10) || 25;
-                    const target = Math.min(pool.length, Math.max(1, Math.round((n * pct) / 100)));
-                    const shuffled = shuffleArray(pool);
-                    for (let k = 0; k < target; k++) {
-                        blanked[shuffled[k]] = 1;
-                    }
-                }
-
-                recountBlanks();
-                syncSpans();
-                if (!silent) showToast(`Selected ${blankCount} content-word blanks`, 'success');
-            }
-
-            // ----- Pointer Painting (Click + Drag in Editor) -----
-            function paintTo(i) {
-                blanked.set(stroke.snapshot);
-                const lo = Math.min(stroke.start, i), hi = Math.max(stroke.start, i);
-                for (let k = lo; k <= hi; k++) blanked[k] = stroke.value;
-                recountBlanks();
-                refreshSpanClasses();
-                el.stats.textContent = `${blankCount} / ${doc.words.length} blanked`;
-            }
-
-            el.area.addEventListener('pointerdown', (e) => {
-                if (currentView !== 'editor' || (e.pointerType === 'mouse' && e.button !== 0)) return;
-                const span = e.target.closest('.word');
-                if (!span) return;
-                e.preventDefault();
-                const i = Number(span.dataset.i);
-                stroke = {
-                    id: e.pointerId,
-                    start: i,
-                    last: i,
-                    value: blanked[i] ? 0 : 1,
-                    snapshot: blanked.slice(),
-                };
-                try { el.area.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
-                el.area.classList.add('painting');
-                paintTo(i);
-            });
-
-            el.area.addEventListener('pointermove', (e) => {
-                if (!stroke || e.pointerId !== stroke.id) return;
-                const t = document.elementFromPoint(e.clientX, e.clientY);
-                const span = t && t.closest ? t.closest('.word') : null;
-                if (!span || !el.area.contains(span)) return;
-                const i = Number(span.dataset.i);
-                if (i === stroke.last) return;
-                stroke.last = i;
-                paintTo(i);
-            });
-
-            function endStroke(e) {
-                if (!stroke || (e && e.pointerId !== stroke.id)) return;
-                const changed = stroke.snapshot.some((v, k) => v !== blanked[k]);
-                if (changed) {
-                    undoStack.push(stroke.snapshot);
-                    if (undoStack.length > 40) undoStack.shift();
-                }
-                stroke = null;
-                el.area.classList.remove('painting');
-                if (changed) syncSpans();
-            }
-            el.area.addEventListener('pointerup', endStroke);
-            el.area.addEventListener('pointercancel', endStroke);
-            el.area.addEventListener('lostpointercapture', endStroke);
-
-            // ----- Printing (Strict A4) -----
-            function syncPageSetup() {
-                const orient = choice('page-orient', 'portrait');
-                document.documentElement.dataset.orient = orient;
-                el.pageStyle.textContent = `@page { size: A4 ${orient}; margin: 0; }`;
-                if (typeof applyPreviewZoom === 'function') applyPreviewZoom();
-            }
-
-            function preparePrint(mode) {
-                flushRebuild();
-                if (!doc.words.length) return;
-                syncPageSetup();
-                document.documentElement.dataset.print = mode;
-
-                const t = titleText();
-                el.printArea.querySelectorAll('.print-title-text').forEach((h) => { h.textContent = t; });
-
-                const wallFormat = choice('wall-format', 'poster');
-                el.printWallBadge.textContent = wallFormat === 'strips' ? 'Cut-Out Sentence Strips' : 'Wall Reading Poster';
-                el.printWallContent.innerHTML = wallPreviewHTML(true);
-
-                const style = choice('blank-style', 'line');
-                const wsPt = WS_PT[choice('ws-size', 'medium')] || 16;
-                el.printWsContent.style.fontSize = wsPt + 'pt';
-                el.printWsContent.innerHTML = worksheetHTML(doc, blanked, style);
-
-                const blankWords = getBlankedWordsList();
-                if (el.wordBankToggle.checked && blankWords.length > 0) {
-                    const shuffled = shuffleArray(blankWords);
-                    el.printWordBankItems.replaceChildren(...shuffled.map((w) => {
-                        const s = document.createElement('span');
-                        s.textContent = '• ' + w;
-                        return s;
-                    }));
-                    el.printWordBank.classList.remove('hidden');
-                } else {
-                    el.printWordBank.classList.add('hidden');
-                }
-
-                el.printKeyPassage.style.fontSize = '14pt';
-                el.printKeyPassage.innerHTML = keyPassageHTML(doc, blanked);
-                el.printKeyList.innerHTML = blankWords.map((w) => `<li>${esc(w)}</li>`).join('');
-            }
-
-            function printDocument(mode) {
-                flushRebuild();
-                if (!doc.words.length) { showToast('Add a passage first', 'warning'); return; }
-                printMode = mode;
-                preparePrint(mode);
-                window.print();
-            }
-
-            window.addEventListener('beforeprint', () => preparePrint(printMode || 'all'));
-            window.addEventListener('afterprint', () => {
-                el.printWallContent.textContent = '';
-                el.printWsContent.textContent = '';
-                el.printWordBankItems.textContent = '';
-                el.printKeyPassage.textContent = '';
-                el.printKeyList.textContent = '';
-                delete document.documentElement.dataset.print;
-                printMode = null;
-            });
-
-            // ----- Mode & View Helpers -----
-            function syncModeVisibility() {
-                const isNth = choice('blank-mode', 'percent') === 'nth';
-                el.percentBox.classList.toggle('hidden', isNth);
-                el.nthBox.classList.toggle('hidden', !isNth);
-
-                const isStrips = choice('wall-format', 'poster') === 'strips';
-                el.shuffleStripsRow.classList.toggle('hidden', !isStrips);
-                el.shuffleStripsRow.classList.toggle('flex', isStrips);
-            }
-
-            function updateSliderLabel() {
-                el.display.textContent = `${el.slider.value}%`;
-            }
-
-            function updateTabs() {
-                document.querySelectorAll('.view-tab').forEach((b) => {
-                    b.setAttribute('aria-selected', String(b.dataset.view === currentView));
-                });
-            }
-
-            function setView(view) {
-                if (!VIEWS.includes(view)) return;
-                flushRebuild();
-                currentView = view;
-                updateTabs();
-                renderCurrentView();
-                persistState();
-            }
-
-            function setTheme(dark) {
-                document.documentElement.classList.toggle('dark', dark);
-                el.theme.setAttribute('aria-pressed', String(dark));
-                try {
-                    localStorage.setItem('theme_running-dictation', dark ? 'dark' : 'light');
-                    localStorage.setItem('klasskit-theme', dark ? 'dark' : 'light');
-                } catch (e) { /* ignore */ }
-            }
-
-            // ----- Event Wiring -----
-            document.querySelectorAll('.view-tab').forEach((btn) => {
-                btn.addEventListener('click', () => setView(btn.dataset.view));
-            });
-
-            el.title.addEventListener('input', () => {
-                if (currentView !== 'editor') renderCurrentView();
-                persistState();
-            });
-
-            el.source.addEventListener('input', () => {
-                updateUI();
-                persistState();
-                scheduleRebuild();
-            });
-
-            document.querySelectorAll('input[name="blank-mode"]').forEach((r) => {
-                r.addEventListener('change', () => {
-                    syncModeVisibility();
-                    applyAutoBlanks(false);
-                });
-            });
-
-            el.slider.addEventListener('input', () => {
-                updateSliderLabel();
-                persistState();
-            });
-            el.slider.addEventListener('change', () => applyAutoBlanks(false));
-            el.nthInput.addEventListener('change', () => applyAutoBlanks(false));
-
-            document.querySelectorAll('input[name="wall-format"], input[name="wall-size"], input[name="blank-style"], input[name="ws-size"]').forEach((r) => {
-                r.addEventListener('change', () => {
-                    syncModeVisibility();
-                    if (currentView !== 'editor') renderCurrentView();
-                    persistState();
-                });
-            });
-
-            el.shuffleStrips.addEventListener('change', () => {
-                if (currentView === 'wall') renderCurrentView();
-                persistState();
-            });
-
-            el.wordBankToggle.addEventListener('change', () => {
-                if (currentView === 'worksheet') renderCurrentView();
-                persistState();
-            });
-
-            document.querySelectorAll('input[name="page-orient"]').forEach((r) => {
-                r.addEventListener('change', () => {
-                    syncPageSetup();
-                    persistState();
-                });
-            });
-
-            el.reroll.addEventListener('click', () => applyAutoBlanks(false));
-            el.undo.addEventListener('click', undo);
-            el.clear.addEventListener('click', async () => {
-                if (!blankCount) return;
-                const ok = await showConfirm('Clear All Blanks?', `Remove all ${blankCount} blanks from the worksheet? You can undo this.`, 'Clear All');
-                if (!ok) return;
-                pushUndo();
-                blanked.fill(0);
-                recountBlanks();
-                syncSpans();
-                showToast('All blanks cleared', 'info');
-            });
-
-            el.printWall.addEventListener('click', () => printDocument('wall'));
-            el.printSheet.addEventListener('click', () => printDocument('sheet'));
-            el.printKey.addEventListener('click', () => printDocument('key'));
-            el.printAll.addEventListener('click', () => printDocument('all'));
-            el.theme.addEventListener('click', () => setTheme(!document.documentElement.classList.contains('dark')));
-
-            // Help modal
-            const helpModal = $('helpModal');
-            const openHelp = () => {
-                helpModal.classList.remove('hidden');
-                helpModal.classList.add('flex');
-                if (window.lucide) window.lucide.createIcons();
-            };
-            const closeHelp = () => {
-                helpModal.classList.add('hidden');
-                helpModal.classList.remove('flex');
-            };
-            el.help.addEventListener('click', openHelp);
-            $('help-close-btn').addEventListener('click', closeHelp);
-            $('help-got-it-btn').addEventListener('click', closeHelp);
-            helpModal.addEventListener('click', (e) => { if (e.target === helpModal) closeHelp(); });
-
-            el.toggleSidebar?.addEventListener('click', () => {
-                const collapsed = el.sidebar.classList.toggle('sidebar-collapsed');
-                const iconNode = el.toggleSidebar.querySelector('[data-lucide], svg');
-                if (iconNode) {
-                    iconNode.outerHTML = `<i data-lucide="${collapsed ? 'panel-left-open' : 'panel-left-close'}" id="sidebar-toggle-icon" class="w-4 h-4"></i>`;
-                }
-                if (window.lucide) window.lucide.createIcons();
-            });
-
-            document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape') {
-                    if (document.querySelector('.kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open')) return;
-                    if (!helpModal.classList.contains('hidden')) { closeHelp(); }
-                    return;
-                }
-                const t = e.target;
-                const typing = t && (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && !['radio', 'checkbox', 'range'].includes(t.type)) || t.tagName === 'SELECT');
-                if (typing) return;
-                if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
-                    e.preventDefault();
-                    undo();
-                }
-            });
-
-            const loadExample = async () => {
-                if (el.source.value.trim()) {
-                    const ok = await showConfirm('Load Example?', 'Replace the current passage and blanks with the example story?', 'Load Example');
-                    if (!ok) return;
-                }
-                if (rdSetsLib) rdSetsLib.detachActiveSet();
-                el.title.value = DEFAULT_TITLE;
-                el.source.value = DEFAULT_PASSAGE;
-                build(null, true);
-                applyAutoBlanks(true);
-                persistState();
-                showToast('Example passage loaded', 'success');
-            };
-            el.loadExample.addEventListener('click', loadExample);
-            el.emptyExample.addEventListener('click', loadExample);
-
-            el.clearText.addEventListener('click', async () => {
-                if (!el.source.value.trim()) return;
-                const ok = await showConfirm('Clear Passage?', 'Remove the passage text and all of its blanks?', 'Clear Text');
-                if (!ok) return;
-                el.source.value = '';
-                build();
-                showToast('Passage cleared', 'info');
-                el.source.focus();
-            });
-
-            // Quick New Action
-            el.newSet.addEventListener('click', () => {
-                if (rdSetsLib) rdSetsLib.createNew();
-            });
-
-            // ----- Guided Bulk Import & Starter Presets -----
-            const VALID_CEFR_LEVELS = new Set(['A1', 'A2', 'B1', 'B1+', 'B2', 'B2+', 'C1', 'C2']);
-
-            function parseTaggedDictationSource(rawBody) {
-                return window.KlassKitBulkImport.extractTaggedSpans(
-                    rawBody,
-                    /\[([^\]\n]*)\]/g,
-                    WORD_RE,
-                    (m) => {
-                        const inner = m[1].trim();
-                        if (!inner) return null;
-                        return { replacement: inner, value: 1 };
-                    }
-                );
-            }
-
-            function parseRunningDictationImport(rawText) {
-                const blocks = window.KlassKitBulkImport.splitImportBlocks(rawText);
-                const items = [];
-                const warnings = [];
-                const badges = [];
-
-                blocks.forEach((block, blockIdx) => {
-                    let level = '';
-                    let wallFormat = '';
-                    const bodyLines = [];
-
-                    for (const line of block.lines) {
-                        const trimmed = line.trim();
-                        if (trimmed.startsWith('@') && !/\s/.test(trimmed.slice(1).trim())) {
-                            const lvl = trimmed.slice(1).trim().toUpperCase();
-                            if (VALID_CEFR_LEVELS.has(lvl)) {
-                                level = lvl;
-                            } else {
-                                warnings.push(`Item ${blockIdx + 1}: Unknown level "${trimmed}" — kept as general text.`);
-                            }
-                            continue;
-                        }
-                        if (/^!strips$/i.test(trimmed)) {
-                            wallFormat = 'strips';
-                            continue;
-                        }
-                        if (/^!poster$/i.test(trimmed)) {
-                            wallFormat = 'poster';
-                            continue;
-                        }
-                        bodyLines.push(line);
-                    }
-
-                    const rawBody = bodyLines.join('\n').trim();
-                    if (!rawBody) {
-                        warnings.push(`Item ${blockIdx + 1}${block.title ? ` ("${block.title}")` : ''}: No passage text found — skipped.`);
-                        return;
-                    }
-
-                    if (/\[\s*\]/.test(rawBody)) {
-                        warnings.push(`Item ${blockIdx + 1}: Empty "[]" brackets ignored.`);
-                    }
-                    const openBrackets = (rawBody.match(/\[/g) || []).length;
-                    const closeBrackets = (rawBody.match(/\]/g) || []).length;
-                    if (openBrackets !== closeBrackets) {
-                        warnings.push(`Item ${blockIdx + 1}: Mismatched [ and ] brackets detected.`);
-                    }
-
-                    const extracted = parseTaggedDictationSource(rawBody);
-                    const parsedDoc = parse(extracted.cleanText);
-                    if (parsedDoc.words.length === 0) {
-                        warnings.push(`Item ${blockIdx + 1}: No readable words found — skipped.`);
-                        return;
-                    }
-                    if (parsedDoc.words.length < 3) {
-                        warnings.push(`Item ${blockIdx + 1}: Very short passage (only ${parsedDoc.words.length} word${parsedDoc.words.length === 1 ? '' : 's'}).`);
-                    }
-
-                    const blankedArr = extracted.states.length === parsedDoc.words.length
-                        ? extracted.states
-                        : new Array(parsedDoc.words.length).fill(0);
-                    const markedBlanks = blankedArr.reduce((acc, v) => acc + (v ? 1 : 0), 0);
-                    const cleanTitle = block.title || `Imported Dictation ${items.length + 1}`;
-                    const detectedStrips = wallFormat || (/^\s*\d+[\).\s]/m.test(extracted.cleanText) ? 'strips' : '');
-
-                    items.push({
-                        title: cleanTitle,
-                        level,
-                        wallFormat: detectedStrips,
-                        source: extracted.cleanText,
-                        blanked: blankedArr,
-                        markedBlanks,
-                        wordCount: parsedDoc.words.length,
-                    });
-
-                    badges.push({
-                        tag: level || (detectedStrips === 'strips' ? 'STRIPS' : 'TEXT'),
-                        label: cleanTitle,
-                        meta: markedBlanks > 0 ? `${markedBlanks} blanks` : `${parsedDoc.words.length}w · auto`,
-                        tone: window.KlassKitBulkImport.LEVEL_TONES[level] || 'orange',
-                        title: `${cleanTitle} (${parsedDoc.words.length} words)`,
-                    });
-                });
-
-                return { items, warnings, badges };
-            }
-
-            const RD_TEMPLATE = `// ============================================================
-//  KLASSKIT RUNNING DICTATION IMPORT TEMPLATE
-//  Lines starting with // or single # are ignored comments.
-// ============================================================
-//
-// Format per passage (start new passages with ## Title or ---):
-// ## Activity Title
-// @A1   (optional level: A1, A2, B1, B1+, B2, B2+, C1, C2)
-// !poster   or   !strips   (optional Wall layout preference)
-// Write your passage or numbered sentences below.
-// Wrap words in [brackets] to pre-select Worksheet blanks!
-// (If no [brackets] are used, Step 2 auto-blank rules apply.)
-
-## A Rainy Walk Home
-@A1
-!poster
-After school, [Maya] opened her [umbrella] and walked down the quiet [street]. Warm rain splashed on her [yellow] boots as she hurried [home].
-
-At the corner [bakery], her father was waiting with two hot [cinnamon] buns.
-
----
-
-## Kitchen Safety Rules
-@A2
-!strips
-1. Always [wash] your hands with soap before touching [fresh] food.
-2. Keep sharp [knives] away from the edge of the [counter].
-3. Turn pot [handles] inward so nobody knocks them [over].
-4. Use thick oven [gloves] whenever lifting hot trays.`;
-
-            const importModal = window.KlassKitBulkImport.create({
-                id: 'rd-import-overlay',
-                title: 'Paste Passages',
-                subtitle: 'Copy AI template or paste marked passages',
-                accentColor: 'orange',
-                unitLabel: 'passage',
-                unitLabelPlural: 'passages',
-                guideItems: [
-                    { label: 'Title & Splitter', syntax: '## My Title', color: 'orange', desc: 'Sets Activity Title and starts a new passage block (or use ---).' },
-                    { label: 'CEFR Level', syntax: '@A1 … @B2', color: 'blue', desc: 'Optional level badge in the live import preview.' },
-                    { label: 'Pre-Mark Blanks', syntax: 'a [quiet] street', color: 'pink', desc: 'Words in [brackets] become exact Worksheet blanks. Omit for auto-blanks.' },
-                    { label: 'Wall Format', syntax: '!poster / !strips', color: 'green', desc: 'Optional Wall Poster layout override.' },
-                ],
-                tips: [
-                    '<strong>Paragraphs:</strong> Blank lines stay inside a passage until the next <code>## Title</code> or <code>---</code>.',
-                    '<strong>Comments:</strong> Lines starting with <code>//</code> or single <code>#</code> are ignored.',
-                ],
-                placeholder: `## My Daily Routine\n@A1\n!poster\nEvery day, Marco [wakes] up at six [thirty] and eats a quick [breakfast].`,
-                template: RD_TEMPLATE,
-                sample: `## The Night Market\n@A2\n!poster\nEvery [Friday] evening, bright [lanterns] glow above the narrow market lane. Families gather beside steaming noodle [stalls] while street musicians play cheerful [melodies].\n\n---\n\n## Three Morning Habits\n@A1\n!strips\n1. Drink a full [glass] of water right after waking [up].\n2. Open the bedroom [curtains] to let natural sunlight [inside].\n3. Pack your school [backpack] before eating [breakfast].`,
-                options: [
-                    { id: 'saveToLibrary', label: 'Save imported passage(s) to Saved Passages library', defaultChecked: true },
-                ],
-                parse: parseRunningDictationImport,
-                onCopyTemplate: () => showToast('Template copied — paste into any AI or editor!', 'success'),
-                onImport: async (result, opts) => {
-                    const items = result.items || [];
-                    if (!items.length) return false;
-
-                    const toPayload = (item) => ({
-                        ...getWorkspaceData(),
-                        title: item.title,
-                        source: item.source,
-                        blanked: item.markedBlanks > 0 ? item.blanked : new Array(item.wordCount).fill(0),
-                        wallFormat: item.wallFormat || choice('wall-format', 'poster'),
-                    });
-
-                    const first = items[0];
-                    const firstPayload = toPayload(first);
-
-                    if ((opts.saveToLibrary || items.length > 1) && rdSetsLib) {
-                        for (let i = items.length - 1; i >= 1; i--) {
-                            const extraItem = items[i];
-                            const setName = extraItem.level ? `[${extraItem.level}] ${extraItem.title}` : extraItem.title;
-                            await rdSetsLib.saveSetWithTitle(setName, {
-                                saveAsCopy: true,
-                                data: toPayload(extraItem),
-                                activate: false,
-                                silent: true,
-                            });
-                        }
-                        const firstName = first.level ? `[${first.level}] ${first.title}` : first.title;
-                        const savedFirst = await rdSetsLib.saveSetWithTitle(firstName, {
-                            saveAsCopy: true,
-                            data: firstPayload,
-                            activate: true,
-                            silent: true,
-                        });
-                        applyWorkspaceData({ ...firstPayload, activeSetId: savedFirst?.id ?? null }, { keepPrefs: !first.wallFormat });
-                    } else {
-                        if (rdSetsLib) rdSetsLib.detachActiveSet();
-                        applyWorkspaceData({ ...firstPayload, activeSetId: null }, { keepPrefs: !first.wallFormat });
-                    }
-
-                    if (first.markedBlanks === 0) {
-                        applyAutoBlanks(true);
-                    }
-
-                    setView('editor');
-                    persistState();
-                    rdSetsLib?.renderBar();
-
-                    if (items.length === 1) {
-                        showToast(`Imported "${first.title}"`, 'success');
-                    } else {
-                        showToast(`Imported ${items.length} passages & saved all to Library`, 'success');
-                    }
-                    return true;
-                },
-            });
-
-            el.openImport.addEventListener('click', () => importModal.open());
-            el.emptyImport.addEventListener('click', () => importModal.open());
-
-            async function loadStarterPresets() {
-                await window.KlassKitBulkImport.mountPresets({
-                    container: el.presetsSlot,
-                    url: 'presets.json',
-                    title: 'Starter Presets',
-                    collapsible: true,
-                    getMeta: (p) => ({
-                        icon: p.wallFormat === 'strips' ? 'scissors' : 'file-text',
-                        label: p.wallFormat === 'strips' ? 'Strips' : 'Poster',
-                    }),
-                    onSelect: (preset) => {
-                        const extracted = parseTaggedDictationSource(preset.taggedSource || '');
-                        const parsedDoc = parse(extracted.cleanText);
-                        const blankArr = extracted.states.length === parsedDoc.words.length ? extracted.states : [];
-
-                        if (rdSetsLib) rdSetsLib.detachActiveSet();
-                        applyWorkspaceData({
-                            title: preset.title,
-                            source: extracted.cleanText,
-                            blanked: blankArr,
-                            wallFormat: preset.wallFormat || 'poster',
-                            activeSetId: null,
-                        }, { keepPrefs: !preset.wallFormat });
-                        if (!blankArr.some(Boolean)) applyAutoBlanks(true);
-                        persistState();
-                        rdSetsLib?.renderBar();
-                        showToast(`Loaded "${preset.title}" (${preset.level})`, 'success');
-                    },
-                });
-            }
-
-            // ----- Preview Zoom (matches Card Maker) -----
-            let currentZoomMode = localStorage.getItem('runningdictation_zoom') || 'fit';
-
-            function applyPreviewZoom() {
-                const container = $('preview');
-                if (!container) return;
-                let zoomVal = 1;
-                if (currentZoomMode === 'fit') {
-                    const availW = Math.max(320, container.clientWidth - 72);
-                    const isLand = document.documentElement.dataset.orient === 'landscape';
-                    const pagePx = isLand ? 1122 : 794;
-                    zoomVal = Math.min(1, Math.max(0.35, +(availW / pagePx).toFixed(2)));
-                } else {
-                    zoomVal = parseFloat(currentZoomMode) || 1;
-                }
-                document.querySelectorAll('.page-wrapper').forEach((w) => {
-                    w.style.zoom = String(zoomVal);
-                });
-                ['0.5', '0.75', '1', 'fit'].forEach((k) => {
-                    const btn = $(`zoom-${k}`);
-                    if (!btn) return;
-                    const active = currentZoomMode === k;
-                    btn.classList.toggle('bg-blue', active);
-                    btn.classList.toggle('text-on-blue', active);
-                    btn.classList.toggle('text-ink-muted', !active);
-                });
-            }
-
-            window.setPreviewZoom = function (mode) {
-                currentZoomMode = String(mode);
-                localStorage.setItem('runningdictation_zoom', currentZoomMode);
-                applyPreviewZoom();
-            };
-
-            window.addEventListener('resize', () => {
-                if (currentZoomMode === 'fit') applyPreviewZoom();
-            });
-
-            // ----- Startup -----
-            (function init() {
-                updateSliderLabel();
-                syncModeVisibility();
-                updateTabs();
-
-                rdSetsLib = initRdSetsLibrary();
-                const boot = rdSetsLib ? rdSetsLib.initLocal() : null;
-                if (boot && boot.workspace && typeof boot.workspace.source === 'string') {
-                    applyWorkspaceData(boot.workspace);
-                } else {
-                    el.title.value = DEFAULT_TITLE;
-                    el.source.value = DEFAULT_PASSAGE;
-                    build(null, true);
-                    applyAutoBlanks(true);
-                }
-
-                syncPageSetup();
-                el.theme.setAttribute('aria-pressed', String(document.documentElement.classList.contains('dark')));
-                applyPreviewZoom();
-                if (window.lucide) window.lucide.createIcons();
-                rdSetsLib?.renderBar();
-
-                loadStarterPresets();
-                if (rdSetsLib) {
-                    rdSetsLib.syncFromCloud().catch(() => {});
-                }
-            })();
-        })();
-    </script>
 </body>
 
 </html>

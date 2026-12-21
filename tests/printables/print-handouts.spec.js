@@ -22,6 +22,7 @@ for (const app of [
     const errors = trackErrors(page);
     await setupTestEnv(page);
     await page.goto(`/apps/printables/${app.name}/index.html`, { waitUntil: 'domcontentloaded' });
+    if (app.name === 'info-gap' || app.name === 'running-dictation') await page.locator('#btn-qc-custom').click();
     await page.locator('#activity-title').fill('My Activity');
     await page.locator('#source-text').fill('The friendly cat sits beside the sunny window.');
 
@@ -43,6 +44,7 @@ for (const app of [
 
     for (const orientation of ['portrait', 'landscape']) {
       await page.emulateMedia({ media: 'screen' });
+      if (app.name === 'info-gap') await page.locator('[data-studio-tab="sheet"]').click();
       await page.locator(`input[name="page-orient"][value="${orientation}"]`).check({ force: true });
       await page.locator('#print-all-btn').click();
       await page.emulateMedia({ media: 'print' });
@@ -74,7 +76,7 @@ for (const app of [
   });
 }
 
-test('Interview Maker retains editable title and date in the shared print header', async ({ page }) => {
+test('Survey Maker retains editable title and date in the shared print header', async ({ page }) => {
   const errors = trackErrors(page);
   await setupTestEnv(page);
   await page.goto('/apps/printables/interview-maker/index.html', { waitUntil: 'domcontentloaded' });
@@ -82,11 +84,16 @@ test('Interview Maker retains editable title and date in the shared print header
   await page.locator('#doc-date').fill('Friday');
   await page.locator('#print-btn').click();
   await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('#ws-quick-panel')).toBeHidden();
+  await expect(page.locator('#sidebar')).toBeHidden();
+  await expect(page.locator('.workspace-topbar')).toBeHidden();
   const header = page.locator('#paper-sheet .kk-print-header');
   await expect(header).toBeVisible();
   await expect(header.locator('#doc-title')).toHaveText('Class Survey');
   await expect(header.locator('#doc-date')).toHaveText('Friday');
   await expect(header.locator('.kk-meta-line')).toHaveText(['Name:', 'Class:']);
+  const firstThBg = await page.locator('#headers-row th[contenteditable]').first().evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(firstThBg).not.toBe('rgba(0, 0, 0, 0)');
   await expect(page.locator('#paper-sheet .kk-print-brand-footer')).toBeVisible();
   await expect(page.locator('#paper-sheet .kk-print-brand-mark')).toHaveText('Made with KlassKit');
   errors.assertClean(expect);
