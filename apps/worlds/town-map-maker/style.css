@@ -244,16 +244,24 @@ body {
 @media print {
   @page {
     size: A4 landscape;
-    margin: 10mm;
+    margin: 8mm;
   }
 
+  html,
   body {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
     background: #ffffff !important;
     background-image: none !important;
     overflow: visible !important;
-    height: auto !important;
     color: #111827 !important;
     opacity: 1 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
   #app-header,
@@ -270,37 +278,52 @@ body {
 
   #workspace {
     display: block !important;
+    width: 100% !important;
     height: auto !important;
     overflow: visible !important;
   }
 
   #map-stage {
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
     background: #ffffff !important;
     background-image: none !important;
     overflow: visible !important;
     padding: 0 !important;
-    display: flex !important;
-    justify-content: center !important;
+    margin: 0 !important;
   }
 
   #map-viewport {
     position: static !important;
-    overflow: visible !important;
     display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
   }
 
   #map-transform-wrap {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
     transform: none !important;
     width: 100% !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
 
   #town-svg {
+    display: block !important;
+    width: 100% !important;
     max-width: 100% !important;
-    max-height: 155mm !important;
-    width: auto !important;
     height: auto !important;
+    max-height: 158mm !important;
+    margin: 0 auto !important;
     box-shadow: none !important;
-    border: 3px solid #1e293b !important;
+    border: 2.5px solid #1e293b !important;
+    border-radius: 8px !important;
   }
 
   #print-header {
@@ -308,8 +331,8 @@ body {
     justify-content: space-between;
     align-items: center;
     border-bottom: 3px solid #1e293b;
-    padding-bottom: 6px;
-    margin-bottom: 10px;
+    padding-bottom: 5px;
+    margin-bottom: 8px;
     font-family: 'Fredoka', sans-serif;
     color: #111827 !important;
   }
@@ -320,12 +343,27 @@ body {
     align-items: flex-start;
     margin-top: 8px;
     border-top: 2px solid #1e293b;
-    padding-top: 6px;
+    padding-top: 5px;
     font-size: 11px;
     color: #111827 !important;
   }
 
   #print-task-box {
     max-width: 75%;
+  }
+
+  /* Full Paper Print Mode (no header/footer, map fills the sheet) */
+  body.print-full-paper #print-header,
+  body.print-full-paper #print-footer {
+    display: none !important;
+  }
+
+  body.print-full-paper #town-svg {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: 192mm !important;
+    border: none !important;
+    border-radius: 0 !important;
   }
 }

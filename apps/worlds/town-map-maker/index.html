@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Town Map Maker — Free Interactive 2D &amp; 3D World | KlassKit</title>
-  <meta name="description" content="Generate seeded interactive town maps with Grid, Town, or Organic layouts, edge-to-edge main roads, rivers, trains, auto-bridges. Free on KlassKit.">
+  <meta name="description" content="Create printable interactive town maps with Grid, Town, or Organic layouts, main roads, rivers, trains, and bridges. Free on KlassKit.">
   <link rel="canonical" href="https://klasskit.fun/apps/worlds/town-map-maker/index.html">
   <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
   <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
@@ -52,7 +52,7 @@
   <header id="app-header" class="h-[60px] shrink-0 px-3 flex items-center justify-between gap-2 border-b-3 border-line bg-card z-30">
     <!-- Left: Sidebar Toggle (Custom) + Brand -->
     <div class="flex items-center gap-2.5 min-w-0">
-      <button id="btn-toggle-sidebar" type="button" title="Toggle Controls (Presenter Mode)" aria-label="Toggle Controls" class="btn-chunky hidden h-9 w-9 rounded-xl bg-surface-muted text-ink shrink-0">
+      <button id="btn-toggle-sidebar" type="button" title="Show/Hide Controls" aria-label="Show or Hide Controls" class="btn-chunky hidden h-9 w-9 rounded-xl bg-surface-muted text-ink shrink-0">
         <i data-lucide="panel-left-close" class="w-4 h-4"></i>
       </button>
       <div class="h-9 w-9 rounded-xl border-2 border-line bg-orange text-on-orange flex items-center justify-center shadow-hard-sm shrink-0">
@@ -60,10 +60,10 @@
       </div>
       <div class="leading-tight truncate">
         <div class="font-display font-bold text-base uppercase tracking-wide flex items-center gap-2">
-          <span class="truncate">Town Map Generator</span>
+          <span class="truncate">Town Map Maker</span>
           <span class="hidden sm:inline-block text-[10px] font-mono px-1.5 py-0.5 rounded-md border-2 border-line bg-pink text-on-pink">KLASSKIT</span>
         </div>
-        <div class="text-[11px] font-bold text-ink-muted hidden md:block">ESL Directions, Vocabulary &amp; Procedural Maps</div>
+        <div class="text-[11px] font-bold text-ink-muted hidden md:block">ESL Directions, Vocabulary &amp; Printable Maps</div>
       </div>
     </div>
 
@@ -94,17 +94,20 @@
       <div class="relative">
         <button id="btn-export-menu" type="button" aria-haspopup="menu" aria-expanded="false" class="btn-chunky h-9 px-3 rounded-xl bg-blue text-on-blue text-xs gap-1.5">
           <i data-lucide="download" class="w-3.5 h-3.5"></i>
-          <span class="hidden sm:inline">Export</span>
+          <span class="hidden sm:inline">Download</span>
         </button>
-        <div id="export-dropdown" role="menu" class="hidden absolute right-0 top-11 w-48 kk-card p-2 z-50 flex flex-col gap-1.5">
+        <div id="export-dropdown" role="menu" class="hidden absolute right-0 top-11 w-52 kk-card p-2 z-50 flex flex-col gap-1.5">
           <button id="btn-export-svg" type="button" role="menuitem" class="btn-chunky kk-btn-normal w-full py-1.5 px-2.5 rounded-xl justify-start text-xs bg-surface-muted text-ink gap-2">
-            <i data-lucide="file-code" class="w-3.5 h-3.5"></i> Download SVG
+            <i data-lucide="file-code" class="w-3.5 h-3.5"></i> Vector Image (.svg)
           </button>
           <button id="btn-export-png" type="button" role="menuitem" class="btn-chunky kk-btn-normal w-full py-1.5 px-2.5 rounded-xl justify-start text-xs bg-surface-muted text-ink gap-2">
-            <i data-lucide="image" class="w-3.5 h-3.5"></i> Download PNG (2x)
+            <i data-lucide="image" class="w-3.5 h-3.5"></i> High-Res Image (.png)
           </button>
           <button id="btn-print-worksheet" type="button" role="menuitem" class="btn-chunky kk-btn-normal w-full py-1.5 px-2.5 rounded-xl justify-start text-xs bg-orange text-on-orange gap-2">
             <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print Worksheet
+          </button>
+          <button id="btn-print-full" type="button" role="menuitem" class="btn-chunky kk-btn-normal w-full py-1.5 px-2.5 rounded-xl justify-start text-xs bg-green text-on-green gap-2">
+            <i data-lucide="maximize" class="w-3.5 h-3.5"></i> Print Full Page
           </button>
         </div>
       </div>
@@ -143,13 +146,13 @@
             </div>
             <div class="flex items-center justify-between gap-2 pt-1 border-t-2 border-dashed border-line-muted">
               <div class="flex items-center bg-card border-2 border-line rounded-xl px-2 h-9 flex-1 min-w-0">
-                <span class="text-[10px] font-mono font-bold text-ink-muted mr-1.5 shrink-0">SEED</span>
-                <input id="rail-seed-input" type="text" value="TOWN-4821" aria-label="Map seed" class="w-full min-w-0 bg-transparent font-mono font-bold text-xs text-ink outline-none uppercase select-text" />
-                <button id="btn-lock-seed" type="button" title="Lock Seed" aria-label="Lock Seed" class="ml-1 p-1 rounded hover:bg-surface-muted text-ink shrink-0">
+                <span class="text-[10px] font-mono font-bold text-ink-muted mr-1.5 shrink-0">CODE</span>
+                <input id="rail-seed-input" type="text" value="TOWN-4821" aria-label="Map code" title="Share this code to get the exact same map" class="w-full min-w-0 bg-transparent font-mono font-bold text-xs text-ink outline-none uppercase select-text" />
+                <button id="btn-lock-seed" type="button" title="Keep this map code" aria-label="Lock Map Code" class="ml-1 p-1 rounded hover:bg-surface-muted text-ink shrink-0">
                   <i data-lucide="unlock" class="w-3.5 h-3.5"></i>
                 </button>
               </div>
-              <button id="btn-randomize-seed" type="button" title="Randomize Seed" class="btn-chunky h-9 px-2.5 rounded-xl text-[11px] bg-card text-ink gap-1 shrink-0">
+              <button id="btn-randomize-seed" type="button" title="Pick a random map code" class="btn-chunky h-9 px-2.5 rounded-xl text-[11px] bg-card text-ink gap-1 shrink-0">
                 <i data-lucide="dices" class="w-3.5 h-3.5"></i> New
               </button>
             </div>
@@ -163,24 +166,24 @@
                 <button type="button" data-val="small" class="seg-btn btn-chunky py-1.5 px-1 rounded-xl text-[11px] bg-surface-muted text-ink">Small</button>
                 <button type="button" data-val="medium" class="seg-btn btn-chunky py-1.5 px-1 rounded-xl text-[11px] bg-blue text-on-blue">Med</button>
                 <button type="button" data-val="large" class="seg-btn btn-chunky py-1.5 px-1 rounded-xl text-[11px] bg-surface-muted text-ink">Large</button>
-                <button type="button" data-val="city" title="Huge high-density city map (1680×1120)" class="seg-btn btn-chunky py-1.5 px-1 rounded-xl text-[11px] bg-surface-muted text-ink">City</button>
+                <button type="button" data-val="city" title="Extra-large city map" class="seg-btn btn-chunky py-1.5 px-1 rounded-xl text-[11px] bg-surface-muted text-ink">City</button>
               </div>
             </div>
             <div>
               <div class="text-[11px] font-display font-bold uppercase tracking-wider text-ink-muted mb-1.5">Road Layout</div>
               <div class="grid grid-cols-3 gap-1.5" id="group-layout">
-                <button type="button" data-val="tidy" title="Classic square grid blocks" class="seg-btn btn-chunky py-1.5 rounded-xl text-xs bg-blue text-on-blue">Grid</button>
-                <button type="button" data-val="mixed" title="Structured non-square blocks with T-junctions &amp; gentle curves" class="seg-btn btn-chunky py-1.5 rounded-xl text-xs bg-surface-muted text-ink">Town</button>
-                <button type="button" data-val="uneven" title="Organic radial town with ring roads, curves &amp; cul-de-sacs" class="seg-btn btn-chunky py-1.5 rounded-xl text-xs bg-surface-muted text-ink">Organic</button>
+                <button type="button" data-val="tidy" title="Classic square blocks" class="seg-btn btn-chunky py-1.5 rounded-xl text-xs bg-blue text-on-blue">Grid</button>
+                <button type="button" data-val="mixed" title="Uneven grid with bigger connected blocks" class="seg-btn btn-chunky py-1.5 rounded-xl text-xs bg-surface-muted text-ink">Town</button>
+                <button type="button" data-val="uneven" title="Curved streets, ring roads &amp; roundabouts" class="seg-btn btn-chunky py-1.5 rounded-xl text-xs bg-surface-muted text-ink">Organic</button>
               </div>
             </div>
             <div>
-              <div class="text-[11px] font-display font-bold uppercase tracking-wider text-ink-muted mb-1.5">Building Density</div>
+              <div class="text-[11px] font-display font-bold uppercase tracking-wider text-ink-muted mb-1.5">How Busy?</div>
               <div class="grid grid-cols-4 gap-1" id="group-density">
-                <button type="button" data-val="sparse" class="seg-btn btn-chunky py-1.5 px-1 rounded-xl text-[10px] bg-surface-muted text-ink">Sparse</button>
+                <button type="button" data-val="sparse" class="seg-btn btn-chunky py-1.5 px-1 rounded-xl text-[10px] bg-surface-muted text-ink">Quiet</button>
                 <button type="button" data-val="balanced" class="seg-btn btn-chunky py-1.5 px-1 rounded-xl text-[10px] bg-blue text-on-blue">Normal</button>
                 <button type="button" data-val="busy" class="seg-btn btn-chunky py-1.5 px-1 rounded-xl text-[10px] bg-surface-muted text-ink">Busy</button>
-                <button type="button" data-val="packed" title="High-density generation with tighter lots, extra buildings &amp; traffic" class="seg-btn btn-chunky py-1.5 px-1 rounded-xl text-[10px] bg-surface-muted text-ink">Packed</button>
+                <button type="button" data-val="packed" title="Lots of buildings close together with extra traffic" class="seg-btn btn-chunky py-1.5 px-1 rounded-xl text-[10px] bg-surface-muted text-ink">Packed</button>
               </div>
             </div>
           </div>
@@ -203,7 +206,7 @@
                 <i data-lucide="train-front" class="w-4 h-4 text-orange-ink"></i>
                 <div>
                   <div class="font-display font-bold text-xs">Train Line &amp; Station</div>
-                  <div class="text-[10px] font-bold text-ink-muted">Auto-bridges &amp; crossings</div>
+                  <div class="text-[10px] font-bold text-ink-muted">Includes bridges &amp; crossings</div>
                 </div>
               </div>
               <label class="kk-toggle"><input id="chk-train" type="checkbox" checked /><span class="kk-toggle-slider"></span></label>
@@ -219,17 +222,17 @@
 
           <!-- Overlays & Map Features -->
           <div class="p-2.5 rounded-2xl border-2 border-line bg-card space-y-2">
-            <div class="text-[11px] font-display font-bold uppercase tracking-wider text-ink-muted">Map Overlays</div>
+            <div class="text-[11px] font-display font-bold uppercase tracking-wider text-ink-muted">Show on Map</div>
             <div class="grid grid-cols-1 gap-1.5 text-xs font-bold" id="overlays-list"></div>
           </div>
 
           <!-- Primary Generate + Reset -->
           <div class="space-y-2 pt-1">
             <button id="btn-rail-generate" type="button" class="btn-chunky w-full py-2.5 rounded-xl bg-green text-on-green text-sm gap-2">
-              <i data-lucide="sparkles" class="w-4 h-4"></i> Generate New Map
+              <i data-lucide="sparkles" class="w-4 h-4"></i> Make New Map
             </button>
             <button id="btn-reset-default" type="button" class="btn-chunky w-full py-1.5 rounded-xl text-[11px] bg-surface-muted text-ink gap-1">
-              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset Default
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Start Over
             </button>
           </div>
         </div>
@@ -237,12 +240,12 @@
         <!-- TAB 2: PLACES & CATALOG -->
         <div id="tab-buildings" class="hidden space-y-3">
           <div class="p-2.5 rounded-2xl border-2 border-line bg-surface-muted">
-            <div class="text-[11px] font-display font-bold uppercase tracking-wider text-ink-muted mb-1.5">Quick Mix</div>
+            <div class="text-[11px] font-display font-bold uppercase tracking-wider text-ink-muted mb-1.5">Starter Sets</div>
             <div class="grid grid-cols-2 gap-1.5" id="preset-buttons">
               <button type="button" data-preset="village" class="preset-btn btn-chunky kk-btn-normal py-1.5 rounded-xl text-xs bg-card text-ink">Village</button>
               <button type="button" data-preset="balanced" class="preset-btn btn-chunky kk-btn-normal py-1.5 rounded-xl text-xs bg-orange text-on-orange">Balanced Town</button>
               <button type="button" data-preset="city" class="preset-btn btn-chunky kk-btn-normal py-1.5 rounded-xl text-xs bg-card text-ink">Big City</button>
-              <button type="button" data-preset="a1" class="preset-btn btn-chunky kk-btn-normal py-1.5 rounded-xl text-xs bg-card text-ink">Minimal A1</button>
+              <button type="button" data-preset="a1" class="preset-btn btn-chunky kk-btn-normal py-1.5 rounded-xl text-xs bg-card text-ink">Beginner (A1)</button>
             </div>
           </div>
           <div id="catalog-categories" class="space-y-2.5"></div>
@@ -264,7 +267,7 @@
             <ul class="text-xs font-semibold text-ink-muted space-y-1 list-disc pl-4">
               <li>Toggle <b>Building Labels</b> off in Setup for a guessing quiz.</li>
               <li>Use <b>Directions Game</b> to reveal step-by-step ESL clues.</li>
-              <li>Click any building in <b>Inspect</b> mode to rename, rotate, or delete it.</li>
+              <li>Click any building in <b>Edit</b> mode to rename, turn, or remove it.</li>
             </ul>
           </div>
         </div>
@@ -277,21 +280,21 @@
       <!-- Floating Top Mode Bar -->
       <div id="floating-mode-bar" class="absolute top-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 p-1.5 kk-card kk-glass">
         <button type="button" data-mode="inspect" class="mode-btn btn-chunky kk-btn-normal px-3 py-1.5 rounded-xl text-xs bg-blue text-on-blue gap-1.5">
-          <i data-lucide="mouse-pointer-2" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Inspect</span>
+          <i data-lucide="mouse-pointer-2" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Edit</span>
         </button>
         <button type="button" data-mode="stamp" class="mode-btn btn-chunky kk-btn-normal px-3 py-1.5 rounded-xl text-xs bg-surface-muted text-ink gap-1.5">
-          <i data-lucide="stamp" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Place Stamp</span>
+          <i data-lucide="stamp" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Add Place</span>
         </button>
         <button type="button" data-mode="erase" class="mode-btn btn-chunky kk-btn-normal px-3 py-1.5 rounded-xl text-xs bg-surface-muted text-ink gap-1.5">
-          <i data-lucide="eraser" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Erase</span>
+          <i data-lucide="eraser" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Remove</span>
         </button>
         <button type="button" data-mode="directions" class="mode-btn btn-chunky kk-btn-normal px-3 py-1.5 rounded-xl text-xs bg-surface-muted text-ink gap-1.5">
-          <i data-lucide="route" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Directions Game</span>
+          <i data-lucide="route" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Directions</span>
         </button>
       </div>
 
       <!-- Stamp Tray (Stamp Mode) -->
-      <div id="stamp-tray" class="hidden absolute top-[62px] left-1/2 -translate-x-1/2 z-20 kk-card kk-glass p-1.5 max-w-[94%] overflow-x-auto kk-scroll flex items-center gap-1.5"></div>
+      <div id="stamp-tray" class="hidden absolute top-[62px] left-1/2 -translate-x-1/2 z-20 kk-card kk-glass p-2.5 w-[min(560px,94%)] flex flex-col gap-2"></div>
 
       <!-- Directions ELT Panel (Directions Mode) -->
       <div id="directions-panel" class="hidden absolute top-16 right-3 z-20 w-[268px] max-w-[calc(100%-24px)] kk-card kk-glass p-3 space-y-2.5 max-h-[72vh] overflow-y-auto kk-scroll">
@@ -355,7 +358,7 @@
       <div id="inspect-popover" class="hidden absolute bottom-[72px] left-1/2 -translate-x-1/2 z-20 w-[320px] max-w-[92%] kk-card kk-glass p-3 space-y-2">
         <div class="flex items-center justify-between gap-2">
           <input id="inspect-name-input" type="text" aria-label="Building name" class="flex-1 bg-card border-2 border-line rounded-lg px-2 py-1 font-display font-bold text-sm text-ink outline-none focus:ring-2 focus:ring-blue select-text" />
-          <button id="btn-inspect-close" type="button" aria-label="Close Inspector" class="p-1 rounded-lg hover:bg-surface-muted text-ink"><i data-lucide="x" class="w-4 h-4"></i></button>
+          <button id="btn-inspect-close" type="button" aria-label="Close Place Details" class="p-1 rounded-lg hover:bg-surface-muted text-ink"><i data-lucide="x" class="w-4 h-4"></i></button>
         </div>
         <div class="flex items-center gap-2 text-[11px] font-bold">
           <span id="inspect-cat-badge" class="px-2 py-0.5 rounded-full border-2 border-line bg-orange text-on-orange">Civic</span>
@@ -364,10 +367,10 @@
         <div id="inspect-prepositions" class="text-xs font-semibold bg-surface-muted rounded-xl p-2 border-2 border-line-muted select-text"></div>
         <div class="flex items-center justify-between gap-1.5 pt-1">
           <button id="btn-inspect-rotate" type="button" class="btn-chunky kk-btn-normal flex-1 py-1 rounded-xl text-xs bg-surface-muted text-ink gap-1">
-            <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i> Rotate
+            <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i> Turn
           </button>
           <button id="btn-inspect-delete" type="button" class="btn-chunky kk-btn-normal flex-1 py-1 rounded-xl text-xs bg-pink text-on-pink gap-1">
-            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Delete
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Remove
           </button>
         </div>
       </div>
@@ -383,15 +386,15 @@
           <button type="button" data-val="small" class="qseg-btn px-2 py-1 rounded-lg font-display font-bold text-[11px]">S</button>
           <button type="button" data-val="medium" class="qseg-btn px-2 py-1 rounded-lg font-display font-bold text-[11px]">M</button>
           <button type="button" data-val="large" class="qseg-btn px-2 py-1 rounded-lg font-display font-bold text-[11px]">L</button>
-          <button type="button" data-val="city" title="Large City Map (1680×1120)" class="qseg-btn px-2 py-1 rounded-lg font-display font-bold text-[11px]">City</button>
+          <button type="button" data-val="city" title="Extra-large city map" class="qseg-btn px-2 py-1 rounded-lg font-display font-bold text-[11px]">City</button>
         </div>
-        <button id="btn-quick-river" type="button" title="Cycle River Style (Off / Canal / Winding)" class="btn-chunky kk-btn-normal h-9 px-2.5 rounded-xl bg-surface-muted text-ink text-xs gap-1 shrink-0">
+        <button id="btn-quick-river" type="button" title="Change river style (Off / Canal / Winding)" class="btn-chunky kk-btn-normal h-9 px-2.5 rounded-xl bg-surface-muted text-ink text-xs gap-1 shrink-0">
           <i data-lucide="droplets" class="w-3.5 h-3.5 text-blue-ink"></i>
           <span id="quick-river-label" class="hidden md:inline">Winding</span>
         </button>
         <button id="btn-quick-generate" type="button" class="btn-chunky h-9 px-3.5 rounded-xl bg-green text-on-green text-xs gap-1.5 shrink-0">
           <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
-          <span>Generate New</span>
+          <span>New Map</span>
         </button>
       </div>
 
@@ -401,13 +404,13 @@
         <span id="zoom-readout" class="font-mono font-bold text-[11px] w-11 text-center text-ink">100%</span>
         <button id="btn-zoom-in" type="button" title="Zoom In" aria-label="Zoom In" class="btn-chunky h-8 w-8 rounded-xl bg-surface-muted text-ink text-xs"><i data-lucide="plus" class="w-3.5 h-3.5"></i></button>
         <button id="btn-zoom-fit" type="button" title="Fit to Screen" class="btn-chunky kk-btn-normal h-8 px-2 rounded-xl bg-surface-muted text-ink text-[11px]">Fit</button>
-        <button id="btn-fullscreen" type="button" title="Presenter Fullscreen" aria-label="Presenter Fullscreen" class="btn-chunky h-8 w-8 rounded-xl bg-orange text-on-orange"><i data-lucide="maximize-2" class="w-3.5 h-3.5"></i></button>
+        <button id="btn-fullscreen" type="button" title="Full Screen" aria-label="Full Screen" class="btn-chunky h-8 w-8 rounded-xl bg-orange text-on-orange"><i data-lucide="maximize-2" class="w-3.5 h-3.5"></i></button>
       </div>
 
       <!-- SVG MAP CONTAINER (isolated viewport keeps floating HUD bars pinned at all zoom levels) -->
       <div id="map-viewport" class="absolute inset-0 flex items-center justify-center overflow-hidden">
         <div id="map-transform-wrap" class="flex items-center justify-center origin-center shrink-0">
-          <svg id="town-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 720" width="1080" height="720" role="img" aria-label="Interactive generated town map"></svg>
+          <svg id="town-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 720" width="1080" height="720" role="img" aria-label="Interactive town map"></svg>
         </div>
       </div>
     </main>

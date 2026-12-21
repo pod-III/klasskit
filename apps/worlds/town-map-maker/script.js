@@ -103,11 +103,12 @@
     { key: 'buildingLabels', label: 'Building Labels',    geom: false },
     { key: 'roundabout',     label: 'Central Roundabout', geom: true },
     { key: 'crosswalks',     label: 'Crosswalks & Signals', geom: false },
-    { key: 'gridCoords',     label: 'Grid Coords',          geom: false },
-    { key: 'compass',        label: 'Compass Rose',       geom: false },
-    { key: 'legend',         label: 'Map Legend / Key',   geom: false },
-    { key: 'trees',          label: 'Trees & Bushes',     geom: true },
-    { key: 'banner',         label: 'Town Name Banner',   geom: false }
+    { key: 'gridCoords',     label: 'Grid Letters & Numbers', geom: false },
+    { key: 'compass',        label: 'Compass Rose',         geom: false },
+    { key: 'legend',         label: 'Map Key',              geom: false },
+    { key: 'trees',          label: 'Trees & Bushes',       geom: true },
+    { key: 'carsAnimate',    label: 'Animate Cars',         geom: false },
+    { key: 'banner',         label: 'Town Title Banner',    geom: false }
   ];
 
   const GEOM_OVERLAYS = new Set(OVERLAY_DEFS.filter(o => o.geom).map(o => o.key));
@@ -137,6 +138,7 @@
         compass: true,
         legend: true,
         trees: true,
+        carsAnimate: true,
         banner: true
       },
       enabledTypes: [...PRESET_MIXES.balanced],
@@ -152,6 +154,7 @@
   let currentMap = null;
   let activeMode = 'inspect'; // inspect | stamp | erase | directions
   let activeStampType = 'house';
+  let activeStampCat = 'All';
   let selectedBuildingId = null;
   let lastStampedId = null;
 
@@ -964,7 +967,7 @@
     // 2. Road Network: Grid ('tidy') | Town ('mixed') | Organic ('uneven')
     const { cols, rows } = cfg;
     const isMixed = state.layout === 'mixed';
-    const isCurvedLayout = isUneven || isMixed;
+    const isCurvedLayout = isUneven;
     const shuffledStreets = [...STREET_POOL].sort(() => rand() - 0.5);
     let nodes = [];
     let nodeById = new Map();
@@ -992,13 +995,6 @@
         for (let c = 0; c <= cols; c++) {
           let x = M + 26 + (innerW - 52) * (c / cols);
           let y = M + 48 + (innerH - 72) * (r / rows);
-          if (isMixed) {
-            // Structured non-square trapezoidal blocks (gentle warp, never chaotic)
-            const jx = (c > 0 && c < cols) ? (rand() - 0.5) * 44 : (rand() - 0.5) * 14;
-            const jy = (r > 0 && r < rows) ? (rand() - 0.5) * 38 : (rand() - 0.5) * 14;
-            x += jx;
-            y += jy;
-          }
           const node = { id: `n_${r}_${c}`, r, c, x, y };
           nodes.push(node);
           nodeById.set(node.id, node);
@@ -1026,20 +1022,8 @@
 
       for (const n of nodes) graphAdj.set(n.id, []);
       const addRoad = (n1, n2, name, key, isMain = false, isPortal = false) => {
-        let cp = null;
-        let pts;
-        if (isMixed && !isPortal) {
-          const mx = (n1.x + n2.x) * 0.5;
-          const my = (n1.y + n2.y) * 0.5;
-          const dx = n2.x - n1.x;
-          const dy = n2.y - n1.y;
-          const len = Math.hypot(dx, dy) || 1;
-          const bow = (rand() - 0.5) * (isMain ? 16 : 22);
-          cp = { x: mx + (-dy / len) * bow, y: my + (dx / len) * bow };
-          pts = sampleQuadratic(n1, cp, n2, 5);
-        } else {
-          pts = [{ x: n1.x, y: n1.y }, { x: n2.x, y: n2.y }];
-        }
+        const cp = null;
+        const pts = [{ x: n1.x, y: n1.y }, { x: n2.x, y: n2.y }];
         const len = dist(n1.x, n1.y, n2.x, n2.y);
         const road = { id: `${n1.id}-${n2.id}`, a: n1.id, b: n2.id, pts, cp, name, key, len, isMain, isPortal };
         roads.push(road);
@@ -1061,7 +1045,7 @@
             if (c !== midC && c > 0 && c < cols) dropCandidates.push(`V_${c}_${r}`);
           }
         }
-        const dropTarget = state.size === 'city' ? 4 : state.size === 'large' ? 3 : state.size === 'medium' ? 2 : 1;
+        const dropTarget = state.size === 'city' ? 7 : state.size === 'large' ? 5 : state.size === 'medium' ? 3 : 2;
         for (let i = 0; i < dropTarget && dropCandidates.length > 0; i++) {
           const pick = Math.floor(rand() * dropCandidates.length);
           skipSet.add(dropCandidates.splice(pick, 1)[0]);
@@ -1326,9 +1310,13 @@
         lots[j] = tmp;
       }
 
-      const maxTarget = state.size === 'city' ? 62 : state.size === 'large' ? 34 : state.size === 'medium' ? 24 : 14;
-      const densityMul = state.density === 'sparse' ? 0.58 : state.density === 'packed' ? 1.85 : state.density === 'busy' ? 1.25 : 0.92;
-      const targetCount = Math.max(6, Math.min(lots.length, Math.round(maxTarget * densityMul)));
+      const targetCount = state.density === 'packed'
+        ? Math.max(6, Math.round(lots.length * 0.80))
+        : state.density === 'busy'
+          ? Math.max(6, Math.round(lots.length * 0.65))
+          : state.density === 'sparse'
+            ? Math.max(4, Math.round(lots.length * 0.20))
+            : Math.max(6, Math.round(lots.length * 0.40));
       let bCounter = 1;
 
       // District-aware lot scoring (downtown hub for Civic/Shops, outskirts for Farm/Parks, side streets for Homes)
@@ -1512,7 +1500,13 @@
       if (cars.some(c => dist(cx, cy, c.x, c.y) < 48)) continue;
       let ang = Math.atan2(dy, dx) * (180 / Math.PI);
       if (laneSign < 0) ang += 180;
-      cars.push({ x: cx, y: cy, ang, color: CAR_COLORS[Math.floor(rand() * CAR_COLORS.length)] });
+      const speed = 0.08 + rand() * 0.09; // normalized segment fraction per second
+      const t0 = 0.15 + rand() * 0.7;
+      cars.push({
+        x: cx, y: cy, ang, color: CAR_COLORS[Math.floor(rand() * CAR_COLORS.length)],
+        ax: p0.x, ay: p0.y, bx: p1.x, by: p1.y, nx: -dy / sl, ny: dx / sl,
+        laneOffset, laneSign, t: t0, speed
+      });
     }
 
     // River name & boat position (picks clearest stretch away from bridges)
@@ -1576,12 +1570,37 @@
 
     const parts = [
       `<defs>
-        <pattern id="grassTex" width="40" height="40" patternUnits="userSpaceOnUse">
-          <rect width="40" height="40" fill="#c7e8a9"/>
-          <circle cx="8" cy="10" r="1.5" fill="#b2da8e"/>
-          <circle cx="28" cy="24" r="1.8" fill="#b2da8e"/>
-          <circle cx="18" cy="34" r="1.2" fill="#d4f0bc"/>
+        <pattern id="grassTex" width="60" height="60" patternUnits="userSpaceOnUse">
+          <rect width="60" height="60" fill="#c7e8a9"/>
+          <circle cx="10" cy="12" r="2.2" fill="#b7de94" opacity="0.65"/>
+          <circle cx="42" cy="36" r="2.8" fill="#b1da8c" opacity="0.55"/>
+          <circle cx="24" cy="48" r="1.8" fill="#d5f1bc" opacity="0.7"/>
+          <path d="M 18 18 l 1 -3 m 2 3 l -0.5 -2.5 M 48 14 l 1 -3 m 2 3 l -0.5 -2.5 M 8 44 l 1 -3 m 2 3 l -0.5 -2.5" stroke="#8ebc6a" stroke-width="0.9" stroke-linecap="round" opacity="0.5"/>
+          <circle cx="34" cy="20" r="0.8" fill="#fef08a" opacity="0.7"/>
+          <circle cx="52" cy="50" r="0.7" fill="#fbcfe8" opacity="0.65"/>
         </pattern>
+        <pattern id="kkAsphalt" width="16" height="16" patternUnits="userSpaceOnUse">
+          <rect width="16" height="16" fill="transparent"/>
+          <circle cx="3" cy="4" r="0.7" fill="#f8fafc" opacity="0.14"/>
+          <circle cx="11" cy="2" r="0.6" fill="#0f172a" opacity="0.22"/>
+          <circle cx="7" cy="10" r="0.8" fill="#0f172a" opacity="0.18"/>
+          <circle cx="14" cy="12" r="0.6" fill="#f8fafc" opacity="0.12"/>
+          <circle cx="2" cy="14" r="0.5" fill="#f8fafc" opacity="0.1"/>
+        </pattern>
+        <pattern id="kkRoofCorr" width="6" height="10" patternUnits="userSpaceOnUse">
+          <line x1="0" y1="0" x2="0" y2="10" stroke="#0f172a" stroke-width="1.2" opacity="0.28"/>
+          <line x1="3" y1="0" x2="3" y2="10" stroke="#ffffff" stroke-width="0.7" opacity="0.18"/>
+        </pattern>
+        <linearGradient id="kkGlass" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#e0f2fe"/>
+          <stop offset="45%" stop-color="#38bdf8"/>
+          <stop offset="100%" stop-color="#0284c7"/>
+        </linearGradient>
+        <linearGradient id="kkWaterSheen" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#0284c7"/>
+          <stop offset="50%" stop-color="#38bdf8"/>
+          <stop offset="100%" stop-color="#0369a1"/>
+        </linearGradient>
       </defs>`,
       `<rect x="0" y="0" width="${d.W}" height="${d.H}" fill="url(#grassTex)"/>`,
       `<rect x="${d.M - 8}" y="${d.M - 8}" width="${d.W - (d.M - 8) * 2}" height="${d.H - (d.M - 8) * 2}" rx="18" fill="none" stroke="#1e293b" stroke-width="2" stroke-opacity="0.14"/>`
@@ -1625,21 +1644,29 @@
     }
     parts.push('</g>');
 
-    // River (layered depths + banks + foam ripples + label + tiny sailboat)
+    // River (layered depths + grassy/sandy banks + foam ripples + label + detailed sailboat)
     if (d.riverPts.length > 1) {
       const rd = smoothPathD(d.riverPts);
       parts.push(`<g id="layer-river">
-        <path d="${rd}" fill="none" stroke="#e9d8a6" stroke-width="${d.riverWidth + 16}" stroke-linecap="round"/>
+        <path d="${rd}" fill="none" stroke="#9ec979" stroke-width="${d.riverWidth + 28}" stroke-linecap="round" opacity="0.6"/>
+        <path d="${rd}" fill="none" stroke="#d4bc82" stroke-width="${d.riverWidth + 18}" stroke-linecap="round"/>
+        <path d="${rd}" fill="none" stroke="#f3e5ab" stroke-width="${d.riverWidth + 12}" stroke-linecap="round"/>
         <path d="${rd}" fill="none" stroke="#7dd3fc" stroke-width="${d.riverWidth + 2}" stroke-linecap="round"/>
-        <path d="${rd}" fill="none" stroke="#0284c7" stroke-width="${d.riverWidth - 6}" stroke-linecap="round"/>
-        <path d="${rd}" fill="none" stroke="#38bdf8" stroke-width="${d.riverWidth - 18}" stroke-linecap="round"/>
-        <path class="water-ripple" d="${rd}" fill="none" stroke="#e0f2fe" stroke-width="2.6" stroke-dasharray="14 26" stroke-linecap="round"/>
+        <path d="${rd}" fill="none" stroke="#0369a1" stroke-width="${d.riverWidth - 4}" stroke-linecap="round"/>
+        <path d="${rd}" fill="none" stroke="url(#kkWaterSheen)" stroke-width="${d.riverWidth - 12}" stroke-linecap="round"/>
+        <path d="${rd}" fill="none" stroke="#7dd3fc" stroke-width="${Math.max(6, d.riverWidth - 26)}" stroke-linecap="round" opacity="0.45"/>
+        <path class="water-ripple" d="${rd}" fill="none" stroke="#e0f2fe" stroke-width="2.4" stroke-dasharray="12 24" stroke-linecap="round" opacity="0.85"/>
+        <path class="water-ripple" d="${rd}" fill="none" stroke="#bae6fd" stroke-width="1.4" stroke-dasharray="6 18" stroke-dashoffset="10" stroke-linecap="round" opacity="0.7"/>
       </g>`);
       if (d.riverBoat) {
         parts.push(`<g pointer-events="none" transform="translate(${d.riverBoat.x.toFixed(1)},${d.riverBoat.y.toFixed(1)}) rotate(${d.riverBoat.ang.toFixed(1)})">
-          <ellipse cx="1" cy="2" rx="10" ry="4.5" fill="rgba(2,132,199,0.4)"/>
-          <path d="M -9 0 Q 0 -5 10 0 Q 0 5 -9 0 Z" fill="#fef3c7" stroke="#1e293b" stroke-width="1.3"/>
-          <polygon points="0,-1 4,0 -4,6" fill="#ffffff" stroke="#1e293b" stroke-width="1"/>
+          <path d="M -8 -2 L -20 -6 M -8 2 L -20 6" stroke="#e0f2fe" stroke-width="1.4" stroke-linecap="round" opacity="0.8"/>
+          <ellipse cx="1.2" cy="2.6" rx="11.5" ry="5" fill="rgba(12,74,110,0.42)"/>
+          <path d="M -11 -2.8 Q -1 -5.8 11.5 0 Q -1 5.8 -11 2.8 Z" fill="#b45309" stroke="#1e293b" stroke-width="1.2" stroke-linejoin="round"/>
+          <path d="M -9.2 -2 Q -1 -4 9.2 0 Q -1 4 -9.2 2 Z" fill="#fde68a"/>
+          <rect x="-5.5" y="-1.6" width="5" height="3.2" rx="1" fill="#78350f"/>
+          <circle cx="1.5" cy="0" r="1.2" fill="#1e293b"/>
+          <path d="M 1.5 -0.8 Q 5 -1.5 7 0 Q 2.5 1.8 -3.8 6.8 Q 0.4 2.2 1.5 -0.8 Z" fill="#ffffff" stroke="#1e293b" stroke-width="0.9" stroke-linejoin="round"/>
         </g>`);
       }
       if (state.overlays.streetNames && d.riverPts.length > 4) {
@@ -1656,6 +1683,9 @@
     const mainPaths = d.roads.filter(rd => rd.isMain).map(rd => roadCurvePathD(rd));
     const localPaths = d.roads.filter(rd => !rd.isMain).map(rd => roadCurvePathD(rd));
     parts.push('<g id="layer-roads">');
+    // Outer soft contact shadow
+    for (const pd of localPaths) parts.push(`<path d="${pd}" fill="none" stroke="rgba(15,23,42,0.18)" stroke-width="31" stroke-linecap="round"/>`);
+    for (const pd of mainPaths) parts.push(`<path d="${pd}" fill="none" stroke="rgba(15,23,42,0.2)" stroke-width="38" stroke-linecap="round"/>`);
     // Curb / Ink outlines
     for (const pd of localPaths) parts.push(`<path d="${pd}" fill="none" stroke="#1e293b" stroke-width="28" stroke-linecap="round"/>`);
     for (const pd of mainPaths) parts.push(`<path d="${pd}" fill="none" stroke="#1e293b" stroke-width="35" stroke-linecap="round"/>`);
@@ -1667,20 +1697,29 @@
     // Paved driveway/entry links connecting every building straight to its street curb
     for (const b of d.buildings) {
       if (b.anchorX == null || b.anchorY == null) continue;
-      parts.push(`<line x1="${b.x.toFixed(1)}" y1="${b.y.toFixed(1)}" x2="${b.anchorX.toFixed(1)}" y2="${b.anchorY.toFixed(1)}" stroke="#1e293b" stroke-width="11" stroke-linecap="round" opacity="0.5"/>`);
+      parts.push(`<line x1="${b.x.toFixed(1)}" y1="${b.y.toFixed(1)}" x2="${b.anchorX.toFixed(1)}" y2="${b.anchorY.toFixed(1)}" stroke="#1e293b" stroke-width="11" stroke-linecap="round" opacity="0.45"/>`);
       parts.push(`<line x1="${b.x.toFixed(1)}" y1="${b.y.toFixed(1)}" x2="${b.anchorX.toFixed(1)}" y2="${b.anchorY.toFixed(1)}" stroke="#e2e8f0" stroke-width="7.5" stroke-linecap="round"/>`);
+      parts.push(`<line x1="${b.x.toFixed(1)}" y1="${b.y.toFixed(1)}" x2="${b.anchorX.toFixed(1)}" y2="${b.anchorY.toFixed(1)}" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 3" opacity="0.6"/>`);
     }
-    // Asphalt surfaces
+    // Asphalt surfaces + subtle mineral texture
     for (const pd of localPaths) parts.push(`<path d="${pd}" fill="none" stroke="#475569" stroke-width="17" stroke-linecap="round"/>`);
     for (const pd of mainPaths) parts.push(`<path d="${pd}" fill="none" stroke="#334155" stroke-width="22" stroke-linecap="round"/>`);
     for (const cd of d.culDeSacs) parts.push(`<circle cx="${cd.x.toFixed(1)}" cy="${cd.y.toFixed(1)}" r="19" fill="#475569"/>`);
+    for (const pd of localPaths) parts.push(`<path d="${pd}" fill="none" stroke="url(#kkAsphalt)" stroke-width="16.5" stroke-linecap="round"/>`);
+    for (const pd of mainPaths) parts.push(`<path d="${pd}" fill="none" stroke="url(#kkAsphalt)" stroke-width="21.5" stroke-linecap="round"/>`);
+    // Subtle shoulder edge lines on Main Roads
+    for (const pd of mainPaths) parts.push(`<path d="${pd}" fill="none" stroke="#f8fafc" stroke-width="19" stroke-linecap="round" opacity="0.08"/>`);
     // Center dashes (warm gold for Main Roads, white for local streets)
-    for (const pd of localPaths) parts.push(`<path d="${pd}" fill="none" stroke="#f8fafc" stroke-width="1.6" stroke-dasharray="6 8" opacity="0.75"/>`);
-    for (const pd of mainPaths) parts.push(`<path d="${pd}" fill="none" stroke="#fde047" stroke-width="2.2" stroke-dasharray="8 8" opacity="0.9"/>`);
-    for (const cd of d.culDeSacs) parts.push(`<circle cx="${cd.x.toFixed(1)}" cy="${cd.y.toFixed(1)}" r="7.5" fill="#86efac" stroke="#e2e8f0" stroke-width="2"/>`);
+    for (const pd of localPaths) parts.push(`<path d="${pd}" fill="none" stroke="#f8fafc" stroke-width="1.5" stroke-dasharray="6 8" opacity="0.72"/>`);
+    for (const pd of mainPaths) parts.push(`<path d="${pd}" fill="none" stroke="#fde047" stroke-width="2.1" stroke-dasharray="8 7" opacity="0.92"/>`);
+    for (const cd of d.culDeSacs) {
+      parts.push(`<circle cx="${cd.x.toFixed(1)}" cy="${cd.y.toFixed(1)}" r="8.2" fill="#4ade80" stroke="#e2e8f0" stroke-width="2.2"/>`);
+      parts.push(`<circle cx="${(cd.x - 1.5).toFixed(1)}" cy="${(cd.y - 1.5).toFixed(1)}" r="3.2" fill="#16a34a" stroke="#1e293b" stroke-width="0.9"/>`);
+      parts.push(`<circle cx="${(cd.x + 2.5).toFixed(1)}" cy="${(cd.y + 2).toFixed(1)}" r="2" fill="#ec4899"/>`);
+    }
     parts.push('</g>');
 
-    // Crosswalks (real zebra stripes along road arms!) & Traffic Signals
+    // Crosswalks (zebra stripes + stop bars) & Traffic Signals
     if (state.overlays.crosswalks) {
       parts.push('<g id="layer-crosswalks" pointer-events="none">');
       for (const n of d.nodes) {
@@ -1699,105 +1738,157 @@
             const ang = Math.atan2(dy, dx) * (180 / Math.PI);
             const hw = edge.road.isMain ? 8.5 : 6.5;
             parts.push(`<g transform="translate(${cx.toFixed(1)},${cy.toFixed(1)}) rotate(${ang.toFixed(1)})">
-              <line x1="-2.5" y1="${-hw}" x2="-2.5" y2="${hw}" stroke="#f8fafc" stroke-width="2" stroke-dasharray="2.6 2.6" opacity="0.88"/>
-              <line x1="2.5" y1="${-hw}" x2="2.5" y2="${hw}" stroke="#f8fafc" stroke-width="2" stroke-dasharray="2.6 2.6" opacity="0.88"/>
+              <line x1="-2.5" y1="${-hw}" x2="-2.5" y2="${hw}" stroke="#f8fafc" stroke-width="2.2" stroke-dasharray="2.4 2.4" opacity="0.92"/>
+              <line x1="2.5" y1="${-hw}" x2="2.5" y2="${hw}" stroke="#f8fafc" stroke-width="2.2" stroke-dasharray="2.4 2.4" opacity="0.92"/>
+              <line x1="5.8" y1="${-hw}" x2="5.8" y2="${hw}" stroke="#f8fafc" stroke-width="1.3" opacity="0.8"/>
             </g>`);
           }
-          // Compact signal lamp housing on NE corner
-          parts.push(`<rect x="${(n.x + 11).toFixed(1)}" y="${(n.y - 16).toFixed(1)}" width="5" height="10" rx="2" fill="#1e293b"/>`);
-          parts.push(`<circle cx="${(n.x + 13.5).toFixed(1)}" cy="${(n.y - 13.5).toFixed(1)}" r="1.6" fill="#ef4444"/>`);
-          parts.push(`<circle cx="${(n.x + 13.5).toFixed(1)}" cy="${(n.y - 8.5).toFixed(1)}" r="1.6" fill="#22c55e"/>`);
+          // Compact 3-light signal lamp housing on NE corner
+          parts.push(`<rect x="${(n.x + 11.8).toFixed(1)}" y="${(n.y - 17.2).toFixed(1)}" width="5.4" height="12.2" rx="2.2" fill="rgba(15,23,42,0.3)"/>`);
+          parts.push(`<rect x="${(n.x + 11).toFixed(1)}" y="${(n.y - 18).toFixed(1)}" width="5.4" height="12.2" rx="2.2" fill="#0f172a" stroke="#475569" stroke-width="0.7"/>`);
+          parts.push(`<circle cx="${(n.x + 13.7).toFixed(1)}" cy="${(n.y - 15.2).toFixed(1)}" r="1.4" fill="#ef4444"/>`);
+          parts.push(`<circle cx="${(n.x + 13.7).toFixed(1)}" cy="${(n.y - 11.9).toFixed(1)}" r="1.4" fill="#facc15"/>`);
+          parts.push(`<circle cx="${(n.x + 13.7).toFixed(1)}" cy="${(n.y - 8.6).toFixed(1)}" r="1.4" fill="#22c55e"/>`);
         }
       }
       parts.push('</g>');
     }
 
-    // Central Roundabout (garden ring + flowers + sparkling fountain)
+    // Central Roundabout (curb + textured ring + hedges + flowers + tiered fountain)
     if (d.roundaboutNode) {
       const rn = d.roundaboutNode;
       parts.push(`<g id="layer-roundabout" transform="translate(${rn.x},${rn.y})">
-        <circle r="33" fill="#334155" stroke="#1e293b" stroke-width="3"/>
-        <circle r="27" fill="none" stroke="#fde047" stroke-width="1.8" stroke-dasharray="6 6" opacity="0.8"/>
-        <circle r="19" fill="#86efac" stroke="#e2e8f0" stroke-width="3"/>
-        <circle cx="-11" cy="-6" r="2" fill="#ec4899"/>
-        <circle cx="11" cy="-5" r="2" fill="#facc15"/>
-        <circle cx="-8" cy="10" r="2" fill="#f97316"/>
-        <circle cx="9" cy="10" r="2" fill="#ec4899"/>
-        <circle r="8.5" fill="#0284c7" stroke="#1e293b" stroke-width="1.6"/>
-        <circle r="5.5" fill="#38bdf8"/>
-        <circle r="2.2" fill="#f0f9ff"/>
+        <circle cx="1.5" cy="2.5" r="34" fill="rgba(15,23,42,0.22)"/>
+        <circle r="33.5" fill="#334155" stroke="#1e293b" stroke-width="2.8"/>
+        <circle r="33" fill="url(#kkAsphalt)" opacity="0.6"/>
+        <circle r="27" fill="none" stroke="#fde047" stroke-width="1.8" stroke-dasharray="6 5" opacity="0.85"/>
+        <circle r="19.5" fill="#4ade80" stroke="#e2e8f0" stroke-width="3.2"/>
+        <circle r="16.5" fill="none" stroke="#15803d" stroke-width="1.4" stroke-dasharray="4 2.5" opacity="0.6"/>
+        <circle cx="-11" cy="-6" r="2.2" fill="#ec4899" stroke="#9d174d" stroke-width="0.4"/>
+        <circle cx="11" cy="-5" r="2.2" fill="#facc15" stroke="#a16207" stroke-width="0.4"/>
+        <circle cx="-8" cy="10" r="2.2" fill="#f97316" stroke="#9a3412" stroke-width="0.4"/>
+        <circle cx="9" cy="10" r="2.2" fill="#ec4899" stroke="#9d174d" stroke-width="0.4"/>
+        <circle cx="0" cy="-12.5" r="1.9" fill="#a855f7"/>
+        <circle r="9" fill="#94a3b8" stroke="#1e293b" stroke-width="1.4"/>
+        <circle r="7.4" fill="#0284c7"/>
+        <circle r="5.2" fill="#38bdf8" stroke="#e0f2fe" stroke-width="0.9" stroke-dasharray="3 2"/>
+        <circle r="2.6" fill="#f8fafc" stroke="#1e293b" stroke-width="0.8"/>
+        <circle cx="-0.5" cy="-0.5" r="1" fill="#bae6fd"/>
       </g>`);
     }
 
-    // Road Bridges (water shadow + stone parapets + lane markings)
+    // Road Bridges (water shadow + stone wing walls + asphalt deck + guardrails)
     for (const br of d.roadBridges) {
       parts.push(`<g transform="translate(${br.x.toFixed(1)},${br.y.toFixed(1)}) rotate(${br.angle.toFixed(1)})">
-        <rect x="-28" y="-12" width="56" height="30" rx="3" fill="rgba(15,23,42,0.28)"/>
-        <rect x="-28" y="-15" width="56" height="30" rx="3" fill="#475569" stroke="#1e293b" stroke-width="2.2"/>
-        <line x1="-26" y1="0" x2="26" y2="0" stroke="#fde047" stroke-width="1.8" stroke-dasharray="5 5"/>
-        <rect x="-29" y="-17.5" width="58" height="4.5" rx="1.5" fill="#cbd5e1" stroke="#1e293b" stroke-width="1.6"/>
-        <rect x="-29" y="13" width="58" height="4.5" rx="1.5" fill="#cbd5e1" stroke="#1e293b" stroke-width="1.6"/>
+        <rect x="-29" y="-11" width="58" height="31" rx="3" fill="rgba(12,74,110,0.36)"/>
+        <rect x="-30" y="-17" width="60" height="34" rx="2.5" fill="#94a3b8" stroke="#1e293b" stroke-width="1.8"/>
+        <rect x="-29" y="-13" width="58" height="26" fill="#334155"/>
+        <rect x="-29" y="-13" width="58" height="26" fill="url(#kkAsphalt)" opacity="0.55"/>
+        <line x1="-27" y1="-10.5" x2="27" y2="-10.5" stroke="#f8fafc" stroke-width="0.9" opacity="0.5"/>
+        <line x1="-27" y1="10.5" x2="27" y2="10.5" stroke="#f8fafc" stroke-width="0.9" opacity="0.5"/>
+        <line x1="-26" y1="0" x2="26" y2="0" stroke="#fde047" stroke-width="1.9" stroke-dasharray="5 4"/>
+        <rect x="-30" y="-17.8" width="60" height="4.8" rx="1.2" fill="#cbd5e1" stroke="#1e293b" stroke-width="1.4"/>
+        <rect x="-30" y="13" width="60" height="4.8" rx="1.2" fill="#cbd5e1" stroke="#1e293b" stroke-width="1.4"/>
+        <line x1="-20" y1="-17.8" x2="-20" y2="-13" stroke="#64748b" stroke-width="1"/>
+        <line x1="-10" y1="-17.8" x2="-10" y2="-13" stroke="#64748b" stroke-width="1"/>
+        <line x1="0" y1="-17.8" x2="0" y2="-13" stroke="#64748b" stroke-width="1"/>
+        <line x1="10" y1="-17.8" x2="10" y2="-13" stroke="#64748b" stroke-width="1"/>
+        <line x1="20" y1="-17.8" x2="20" y2="-13" stroke="#64748b" stroke-width="1"/>
+        <line x1="-20" y1="13" x2="-20" y2="17.8" stroke="#64748b" stroke-width="1"/>
+        <line x1="-10" y1="13" x2="-10" y2="17.8" stroke="#64748b" stroke-width="1"/>
+        <line x1="0" y1="13" x2="0" y2="17.8" stroke="#64748b" stroke-width="1"/>
+        <line x1="10" y1="13" x2="10" y2="17.8" stroke="#64748b" stroke-width="1"/>
+        <line x1="20" y1="13" x2="20" y2="17.8" stroke="#64748b" stroke-width="1"/>
       </g>`);
     }
 
-    // Train Line, Truss Bridges & Realistic Wooden Level Crossings
+    // Train Line, Steel Truss Bridges & Boom-Gate Level Crossings
     if (d.trainPts.length > 1) {
       const td = smoothPathD(d.trainPts);
       parts.push(`<g id="layer-train">
+        <path d="${td}" fill="none" stroke="rgba(15,23,42,0.16)" stroke-width="20" stroke-linecap="round"/>
         <path id="train-track-path" d="${td}" fill="none" stroke="#94a3b8" stroke-width="16" stroke-linecap="round"/>
-        <path d="${td}" fill="none" stroke="#78350f" stroke-width="12" stroke-dasharray="3 7"/>
-        <path d="${td}" fill="none" stroke="#1e293b" stroke-width="6.5"/>
-        <path d="${td}" fill="none" stroke="#e2e8f0" stroke-width="2.5"/>
+        <path d="${td}" fill="none" stroke="#cbd5e1" stroke-width="12.5" stroke-linecap="round" stroke-dasharray="1.5 2.5" opacity="0.65"/>
+        <path d="${td}" fill="none" stroke="#78350f" stroke-width="12" stroke-dasharray="2.8 6.5"/>
+        <path d="${td}" fill="none" stroke="#1e293b" stroke-width="7"/>
+        <path d="${td}" fill="none" stroke="#cbd5e1" stroke-width="4.2"/>
+        <path d="${td}" fill="none" stroke="#475569" stroke-width="2.1"/>
       </g>`);
 
       for (const br of d.railBridges) {
         parts.push(`<g transform="translate(${br.x.toFixed(1)},${br.y.toFixed(1)}) rotate(${br.angle.toFixed(1)})">
-          <rect x="-30" y="-8" width="60" height="22" rx="2" fill="rgba(15,23,42,0.28)"/>
-          <rect x="-30" y="-11" width="60" height="22" rx="2" fill="#94a3b8" stroke="#1e293b" stroke-width="2"/>
-          <path d="M -28 -11 L -14 11 L 0 -11 L 14 11 L 28 -11" fill="none" stroke="#475569" stroke-width="1.5" opacity="0.65"/>
-          <rect x="-30" y="-13" width="60" height="3.2" fill="#64748b" stroke="#1e293b" stroke-width="1.2"/>
-          <rect x="-30" y="9.8" width="60" height="3.2" fill="#64748b" stroke="#1e293b" stroke-width="1.2"/>
+          <rect x="-31" y="-7.5" width="62" height="23" rx="2" fill="rgba(12,74,110,0.36)"/>
+          <rect x="-31" y="-11.5" width="62" height="23" rx="2" fill="#64748b" stroke="#1e293b" stroke-width="1.9"/>
+          <rect x="-29" y="-9" width="58" height="18" fill="#94a3b8"/>
+          <path d="M -28 -11 L -14 11 L 0 -11 L 14 11 L 28 -11 M -28 11 L -14 -11 L 0 11 L 14 -11 L 28 11" fill="none" stroke="#334155" stroke-width="1.3" opacity="0.72"/>
+          <rect x="-31" y="-13.5" width="62" height="3.2" rx="0.8" fill="#475569" stroke="#1e293b" stroke-width="1.1"/>
+          <rect x="-31" y="10.3" width="62" height="3.2" rx="0.8" fill="#475569" stroke="#1e293b" stroke-width="1.1"/>
         </g>`);
       }
 
       for (const lc of d.levelCrossings) {
         parts.push(`<g transform="translate(${lc.x.toFixed(1)},${lc.y.toFixed(1)})">
-          <rect x="-11" y="-10" width="22" height="20" rx="2" fill="#78350f" stroke="#1e293b" stroke-width="1.5"/>
-          <line x1="-10" y1="-4" x2="10" y2="-4" stroke="#92400e" stroke-width="1.5"/>
-          <line x1="-10" y1="4" x2="10" y2="4" stroke="#92400e" stroke-width="1.5"/>
-          <g transform="translate(14,-13)">
-            <circle r="6" fill="#fef08a" stroke="#1e293b" stroke-width="1.4"/>
-            <path d="M -3.5 -3.5 L 3.5 3.5 M 3.5 -3.5 L -3.5 3.5" stroke="#dc2626" stroke-width="1.8" stroke-linecap="round"/>
+          <rect x="-12" y="-11" width="24" height="22" rx="2" fill="#78350f" stroke="#1e293b" stroke-width="1.5"/>
+          <line x1="-11" y1="-5.5" x2="11" y2="-5.5" stroke="#b45309" stroke-width="1.3"/>
+          <line x1="-11" y1="0" x2="11" y2="0" stroke="#451a03" stroke-width="1"/>
+          <line x1="-11" y1="5.5" x2="11" y2="5.5" stroke="#b45309" stroke-width="1.3"/>
+          <rect x="-15" y="-13" width="3" height="12" rx="0.8" fill="#facc15" stroke="#1e293b" stroke-width="0.7"/>
+          <line x1="-15" y1="-10" x2="-12" y2="-10" stroke="#1e293b" stroke-width="1.6"/>
+          <line x1="-15" y1="-5" x2="-12" y2="-5" stroke="#1e293b" stroke-width="1.6"/>
+          <g transform="translate(14.5,-13.5)">
+            <circle r="6.2" fill="#fef08a" stroke="#1e293b" stroke-width="1.4"/>
+            <path d="M -3.5 -3.5 L 3.5 3.5 M 3.5 -3.5 L -3.5 3.5" stroke="#dc2626" stroke-width="1.9" stroke-linecap="round"/>
+            <circle cx="-2.2" cy="3.6" r="1.1" fill="#dc2626"/>
+            <circle cx="2.2" cy="3.6" r="1.1" fill="#dc2626"/>
           </g>
         </g>`);
       }
     }
 
-    // Ambient Miniature Cars on Lanes
+    // Ambient Realistic Miniature Cars on Lanes
     if (d.cars && d.cars.length) {
       parts.push('<g id="layer-cars" pointer-events="none">');
-      for (const c of d.cars) {
-        parts.push(`<g transform="translate(${c.x.toFixed(1)},${c.y.toFixed(1)}) rotate(${c.ang.toFixed(1)})">
-          <rect x="-6.5" y="-3.2" width="13" height="7" rx="2.4" fill="rgba(15,23,42,0.28)" transform="translate(0.8,1)"/>
-          <rect x="-6.5" y="-3.5" width="13" height="7" rx="2.4" fill="${c.color}" stroke="#1e293b" stroke-width="1.2"/>
-          <rect x="-2.5" y="-2.5" width="5" height="5" rx="1.2" fill="#bae6fd" stroke="#1e293b" stroke-width="0.8"/>
+      for (let ci = 0; ci < d.cars.length; ci++) {
+        const c = d.cars[ci];
+        parts.push(`<g data-car-idx="${ci}" transform="translate(${c.x.toFixed(1)},${c.y.toFixed(1)}) rotate(${c.ang.toFixed(1)})">
+          <rect x="-7.2" y="-3.4" width="14.4" height="7.6" rx="2.6" fill="rgba(15,23,42,0.3)" transform="translate(0.9,1.2)"/>
+          <rect x="-5.2" y="-4.1" width="3" height="1.2" rx="0.4" fill="#0f172a"/>
+          <rect x="2.2" y="-4.1" width="3" height="1.2" rx="0.4" fill="#0f172a"/>
+          <rect x="-5.2" y="2.9" width="3" height="1.2" rx="0.4" fill="#0f172a"/>
+          <rect x="2.2" y="2.9" width="3" height="1.2" rx="0.4" fill="#0f172a"/>
+          <rect x="-7.2" y="-3.6" width="14.4" height="7.2" rx="2.5" fill="${c.color}" stroke="#1e293b" stroke-width="1.1"/>
+          <rect x="-4.5" y="-2.6" width="2.4" height="5.2" rx="0.7" fill="#1e293b"/>
+          <rect x="1.8" y="-2.7" width="2.9" height="5.4" rx="0.8" fill="#0f172a"/>
+          <rect x="-2.1" y="-2.5" width="4" height="5" rx="0.9" fill="rgba(255,255,255,0.28)"/>
+          <rect x="1.8" y="-4.2" width="1.1" height="0.9" rx="0.3" fill="${c.color}" stroke="#1e293b" stroke-width="0.4"/>
+          <rect x="1.8" y="3.3" width="1.1" height="0.9" rx="0.3" fill="${c.color}" stroke="#1e293b" stroke-width="0.4"/>
+          <circle cx="6.7" cy="-2" r="0.85" fill="#fef08a"/>
+          <circle cx="6.7" cy="2" r="0.85" fill="#fef08a"/>
+          <rect x="-7.1" y="-2.7" width="0.8" height="1.5" rx="0.3" fill="#ef4444"/>
+          <rect x="-7.1" y="1.2" width="0.8" height="1.5" rx="0.3" fill="#ef4444"/>
         </g>`);
       }
       parts.push('</g>');
     }
 
-    // Trees
+    // Trees (multi-lobed deciduous canopies & star-shaped layered pines)
     parts.push('<g id="layer-trees">');
     for (const t of d.trees) {
       if (t.kind === 'round') {
         parts.push(`<g transform="translate(${t.x.toFixed(1)},${t.y.toFixed(1)}) scale(${t.s.toFixed(2)})">
-          <circle cx="2" cy="3" r="10" fill="rgba(30,41,59,0.16)"/>
-          <circle r="10" fill="#4ade80" stroke="#1e293b" stroke-width="2"/>
-          <circle cx="-3" cy="-3" r="3.5" fill="#86efac"/>
+          <ellipse cx="2.6" cy="3.6" rx="11" ry="9.5" fill="rgba(15,23,42,0.18)"/>
+          <circle cx="2.4" cy="2" r="7.2" fill="#15803d" stroke="#1e293b" stroke-width="1.3"/>
+          <circle cx="-2.4" cy="1.6" r="6.8" fill="#16a34a" stroke="#1e293b" stroke-width="1.3"/>
+          <circle cx="0.6" cy="-2.6" r="7" fill="#22c55e" stroke="#1e293b" stroke-width="1.3"/>
+          <circle cx="0" cy="0" r="6.6" fill="#22c55e"/>
+          <circle cx="-2.4" cy="-2.8" r="3.8" fill="#86efac" fill-opacity="0.85"/>
         </g>`);
       } else {
         parts.push(`<g transform="translate(${t.x.toFixed(1)},${t.y.toFixed(1)}) scale(${t.s.toFixed(2)})">
-          <polygon points="0,-12 10,8 -10,8" fill="#16a34a" stroke="#1e293b" stroke-width="2" stroke-linejoin="round"/>
+          <circle cx="2.4" cy="3.2" r="9.2" fill="rgba(15,23,42,0.18)"/>
+          <polygon points="0,-11.5 2.7,-5.2 9.4,-6.2 5.2,-0.8 9.8,4.6 3.4,4.8 0,11 -3.4,4.8 -9.8,4.6 -5.2,-0.8 -9.4,-6.2 -2.7,-5.2" fill="#14532d" stroke="#1e293b" stroke-width="1.3" stroke-linejoin="round"/>
+          <polygon points="0,-7.5 2,-3.2 6.6,-3.8 3.6,-0.2 6.4,3.2 2.2,3.1 0,7 -2.2,3.1 -6.4,3.2 -3.6,-0.2 -6.6,-3.8 -2,-3.2" fill="#16a34a"/>
+          <circle cx="-1.2" cy="-1.2" r="2.2" fill="#4ade80"/>
         </g>`);
       }
     }
@@ -1847,13 +1938,29 @@
     parts.push('</g>');
     lastStampedId = null;
 
-    // Train Sprite
+    // Detailed Articulated Train Sprite (headlight cone, locomotive, cab, coaches)
     if (d.trainPts.length > 1) {
       parts.push(`<g id="train-sprite">
-        <rect x="-26" y="-8" width="22" height="16" rx="4" fill="#ef4444" stroke="#1e293b" stroke-width="2"/>
-        <rect x="-22" y="-5" width="8" height="10" rx="2" fill="#fde047"/>
-        <rect x="-52" y="-7" width="20" height="14" rx="3" fill="#3b82f6" stroke="#1e293b" stroke-width="2"/>
-        <rect x="-76" y="-7" width="20" height="14" rx="3" fill="#22c55e" stroke="#1e293b" stroke-width="2"/>
+        <polygon points="-4,-5 22,-13 22,13 -4,5" fill="#fef08a" opacity="0.22"/>
+        <rect x="-27" y="-8.5" width="24" height="17" rx="4" fill="rgba(15,23,42,0.3)" transform="translate(1.2,1.6)"/>
+        <rect x="-54" y="-7.5" width="22" height="15" rx="3" fill="rgba(15,23,42,0.28)" transform="translate(1.2,1.6)"/>
+        <rect x="-79" y="-7.5" width="22" height="15" rx="3" fill="rgba(15,23,42,0.28)" transform="translate(1.2,1.6)"/>
+        <rect x="-32" y="-3" width="6" height="6" fill="#1e293b"/>
+        <rect x="-57" y="-3" width="5" height="6" fill="#1e293b"/>
+        <rect x="-27" y="-8.2" width="24" height="16.4" rx="4" fill="#dc2626" stroke="#1e293b" stroke-width="1.8"/>
+        <rect x="-24" y="-5.6" width="9" height="11.2" rx="1.6" fill="#0f172a"/>
+        <rect x="-23" y="-4.6" width="7" height="9.2" rx="1.2" fill="#fde047"/>
+        <rect x="-13" y="-6.2" width="8" height="12.4" rx="1.8" fill="#b91c1c" stroke="#1e293b" stroke-width="0.9"/>
+        <circle cx="-8.5" cy="0" r="2.8" fill="#334155" stroke="#1e293b" stroke-width="0.9"/>
+        <circle cx="-8.5" cy="0" r="1.2" fill="#0f172a"/>
+        <circle cx="-3.6" cy="-4.2" r="1.3" fill="#fef08a"/>
+        <circle cx="-3.6" cy="4.2" r="1.3" fill="#fef08a"/>
+        <rect x="-54" y="-7.2" width="22" height="14.4" rx="3" fill="#2563eb" stroke="#1e293b" stroke-width="1.8"/>
+        <rect x="-51" y="-4.6" width="16" height="9.2" rx="1.6" fill="#60a5fa"/>
+        <line x1="-51" y1="0" x2="-35" y2="0" stroke="#eff6ff" stroke-width="1.1" opacity="0.7"/>
+        <rect x="-79" y="-7.2" width="22" height="14.4" rx="3" fill="#16a34a" stroke="#1e293b" stroke-width="1.8"/>
+        <rect x="-76" y="-4.6" width="16" height="9.2" rx="1.6" fill="#4ade80"/>
+        <line x1="-76" y1="0" x2="-60" y2="0" stroke="#ecfdf5" stroke-width="1.1" opacity="0.7"/>
       </g>`);
     }
 
@@ -1894,39 +2001,59 @@
       parts.push(buildBannerSvg(d.W, state.townName));
     }
 
-    // Compass Rose
+    // Classic 8-Point Cartographic Compass Rose
     if (state.overlays.compass) {
       parts.push(`<g transform="translate(${d.W - 50}, 52)">
-        <circle r="22" fill="#fffdf8" stroke="#1e293b" stroke-width="2.5"/>
-        <polygon points="0,-16 5,0 0,-3 -5,0" fill="#ef4444" stroke="#1e293b" stroke-width="1"/>
-        <polygon points="0,16 5,0 0,3 -5,0" fill="#334155" stroke="#1e293b" stroke-width="1"/>
-        <text x="0" y="-25" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="11" fill="#1e293b">N</text>
+        <circle cx="1.5" cy="2.5" r="24" fill="rgba(15,23,42,0.2)"/>
+        <circle r="24" fill="#fffdf8" stroke="#1e293b" stroke-width="2.4"/>
+        <circle r="20" fill="none" stroke="#94a3b8" stroke-width="1" stroke-dasharray="1.5 3"/>
+        <polygon points="0,-12 9,-9 0,0" fill="#cbd5e1" stroke="#1e293b" stroke-width="0.6"/>
+        <polygon points="9,-9 12,0 0,0" fill="#64748b" stroke="#1e293b" stroke-width="0.6"/>
+        <polygon points="12,0 9,9 0,0" fill="#cbd5e1" stroke="#1e293b" stroke-width="0.6"/>
+        <polygon points="9,9 0,12 0,0" fill="#64748b" stroke="#1e293b" stroke-width="0.6"/>
+        <polygon points="0,12 -9,9 0,0" fill="#cbd5e1" stroke="#1e293b" stroke-width="0.6"/>
+        <polygon points="-9,9 -12,0 0,0" fill="#64748b" stroke="#1e293b" stroke-width="0.6"/>
+        <polygon points="-12,0 -9,-9 0,0" fill="#cbd5e1" stroke="#1e293b" stroke-width="0.6"/>
+        <polygon points="-9,-9 0,-12 0,0" fill="#64748b" stroke="#1e293b" stroke-width="0.6"/>
+        <polygon points="0,-18 4.2,0 0,-3.5" fill="#dc2626" stroke="#1e293b" stroke-width="0.8"/>
+        <polygon points="0,-18 -4.2,0 0,-3.5" fill="#fca5a5" stroke="#1e293b" stroke-width="0.8"/>
+        <polygon points="0,18 4.2,0 0,3.5" fill="#1e293b" stroke="#1e293b" stroke-width="0.8"/>
+        <polygon points="0,18 -4.2,0 0,3.5" fill="#475569" stroke="#1e293b" stroke-width="0.8"/>
+        <circle r="2.6" fill="#fef08a" stroke="#1e293b" stroke-width="1"/>
+        <text x="0" y="-26.5" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="11" fill="#1e293b">N</text>
+        <text x="29" y="3.5" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="7.5" fill="#475569">E</text>
+        <text x="0" y="33" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="7.5" fill="#475569">S</text>
+        <text x="-29" y="3.5" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="7.5" fill="#475569">W</text>
       </g>`);
     }
 
-    // Map Legend + Cartographic Scale Bar
+    // Map Legend + Alternating Cartographic Scale Bar
     if (state.overlays.legend) {
       const scaleLabel = state.size === 'city' ? '500m' : state.size === 'large' ? '300m' : '200m';
       parts.push(`<g transform="translate(18, ${d.H - 76})">
-        <rect width="186" height="60" rx="12" fill="#fffdf8" fill-opacity="0.94" stroke="#1e293b" stroke-width="2.5"/>
+        <rect x="2" y="3" width="186" height="60" rx="12" fill="rgba(15,23,42,0.18)"/>
+        <rect width="186" height="60" rx="12" fill="#fffdf8" fill-opacity="0.96" stroke="#1e293b" stroke-width="2.4"/>
         <text x="12" y="18" font-family="Fredoka, sans-serif" font-weight="700" font-size="10.5" fill="#1e293b">MAP KEY</text>
-        <rect x="12" y="25" width="18" height="8" rx="2" fill="#334155"/>
-        <line x1="14" y1="29" x2="28" y2="29" stroke="#fde047" stroke-width="1.5" stroke-dasharray="3 3"/>
-        <text x="36" y="32" font-family="Nunito, sans-serif" font-weight="700" font-size="9.5" fill="#1e293b">Main Rd</text>
-        <rect x="12" y="40" width="18" height="6" rx="2" fill="#475569"/>
-        <text x="36" y="46" font-family="Nunito, sans-serif" font-weight="700" font-size="9.5" fill="#1e293b">Street</text>
-        <rect x="104" y="26" width="18" height="6" rx="2" fill="#38bdf8"/>
-        <text x="128" y="32" font-family="Nunito, sans-serif" font-weight="700" font-size="9.5" fill="#1e293b">River</text>
-        <line x1="104" y1="43" x2="122" y2="43" stroke="#1e293b" stroke-width="3"/>
-        <text x="128" y="46" font-family="Nunito, sans-serif" font-weight="700" font-size="9.5" fill="#1e293b">Rail</text>
-        <g transform="translate(198, 36)">
-          <rect x="0" y="0" width="76" height="24" rx="8" fill="#fffdf8" fill-opacity="0.92" stroke="#1e293b" stroke-width="2"/>
-          <line x1="10" y1="15" x2="66" y2="15" stroke="#1e293b" stroke-width="2.5"/>
-          <line x1="10" y1="11" x2="10" y2="17" stroke="#1e293b" stroke-width="2"/>
-          <line x1="38" y1="12" x2="38" y2="17" stroke="#1e293b" stroke-width="1.8"/>
-          <line x1="66" y1="11" x2="66" y2="17" stroke="#1e293b" stroke-width="2"/>
-          <text x="10" y="9" font-family="JetBrains Mono, monospace" font-weight="700" font-size="7.5" fill="#1e293b">0</text>
-          <text x="66" y="9" text-anchor="end" font-family="JetBrains Mono, monospace" font-weight="700" font-size="7.5" fill="#1e293b">${scaleLabel}</text>
+        <rect x="12" y="25" width="20" height="8.5" rx="2" fill="#334155" stroke="#1e293b" stroke-width="0.9"/>
+        <line x1="14" y1="29.2" x2="30" y2="29.2" stroke="#fde047" stroke-width="1.5" stroke-dasharray="3 2.5"/>
+        <text x="38" y="32.5" font-family="Nunito, sans-serif" font-weight="700" font-size="9.5" fill="#1e293b">Main Rd</text>
+        <rect x="12" y="40" width="20" height="6.5" rx="2" fill="#475569" stroke="#1e293b" stroke-width="0.8"/>
+        <line x1="14" y1="43.2" x2="30" y2="43.2" stroke="#f8fafc" stroke-width="1" stroke-dasharray="2.5 2.5"/>
+        <text x="38" y="46.5" font-family="Nunito, sans-serif" font-weight="700" font-size="9.5" fill="#1e293b">Street</text>
+        <rect x="104" y="25.5" width="20" height="7.5" rx="2" fill="#0284c7" stroke="#d4bc82" stroke-width="1.2"/>
+        <line x1="106" y1="29.2" x2="122" y2="29.2" stroke="#bae6fd" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <text x="130" y="32.5" font-family="Nunito, sans-serif" font-weight="700" font-size="9.5" fill="#1e293b">River</text>
+        <rect x="104" y="40.5" width="20" height="6" rx="1" fill="#94a3b8"/>
+        <line x1="105" y1="43.5" x2="123" y2="43.5" stroke="#78350f" stroke-width="4.5" stroke-dasharray="1.8 3"/>
+        <line x1="104" y1="43.5" x2="124" y2="43.5" stroke="#1e293b" stroke-width="1.6"/>
+        <text x="130" y="46.5" font-family="Nunito, sans-serif" font-weight="700" font-size="9.5" fill="#1e293b">Rail</text>
+        <g transform="translate(198, 35)">
+          <rect x="1.5" y="2" width="76" height="25" rx="8" fill="rgba(15,23,42,0.16)"/>
+          <rect x="0" y="0" width="76" height="25" rx="8" fill="#fffdf8" fill-opacity="0.96" stroke="#1e293b" stroke-width="2"/>
+          <rect x="10" y="13" width="28" height="4.5" fill="#1e293b" stroke="#1e293b" stroke-width="0.9"/>
+          <rect x="38" y="13" width="28" height="4.5" fill="#ffffff" stroke="#1e293b" stroke-width="0.9"/>
+          <text x="10" y="10" font-family="JetBrains Mono, monospace" font-weight="700" font-size="7.5" fill="#1e293b">0</text>
+          <text x="66" y="10" text-anchor="end" font-family="JetBrains Mono, monospace" font-weight="700" font-size="7.5" fill="#1e293b">${scaleLabel}</text>
         </g>
       </g>`);
     }
@@ -1934,6 +2061,7 @@
     svg.innerHTML = parts.join('');
     updateStats();
     syncTrainLoop();
+    syncCarLoop();
   }
 
   function positionTrain(pathEl, spriteEl, totalLen) {
@@ -1947,6 +2075,52 @@
     if (trainAnimFrame !== null) {
       cancelAnimationFrame(trainAnimFrame);
       trainAnimFrame = null;
+    }
+  }
+
+  let carRafId = null;
+  let carLastTs = 0;
+
+  function stopCarLoop() {
+    if (carRafId != null) {
+      cancelAnimationFrame(carRafId);
+      carRafId = null;
+    }
+    carLastTs = 0;
+  }
+
+  function stepCars(ts) {
+    if (!state.overlays.carsAnimate || !currentMap || !currentMap.cars || !currentMap.cars.length) {
+      stopCarLoop();
+      return;
+    }
+    if (!carLastTs) carLastTs = ts;
+    const dt = Math.min(0.05, (ts - carLastTs) / 1000);
+    carLastTs = ts;
+    const layer = dom.townSvg && dom.townSvg.querySelector('#layer-cars');
+    if (layer) {
+      const cars = currentMap.cars;
+      for (let i = 0; i < cars.length; i++) {
+        const c = cars[i];
+        c.t += c.speed * dt * (c.laneSign >= 0 ? 1 : -1);
+        if (c.t > 0.92) c.t = 0.08;
+        if (c.t < 0.08) c.t = 0.92;
+        const x = c.ax + (c.bx - c.ax) * c.t + c.nx * c.laneOffset * c.laneSign;
+        const y = c.ay + (c.by - c.ay) * c.t + c.ny * c.laneOffset * c.laneSign;
+        const el = layer.querySelector(`g[data-car-idx="${i}"]`);
+        if (el) el.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${c.ang.toFixed(1)})`);
+      }
+    }
+    carRafId = requestAnimationFrame(stepCars);
+  }
+
+  function syncCarLoop() {
+    const shouldRun = Boolean(state.overlays.carsAnimate && currentMap && currentMap.cars && currentMap.cars.length);
+    if (shouldRun && carRafId == null) {
+      carLastTs = 0;
+      carRafId = requestAnimationFrame(stepCars);
+    } else if (!shouldRun) {
+      stopCarLoop();
     }
   }
 
@@ -2198,34 +2372,60 @@
   function renderCatalogUI() {
     dom.catalogCategories.innerHTML = CATALOG_CATS.map(cat => {
       const items = CATALOG_BY_CAT.get(cat);
+      const onCount = items.reduce((acc, it) => acc + (enabledTypeSet.has(it.id) ? 1 : 0), 0);
       return `<div class="p-2.5 rounded-2xl border-2 border-line bg-card space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="font-display font-bold text-xs uppercase">${cat}</span>
-          <div class="flex gap-1">
-            <button type="button" data-cat-all="${cat}" class="text-[10px] font-bold px-2 py-0.5 rounded bg-surface-muted border border-line text-ink">All</button>
-            <button type="button" data-cat-none="${cat}" class="text-[10px] font-bold px-2 py-0.5 rounded bg-surface-muted border border-line text-ink">None</button>
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="font-display font-bold text-xs uppercase tracking-wide text-ink">${cat}</span>
+            <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-md border border-line bg-surface-muted text-ink-muted">${onCount}/${items.length}</span>
+          </div>
+          <div class="flex gap-1 shrink-0">
+            <button type="button" data-cat-all="${cat}" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-surface-muted border border-line text-ink hover:bg-blue hover:text-on-blue transition-colors">All</button>
+            <button type="button" data-cat-none="${cat}" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-surface-muted border border-line text-ink hover:bg-pink hover:text-on-pink transition-colors">None</button>
           </div>
         </div>
         <div class="grid grid-cols-2 gap-1.5">
-          ${items.map(it => `
-            <label class="flex items-center gap-1.5 p-1.5 rounded-lg border-2 border-line-muted bg-surface-muted cursor-pointer text-[11px] font-bold">
-              <input type="checkbox" data-type="${it.id}" ${enabledTypeSet.has(it.id) ? 'checked' : ''} class="accent-green" />
-              <span>${it.icon}</span>
+          ${items.map(it => {
+            const on = enabledTypeSet.has(it.id);
+            return `<button type="button" data-toggle-type="${it.id}" aria-pressed="${on ? 'true' : 'false'}" class="flex items-center gap-1.5 px-2 py-1.5 rounded-xl border-2 text-left text-[11px] font-bold transition-all ${on ? 'bg-green text-on-green border-line shadow-hard-sm' : 'bg-surface-muted text-ink-muted border-line-muted opacity-75'}">
+              <span class="text-sm leading-none shrink-0">${it.icon}</span>
               <span class="truncate">${it.name}</span>
-            </label>
-          `).join('')}
+            </button>`;
+          }).join('')}
         </div>
       </div>`;
     }).join('');
   }
 
   function renderStampTray() {
-    dom.stampTray.innerHTML = CATALOG.map(c => {
+    const cats = ['All', ...Array.from(new Set(CATALOG.map(c => c.cat)))];
+    if (!cats.includes(activeStampCat)) activeStampCat = 'All';
+    const selectedDef = CATALOG_MAP.get(activeStampType) || CATALOG[0];
+    const items = activeStampCat === 'All' ? CATALOG : CATALOG.filter(c => c.cat === activeStampCat);
+
+    const catTabs = cats.map(cat => {
+      const isAct = cat === activeStampCat;
+      return `<button type="button" data-stamp-cat="${cat}" class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-display font-bold border-2 border-line transition-colors ${isAct ? 'bg-blue text-on-blue' : 'bg-surface-muted text-ink'}">${cat}</button>`;
+    }).join('');
+
+    const tiles = items.map(c => {
       const active = activeStampType === c.id;
-      return `<button type="button" data-stamp="${c.id}" class="btn-chunky kk-btn-normal shrink-0 px-2.5 py-1 rounded-xl text-xs gap-1 ${active ? 'bg-pink text-on-pink' : 'bg-card text-ink'}">
-        <span>${c.icon}</span><span>${c.name}</span>
+      return `<button type="button" data-stamp="${c.id}" title="${c.name}" class="btn-chunky flex flex-col items-center justify-center gap-0.5 px-1.5 py-1.5 rounded-xl border-2 border-line text-center min-w-0 ${active ? 'bg-pink text-on-pink' : 'bg-card text-ink'}">
+        <span class="text-base leading-none">${c.icon}</span>
+        <span class="text-[10px] font-bold leading-tight truncate w-full">${c.name}</span>
       </button>`;
     }).join('');
+
+    dom.stampTray.innerHTML = `
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1 overflow-x-auto kk-scroll pb-0.5">${catTabs}</div>
+        <div class="hidden sm:flex items-center gap-1.5 shrink-0 px-2 py-0.5 rounded-lg border-2 border-line bg-surface-muted text-[11px] font-bold text-ink">
+          <span>${selectedDef.icon}</span>
+          <span class="truncate max-w-[110px]">${selectedDef.name}</span>
+        </div>
+      </div>
+      <div class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-7 gap-1.5 max-h-[140px] overflow-y-auto kk-scroll pr-0.5">${tiles}</div>
+    `;
   }
 
   function renderStreetNamesEditor() {
@@ -2405,7 +2605,7 @@
     const url = URL.createObjectURL(blob);
     triggerDownload(url, getSafeFilename('svg'));
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast('SVG downloaded!', 'success');
+    showToast('Image (.svg) downloaded!', 'success');
   }
 
   function exportPNG() {
@@ -2425,12 +2625,12 @@
         const pngUrl = URL.createObjectURL(pngBlob);
         triggerDownload(pngUrl, getSafeFilename('png'));
         setTimeout(() => URL.revokeObjectURL(pngUrl), 1000);
-        showToast('PNG (2x) downloaded!', 'success');
+        showToast('Image (.png) downloaded!', 'success');
       }, 'image/png');
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      showToast('Could not export PNG.', 'error');
+      showToast('Could not download image.', 'error');
     };
     img.src = url;
   }
@@ -2458,6 +2658,7 @@
       btnExportSvg: id('btn-export-svg'),
       btnExportPng: id('btn-export-png'),
       btnPrintWorksheet: id('btn-print-worksheet'),
+      btnPrintFull: id('btn-print-full'),
       inputTownName: id('input-town-name'),
       railSeedInput: id('rail-seed-input'),
       btnLockSeed: id('btn-lock-seed'),
@@ -2567,7 +2768,21 @@
     });
     dom.btnExportSvg.addEventListener('click', exportSVG);
     dom.btnExportPng.addEventListener('click', exportPNG);
-    dom.btnPrintWorksheet.addEventListener('click', () => window.print());
+    dom.btnPrintWorksheet.addEventListener('click', () => {
+      dom.exportDropdown.classList.add('hidden');
+      document.body.classList.remove('print-full-paper');
+      window.print();
+    });
+    if (dom.btnPrintFull) {
+      dom.btnPrintFull.addEventListener('click', () => {
+        dom.exportDropdown.classList.add('hidden');
+        document.body.classList.add('print-full-paper');
+        window.print();
+      });
+    }
+    window.addEventListener('afterprint', () => {
+      document.body.classList.remove('print-full-paper');
+    });
 
     // Town name inputs (synced in place — zero full SVG rebuild!)
     const handleTownName = value => {
@@ -2620,7 +2835,7 @@
       renderOverlaysUI();
       renderCatalogUI();
       regenerate(false, true);
-      showToast('Reset to Maplebrook default!', 'info');
+      showToast('Started fresh with Maplebrook!', 'info');
     });
 
     // Segmented setup groups (delegated)
@@ -2653,6 +2868,7 @@
         state.trainPlaying ? 'Pause' : 'Play'
       );
       syncTrainLoop();
+    syncCarLoop();
     });
 
     // Overlays (delegated — only regenerate geometry when needed!)
@@ -2698,21 +2914,23 @@
       syncControlUI();
       renderCatalogUI();
       regenerate(false, false);
-      showToast(`Loaded ${btn.textContent.trim()} mix!`, 'info');
+      showToast(`Loaded ${btn.textContent.trim()} starter set!`, 'info');
     });
 
-    // Building catalog checkboxes & All/None (delegated)
-    dom.catalogCategories.addEventListener('change', e => {
-      const inp = e.target.closest('input[data-type]');
-      if (!inp) return;
-      const tid = inp.getAttribute('data-type');
-      if (inp.checked) enabledTypeSet.add(tid);
-      else enabledTypeSet.delete(tid);
-      state.activePreset = '';
-      syncControlUI();
-      regenerate(false, false);
-    });
+    // Building catalog toggle chips & All/None (delegated)
     dom.catalogCategories.addEventListener('click', e => {
+      const chip = e.target.closest('button[data-toggle-type]');
+      if (chip) {
+        const tid = chip.getAttribute('data-toggle-type');
+        if (enabledTypeSet.has(tid)) enabledTypeSet.delete(tid);
+        else enabledTypeSet.add(tid);
+        state.activePreset = '';
+        playSfx('click');
+        syncControlUI();
+        renderCatalogUI();
+        regenerate(false, false);
+        return;
+      }
       const allBtn = e.target.closest('button[data-cat-all]');
       const noneBtn = e.target.closest('button[data-cat-none]');
       if (!allBtn && !noneBtn) return;
@@ -2722,6 +2940,7 @@
         else enabledTypeSet.delete(item.id);
       }
       state.activePreset = '';
+      playSfx('click');
       syncControlUI();
       renderCatalogUI();
       regenerate(false, false);
@@ -2755,6 +2974,13 @@
 
     // Stamp tray (delegated)
     dom.stampTray.addEventListener('click', e => {
+      const catBtn = e.target.closest('button[data-stamp-cat]');
+      if (catBtn) {
+        activeStampCat = catBtn.getAttribute('data-stamp-cat');
+        playSfx('click');
+        renderStampTray();
+        return;
+      }
       const btn = e.target.closest('button[data-stamp]');
       if (!btn) return;
       activeStampType = btn.getAttribute('data-stamp');
@@ -2869,7 +3095,7 @@
     dom.btnDirRandom.addEventListener('click', () => {
       const list = currentMap.buildings.filter(b => b.type !== 'house');
       if (list.length < 2) {
-        showToast('Add at least 2 landmarks first.', 'info');
+        showToast('Add at least 2 places first.', 'info');
         return;
       }
       const a = list[Math.floor(Math.random() * list.length)];
@@ -2994,6 +3220,7 @@
         flushSave();
       } else {
         syncTrainLoop();
+    syncCarLoop();
       }
     });
     window.addEventListener('pagehide', () => {
