@@ -913,34 +913,74 @@
 
   function generateRoomLayout(presetId, seed = state.seed, customTitle = null) {
     const rng = mulberry32(seed);
-    const pickColor = () => ROOM_COLOR_ACCENTS[Math.floor(rng() * ROOM_COLOR_ACCENTS.length)];
+    const pick = (arr) => arr[Math.floor(rng() * arr.length)];
+    const chance = (p) => rng() < p;
+    const range = (min, max) => min + rng() * (max - min);
+    const shuffle = (arr) => {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    };
+    const pickColor = () => pick(ROOM_COLOR_ACCENTS);
     const { W, D } = getRoomDimsPx();
-    const jitter = (amt = 10) => (rng() - 0.5) * amt;
+    const jitter = (amt = 12) => (rng() - 0.5) * amt;
+    const flipX = chance(0.5);
+    const mapX = (x) => (flipX ? W - x : x);
+    const mapRot = (rot) => {
+      if (!flipX) return rot;
+      // Mirror horizontally while preserving 0 / 180 orientation
+      const norm = ((rot % 360) + 360) % 360;
+      if (norm === 90) return -90;
+      if (norm === 270) return 90;
+      if (norm === 45) return -45;
+      if (norm === 135) return -135;
+      if (norm === 225) return 135;
+      if (norm === 315) return 45;
+      return rot;
+    };
 
     state.items = [];
     state.openings = [];
     state.selectedId = null;
 
-    if (state.doorsCount >= 1) state.openings.push({ kind: 'door', wall: 'bottom', pos: 0.25, w: 0.9 });
-    if (state.doorsCount >= 2) state.openings.push({ kind: 'door', wall: 'bottom', pos: 0.78, w: 0.9 });
-    const winSlots = [
-      { wall: 'top', pos: 0.35 },
-      { wall: 'top', pos: 0.7 },
-      { wall: 'left', pos: 0.45 },
-      { wall: 'right', pos: 0.5 },
-    ];
+    // Varied door & window placement based on seed
+    const doorSlots = shuffle([
+      { wall: 'bottom', pos: range(0.2, 0.34) },
+      { wall: 'bottom', pos: range(0.68, 0.82) },
+      { wall: 'left', pos: range(0.68, 0.82) },
+      { wall: 'right', pos: range(0.68, 0.82) },
+    ]);
+    for (let i = 0; i < Math.min(state.doorsCount, 2); i++) {
+      state.openings.push({ kind: 'door', ...doorSlots[i], w: 0.9 });
+    }
+    const winSlots = shuffle([
+      { wall: 'top', pos: range(0.24, 0.38) },
+      { wall: 'top', pos: range(0.62, 0.76) },
+      { wall: 'left', pos: range(0.3, 0.52) },
+      { wall: 'right', pos: range(0.3, 0.52) },
+    ]);
     for (let i = 0; i < Math.min(state.windowsCount, winSlots.length); i++) {
-      state.openings.push({ kind: 'window', ...winSlots[i], w: 1.2 });
+      state.openings.push({ kind: 'window', ...winSlots[i], w: range(1.0, 1.4) });
     }
 
+    // Reserve clearance around doors so furniture never blocks entry
     const placedBoxes = [];
     for (const o of state.openings) {
       if (o.kind !== 'door') continue;
       const dw = o.w * PX_PER_METER;
-      placedBoxes.push({ x: o.pos * W - dw / 2 - 8, y: D - dw - 14, w: dw + 16, h: dw + 14 });
+      if (o.wall === 'bottom') {
+        placedBoxes.push({ x: o.pos * W - dw / 2 - 8, y: D - dw - 14, w: dw + 16, h: dw + 14 });
+      } else if (o.wall === 'left') {
+        placedBoxes.push({ x: 0, y: o.pos * D - dw / 2 - 8, w: dw + 14, h: dw + 16 });
+      } else if (o.wall === 'right') {
+        placedBoxes.push({ x: W - dw - 14, y: o.pos * D - dw / 2 - 8, w: dw + 14, h: dw + 16 });
+      }
     }
 
-    const tryPlace = (type, x, y, rot = 0, overrides = {}, allowOverlap = false) => {
+    const tryPlaceRaw = (type, x, y, rot = 0, overrides = {}, allowOverlap = false) => {
       const it = makeItem(type, x, y, rot, overrides);
       if (!it) return null;
       const box = getItemAABB(it);
@@ -958,99 +998,233 @@
       return it;
     };
 
+    const tryPlace = (type, x, y, rot = 0, overrides = {}, allowOverlap = false) =>
+      tryPlaceRaw(type, mapX(x), y, mapRot(rot), overrides, allowOverlap);
+
+    const scatterDecor = (pool, count) => {
+      const corners = [
+        [36, 36], [W - 36, 36], [36, D - 36], [W - 36, D - 36],
+        [W * 0.5, 36], [36, D * 0.5], [W - 36, D * 0.5],
+      ];
+      const spots = shuffle(corners);
+      let placed = 0;
+      for (const [sx, sy] of spots) {
+        if (placed >= count) break;
+        const type = pick(pool);
+        if (tryPlace(type, sx + jitter(14), sy + jitter(14), 0)) placed++;
+      }
+    };
+
     const full = state.density === 'full';
     const min = state.density === 'minimal';
     const accent = pickColor();
+    const rugColor = pick(['#d4a373', '#81b29a', '#9d8189', '#7c9eb2', '#f2cc8f']);
+    const decorCount = min ? 1 : full ? 4 : 2;
 
     const RECIPES = {
       living() {
-        tryPlace('rug_large', W * 0.5, D * 0.48, 0, { color: rng() > 0.5 ? '#d4a373' : '#81b29a' }, true);
-        tryPlace('tv_console', W * 0.5 + jitter(24), 28, 0);
-        tryPlace('sofa3', W * 0.5, D * 0.62, 0, { color: accent });
-        tryPlace('coffee_table', W * 0.5, D * 0.42, 0);
-        if (!min) {
-          tryPlace('armchair', W * (rng() > 0.5 ? 0.2 : 0.8), D * 0.44, rng() > 0.5 ? 90 : -90);
-          tryPlace('plant_lg', W - 36, 36, 0);
-          tryPlace('floor_lamp', 36, 36, 0);
+        const variant = state.layoutStyle === 'symmetrical' ? 2 : Math.floor(rng() * 3);
+        const focal = chance(0.55) ? 'tv_console' : 'fireplace';
+        tryPlace('rug_large', W * 0.5, D * 0.5, 0, { color: rugColor, w: range(2.4, 3.0), h: range(1.7, 2.1) }, true);
+        if (variant === 0) {
+          // Classic TV/fireplace lounge
+          tryPlace(focal, W * 0.5 + jitter(18), 28, 0);
+          tryPlace('sofa3', W * 0.5, D * 0.64, 0, { color: accent });
+          tryPlace(chance(0.35) ? 'round_table' : 'coffee_table', W * 0.5, D * 0.44, 0);
+          if (!min) {
+            tryPlace('armchair', W * 0.2, D * 0.45, 90);
+            tryPlace('side_table', W * 0.2, D * 0.62, 0);
+          }
+          if (full) {
+            tryPlace('armchair', W * 0.8, D * 0.45, -90);
+            tryPlace('bookshelf', 32, D * 0.48, 90);
+          }
+        } else if (variant === 1) {
+          // L-Sectional corner lounge
+          tryPlace(focal, W * 0.5, 28, 0);
+          tryPlace('sectional', W * 0.46, D * 0.58, 0, { color: accent });
+          tryPlace('coffee_table', W * 0.54, D * 0.44, 0);
+          if (!min) tryPlace('bookshelf', W - 32, D * 0.42, 90);
+          if (full) tryPlace('beanbag', W * 0.18, D * 0.46, 0, { color: pickColor() });
+        } else {
+          // Symmetrical conversation parlor
+          tryPlace(focal, W * 0.5, 28, 0);
+          tryPlace('sofa3', W * 0.5, D * 0.66, 0, { color: accent });
+          tryPlace('coffee_table', W * 0.5, D * 0.46, 0);
+          tryPlace('armchair', W * 0.2, D * 0.46, 90);
+          tryPlace('armchair', W * 0.8, D * 0.46, -90);
+          if (!min) tryPlace('bookshelf', 32, D * 0.5, 90);
         }
-        if (full || state.layoutStyle === 'symmetrical') {
-          tryPlace('armchair', W * 0.8, D * 0.44, -90);
-          tryPlace('bookshelf', 32, D * 0.5, 90);
-        }
+        scatterDecor(['plant_lg', 'plant_sm', 'floor_lamp', 'fan'], decorCount);
       },
       bedroom() {
-        tryPlace('rug_large', W * 0.5, D * 0.56, 0, { color: accent, w: 2.6, h: 1.8 }, true);
-        tryPlace('queen_bed', W * 0.5, 80, 0, { color: accent });
-        tryPlace('side_table', W * 0.5 - 78, 36, 0, { name: 'Nightstand' });
-        tryPlace('side_table', W * 0.5 + 78, 36, 0, { name: 'Nightstand' });
-        tryPlace('wardrobe', W - 40, D * 0.48, 90);
-        if (!min) tryPlace('dresser', 40, D * 0.45, 90);
-        if (!min) tryPlace('plant_sm', W - 34, D - 34, 0);
-        if (full) tryPlace('armchair', W - 58, D - 58, -135);
+        const variant = Math.floor(rng() * 3);
+        const bedType = W >= 300 && chance(0.45) ? 'king_bed' : 'queen_bed';
+        if (variant === 0) {
+          // Centered suite bed with nightstands
+          tryPlace('rug_large', W * 0.5, D * 0.56, 0, { color: rugColor, w: 2.6, h: 1.8 }, true);
+          tryPlace(bedType, W * 0.5, 84, 0, { color: accent });
+          tryPlace('side_table', W * 0.5 - 82, 38, 0, { name: 'Nightstand' });
+          tryPlace('side_table', W * 0.5 + 82, 38, 0, { name: 'Nightstand' });
+          tryPlace('wardrobe', W - 40, D * 0.48, 90);
+          if (!min) tryPlace('dresser', 40, D * 0.45, 90);
+          if (full) tryPlace('bench', W * 0.5, D * 0.72, 0);
+        } else if (variant === 1) {
+          // Corner bed + study nook
+          tryPlace('rug_round', W * 0.58, D * 0.58, 0, { color: rugColor }, true);
+          tryPlace('twin_bed', 58, 86, 0, { color: accent });
+          tryPlace('side_table', 124, 38, 0, { name: 'Nightstand' });
+          tryPlace('writing_desk', W * 0.68, 42, 0);
+          tryPlace('office_chair', W * 0.68, 92, 180);
+          if (!min) tryPlace('wardrobe', W - 40, D * 0.55, 90);
+          if (full) tryPlace('beanbag', W * 0.25, D * 0.68, 0, { color: pickColor() });
+        } else {
+          // Offset bed + reading corner
+          tryPlace('rug_large', W * 0.42, D * 0.54, 0, { color: rugColor, w: 2.3, h: 1.6 }, true);
+          tryPlace('queen_bed', W * 0.36, 86, 0, { color: accent });
+          tryPlace('side_table', W * 0.36 + 78, 38, 0, { name: 'Nightstand' });
+          tryPlace('wardrobe', W - 40, D * 0.35, 90);
+          if (!min) {
+            tryPlace('armchair', W - 62, D * 0.66, -135);
+            tryPlace('floor_lamp', W - 36, D * 0.82, 0);
+          }
+          if (full) tryPlace('dresser', 38, D * 0.66, 90);
+        }
+        scatterDecor(['plant_sm', 'plant_lg', 'floor_lamp', 'trash_bin'], decorCount);
       },
       kitchen() {
+        const variant = Math.floor(rng() * 3);
         tryPlace('fridge', 44, 40, 0);
         tryPlace('counter_run', 132, 34, 0);
         tryPlace('stove', 218, 34, 0);
         tryPlace('kitchen_sink', W - 64, 34, 0);
-        if (!min) {
-          tryPlace('kitchen_island', W * 0.5, D * 0.56, 0);
-          tryPlace('bar_stool', W * 0.5 - 32, D * 0.56 + 48, 0);
-          tryPlace('bar_stool', W * 0.5 + 32, D * 0.56 + 48, 0);
+        if (variant === 0) {
+          // Island with bar stools
+          if (!min) {
+            tryPlace('kitchen_island', W * 0.5, D * 0.56, 0);
+            tryPlace('bar_stool', W * 0.5 - 32, D * 0.56 + 48, 0);
+            tryPlace('bar_stool', W * 0.5 + 32, D * 0.56 + 48, 0);
+          }
+        } else if (variant === 1) {
+          // Breakfast round table nook
+          tryPlace('round_table', W * 0.52, D * 0.58, 0, { w: 1.0, h: 1.0 });
+          tryPlace('dining_chair', W * 0.52 - 44, D * 0.58, 90);
+          tryPlace('dining_chair', W * 0.52 + 44, D * 0.58, -90);
+          if (full) tryPlace('microwave', 42, D * 0.56, 90);
+        } else {
+          // L-run + sideboard
+          tryPlace('microwave', 38, D * 0.45, 90);
+          if (!min) tryPlace('sideboard', W - 34, D * 0.55, 90);
         }
-        if (full) tryPlace('trash_bin', 32, D - 40, 0);
+        scatterDecor(['trash_bin', 'plant_sm', 'water_cooler'], min ? 1 : 2);
       },
       bathroom() {
-        tryPlace('bathtub', W * 0.5, 38, 0);
-        tryPlace('toilet', W - 36, D * 0.56, 90);
-        tryPlace('vanity', 46, D * 0.55, 90);
-        tryPlace('rug_runner', W * 0.5, 96, 0, { name: 'Bath Mat' }, true);
-        if (full) tryPlace('laundry_basket', W - 34, 36, 0);
+        const variant = Math.floor(rng() * 2);
+        if (variant === 0) {
+          tryPlace('bathtub', W * 0.5, 38, 0);
+          tryPlace('toilet', W - 36, D * 0.58, 90);
+          tryPlace('vanity', 46, D * 0.55, 90);
+          tryPlace('rug_runner', W * 0.5, 96, 0, { name: 'Bath Mat', color: rugColor }, true);
+        } else {
+          tryPlace('shower', 54, 54, 0);
+          tryPlace('vanity', W * 0.65, 36, 0);
+          tryPlace('toilet', W - 38, D * 0.55, 90);
+          if (!min) tryPlace('washer', 46, D * 0.65, 0);
+          tryPlace('rug_runner', W * 0.48, D * 0.5, 0, { name: 'Bath Mat', color: rugColor }, true);
+        }
+        if (full) tryPlace('laundry_basket', W - 36, 36, 0);
+        scatterDecor(['plant_sm', 'towel_rack', 'trash_bin'], 1);
       },
       dining() {
-        tryPlace('rug_large', W * 0.5, D * 0.48, 0, { w: 2.8, h: 2.0 }, true);
-        tryPlace('dining_table', W * 0.5, D * 0.48, 0);
-        const offsets = min ? [-28, 28] : [-38, 0, 38];
-        offsets.forEach((dx) => {
-          tryPlace('dining_chair', W * 0.5 + dx, D * 0.48 - 48, 0);
-          tryPlace('dining_chair', W * 0.5 + dx, D * 0.48 + 48, 180);
-        });
+        const variant = Math.floor(rng() * 3);
         tryPlace('sideboard', W * 0.5, 32, 0);
-        tryPlace('plant_lg', W - 36, 36, 0);
+        if (variant === 0) {
+          tryPlace('rug_large', W * 0.5, D * 0.5, 0, { w: 2.8, h: 2.0, color: rugColor }, true);
+          tryPlace('dining_table', W * 0.5, D * 0.5, 0);
+          const offsets = min ? [-28, 28] : [-38, 0, 38];
+          offsets.forEach((dx) => {
+            tryPlace('dining_chair', W * 0.5 + dx, D * 0.5 - 48, 0);
+            tryPlace('dining_chair', W * 0.5 + dx, D * 0.5 + 48, 180);
+          });
+        } else if (variant === 1) {
+          tryPlace('rug_round', W * 0.5, D * 0.5, 0, { color: rugColor }, true);
+          tryPlace('round_table', W * 0.5, D * 0.5, 0, { w: 1.35, h: 1.35 });
+          [[0, -56, 0], [0, 56, 180], [-56, 0, 90], [56, 0, -90]].forEach(([dx, dy, r]) => {
+            tryPlace('dining_chair', W * 0.5 + dx, D * 0.5 + dy, r);
+          });
+        } else {
+          tryPlace('dining_table', W * 0.5, D * 0.5, 0, { w: 2.2, h: 0.95 });
+          tryPlace('bench', W * 0.5, D * 0.5 + 52, 0);
+          [-44, 0, 44].forEach((dx) => tryPlace('dining_chair', W * 0.5 + dx, D * 0.5 - 48, 0));
+        }
+        scatterDecor(['plant_lg', 'plant_sm', 'floor_lamp'], decorCount);
       },
       study() {
-        tryPlace('writing_desk', W * 0.5, 42, 0);
-        tryPlace('office_chair', W * 0.5, 92, 180);
-        tryPlace('bookshelf', 32, D * 0.5, 90);
-        if (!min) tryPlace('armchair', W - 48, D * 0.48, -90);
-        tryPlace('plant_sm', W - 34, 34, 0);
-        if (full) tryPlace('filing_cab', W - 34, D - 38, 0);
+        const variant = Math.floor(rng() * 3);
+        tryPlace('bookshelf', 32, D * 0.48, 90);
+        if (variant === 0) {
+          tryPlace('writing_desk', W * 0.5, 42, 0);
+          tryPlace('office_chair', W * 0.5, 92, 180);
+          if (!min) tryPlace('armchair', W - 48, D * 0.5, -90);
+        } else if (variant === 1) {
+          tryPlace('l_desk', W * 0.62, 74, 0);
+          tryPlace('office_chair', W * 0.54, 114, 180);
+          if (!min) tryPlace('filing_cab', W - 36, D * 0.62, 0);
+        } else {
+          tryPlace('writing_desk', W * 0.5, D * 0.36, 0);
+          tryPlace('office_chair', W * 0.5, D * 0.36 - 48, 0);
+          tryPlace('rug_round', W * 0.55, D * 0.68, 0, { color: rugColor }, true);
+          if (!min) tryPlace('beanbag', W * 0.6, D * 0.72, 0, { color: accent });
+        }
+        scatterDecor(['plant_sm', 'plant_lg', 'floor_lamp', 'trash_bin'], decorCount);
       },
       kids() {
-        tryPlace('play_mat', W * 0.5, D * 0.55, 0, {}, true);
-        tryPlace('twin_bed', 52, 78, 0, { color: accent });
-        tryPlace('toy_chest', W * 0.5, 34, 0);
-        tryPlace('cubby', W - 32, D * 0.45, 90);
-        tryPlace('beanbag', W * 0.65 + jitter(20), D * 0.55 + jitter(16), 0);
+        const variant = Math.floor(rng() * 2);
+        tryPlace(chance(0.5) ? 'play_mat' : 'rug_round', W * 0.5, D * 0.56, 0, { color: rugColor }, true);
+        if (variant === 0) {
+          tryPlace(chance(0.45) ? 'bunk_bed' : 'twin_bed', 52, 80, 0, { color: accent });
+          tryPlace('toy_chest', W * 0.52, 34, 0);
+          tryPlace('cubby', W - 32, D * 0.45, 90);
+        } else {
+          tryPlace('crib', 56, 72, 0);
+          tryPlace('rocking_chair', W * 0.72, D * 0.36, -135);
+          tryPlace('toy_chest', W * 0.5, D * 0.78, 0);
+        }
+        tryPlace('beanbag', W * 0.65 + jitter(24), D * 0.55 + jitter(18), 0, { color: pickColor() });
         if (full) tryPlace('easel', W * 0.42, D * 0.72, 0);
+        scatterDecor(['plant_sm', 'floor_lamp', 'trash_bin'], min ? 0 : 2);
       },
       garage() {
-        tryPlace('car', W * 0.42, D * 0.48, 0, { color: accent });
-        tryPlace('workbench', W - 42, D * 0.35, 90);
-        tryPlace('tool_cab', W * 0.8, 34, 0);
-        if (!min) tryPlace('bicycle', 42, D * 0.45, 0);
+        const variant = Math.floor(rng() * 2);
+        if (variant === 0) {
+          tryPlace('car', W * 0.4, D * 0.5, 0, { color: accent });
+          tryPlace('workbench', W - 42, D * 0.34, 90);
+          tryPlace('tool_cab', W * 0.8, 34, 0);
+          if (!min) tryPlace('bicycle', 42, D * 0.45, 0);
+        } else {
+          // Maker workshop
+          tryPlace('workbench', W * 0.32, 42, 0);
+          tryPlace('workbench', W * 0.72, 42, 0);
+          tryPlace('printer3d', W - 44, D * 0.5, 90);
+          tryPlace('tool_cab', 42, D * 0.45, 90);
+          if (!min) tryPlace('bicycle', W * 0.5, D * 0.68, 90);
+        }
+        scatterDecor(['trash_bin', 'fan'], 2);
       },
       classroom() {
         tryPlace('whiteboard', W * 0.5, 22, 0);
-        tryPlace('teacher_desk', W * 0.5, 68, 0);
-        if (state.layoutStyle === 'ushape') {
+        tryPlace('teacher_desk', W * (chance(0.5) ? 0.5 : 0.25), 68, 0);
+        const mode = state.layoutStyle === 'standard'
+          ? pick(['rows', 'ushape', 'pods'])
+          : state.layoutStyle;
+        if (mode === 'ushape') {
           [0.2, 0.2, 0.2, 0.8, 0.8, 0.8].forEach((rx, idx) => {
             const ry = 0.38 + (idx % 3) * 0.16;
             const rot = rx < 0.5 ? 90 : -90;
             tryPlace('student_desk', W * rx, D * ry, rot);
           });
           [0.36, 0.5, 0.64].forEach((rx) => tryPlace('student_desk', W * rx, D * 0.74, 0));
-        } else if (state.layoutStyle === 'pods') {
+        } else if (mode === 'pods') {
           const centers = [[0.28, 0.44], [0.72, 0.44], [0.28, 0.72], [0.72, 0.72]];
           centers.forEach(([cx, cy]) => {
             tryPlace('round_table', W * cx, D * cy, 0, { w: 1.0, h: 1.0 });
@@ -1070,98 +1244,183 @@
           }
         }
         tryPlace('bookshelf', W - 30, D * 0.45, 90);
+        scatterDecor(['plant_sm', 'trash_bin'], 2);
       },
       lab() {
         tryPlace('whiteboard', W * 0.5, 22, 0);
-        tryPlace('lab_bench', W * 0.3, D * 0.38, 0);
-        tryPlace('lab_bench', W * 0.7, D * 0.38, 0);
-        if (!min) {
-          tryPlace('lab_bench', W * 0.3, D * 0.66, 0);
-          tryPlace('lab_bench', W * 0.7, D * 0.66, 0);
+        const variant = Math.floor(rng() * 2);
+        if (variant === 0) {
+          tryPlace('lab_bench', W * 0.3, D * 0.38, 0);
+          tryPlace('lab_bench', W * 0.7, D * 0.38, 0);
+          if (!min) {
+            tryPlace('lab_bench', W * 0.3, D * 0.66, 0);
+            tryPlace('lab_bench', W * 0.7, D * 0.66, 0);
+          }
+        } else {
+          tryPlace('teacher_desk', W * 0.5, 68, 0, { name: 'Demo Bench' });
+          tryPlace('lab_bench', W * 0.5, D * 0.48, 0);
+          tryPlace('lab_bench', W * 0.25, D * 0.7, 90);
+          tryPlace('lab_bench', W * 0.75, D * 0.7, 90);
         }
+        scatterDecor(['trash_bin', 'water_cooler'], 2);
       },
       library() {
-        tryPlace('bookshelf', 40, D * 0.35, 90);
-        tryPlace('bookshelf', 40, D * 0.65, 90);
-        tryPlace('bookshelf', W - 40, D * 0.35, 90);
-        tryPlace('bookshelf', W - 40, D * 0.65, 90);
-        tryPlace('dining_table', W * 0.5, D * 0.45, 0, { name: 'Reading Table' });
-        tryPlace('dining_chair', W * 0.5 - 32, D * 0.45 - 48, 0);
-        tryPlace('dining_chair', W * 0.5 + 32, D * 0.45 - 48, 0);
-        tryPlace('rug_round', W * 0.5, D * 0.75, 0, {}, true);
+        const variant = Math.floor(rng() * 2);
+        tryPlace('bookshelf', 40, D * 0.32, 90);
+        tryPlace('bookshelf', 40, D * 0.62, 90);
+        tryPlace('bookshelf', W - 40, D * 0.32, 90);
+        tryPlace('bookshelf', W - 40, D * 0.62, 90);
+        if (variant === 0) {
+          tryPlace('dining_table', W * 0.5, D * 0.44, 0, { name: 'Reading Table' });
+          tryPlace('dining_chair', W * 0.5 - 32, D * 0.44 - 48, 0);
+          tryPlace('dining_chair', W * 0.5 + 32, D * 0.44 - 48, 0);
+          tryPlace('rug_round', W * 0.5, D * 0.74, 0, { color: rugColor }, true);
+          tryPlace('beanbag', W * 0.5, D * 0.74, 0, { color: accent });
+        } else {
+          tryPlace('round_table', W * 0.35, D * 0.5, 0);
+          tryPlace('round_table', W * 0.65, D * 0.5, 0);
+          tryPlace('armchair', W * 0.35, D * 0.68, 180);
+          tryPlace('armchair', W * 0.65, D * 0.68, 180);
+        }
+        scatterDecor(['plant_lg', 'floor_lamp'], 2);
       },
       music() {
-        tryPlace('piano', W * 0.5, 40, 0);
-        tryPlace('drums', W * 0.75, D * 0.52, 0);
-        tryPlace('easel', W * 0.25, D * 0.48, 0);
-        tryPlace('amp', W * 0.25, 42, 0);
-        tryPlace('rug_large', W * 0.5, D * 0.55, 0, { color: accent }, true);
+        tryPlace('rug_large', W * 0.5, D * 0.55, 0, { color: rugColor }, true);
+        if (chance(0.5)) {
+          tryPlace('piano', W * 0.5, 42, 0);
+          tryPlace('drums', W * 0.75, D * 0.52, 0);
+          tryPlace('easel', W * 0.25, D * 0.5, 0);
+          tryPlace('amp', W * 0.25, 44, 0);
+        } else {
+          tryPlace('drums', W * 0.5, D * 0.38, 0);
+          tryPlace('piano', 42, D * 0.55, 90);
+          tryPlace('amp', W * 0.76, 44, 0);
+          tryPlace('acoustic_panel', W * 0.5, 16, 0);
+          tryPlace('sofa3', W * 0.55, D * 0.76, 0, { color: accent });
+        }
+        scatterDecor(['plant_sm', 'floor_lamp'], 2);
       },
       office() {
-        const count = min ? 2 : full ? 4 : 3;
-        const step = (W - 160) / Math.max(1, count - 1);
-        for (let i = 0; i < count; i++) {
-          const x = count === 1 ? W * 0.5 : 80 + i * step;
-          tryPlace('writing_desk', x, 92, 0);
-          tryPlace('office_chair', x, 140, 180);
+        const variant = Math.floor(rng() * 2);
+        if (variant === 0) {
+          const count = min ? 2 : full ? 4 : 3;
+          const step = (W - 160) / Math.max(1, count - 1);
+          for (let i = 0; i < count; i++) {
+            const x = count === 1 ? W * 0.5 : 80 + i * step;
+            tryPlace('writing_desk', x, 92, 0);
+            tryPlace('office_chair', x, 140, 180);
+          }
+        } else {
+          tryPlace('l_desk', W * 0.28, 110, 0);
+          tryPlace('office_chair', W * 0.28, 156, 180);
+          tryPlace('l_desk', W * 0.72, 110, 0);
+          tryPlace('office_chair', W * 0.72, 156, 180);
+          tryPlace('sofa3', W * 0.5, D * 0.72, 0, { color: accent });
         }
         tryPlace('filing_cab', W - 36, 40, 0);
-        tryPlace('water_cooler', 36, 36, 0);
-        tryPlace('plant_lg', W - 36, D - 36, 0);
+        scatterDecor(['water_cooler', 'plant_lg', 'trash_bin'], 2);
       },
       conference() {
         tryPlace('proj_screen', W * 0.5, 22, 0);
-        tryPlace('conference_table', W * 0.5, D * 0.5, 0);
-        [-72, -24, 24, 72].forEach((dx) => {
-          tryPlace('office_chair', W * 0.5 + dx, D * 0.5 - 56, 0);
-          tryPlace('office_chair', W * 0.5 + dx, D * 0.5 + 56, 180);
-        });
+        if (chance(0.65)) {
+          tryPlace('conference_table', W * 0.5, D * 0.5, 0);
+          [-72, -24, 24, 72].forEach((dx) => {
+            tryPlace('office_chair', W * 0.5 + dx, D * 0.5 - 56, 0);
+            tryPlace('office_chair', W * 0.5 + dx, D * 0.5 + 56, 180);
+          });
+        } else {
+          tryPlace('round_table', W * 0.32, D * 0.52, 0);
+          tryPlace('round_table', W * 0.68, D * 0.52, 0);
+          [0.32, 0.68].forEach((rx) => {
+            tryPlace('office_chair', W * rx, D * 0.52 - 50, 0);
+            tryPlace('office_chair', W * rx, D * 0.52 + 50, 180);
+          });
+        }
+        scatterDecor(['plant_lg', 'water_cooler'], 2);
       },
       cafe() {
         tryPlace('reception', W * 0.5, 44, 0, { name: 'Cafe Counter' });
         tryPlace('espresso', W * 0.5 - 32, 42, 0);
-        [[0.22, 0.52], [0.5, 0.54], [0.78, 0.52]].forEach(([rx, ry]) => {
-          tryPlace('round_table', W * rx, D * ry + jitter(16), 0, { w: 0.9, h: 0.9 });
-          tryPlace('dining_chair', W * rx - 42, D * ry, 90);
-          tryPlace('dining_chair', W * rx + 42, D * ry, -90);
-        });
-        tryPlace('plant_lg', W - 36, 36, 0);
+        if (chance(0.55)) {
+          [[0.22, 0.52], [0.5, 0.56], [0.78, 0.52]].forEach(([rx, ry]) => {
+            tryPlace('round_table', W * rx, D * ry + jitter(18), 0, { w: 0.9, h: 0.9 });
+            tryPlace('dining_chair', W * rx - 42, D * ry, 90);
+            tryPlace('dining_chair', W * rx + 42, D * ry, -90);
+          });
+        } else {
+          tryPlace('booth_seat', 46, D * 0.48, 90);
+          tryPlace('booth_seat', W - 46, D * 0.48, -90);
+          tryPlace('sofa3', W * 0.5, D * 0.68, 0, { color: accent });
+          tryPlace('coffee_table', W * 0.5, D * 0.52, 0);
+        }
+        scatterDecor(['plant_lg', 'plant_sm', 'display_case'], 2);
       },
       retail() {
         tryPlace('reception', W * 0.5, D * 0.72, 0, { name: 'Checkout Counter' });
         tryPlace('clothing_rack', W * 0.25, 64, 0);
         tryPlace('clothing_rack', W * 0.75, 64, 0);
-        tryPlace('mannequin', W * 0.22, D * 0.52, 0);
-        tryPlace('mannequin', W * 0.78, D * 0.52, 0);
+        if (chance(0.5)) {
+          tryPlace('mannequin', W * 0.22, D * 0.52, 0);
+          tryPlace('mannequin', W * 0.78, D * 0.52, 0);
+        } else {
+          tryPlace('round_table', W * 0.5, D * 0.46, 0, { name: 'Display Table' });
+        }
         tryPlace('mirror', W - 20, D * 0.5, 90);
+        scatterDecor(['plant_lg', 'bench'], 1);
       },
       gym() {
-        tryPlace('treadmill', 56, 84, 0);
-        tryPlace('treadmill', 124, 84, 0);
-        tryPlace('weight_bench', W * 0.62, 86, 0);
-        tryPlace('dumbbell_rack', W * 0.85, 42, 0);
-        tryPlace('yoga_mat', W * 0.48, D * 0.62, 0, { color: accent }, true);
-        tryPlace('yoga_mat', W * 0.65, D * 0.62, 0, {}, true);
+        if (chance(0.5)) {
+          tryPlace('treadmill', 56, 84, 0);
+          tryPlace('treadmill', 124, 84, 0);
+          tryPlace('weight_bench', W * 0.62, 86, 0);
+          tryPlace('dumbbell_rack', W * 0.85, 42, 0);
+        } else {
+          tryPlace('weight_bench', W * 0.28, 90, 0);
+          tryPlace('weight_bench', W * 0.58, 90, 0);
+          tryPlace('dumbbell_rack', W * 0.5, 38, 0);
+          tryPlace('treadmill', W - 64, D * 0.48, 0);
+        }
+        tryPlace('yoga_mat', W * 0.48, D * 0.66, 0, { color: accent }, true);
+        tryPlace('yoga_mat', W * 0.66, D * 0.66, 0, { color: pickColor() }, true);
+        scatterDecor(['water_cooler', 'fan'], 2);
       },
       clinic() {
-        tryPlace('exam_bed', W * 0.5, 84, 0);
-        tryPlace('med_cart', W * 0.5 + 64, 62, 0);
-        tryPlace('writing_desk', 52, D * 0.62, 0, { name: 'Doctor Desk', w: 1.1, h: 0.6 });
-        tryPlace('office_chair', 52, D * 0.62 + 44, 180);
+        tryPlace('exam_bed', W * 0.52, 84, 0);
+        tryPlace('med_cart', W * 0.52 + 68, 62, 0);
+        tryPlace('writing_desk', 56, D * 0.62, 0, { name: 'Doctor Desk', w: 1.1, h: 0.6 });
+        tryPlace('office_chair', 56, D * 0.62 + 44, 180);
+        if (!min) tryPlace('armchair', W - 52, D * 0.64, -90, { name: 'Patient Chair' });
+        scatterDecor(['plant_sm', 'trash_bin', 'water_cooler'], 1);
       },
       studio_apt() {
-        tryPlace('twin_bed', 52, 82, 0, { color: accent });
-        tryPlace('sofa3', W * 0.68, D * 0.45, 0);
-        tryPlace('coffee_table', W * 0.68, D * 0.62, 0);
         tryPlace('counter_run', W * 0.5, 34, 0);
         tryPlace('fridge', W - 40, 38, 0);
+        if (chance(0.5)) {
+          tryPlace('twin_bed', 52, 82, 0, { color: accent });
+          tryPlace('sofa3', W * 0.68, D * 0.48, 0);
+          tryPlace('coffee_table', W * 0.68, D * 0.66, 0);
+        } else {
+          tryPlace('partition', W * 0.42, D * 0.52, 90);
+          tryPlace('queen_bed', W * 0.22, D * 0.62, 0, { color: accent });
+          tryPlace('sofa3', W * 0.72, D * 0.56, 0);
+          tryPlace('rug_round', W * 0.72, D * 0.62, 0, { color: rugColor }, true);
+        }
+        scatterDecor(['plant_sm', 'floor_lamp'], 2);
       },
       gaming() {
-        tryPlace('gaming_desk', W * 0.5, 46, 0);
-        tryPlace('office_chair', W * 0.5, 96, 180);
-        tryPlace('arcade', W - 42, 46, 0);
         tryPlace('acoustic_panel', W * 0.5, 16, 0);
-        tryPlace('beanbag', 52, D * 0.6, 0, { color: accent });
+        if (chance(0.55)) {
+          tryPlace('gaming_desk', W * 0.5, 46, 0);
+          tryPlace('office_chair', W * 0.5, 96, 180);
+          tryPlace('arcade', W - 42, 46, 0);
+        } else {
+          tryPlace('gaming_desk', W * 0.3, 46, 0);
+          tryPlace('office_chair', W * 0.3, 96, 180);
+          tryPlace('gaming_desk', W * 0.7, 46, 0);
+          tryPlace('office_chair', W * 0.7, 96, 180);
+        }
+        tryPlace('beanbag', 54, D * 0.62, 0, { color: accent });
+        scatterDecor(['plant_sm', 'floor_lamp', 'fan'], 2);
       },
       blank() {},
     };
@@ -1170,13 +1429,28 @@
     if (recipe) {
       recipe();
     } else {
-      tryPlace('rug_large', W * 0.5, D * 0.52, 0, { color: accent }, true);
-      tryPlace('reception', W * 0.5, 48, 0);
-      tryPlace('round_table', W * 0.5, D * 0.55, 0);
-      tryPlace('dining_chair', W * 0.5 - 50, D * 0.55, 90);
-      tryPlace('dining_chair', W * 0.5 + 50, D * 0.55, -90);
-      tryPlace('bookshelf', 36, D * 0.45, 90);
-      tryPlace('plant_lg', W - 36, 36, 0);
+      // Varied procedural fallback for custom room prompts
+      const archetype = Math.floor(rng() * 3);
+      tryPlace('rug_large', W * 0.5, D * 0.52, 0, { color: rugColor }, true);
+      if (archetype === 0) {
+        tryPlace('reception', W * 0.5, 48, 0);
+        tryPlace('round_table', W * 0.5, D * 0.55, 0);
+        tryPlace('dining_chair', W * 0.5 - 50, D * 0.55, 90);
+        tryPlace('dining_chair', W * 0.5 + 50, D * 0.55, -90);
+        tryPlace('bookshelf', 36, D * 0.45, 90);
+      } else if (archetype === 1) {
+        tryPlace('sofa3', W * 0.5, D * 0.62, 0, { color: accent });
+        tryPlace('coffee_table', W * 0.5, D * 0.44, 0);
+        tryPlace('armchair', W * 0.22, D * 0.45, 90);
+        tryPlace('bookshelf', W - 36, D * 0.45, 90);
+      } else {
+        tryPlace('conference_table', W * 0.5, D * 0.5, 0);
+        [-48, 0, 48].forEach((dx) => {
+          tryPlace('dining_chair', W * 0.5 + dx, D * 0.5 - 52, 0);
+          tryPlace('dining_chair', W * 0.5 + dx, D * 0.5 + 52, 180);
+        });
+      }
+      scatterDecor(['plant_lg', 'plant_sm', 'floor_lamp'], 2);
     }
 
     if (customTitle) state.roomTitle = customTitle;
