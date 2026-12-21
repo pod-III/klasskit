@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en" class="kk-app">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Detective Stories — Free ESL Classroom Game | KlassKit</title>
+  <meta name="description" content="Read a surprising short mystery aloud, then guide students to solve it using Yes/No questions, progressive clues, live stamps, team scoring. Free on KlassKit.">
+  <link rel="canonical" href="https://klasskit.fun/apps/games/detective-stories/index.html">
+  <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
+  <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+
+  <!-- Pre-paint dark mode, 10-theme palette, and Hub iframe sync -->
+  <script src="../../../js/theme-init.js"></script>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Precompiled Tailwind & Shared KlassKit Styles -->
+  <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
+  <link rel="stylesheet" href="../../../css/base.css" />
+  <link rel="stylesheet" href="../../../css/components.css" />
+  <link rel="stylesheet" href="./style.css" />
+
+  <!-- Auth, Icons & Shared Components -->
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+  <script defer src="/supabase.js"></script>
+  <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+  <script defer src="../../../components/input-modal.js"></script>
+  <script defer src="../../../components/modal-toast.js"></script>
+  <script defer src="../../../components/theme-picker.js"></script>
+  <script defer src="../../../components/sets-library.js"></script>
+  <script defer src="../../../components/bulk-import-modal.js"></script>
+  <script defer src="../../../components/student-view.js"></script>
+  <script defer src="./cases.js"></script>
+  <script defer src="./script.js"></script>
+  <script defer src="/js/analytics.js"></script>
+</head>
+<body class="opacity-0 transition-opacity duration-200">
+  <div class="ds-shell">
+    <!-- =================================================================
+         COMPACT STICKY HEADER (58px)
+         ================================================================= -->
+    <header class="ds-header sticky top-0 z-40 px-3 lg:px-4 flex items-center justify-between gap-2">
+      <!-- Brand -->
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-9 h-9 kk-logo-tile p-1 flex items-center justify-center shrink-0" title="KlassKit">
+          <svg class="kk-logo-svg" viewBox="0 0 100 100" role="img" aria-label="KlassKit Logo">
+            <g transform="translate(2.8 2.8)" fill="var(--logo-shadow)" stroke="var(--logo-shadow)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+              <rect x="9" y="4.5" width="26" height="89.5" rx="4.2"/>
+              <path d="M52.3 41.7 L83 72.4 L89.04 94 L67.44 87.96 L36.74 57.26 Z"/>
+              <path d="M24 52.94 L69.22 7.72 A11 11 0 0 1 84.78 23.28 L24 84.06 Z"/>
+            </g>
+            <g stroke-linejoin="round" stroke-linecap="round">
+              <path d="M52.3 41.7 L83 72.4 L67.44 87.96 L36.74 57.26 Z" fill="var(--logo-pencil-lower)" stroke="var(--logo-stroke)" stroke-width="3"/>
+              <path d="M53.73 57.27 L74.23 77.77 L76.71 75.29 L56.21 54.79 Z" fill="var(--logo-stripe)"/>
+              <path d="M83 72.4 L89.04 94 L67.44 87.96 Z" fill="var(--logo-wood)"/>
+              <path d="M86.75 85.79 L89.04 94 L80.84 91.7 Z" fill="var(--logo-tip, var(--logo-stroke))"/>
+              <path d="M83 72.4 L89.04 94 L67.44 87.96 Z" fill="none" stroke="var(--logo-stroke)" stroke-width="3"/>
+              <path d="M24 52.94 L65.83 11.12 L81.38 26.67 L24 84.06 Z" fill="var(--logo-pencil)" stroke="var(--logo-stroke)" stroke-width="3"/>
+              <path d="M35.07 51.07 L68.82 17.32 L71.3 19.79 L37.55 53.54 Z" fill="var(--logo-stripe)"/>
+              <path d="M65.83 11.12 L69.22 7.72 A11 11 0 0 1 84.78 23.28 L81.38 26.67 Z" fill="var(--logo-eraser)" stroke="var(--logo-stroke)" stroke-width="3"/>
+              <rect x="9" y="4.5" width="26" height="89.5" rx="4.2" fill="var(--logo-ruler)" stroke="var(--logo-stroke)" stroke-width="3"/>
+              <path d="M9 13 H19.2 M9 22.05 H14.8 M9 31.1 H19.2 M9 40.15 H14.8 M9 49.2 H19.2 M9 58.25 H14.8 M9 67.3 H19.2 M9 76.35 H14.8 M9 85.4 H19.2" stroke="var(--logo-stroke)" stroke-width="3" fill="none"/>
+            </g>
+          </svg>
+        </div>
+        <div class="w-8 h-8 rounded-lg kk-fill-blue border-2 border-line shadow-hard-xs flex items-center justify-center shrink-0 hidden sm:flex">
+          <i data-lucide="search" class="w-4 h-4"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="font-display font-bold uppercase text-sm sm:text-base lg:text-lg leading-none tracking-wide truncate text-ink">
+            Detective Stories
+          </div>
+          <div id="header-subtitle" class="font-mono text-[10px] font-bold uppercase tracking-wider truncate text-ink-muted">
+            Yes/No Mystery Game
+          </div>
+        </div>
+      </div>
+
+      <!-- Center: 3 Clean Mode Tabs (Host Only) -->
+      <nav id="desktop-tabs" class="host-only hidden md:flex items-center gap-1 ds-tab-wrap" aria-label="Activity Modes">
+        <button type="button" data-tab="host" class="ds-tab-btn">
+          <i data-lucide="presentation" class="w-4 h-4"></i>
+          <span>Class Host</span>
+        </button>
+        <button type="button" data-tab="ai" class="ds-tab-btn">
+          <i data-lucide="cpu" class="w-4 h-4"></i>
+          <span>Solo Practice</span>
+        </button>
+        <button type="button" data-tab="library" class="ds-tab-btn">
+          <i data-lucide="library" class="w-4 h-4"></i>
+          <span>Case Library</span>
+        </button>
+      </nav>
+
+      <!-- Right: Compact Classroom Utilities -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <!-- Timer Widget -->
+        <div class="hidden sm:flex items-center gap-1 px-2 py-1 rounded-xl bg-surface-muted border-2 border-line">
+          <i data-lucide="timer" class="w-3.5 h-3.5 text-ink shrink-0"></i>
+          <select id="timer-select" aria-label="Timer length" class="host-only bg-transparent font-mono text-xs font-bold text-ink outline-none cursor-pointer">
+            <option value="0">Off</option>
+            <option value="180">3m</option>
+            <option value="300" selected>5m</option>
+            <option value="480">8m</option>
+            <option value="600">10m</option>
+          </select>
+          <span id="timer-display" class="font-mono text-xs font-bold px-1.5 py-0.5 rounded-lg bg-card text-ink border border-line">05:00</span>
+          <button type="button" id="timer-toggle" class="host-only p-1 rounded-md text-ink hover:opacity-75" title="Start or pause timer" aria-label="Start or pause timer">
+            <i data-lucide="play" class="w-3.5 h-3.5"></i>
+          </button>
+          <button type="button" id="timer-reset" class="host-only p-1 rounded-md text-ink hover:opacity-75" title="Reset timer" aria-label="Reset timer">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <!-- Audio Toggle -->
+        <button type="button" id="sfx-toggle" class="host-only ds-btn-sm kk-fill-card w-8 h-8" title="Toggle sound effects" aria-label="Toggle sound effects">
+          <i data-lucide="volume-2" class="w-4 h-4"></i>
+        </button>
+
+        <!-- Fullscreen Toggle -->
+        <button type="button" id="fullscreen-btn" class="hidden sm:inline-flex ds-btn-sm kk-fill-card w-8 h-8" title="Fullscreen (F)" aria-label="Toggle fullscreen">
+          <i data-lucide="maximize-2" class="w-4 h-4"></i>
+        </button>
+
+        <!-- Student View Broadcast -->
+        <button type="button" data-kk-sv-broadcast data-app-id="detective-stories" data-app-title="Detective Stories"
+                class="host-only ds-btn-sm kk-fill-card px-2.5 h-8 text-xs uppercase"
+                title="Open spoiler-free Student View on projector" aria-label="Broadcast to Student View">
+          <i data-lucide="cast" class="w-3.5 h-3.5"></i>
+          <span class="hidden xl:inline">Broadcast</span>
+        </button>
+
+        <!-- New Case -->
+        <button type="button" id="new-case-btn" class="host-only ds-btn-sm kk-fill-orange px-2.5 h-8 text-xs uppercase">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">New Case</span>
+        </button>
+
+        <!-- Shared 10-Theme Picker + Dark/Light -->
+        <div class="host-only" data-kk-theme-picker data-align="right"></div>
+      </div>
+    </header>
+
+    <!-- Mobile Mode Tabs -->
+    <nav id="mobile-tabs" class="host-only flex md:hidden items-center justify-center gap-1.5 px-3 py-2 bg-surface-muted border-b-2 border-line" aria-label="Activity Modes Mobile">
+      <button type="button" data-tab="host" class="ds-tab-btn flex-1">
+        <i data-lucide="presentation" class="w-3.5 h-3.5"></i> Host
+      </button>
+      <button type="button" data-tab="ai" class="ds-tab-btn flex-1">
+        <i data-lucide="cpu" class="w-3.5 h-3.5"></i> Solo
+      </button>
+      <button type="button" data-tab="library" class="ds-tab-btn flex-1">
+        <i data-lucide="library" class="w-3.5 h-3.5"></i> Cases
+      </button>
+    </nav>
+
+    <!-- Main Dynamic Workspace -->
+    <main id="workspace" class="ds-workspace p-3 lg:p-3.5"></main>
+  </div>
+
+  <!-- Verdict Stamp Flash Overlay -->
+  <div id="stamp-flash" class="stamp-flash" aria-hidden="true">
+    <div id="stamp-flash-pill" class="stamp-flash-pill stamp-yes">YES</div>
+  </div>
+
+  <!-- Confetti Layer -->
+  <div id="confetti-layer" class="confetti-layer" aria-hidden="true"></div>
+
+  <!-- Shared Modal Root -->
+  <div id="modal-root" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 lg:p-6 ds-modal-backdrop" role="dialog" aria-modal="true">
+    <div id="modal-content" class="ds-card w-full max-w-2xl max-h-[90dvh] overflow-y-auto pane-scroll p-4 sm:p-5 ds-pop"></div>
+  </div>
+
+  <!-- Case Packs Library Slot (used by KlassKitSets) -->
+  <div id="sets-library-slot" class="hidden"></div>
+
+  <script>
+    window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        if (typeof window.requireAuth === 'function') {
+          await window.requireAuth();
+        }
+      } finally {
+        document.body.classList.remove('opacity-0');
+        if (window.lucide) lucide.createIcons();
+      }
+    });
+  </script>
+</body>
+</html>

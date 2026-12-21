@@ -1,0 +1,422 @@
+/* ============================================================================
+   DETECTIVE STORIES — SOFT BRUTALISM & 10-THEME SEMANTIC STYLES
+   Zero hardcoded palette colors; powered exclusively by KlassKit CSS tokens.
+   ============================================================================ */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: 'Nunito', sans-serif;
+  background-image:
+    linear-gradient(to right, var(--grid-color) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-color) 1px, transparent 1px);
+  background-size: 32px 32px;
+  overflow-x: hidden;
+}
+
+/* ---------- 1366x768 Desktop / Chromebook Viewport Lock ---------- */
+.ds-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+
+.ds-header {
+  height: 58px;
+  flex: 0 0 58px;
+  background: var(--surface-glass, var(--bg-secondary));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 3px solid var(--border-ink);
+}
+
+.ds-workspace {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  width: 100%;
+  max-width: 1480px;
+  margin: 0 auto;
+}
+
+@media (max-width: 1023px) {
+  .ds-shell {
+    height: auto;
+    max-height: none;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+  .ds-workspace {
+    overflow: visible;
+  }
+}
+
+/* ---------- Brand Logo Tile ---------- */
+.kk-logo-tile {
+  background: var(--logo-bg);
+  border: 2.5px solid var(--border-ink);
+  border-radius: 12px;
+  box-shadow: 2px 3px 0 var(--shadow-color);
+}
+.kk-logo-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* ---------- Soft Brutalism Surfaces ---------- */
+.ds-card {
+  background: var(--bg-surface);
+  border: 3px solid var(--border-ink);
+  border-radius: 18px;
+  box-shadow: 5px 5px 0 var(--shadow-color);
+}
+
+.ds-card-sm {
+  background: var(--bg-surface);
+  border: 2.5px solid var(--border-ink);
+  border-radius: 14px;
+  box-shadow: 3px 3px 0 var(--shadow-color);
+}
+
+.ds-surface {
+  background: var(--bg-tertiary);
+  border: 2px solid var(--border-ink);
+  border-radius: 14px;
+}
+
+.ds-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 2px solid var(--border-ink);
+  border-radius: 9999px;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  font-size: 0.7rem;
+  line-height: 1;
+  padding: 4px 9px;
+  white-space: nowrap;
+}
+
+/* ---------- Buttons ---------- */
+.ds-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 2.5px solid var(--border-ink);
+  border-radius: 12px;
+  box-shadow: 3px 3px 0 var(--shadow-color);
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, opacity 0.12s ease;
+}
+
+.ds-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 4px 5px 0 var(--shadow-color);
+}
+
+.ds-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 var(--shadow-color);
+}
+
+.ds-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: 1px 1px 0 var(--shadow-color);
+}
+
+.ds-btn:focus-visible {
+  outline: 3px solid var(--color-blue);
+  outline-offset: 2px;
+}
+
+.ds-btn-sm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 2px solid var(--border-ink);
+  border-radius: 10px;
+  box-shadow: 2px 2px 0 var(--shadow-color);
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, opacity 0.12s ease;
+}
+
+.ds-btn-sm:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 3px 3px 0 var(--shadow-color);
+}
+
+.ds-btn-sm:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 var(--shadow-color);
+}
+
+.ds-btn-sm:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ---------- Inputs ---------- */
+.ds-input {
+  width: 100%;
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  border: 2.5px solid var(--border-ink);
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 700;
+  outline: none;
+  transition: box-shadow 0.12s ease, border-color 0.12s ease;
+}
+
+.ds-input:focus {
+  border-color: var(--color-blue);
+  box-shadow: 3px 3px 0 var(--color-blue);
+}
+
+.ds-input::placeholder {
+  color: var(--ink-muted);
+  opacity: 0.78;
+}
+
+/* ---------- Semantic Accent & Verdict Stamps ---------- */
+.kk-fill-blue { background: var(--color-blue); color: var(--on-blue); }
+.kk-fill-green { background: var(--color-green); color: var(--on-green); }
+.kk-fill-pink { background: var(--color-pink); color: var(--on-pink); }
+.kk-fill-orange { background: var(--color-orange); color: var(--on-orange); }
+.kk-fill-card { background: var(--bg-surface); color: var(--ink-primary); }
+.kk-fill-muted { background: var(--bg-tertiary); color: var(--ink-primary); }
+
+.stamp-yes { background: var(--color-green); color: var(--on-green); }
+.stamp-no { background: var(--color-pink); color: var(--on-pink); }
+.stamp-irrelevant { background: var(--color-orange); color: var(--on-orange); }
+.stamp-solved { background: var(--color-blue); color: var(--on-blue); }
+
+/* ---------- Projector-Readable Premise Typography ---------- */
+.ds-premise-text {
+  font-size: clamp(1.05rem, 1.4vw + 0.55rem, 1.42rem);
+  line-height: 1.5;
+  font-weight: 800;
+}
+
+.ds-player-premise {
+  font-size: clamp(1.35rem, 2.2vw + 0.65rem, 2.25rem);
+  line-height: 1.42;
+  font-weight: 800;
+}
+
+/* ---------- Mode Switcher Tabs ---------- */
+.ds-tab-wrap {
+  background: var(--bg-tertiary);
+  border: 2.5px solid var(--border-ink);
+  border-radius: 14px;
+  padding: 3px;
+}
+
+.ds-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 2px solid transparent;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--ink-primary);
+  background: transparent;
+  cursor: pointer;
+  transition: transform 0.1s ease, background-color 0.14s ease, box-shadow 0.12s ease;
+  white-space: nowrap;
+}
+
+.ds-tab-btn:hover:not(.active) {
+  background: var(--bg-surface);
+}
+
+.ds-tab-btn.active {
+  background: var(--color-blue);
+  color: var(--on-blue);
+  border-color: var(--border-ink);
+  box-shadow: 2px 2px 0 var(--shadow-color);
+}
+
+/* ---------- Striped Answer Curtain ---------- */
+.ds-curtain {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--bg-tertiary),
+    var(--bg-tertiary) 11px,
+    var(--bg-surface) 11px,
+    var(--bg-surface) 22px
+  );
+  border: 3px dashed var(--border-ink);
+  border-radius: 14px;
+}
+
+/* ---------- Team Active Card ---------- */
+.ds-team-card {
+  background: var(--bg-surface);
+  border: 2.5px solid var(--border-ink);
+  border-radius: 12px;
+  box-shadow: 2px 2px 0 var(--shadow-color);
+  transition: box-shadow 0.15s ease, transform 0.15s ease, background-color 0.15s ease;
+}
+
+.ds-team-card.is-turn {
+  background: var(--bg-tertiary);
+  box-shadow: 4px 4px 0 var(--color-blue);
+  transform: translate(-1px, -1px);
+}
+
+/* ---------- Subtle Scrollbars ---------- */
+.pane-scroll::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+.pane-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.pane-scroll::-webkit-scrollbar-thumb {
+  background: var(--border-secondary);
+  border-radius: 9999px;
+}
+.pane-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--ink-muted);
+}
+
+/* ---------- Modal Overlay ---------- */
+.ds-modal-backdrop {
+  background: var(--backdrop-bg, rgba(12, 19, 36, 0.58));
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+/* ---------- Verdict Stamp Flash Overlay ---------- */
+.stamp-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.stamp-flash.is-showing {
+  animation: stampFlash 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.stamp-flash-pill {
+  padding: 18px 42px;
+  border: 5px solid var(--border-ink);
+  border-radius: 24px;
+  box-shadow: 10px 10px 0 var(--shadow-color);
+  font-family: 'Fredoka', sans-serif;
+  font-size: clamp(2.2rem, 6vw, 4.2rem);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: rotate(-6deg);
+}
+
+@keyframes stampFlash {
+  0% { opacity: 0; transform: scale(1.35); }
+  18% { opacity: 1; transform: scale(0.96); }
+  30% { opacity: 1; transform: scale(1); }
+  75% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.06); }
+}
+
+/* ---------- Confetti Burst (Pure CSS, Zero Deps) ---------- */
+.confetti-layer {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 94;
+}
+
+.confetti-piece {
+  position: absolute;
+  top: -16px;
+  width: 11px;
+  height: 16px;
+  border: 2px solid var(--border-ink);
+  border-radius: 3px;
+  animation: confettiFall var(--dur, 1.8s) cubic-bezier(0.2, 0.7, 0.4, 1) var(--delay, 0s) forwards;
+}
+
+@keyframes confettiFall {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--drift, 40px), 105vh, 0) rotate(var(--spin, 540deg));
+    opacity: 0;
+  }
+}
+
+/* ---------- Pop Animation ---------- */
+@keyframes dsPop {
+  0% { transform: scale(0.95); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.ds-pop {
+  animation: dsPop 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------- Compact Line Clamp ---------- */
+.line-clamp-3 {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ---------- Student View (?player) Clean Stage ---------- */
+.player-mode .host-only,
+.player-mode [data-kk-sv-broadcast] {
+  display: none !important;
+}
+
+.player-mode .ds-header {
+  height: 52px;
+  flex-basis: 52px;
+}
+
+/* ---------- Focus Board Mode (Hides Right Pane on Desktop) ---------- */
+.is-focus-board .ds-host-side {
+  display: none !important;
+}
+.is-focus-board .ds-host-main {
+  grid-column: span 12 / span 12 !important;
+}

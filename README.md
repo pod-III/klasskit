@@ -18,7 +18,7 @@ KlassKit is a curated, **no-build ecosystem of 92 active interactive tools, prin
 - [🛡️ Operating Modes: Sandbox vs. Cloud & Storage Isolation](#️-operating-modes-sandbox-vs-cloud--storage-isolation)
 - [🎨 Design System: Soft Brutalism & 10-Theme Engine](#-design-system-soft-brutalism--10-theme-engine)
 - [🏗️ System Architecture & Core Subsystems](#️-system-architecture--core-subsystems)
-- [🧩 The KlassKit Library (92 Active Modules)](#-the-klasskit-library)
+- [🧩 The KlassKit Library (93 Active Modules)](#-the-klasskit-library)
 - [🛡️ Admin Panel](#️-admin-panel)
 - [📁 Repository Structure](#-repository-structure)
 - [🤖 Developer Reference](./docs/DEVELOPMENT.md)
@@ -201,7 +201,7 @@ Following [`ref/broadcast_channel_pattern.md`](./ref/broadcast_channel_pattern.m
 
 ## 🧩 The KlassKit Library
 
-The catalog in `games.json` organizes **92 active modules** into five core zones, plus **6 Work in Progress** modules:
+The catalog in `games.json` organizes **93 active modules** into five core zones, plus **6 Work in Progress** modules:
 
 <!-- BEGIN GENERATED LIBRARY: npm run docs:build -->
 
@@ -269,7 +269,7 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 | **Happy House** | `happy-house` · [`apps/tools/happy-house/`](./apps/tools/happy-house/index.html) | Positive Classroom Community Mood Tracker |
 | **Media Deck** | `media-deck` · [`apps/tools/media-deck/`](./apps/tools/media-deck/index.html) | Instant Multi-Media Classroom Slide Deck |
 
-### 🎮 Classroom Games (35)
+### 🎮 Classroom Games (36)
 
 *High-engagement battles, team challenges, and language games.*
 
@@ -310,6 +310,7 @@ The catalog in `games.json` organizes **92 active modules** into five core zones
 | **Word Animator** `?player` | `wordanimator` · [`apps/games/wordanimator/`](./apps/games/wordanimator/index.html) | Animated Flash Word Display Game |
 | **Word Rush** `?player` | `word-rush` · [`apps/games/word-rush/`](./apps/games/word-rush/index.html) | High-Speed Countdown Vocabulary Race |
 | **Word Sort** `?player` | `word-sort` · [`apps/games/word-sort/`](./apps/games/word-sort/index.html) | Strategic Category Sorting Team Battle |
+| **Detective Stories** `?player` | `detective-stories` · [`apps/games/detective-stories/`](./apps/games/detective-stories/index.html) | ESL Yes/No Lateral-Thinking Mystery Game |
 
 ### 🛠️ Classroom Workshop (4)
 
@@ -398,7 +399,7 @@ klasskit/
 │   ├── analytics.js              # Cookieless Cloudflare Web Analytics loader
 │   └── hub/                      # Hub modules (core, ui, views, workspace, timer, app)
 │
-├── apps/                         # Self-contained activity modules (92 active)
+├── apps/                         # Self-contained activity modules (93 active)
 │   ├── printables/               # A4 printable generators & word puzzle makers (26)
 │   ├── tools/                    # Live teaching tools & classroom utilities (22)
 │   ├── games/                    # Interactive classroom games (35)

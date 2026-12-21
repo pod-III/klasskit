@@ -2,7 +2,7 @@
   "version": "1.9.35",
   "lastUpdated": "2026-12-21",
   "metadata": {
-    "totalGames": 92,
+    "totalGames": 93,
     "categories": [
       "printable",
       "tool",
@@ -1966,6 +1966,39 @@
         ]
       },
       "iconImage": "./media/app-icons/dg.webp"
+    },
+    {
+      "id": "detective-stories",
+      "title": "Detective Stories",
+      "category": "game",
+      "path": "./apps/games/detective-stories/index.html",
+      "icon": "help-circle",
+      "color": "text-blue",
+      "description": "ESL Yes/No Lateral-Thinking Mystery Game",
+      "tags": [
+        "speaking",
+        "deduction",
+        "mystery",
+        "logic",
+        "esl",
+        "interactive",
+        "projector"
+      ],
+      "difficulty": "medium",
+      "ageRange": "9+",
+      "featured": false,
+      "active": true,
+      "pro": false,
+      "new": true,
+      "guide": {
+        "short": "Read a surprising short mystery aloud, then guide students to solve it using Yes/No questions, progressive clues, live stamps, team scoring, offline Solo Practice, and a spoiler-free Student View.",
+        "steps": [
+          "Choose one of 10 ready-to-play A1–B2 mysteries in Class Host (or filter the Case Library and click Host or Solo).",
+          "Read the story aloud, stamp student questions YES, NO, IRREL., or SOLVED!, and unlock up to 3 progressive clues if the class gets stuck.",
+          "Click Broadcast to project the spoiler-free Student View, and use Case Maker or Paste Cases to build custom mysteries."
+        ]
+      },
+      "iconImage": "./media/app-icons/detective-stories.webp"
     },
     {
       "id": "library",
