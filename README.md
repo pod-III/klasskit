@@ -18,7 +18,7 @@ KlassKit is a curated, **no-build ecosystem of 97 active interactive tools, prin
 - [🛡️ Operating Modes: Sandbox vs. Cloud & Storage Isolation](#️-operating-modes-sandbox-vs-cloud--storage-isolation)
 - [🎨 Design System: Soft Brutalism & 10-Theme Engine](#-design-system-soft-brutalism--10-theme-engine)
 - [🏗️ System Architecture & Core Subsystems](#️-system-architecture--core-subsystems)
-- [🧩 The KlassKit Library (97 Active Modules)](#-the-klasskit-library)
+- [🧩 The KlassKit Library (98 Active Modules)](#-the-klasskit-library)
 - [🛡️ Admin Panel](#️-admin-panel)
 - [📁 Repository Structure](#-repository-structure)
 - [🤖 Developer Reference](./docs/DEVELOPMENT.md)
@@ -201,7 +201,7 @@ Following [`ref/broadcast_channel_pattern.md`](./ref/broadcast_channel_pattern.m
 
 ## 🧩 The KlassKit Library
 
-The catalog in `games.json` organizes **97 active modules** into five core zones, plus **3 Work in Progress** modules:
+The catalog in `games.json` organizes **98 active modules** into five core zones, plus **3 Work in Progress** modules:
 
 <!-- BEGIN GENERATED LIBRARY: npm run docs:build -->
 
@@ -323,7 +323,7 @@ The catalog in `games.json` organizes **97 active modules** into five core zones
 | **PDF Studio** | `pdf-studio` · [`apps/workshop/pdf-studio/`](./apps/workshop/pdf-studio/index.html) | Local PDF Merge, Booklet & Annotator Studio |
 | **Text Studio** | `text-workshop` · [`apps/workshop/text-workshop/`](./apps/workshop/text-workshop/index.html) | Classroom Text, Formatting & OCR Studio |
 
-### 🌍 Worlds (4)
+### 🌍 Worlds (5)
 
 *Interactive 2D and 3D rooms, houses, and town maps for prepositions, directions, and speaking.*
 
@@ -333,6 +333,7 @@ The catalog in `games.json` organizes **97 active modules** into five core zones
 | **Room Maker** | `room-forge` · [`apps/worlds/room-forge/`](./apps/worlds/room-forge/index.html) | 2D Floor Plans, Furniture & ESL Prepositions |
 | **3D Town** | `3d-mini-town-navigator` · [`apps/worlds/3d-mini-town-navigator/`](./apps/worlds/3d-mini-town-navigator/index.html) | Sunnybrook 3D Coastal Town Driving & Directions |
 | **3D House** | `3d-preposition-house` · [`apps/worlds/3d-preposition-house/`](./apps/worlds/3d-preposition-house/index.html) | 3D Two-Story House & Prepositions Practice |
+| **World Items** | `world-items` · [`apps/worlds/world-items/`](./apps/worlds/world-items/index.html) | Illustrated ESL Scenes, Worksheets & 200 Items |
 
 ### 🏡 My Space (5 — Pro / Admin)
 
@@ -407,7 +408,7 @@ klasskit/
 │   ├── analytics.js              # Cookieless Cloudflare Web Analytics loader
 │   └── hub/                      # Hub modules (core, ui, views, workspace, timer, app)
 │
-├── apps/                         # Self-contained activity modules (97 active)
+├── apps/                         # Self-contained activity modules (98 active)
 │   ├── printables/               # A4 printable generators & word puzzle makers (26)
 │   ├── tools/                    # Live teaching tools & classroom utilities (22)
 │   ├── games/                    # Interactive classroom games (36)

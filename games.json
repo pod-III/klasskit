@@ -2,7 +2,7 @@
   "version": "1.9.40",
   "lastUpdated": "2026-12-21",
   "metadata": {
-    "totalGames": 97,
+    "totalGames": 98,
     "categories": [
       "printable",
       "tool",
@@ -2949,6 +2949,39 @@
         ]
       },
       "iconImage": "./media/app-icons/room-forge.webp"
+    },
+    {
+      "id": "world-items",
+      "title": "World Items",
+      "category": "world",
+      "path": "./apps/worlds/world-items/index.html",
+      "icon": "layers",
+      "color": "text-blue",
+      "description": "Illustrated ESL Scenes, Worksheets & 200 Items",
+      "tags": [
+        "vocabulary",
+        "speaking",
+        "prepositions",
+        "printable",
+        "worksheet",
+        "flashcards",
+        "tool"
+      ],
+      "difficulty": "easy",
+      "ageRange": "6-14",
+      "featured": false,
+      "active": true,
+      "pro": false,
+      "new": true,
+      "guide": {
+        "short": "Generate seeded illustrated ESL scenes across 18 surfaces with 200 shaded vector items, numbered worksheets, answer keys, cut-out cards, preposition/I Spy tasks, and SVG/PNG/print export.",
+        "steps": [
+          "In Quick mode, pick one of 18 surfaces, choose Clean Scene, Numbered, Answer Key, or Cut-Outs, add an optional title, and click Generate New.",
+          "Switch to Custom mode to adjust density, layout, global item size (60%–250%), seed, shadows, flat vs. detailed shading, and toggle Word Bank, Label Lines, I Spy, Prepositions of Place, and Describe It tasks.",
+          "Drag any of the 200 items from the searchable catalog onto the scene, resize/rotate/recolor/flip items with the inspector bar, and export as SVG, 2x PNG, JSON, or A4/Letter print."
+        ]
+      },
+      "iconImage": "./media/app-icons/world-items.webp"
     }
   ]
 }

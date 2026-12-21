@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en" class="kk-app">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>World Items — Free Interactive 2D &amp; 3D World | KlassKit</title>
+  <meta name="description" content="Generate seeded illustrated ESL scenes across 18 surfaces with 200 shaded vector items, numbered worksheets, answer keys, cut-out cards. Free on KlassKit.">
+  <link rel="canonical" href="https://klasskit.fun/apps/worlds/world-items/index.html">
+  <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
+  <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+
+  <!-- Pre-paint dark mode, 10-theme palette, and Hub iframe sync -->
+  <script src="../../../js/theme-init.js"></script>
+
+  <!-- Fonts: Fredoka, Nunito, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Precompiled Tailwind & Shared KlassKit Styles -->
+  <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
+  <link rel="stylesheet" href="../../../css/base.css" />
+  <link rel="stylesheet" href="../../../css/components.css" />
+  <link rel="stylesheet" href="../../../css/klasskit-print.css" />
+  <link rel="stylesheet" href="./style.css" />
+
+  <!-- Dynamic @page size style updated by script.js (A4 / Letter) -->
+  <style id="wi-print-page-style"></style>
+
+  <!-- Auth, Icons, Shared Components & Analytics -->
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+  <script defer src="/supabase.js"></script>
+  <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+  <script defer src="../../../components/theme-picker.js"></script>
+  <script defer src="../../../components/modal-toast.js"></script>
+  <script defer src="../../../components/media-manager.js"></script>
+  <script defer src="../../../components/media-input.js"></script>
+  <script defer src="./data.js"></script>
+  <script defer src="./script.js"></script>
+  <script defer src="/js/analytics.js"></script>
+</head>
+<body class="opacity-0 transition-opacity duration-200 flex flex-col h-screen overflow-hidden bg-canvas text-ink select-none" data-mode="quick">
+
+  <!-- Single Shared SVG <defs> Sprite (avoids 200+ duplicate gradient/filter IDs in DOM) -->
+  <svg id="wi-defs-sprite" aria-hidden="true" width="0" height="0" style="position:absolute;overflow:hidden;pointer-events:none;"></svg>
+
+  <div class="wi-shell">
+    <!-- ==================== TOP HEADER ==================== -->
+    <header id="app-header" class="h-[58px] shrink-0 px-3 flex items-center justify-between gap-2 border-b-3 border-line bg-card z-30">
+      <!-- Left: Panel Toggle (Custom) + Brand -->
+      <div class="flex items-center gap-2 min-w-0">
+        <button id="btn-toggle-left" type="button" title="Toggle Generator Panel" aria-label="Toggle Generator Panel" class="btn-chunky wi-custom-only h-9 w-9 rounded-xl bg-surface-muted text-ink shrink-0">
+          <i data-lucide="panel-left-close" class="w-4 h-4"></i>
+        </button>
+        <div class="h-9 w-9 rounded-xl border-2 border-line bg-orange text-on-orange flex items-center justify-center shadow-hard-sm shrink-0">
+          <i data-lucide="layers" class="w-5 h-5"></i>
+        </div>
+        <div class="leading-tight min-w-0">
+          <div class="font-display font-bold text-base uppercase tracking-wide flex items-center gap-2">
+            <span class="truncate">World Items</span>
+            <span class="hidden lg:inline-block text-[10px] font-mono px-1.5 py-0.5 rounded-md border-2 border-line bg-blue text-on-blue">200</span>
+          </div>
+          <div class="text-[11px] font-bold text-ink-muted hidden xl:block truncate">Illustrated ESL Scene &amp; Worksheet Studio</div>
+        </div>
+      </div>
+
+      <!-- Center: Quick | Custom Mode Pill -->
+      <div id="qc-mode-pill" class="flex items-center p-1 rounded-2xl border-2 border-line bg-surface-muted shadow-hard-sm shrink-0" role="tablist" aria-label="Workspace Mode">
+        <button id="btn-qc-quick" type="button" role="tab" aria-selected="true" data-qc="quick" class="qc-btn is-active px-3 py-1 rounded-xl font-display text-xs font-bold uppercase tracking-wide transition-colors flex items-center gap-1.5">
+          <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+          <span>Quick</span>
+        </button>
+        <button id="btn-qc-custom" type="button" role="tab" aria-selected="false" data-qc="custom" class="qc-btn px-3 py-1 rounded-xl font-display text-xs font-bold uppercase tracking-wide transition-colors flex items-center gap-1.5">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+          <span>Custom</span>
+        </button>
+      </div>
+
+      <!-- Right: History + Theme + Dark + SFX + Export + Print -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="undoBtn" type="button" class="btn-chunky wi-custom-only h-9 w-9 rounded-xl bg-card text-ink" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>
+          <i data-lucide="undo-2" class="w-4 h-4"></i>
+        </button>
+        <button id="redoBtn" type="button" class="btn-chunky wi-custom-only h-9 w-9 rounded-xl bg-card text-ink" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>
+          <i data-lucide="redo-2" class="w-4 h-4"></i>
+        </button>
+
+        <div data-kk-theme-picker data-align="right" data-close-on-select="true"></div>
+
+        <button id="darkModeBtn" type="button" class="btn-chunky h-9 w-9 rounded-xl bg-card text-ink" title="Toggle Dark/Light UI Chrome" aria-label="Toggle Dark or Light Mode">
+          <i data-lucide="moon" class="w-4 h-4"></i>
+        </button>
+        <button id="sfxBtn" type="button" class="btn-chunky h-9 w-9 rounded-xl bg-card text-ink" title="Toggle Sound Effects" aria-label="Toggle Sound Effects">
+          <i data-lucide="volume-2" class="w-4 h-4"></i>
+        </button>
+
+        <div class="relative">
+          <button id="btn-export-menu" type="button" aria-haspopup="menu" aria-expanded="false" class="btn-chunky h-9 px-2.5 rounded-xl bg-surface-muted text-ink text-xs gap-1.5">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Export</span>
+          </button>
+          <div id="export-dropdown" role="menu" class="hidden absolute right-0 top-11 w-48 wi-card p-2 z-50 flex flex-col gap-1.5">
+            <button id="exportSvgBtn" type="button" role="menuitem" class="btn-chunky w-full py-1.5 px-2.5 rounded-xl justify-start text-xs bg-surface-muted text-ink gap-2">
+              <i data-lucide="file-code-2" class="w-3.5 h-3.5"></i><span>Download SVG</span>
+            </button>
+            <button id="exportPngBtn" type="button" role="menuitem" class="btn-chunky w-full py-1.5 px-2.5 rounded-xl justify-start text-xs bg-orange text-on-orange gap-2">
+              <i data-lucide="image" class="w-3.5 h-3.5"></i><span>Download 2x PNG</span>
+            </button>
+            <div class="border-t-2 border-dashed border-line-muted my-0.5"></div>
+            <button id="exportJsonBtn" type="button" role="menuitem" class="btn-chunky w-full py-1.5 px-2.5 rounded-xl justify-start text-xs bg-card text-ink gap-2">
+              <i data-lucide="save" class="w-3.5 h-3.5"></i><span>Save Scene JSON</span>
+            </button>
+            <button id="loadJsonBtn" type="button" role="menuitem" class="btn-chunky w-full py-1.5 px-2.5 rounded-xl justify-start text-xs bg-card text-ink gap-2">
+              <i data-lucide="folder-open" class="w-3.5 h-3.5"></i><span>Load Scene JSON</span>
+            </button>
+          </div>
+          <input id="loadJsonInput" type="file" accept=".json,application/json" style="display:none;" />
+        </div>
+
+        <button id="printBtn" type="button" class="btn-chunky h-9 px-3 rounded-xl bg-blue text-on-blue text-xs gap-1.5" title="Print / Save PDF">
+          <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Print</span>
+        </button>
+
+        <button id="btn-toggle-right" type="button" title="Toggle Item Catalog" aria-label="Toggle Item Catalog" class="btn-chunky wi-custom-only h-9 w-9 rounded-xl bg-surface-muted text-ink shrink-0">
+          <i data-lucide="panel-right-close" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== 3-COLUMN WORKSPACE ==================== -->
+    <div class="wi-workspace">
+      <!-- LEFT RAIL (Custom mode) -->
+      <aside class="wi-rail-left wi-custom-only" id="rail-left">
+        <div class="wi-section">
+          <div class="wi-label"><i data-lucide="layout-grid" class="w-3.5 h-3.5"></i> Surface (18)</div>
+          <select id="sceneSelect" class="wi-select" aria-label="Surface"></select>
+        </div>
+
+        <div class="wi-section">
+          <div class="wi-label"><i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> Generator</div>
+          <div>
+            <div class="wi-sublabel">Density</div>
+            <div class="wi-seg-group" id="densityGroup">
+              <button type="button" class="wi-seg-btn" data-val="light">Light</button>
+              <button type="button" class="wi-seg-btn is-active" data-val="medium">Medium</button>
+              <button type="button" class="wi-seg-btn" data-val="packed">Packed</button>
+            </div>
+          </div>
+          <div>
+            <div class="wi-sublabel">Layout</div>
+            <div class="wi-seg-group" id="layoutGroup">
+              <button type="button" class="wi-seg-btn" data-val="grid">Grid</button>
+              <button type="button" class="wi-seg-btn is-active" data-val="cluster">Cluster</button>
+              <button type="button" class="wi-seg-btn" data-val="scattered">Messy</button>
+            </div>
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-0.5">
+              <span class="wi-sublabel" style="margin-bottom:0;">Item Size</span>
+              <span id="itemScaleLabel" class="font-mono text-[10.5px] font-bold text-ink-muted">100%</span>
+            </div>
+            <input id="itemScaleRange" type="range" min="0.6" max="2.5" step="0.05" value="1" class="w-full accent-[var(--color-blue)] cursor-pointer" aria-label="Global Item Size" />
+          </div>
+          <div>
+            <div class="wi-sublabel">Seed</div>
+            <div class="flex gap-1.5">
+              <input id="seedInput" class="wi-input font-mono select-text" value="klasskit-01" maxlength="18" aria-label="Seed" />
+              <button id="shuffleBtn" type="button" class="btn-chunky h-8 w-8 rounded-lg bg-pink text-on-pink shrink-0" title="Shuffle Seed" aria-label="Shuffle Seed">
+                <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+          <label class="wi-toggle-row"><span>Randomize Colors</span><input type="checkbox" id="randomColorsToggle" checked /><span class="wi-toggle-track"><span class="wi-toggle-thumb"></span></span></label>
+          <label class="wi-toggle-row"><span>Allow Duplicates</span><input type="checkbox" id="allowDupesToggle" /><span class="wi-toggle-track"><span class="wi-toggle-thumb"></span></span></label>
+          <label class="wi-toggle-row"><span>Ground Shadows</span><input type="checkbox" id="shadowsToggle" checked /><span class="wi-toggle-track"><span class="wi-toggle-thumb"></span></span></label>
+          <label class="wi-toggle-row"><span>Detailed Shading</span><input type="checkbox" id="shadingToggle" checked /><span class="wi-toggle-track"><span class="wi-toggle-thumb"></span></span></label>
+          <button id="generateBtn" type="button" class="btn-chunky w-full py-2 rounded-xl bg-green text-on-green text-xs gap-1.5">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span>Generate Scene</span>
+          </button>
+        </div>
+
+        <div class="wi-section">
+          <div class="wi-label"><i data-lucide="file-text" class="w-3.5 h-3.5"></i> Worksheet Tasks</div>
+          <label class="wi-toggle-row"><span>Name / Class / Date</span><input type="checkbox" id="showHeaderToggle" checked /><span class="wi-toggle-track"><span class="wi-toggle-thumb"></span></span></label>
+          <label class="wi-toggle-row"><span>Word Bank</span><input type="checkbox" id="showWordBankToggle" checked /><span class="wi-toggle-track"><span class="wi-toggle-thumb"></span></span></label>
+          <label class="wi-toggle-row"><span>Label &amp; Spell Lines</span><input type="checkbox" id="taskLabelToggle" checked /><span class="wi-toggle-track"><span class="wi-toggle-thumb"></span></span></label>
+          <label class="wi-toggle-row"><span>I Spy &amp; Count Tally</span><input type="checkbox" id="taskISpyToggle" /><span class="wi-toggle-track"><span class="wi-toggle-thumb"></span></span></label>
+          <label class="wi-toggle-row"><span>Prepositions of Place</span><input type="checkbox" id="taskPrepToggle" /><span class="wi-toggle-track"><span class="wi-toggle-thumb"></span></span></label>
+          <label class="wi-toggle-row"><span>Describe It Starters</span><input type="checkbox" id="taskDescribeToggle" /><span class="wi-toggle-track"><span class="wi-toggle-thumb"></span></span></label>
+          <label class="wi-toggle-row"><span>Articles (a / an)</span><input type="checkbox" id="showArticlesToggle" checked /><span class="wi-toggle-track"><span class="wi-toggle-thumb"></span></span></label>
+        </div>
+
+        <div class="wi-section">
+          <div class="wi-label"><i data-lucide="wrench" class="w-3.5 h-3.5"></i> Paper &amp; Canvas</div>
+          <select id="paperSizeSelect" class="wi-select" aria-label="Paper Size">
+            <option value="A4">A4 Landscape</option>
+            <option value="Letter">US Letter Landscape</option>
+          </select>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="clearSceneBtn" type="button" class="btn-chunky py-1.5 rounded-lg bg-card text-ink text-xs">Clear</button>
+            <button id="resetAppBtn" type="button" class="btn-chunky py-1.5 rounded-lg bg-card text-ink text-xs">Reset</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- CENTER STAGE -->
+      <main class="wi-stage-center">
+        <!-- Custom Mode Stage Toolbar -->
+        <div class="wi-stage-toolbar wi-custom-only">
+          <div class="wi-seg-group" id="modeGroup" style="max-width:440px;width:100%;">
+            <button type="button" class="wi-seg-btn" data-val="clean">Clean Scene</button>
+            <button type="button" class="wi-seg-btn is-active" data-val="numbered">Numbered Sheet</button>
+            <button type="button" class="wi-seg-btn" data-val="labeled">Answer Key</button>
+            <button type="button" class="wi-seg-btn" data-val="cutouts">Cut-Out Cards</button>
+          </div>
+          <div id="cutoutControls" class="hidden items-center gap-1.5">
+            <select id="cutoutColsSelect" class="wi-select wi-select-compact" aria-label="Cut-out columns">
+              <option value="3">3 cols</option>
+              <option value="4" selected>4 cols</option>
+              <option value="5">5 cols</option>
+            </select>
+            <button id="cutoutWordsToggle" type="button" class="btn-chunky wi-btn-sm is-active">Labels ON</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="zoomOutBtn" type="button" class="btn-chunky wi-btn-sm" title="Zoom Out" aria-label="Zoom Out">-</button>
+            <span id="zoomLabel" class="font-mono text-[11px] font-bold min-w-[36px] text-center">100%</span>
+            <button id="zoomInBtn" type="button" class="btn-chunky wi-btn-sm" title="Zoom In" aria-label="Zoom In">+</button>
+            <span id="itemCountBadge" class="font-mono text-[11px] font-bold text-ink-muted ml-1">0 items</span>
+          </div>
+        </div>
+
+        <!-- Selected Item Inspector Bar (Custom mode) -->
+        <div class="wi-inspector-bar wi-custom-only" id="inspectorBar">
+          <span id="inspName" class="font-display font-bold text-xs">ITEM</span>
+          <input id="inspLabelInput" type="text" maxlength="32" placeholder="Label..." class="hidden wi-input select-text" style="width:110px;padding:2px 6px;font-size:11px;height:24px;" aria-label="Custom image label" />
+          <label class="flex items-center gap-1">Scale <input id="inspScale" type="range" min="0.5" max="3" step="0.05" style="width:74px;" /></label>
+          <label class="flex items-center gap-1">Rot <input id="inspRot" type="range" min="-180" max="180" step="5" style="width:66px;" /></label>
+          <div id="inspSwatches" class="flex items-center gap-1"></div>
+          <button id="flipBtn" type="button" class="btn-chunky wi-btn-sm">Flip</button>
+          <button id="bringFwdBtn" type="button" class="btn-chunky wi-btn-sm">Up</button>
+          <button id="sendBackBtn" type="button" class="btn-chunky wi-btn-sm">Down</button>
+          <button id="lockItemBtn" type="button" class="btn-chunky wi-btn-sm">Lock</button>
+          <button id="dupItemBtn" type="button" class="btn-chunky wi-btn-sm">Dup</button>
+          <button id="delItemBtn" type="button" class="btn-chunky wi-btn-sm bg-pink text-on-pink">Del</button>
+        </div>
+
+        <!-- Printable Sheet Canvas Area -->
+        <div class="wi-stage-scroll" id="stageScroll">
+          <div class="wi-paper-sheet" id="printableSheet">
+            <div class="wi-ws-header" id="wsHeader">
+              <input id="wsTitleInput" class="wi-ws-title-input select-text" value="Wooden Study Desk — What's on the desk?" aria-label="Worksheet title" />
+              <div class="wi-ws-meta-fields">
+                <span>Name: <span class="wi-ws-meta-line"></span></span>
+                <span>Class: <span class="wi-ws-meta-line" style="min-width:40px;"></span></span>
+                <span>Date: <span class="wi-ws-meta-line" style="min-width:50px;"></span></span>
+              </div>
+            </div>
+            <div class="wi-scene-svg-wrap" id="sceneDropZone">
+              <svg id="sceneSvg" viewBox="0 0 1000 650" xmlns="http://www.w3.org/2000/svg"></svg>
+            </div>
+            <div id="cutoutGrid" class="wi-cutout-grid" style="display:none;"></div>
+            <div class="wi-ws-tasks" id="wsTasks"></div>
+            <div class="wi-ws-footer" id="wsFooter">
+              <span>Made with KlassKit · World Items</span>
+              <span id="wsFooterMeta">Seed: klasskit-01</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom-Center QUICK MODE DOCK (Quick mode only) -->
+        <div id="quick-dock" class="wi-quick-dock wi-card wi-glass">
+          <div class="wi-quick-input-wrap">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-ink shrink-0 hidden sm:inline-block"></i>
+            <input id="quick-title-input" type="text" maxlength="64" placeholder="Worksheet title (optional)..." aria-label="Worksheet Title" class="wi-quick-input select-text" />
+          </div>
+          <select id="quick-scene-select" class="wi-select wi-quick-select" aria-label="Surface Scene"></select>
+          <select id="quick-mode-select" class="wi-select wi-quick-select" style="width:auto;" aria-label="Worksheet Mode">
+            <option value="clean">Clean Scene</option>
+            <option value="numbered" selected>Numbered</option>
+            <option value="labeled">Answer Key</option>
+            <option value="cutouts">Cut-Outs</option>
+          </select>
+          <button id="btn-quick-generate" type="button" class="btn-chunky h-9 px-3.5 rounded-xl bg-green text-on-green text-xs gap-1.5 shrink-0">
+            <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+            <span>Generate New</span>
+          </button>
+        </div>
+      </main>
+
+      <!-- RIGHT ITEM CATALOG DRAWER (Custom mode) -->
+      <aside class="wi-rail-right wi-custom-only" id="rail-right">
+        <div class="wi-drawer-head">
+          <div class="wi-label justify-between">
+            <span class="flex items-center gap-1.5"><i data-lucide="package" class="w-3.5 h-3.5"></i> Item Catalog</span>
+            <span class="font-mono text-[10.5px] text-ink-muted" id="catalogCountLabel">200 items</span>
+          </div>
+          <input id="drawerSearch" class="wi-input select-text" placeholder="Search 200 items..." aria-label="Search item catalog" />
+          <div class="grid grid-cols-3 gap-1">
+            <button id="btn-add-img-upload" type="button" class="btn-chunky wi-btn-sm gap-1" title="Upload custom item image"><i data-lucide="upload" class="w-3 h-3"></i><span>Upload</span></button>
+            <button id="btn-add-img-library" type="button" class="btn-chunky wi-btn-sm gap-1" title="Pick from Media Library"><i data-lucide="images" class="w-3 h-3"></i><span>Library</span></button>
+            <button id="btn-add-img-url" type="button" class="btn-chunky wi-btn-sm gap-1" title="Add item from image URL"><i data-lucide="link" class="w-3 h-3"></i><span>URL</span></button>
+          </div>
+          <input id="addImageFileInput" type="file" accept="image/*" style="display:none;" />
+          <div class="wi-cat-chips" id="catChips"></div>
+        </div>
+        <div class="wi-drawer-grid" id="drawerGrid"></div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        if (typeof requireAuth === 'function') {
+          await requireAuth();
+        }
+      } finally {
+        document.body.classList.remove('opacity-0');
+        if (window.lucide) lucide.createIcons();
+      }
+    });
+  </script>
+</body>
+</html>
