@@ -6,9 +6,7 @@ let _viewModalPrevFocus = null
 let _deleteModalPrevFocus = null
 
 function formatPayloadSize(text) {
-    const bytes = new Blob([text || '']).size
-    if (bytes < 1024) return `${bytes} B`
-    return `${(bytes / 1024).toFixed(1)} KB`
+    return formatByteSize(measureTextBytes(text))
 }
 
 function buildPayloadStructuredSummary(payload, rawText) {
@@ -20,24 +18,34 @@ function buildPayloadStructuredSummary(payload, rawText) {
         const itemsCount = isArr ? payload.length : (setArrayKey ? payload[setArrayKey].length : keys.length)
         const metaChips = [
             `<span class="chip bg-blue/10 text-blue-ink border-blue/30">${escapeHtml(sizeLabel)}</span>`,
-            `<span class="chip bg-orange/10 text-orange-ink border-orange/30">${isArr ? `${itemsCount} items` : (setArrayKey ? `${itemsCount} ${escapeHtml(setArrayKey)}` : `${keys.length} fields`)}</span>`
+            `<span class="chip bg-orange/10 text-orange-ink border-orange/30">${isArr ? `${itemsCount} items` : (setArrayKey ? `${itemsCount} ${escapeHtml(setArrayKey)}` : `${keys.length} fields`)}</span>`,
+            `<span class="chip bg-card text-ink-muted border-line-muted">${isArr ? 'Array' : 'Object'}</span>`
         ]
+        const typeMeta = (v) => {
+            if (Array.isArray(v)) return { badge: 'ARR', cls: 'text-orange-ink bg-orange/10', desc: `[${v.length} items]` }
+            if (v === null || v === undefined) return { badge: 'NULL', cls: 'text-ink-muted bg-card', desc: 'null' }
+            if (typeof v === 'object') return { badge: 'OBJ', cls: 'text-blue-ink bg-blue/10', desc: `{${Object.keys(v).length} keys}` }
+            if (typeof v === 'boolean') return { badge: 'BOOL', cls: 'text-green-ink bg-green/10', desc: String(v) }
+            if (typeof v === 'number') return { badge: 'NUM', cls: 'text-pink-ink bg-pink/10', desc: String(v) }
+            return { badge: 'STR', cls: 'text-ink-muted bg-card', desc: String(v).slice(0, 64) }
+        }
         const keyPreview = !isArr && keys.length
-            ? `<div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">${keys.slice(0, 10).map(k => {
-                const v = payload[k]
-                const valDesc = Array.isArray(v) ? `[${v.length} items]`
-                    : (v && typeof v === 'object') ? `{${Object.keys(v).length} keys}`
-                    : String(v ?? 'null').slice(0, 60)
-                return `<div class="p-2.5 bg-surface-muted/70 rounded-xl border border-line-muted flex items-center justify-between gap-2">
-                    <span class="font-mono text-[11px] font-bold text-ink truncate">${escapeHtml(k)}</span>
-                    <span class="font-mono text-[10px] text-ink-muted truncate max-w-[160px]">${escapeHtml(valDesc)}</span>
+            ? `<div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">${keys.slice(0, 12).map(k => {
+                const tm = typeMeta(payload[k])
+                return `<div class="p-2.5 bg-card rounded-xl border border-line-muted flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="px-1.5 py-0.2 rounded font-mono text-[8.5px] font-black flex-shrink-0 ${tm.cls}">${tm.badge}</span>
+                        <span class="font-mono text-[11px] font-bold text-ink truncate">${escapeHtml(k)}</span>
+                    </div>
+                    <span class="font-mono text-[10px] text-ink-muted truncate max-w-[140px]">${escapeHtml(tm.desc)}</span>
                 </div>`
             }).join('')}</div>`
             : ''
         return `
-            <div class="mb-4 p-3.5 bg-surface-muted/40 rounded-2xl border-2 border-line-muted">
-                <div class="flex flex-wrap items-center gap-2">${metaChips.join('')}</div>
+            <div class="mb-4 p-3.5 bg-surface-muted/50 rounded-2xl border-2 border-line-muted">
+                <div class="flex flex-wrap items-center gap-1.5">${metaChips.join('')}</div>
                 ${keyPreview}
+                ${!isArr && keys.length > 12 ? `<div class="text-[10px] font-mono text-ink-muted mt-2">+${keys.length - 12} more fields — open Raw JSON to inspect all</div>` : ''}
             </div>
         `
     }
@@ -96,7 +104,7 @@ function setViewModalState({ title, sub, html, copyText = '', structuredHtml = '
     if (dlBtn) dlBtn.classList.toggle('hidden', !lastViewModalDownload)
     if (modalBg) {
         modalBg.classList.remove('hidden')
-        lucide.createIcons({ root: modalBg })
+        createIconsIn(modalBg)
         if (wasHidden) {
             modalBg.querySelector('button[aria-label="Close modal"]')?.focus()
         }
@@ -155,15 +163,32 @@ async function openClassModal(id, type) {
     const payload = type === 'admin' ? item.tasks : item.syllabus
     const jsonText = JSON.stringify(payload, null, 2)
     const entries = Array.isArray(payload) ? payload : []
+    const doneCount = entries.filter(e => e && (e.done || e.completed)).length
+    const hasDoneFlags = entries.some(e => e && (e.done !== undefined || e.completed !== undefined))
+    const pct = entries.length > 0 ? Math.round((doneCount / entries.length) * 100) : 0
     const structuredHtml = entries.length
-        ? `<div class="space-y-2">${entries.map((entry, idx) => `
-            <div class="p-3 bg-surface-muted/70 rounded-xl border border-line-muted flex items-center justify-between gap-3">
-                <span class="font-bold text-xs text-ink">${escapeHtml(entry.title || entry.name || entry.text || `Item ${idx + 1}`)}</span>
+        ? `<div class="space-y-3">
+            ${hasDoneFlags ? `
+            <div class="p-3 bg-surface-muted/60 rounded-xl border border-line-muted">
+                <div class="flex justify-between text-[11px] mb-1.5">
+                    <span class="font-bold text-ink">Completion</span>
+                    <span class="font-mono font-bold text-green-ink">${doneCount}/${entries.length} (${pct}%)</span>
+                </div>
+                <div class="h-2 bg-canvas rounded-full overflow-hidden border border-line-muted">
+                    <div class="h-full bg-green rounded-full" style="width:${pct}%"></div>
+                </div>
+            </div>` : ''}
+            <div class="space-y-1.5">${entries.map((entry, idx) => `
+            <div class="p-2.5 bg-surface-muted/65 rounded-xl border border-line-muted flex items-center justify-between gap-3">
+                <span class="font-bold text-xs text-ink flex items-center gap-2">
+                    <span class="font-mono text-[10px] text-ink-muted w-5">#${idx + 1}</span>
+                    ${escapeHtml(entry.title || entry.name || entry.text || `Item ${idx + 1}`)}
+                </span>
                 ${entry.done !== undefined || entry.completed !== undefined
                     ? `<span class="chip ${entry.done || entry.completed ? 'bg-green/10 text-green-ink border-green/30' : 'bg-orange/10 text-orange-ink border-orange/30'}">${entry.done || entry.completed ? 'Done' : 'Pending'}</span>`
                     : ''}
             </div>
-        `).join('')}</div>`
+        `).join('')}</div></div>`
         : buildPayloadStructuredSummary(payload, jsonText)
 
     setViewModalState({

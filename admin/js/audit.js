@@ -23,12 +23,10 @@ const AUDIT_LEVEL_STYLES = {
 }
 
 let _adminLogsNeedsSetup = false
+let _lastAnnPreviewType = null
 
 function formatLogBytes(bytes) {
-    const n = Number(bytes) || 0
-    if (n < 1024) return `${n} B`
-    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`
-    return `${(n / (1024 * 1024)).toFixed(2)} MB`
+    return formatByteSize(bytes)
 }
 
 function setLogsViewMode(mode) {
@@ -80,15 +78,10 @@ async function submitManualLogEntry(e) {
     const source = document.getElementById('manualLogSource')?.value || 'manual'
     const action = (document.getElementById('manualLogAction')?.value || '').trim()
     const toolKey = (document.getElementById('manualLogTool')?.value || '').trim() || null
-    const userId = (document.getElementById('manualLogUserId')?.value || '').trim() || null
     const label = (document.getElementById('manualLogLabel')?.value || '').trim()
 
     if (!action) {
         showToast('Enter an event action name', 'error')
-        return
-    }
-    if (userId && typeof isValidUuid === 'function' && !isValidUuid(userId)) {
-        showToast('User ID must be a valid UUID', 'error')
         return
     }
 
@@ -99,7 +92,7 @@ async function submitManualLogEntry(e) {
             p_level: level,
             p_source: source,
             p_action: action,
-            p_user_id: userId,
+            p_user_id: null,
             p_tool_key: toolKey,
             p_label: label || null,
             p_metadata: { origin: 'admin_ui' }
@@ -207,11 +200,11 @@ function inspectSavedLogEntry(logId) {
 }
 
 const ANNOUNCEMENT_TYPE_STYLES = {
-    info:    { icon: 'info',           rowHover: 'hover:border-blue',   box: 'bg-blue/10 border-blue/20',     text: 'text-blue-ink',   badge: 'bg-blue/10 text-blue-ink border-blue/20' },
-    update:  { icon: 'zap',            rowHover: 'hover:border-green',  box: 'bg-green/10 border-green/20',   text: 'text-green-ink',  badge: 'bg-green/10 text-green-ink border-green/20' },
-    feature: { icon: 'sparkles',       rowHover: 'hover:border-green',  box: 'bg-green/10 border-green/20',   text: 'text-green-ink',  badge: 'bg-green/10 text-green-ink border-green/20' },
-    alert:   { icon: 'alert-triangle', rowHover: 'hover:border-pink',   box: 'bg-pink/10 border-pink/20',     text: 'text-pink-ink',   badge: 'bg-pink/10 text-pink-ink border-pink/20' },
-    warning: { icon: 'alert-triangle', rowHover: 'hover:border-orange', box: 'bg-orange/10 border-orange/20', text: 'text-orange-ink', badge: 'bg-orange/10 text-orange-ink border-orange/20' }
+    info:    { icon: 'info',           accent: 'var(--color-blue)',   box: 'bg-blue/10 border-blue/30',     text: 'text-blue-ink',   badge: 'bg-blue/10 text-blue-ink border-blue/30' },
+    update:  { icon: 'zap',            accent: 'var(--color-green)',  box: 'bg-green/10 border-green/30',   text: 'text-green-ink',  badge: 'bg-green/10 text-green-ink border-green/30' },
+    feature: { icon: 'sparkles',       accent: 'var(--color-green)',  box: 'bg-green/10 border-green/30',   text: 'text-green-ink',  badge: 'bg-green/10 text-green-ink border-green/30' },
+    alert:   { icon: 'alert-triangle', accent: 'var(--color-pink)',   box: 'bg-pink/10 border-pink/30',     text: 'text-pink-ink',   badge: 'bg-pink/10 text-pink-ink border-pink/30' },
+    warning: { icon: 'alert-triangle', accent: 'var(--color-orange)', box: 'bg-orange/10 border-orange/30', text: 'text-orange-ink', badge: 'bg-orange/10 text-orange-ink border-orange/30' }
 }
 
 function setAuditSourceFilter(source) {
@@ -230,7 +223,7 @@ async function renderLogsTable() {
 
     const seq = ++reqSeq.logs
     if (body.children.length === 0) {
-        body.innerHTML = '<tr><td colspan="4" class="px-6 py-12 text-center text-ink-muted font-bold">Loading audit events…</td></tr>'
+        body.innerHTML = renderSkeletonRows(4, 6, 'px-4 py-3')
     } else {
         body.classList.add('opacity-50')
     }
@@ -342,15 +335,13 @@ async function renderLogsTable() {
         }
 
         if (!logEntries.length) {
-            body.innerHTML = `<tr><td colspan="4" class="px-6 py-12 text-center text-ink-muted font-bold">
-                <div class="space-y-3">
-                    <div>${isSavedMode ? 'No saved logs yet. Click Sync Now to archive existing activity & sessions, or add a manual log.' : 'No log entries match the current filters.'}</div>
-                    <div class="flex items-center justify-center gap-2">
-                        ${isSavedMode ? '<button type="button" onclick="syncLogsToSupabase()" class="neo-btn px-3 py-1.5 bg-blue text-on-blue rounded-xl text-xs">Sync Now</button>' : ''}
-                        ${(search || tool || auditSourceFilter !== 'all' || (isSavedMode && logsLevelFilter !== 'all')) ? `<button type="button" onclick="clearFilters()" class="neo-btn px-3 py-1.5 bg-surface-muted text-ink rounded-xl text-xs">Clear Filters</button>` : ''}
-                    </div>
-                </div>
-            </td></tr>`
+            body.innerHTML = renderEmptyRow(4, {
+                icon: 'scroll-text',
+                title: isSavedMode ? 'No saved logs yet' : 'No matching audit events',
+                subtitle: isSavedMode ? 'Click Sync Now to archive existing activity & sessions, or add a manual log.' : 'Try clearing search, source, or tool filters.',
+                actionHtml: `${isSavedMode ? '<button type="button" onclick="syncLogsToSupabase()" class="neo-btn !px-3 !py-1.5 bg-blue text-on-blue text-xs">Sync Now</button>' : ''}${(search || tool || auditSourceFilter !== 'all' || (isSavedMode && logsLevelFilter !== 'all')) ? '<button type="button" onclick="clearFilters()" class="neo-btn !px-3 !py-1.5 bg-surface-muted text-ink text-xs">Clear Filters</button>' : ''}`
+            })
+            createIconsIn(body)
             return
         }
 
@@ -372,40 +363,40 @@ async function renderLogsTable() {
             const actionText = String(entry.action || entry.action_type || 'Saved record').replace(/_/g, ' ')
 
             return `<tr class="group transition-all hover:bg-surface-muted/60 border-l-4 border-transparent hover:border-blue">
-                <td class="px-6 py-4" title="${escapeHtml(tsDate.toLocaleString())}">
+                <td class="px-4 py-2.5" title="${escapeHtml(tsDate.toLocaleString())}">
                     <div class="flex flex-col tabular-nums">
                         <span class="text-ink font-mono text-xs font-bold">${escapeHtml(time)}</span>
                         <span class="text-[9px] text-ink-muted font-mono">${escapeHtml(rel)} · ${escapeHtml(date)}</span>
                     </div>
                 </td>
-                <td class="px-6 py-4">
+                <td class="px-4 py-2.5">
                   ${hasUser ? `
-                  <button type="button" onclick="viewUser('${escapeJsAttr(entry.user_id)}')" class="flex items-center gap-3 text-left cursor-pointer">
-                    <div class="w-8 h-8 rounded-lg bg-surface-muted border-2 border-line-muted flex items-center justify-center text-[10px] font-black text-ink-muted group-hover:border-blue group-hover:text-blue-ink transition-colors">${escapeHtml(initial)}</div>
+                  <button type="button" onclick="viewUser('${escapeJsAttr(entry.user_id)}')" class="flex items-center gap-2.5 text-left cursor-pointer">
+                    <div class="w-7 h-7 rounded-lg bg-surface-muted border-2 border-line-muted flex items-center justify-center text-[10px] font-black text-ink-muted group-hover:border-blue group-hover:text-blue-ink transition-colors">${escapeHtml(initial)}</div>
                     <div class="flex flex-col">
                         <span class="text-ink font-bold text-xs tracking-tight group-hover:text-blue-ink transition-colors">${escapeHtml(name)}</span>
                         <span class="text-[9px] text-ink-muted font-mono">ID: ${escapeHtml(String(entry.user_id || '').slice(0, 8))}</span>
                     </div>
                   </button>` : `
-                  <div class="flex items-center gap-3">
-                    <div class="w-8 h-8 rounded-lg bg-blue/10 border-2 border-blue/30 flex items-center justify-center text-[10px] font-black text-blue-ink">S</div>
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-7 h-7 rounded-lg bg-blue/10 border-2 border-blue/30 flex items-center justify-center text-[10px] font-black text-blue-ink">S</div>
                     <div class="flex flex-col">
                         <span class="text-ink font-bold text-xs">System</span>
                         <span class="text-[9px] text-ink-muted font-mono">${escapeHtml(srcStyle.label)}</span>
                     </div>
                   </div>`}
                 </td>
-                <td class="px-6 py-4">
-                  <div class="flex flex-col gap-1">
-                    <div class="flex items-center gap-2 flex-wrap">
+                <td class="px-4 py-2.5">
+                  <div class="flex flex-col gap-0.5">
+                    <div class="flex items-center gap-1.5 flex-wrap">
                       ${isSavedMode ? `<span class="chip !text-[9px] !py-0 !px-2 ${lvlStyle.cls}">${escapeHtml(lvlStyle.label)}</span>` : `<div class="w-2 h-2 rounded-full shrink-0" style="background:${escapeHtml(meta?.color || 'var(--color-blue)')}"></div>`}
                       <span class="text-ink font-black text-[10px] uppercase tracking-widest">${escapeHtml(actionText)}</span>
                       <span class="chip !text-[9px] !py-0 !px-2 ${srcStyle.cls}">${escapeHtml(srcStyle.label)}</span>
                     </div>
-                    ${entry.label ? `<span class="text-[10px] text-ink-muted font-mono truncate max-w-[320px]" title="${escapeHtml(String(entry.label))}">${escapeHtml(String(entry.label))}</span>` : ''}
+                    ${entry.label ? `<span class="text-[10px] text-ink-muted font-mono truncate max-w-[340px]" title="${escapeHtml(String(entry.label))}">${escapeHtml(String(entry.label))}</span>` : ''}
                   </div>
                 </td>
-                <td class="px-6 py-4">
+                <td class="px-4 py-2.5">
                   <div class="flex items-center justify-between gap-2">
                     ${meta ? `
                     <div class="flex flex-col gap-0.5 items-start">
@@ -422,7 +413,7 @@ async function renderLogsTable() {
                 </td>
               </tr>`
         }).join('')
-        lucide.createIcons({ root: body })
+        createIconsIn(body)
     } finally {
         if (seq === reqSeq.logs) body.classList.remove('opacity-50')
     }
@@ -482,6 +473,7 @@ async function loadAnnouncements() {
         return
     }
     allAnnouncements = data || []
+    if (typeof updateNavBadges === 'function') updateNavBadges()
     renderAnnouncements()
 }
 
@@ -535,22 +527,37 @@ function updateAnnouncementPreview() {
     const isActive = document.getElementById('annActive')?.checked !== false
     const style = ANNOUNCEMENT_TYPE_STYLES[type] || ANNOUNCEMENT_TYPE_STYLES.info
 
+    const existingTitle = document.getElementById('annPreviewTitleText')
+    if (existingTitle && _lastAnnPreviewType === type) {
+        existingTitle.textContent = title
+        const badge = document.getElementById('annPreviewTypeBadge')
+        if (badge) badge.textContent = type
+        const draft = document.getElementById('annPreviewDraftBadge')
+        if (draft) draft.classList.toggle('hidden', isActive)
+        const bodyEl = document.getElementById('annPreviewBodyText')
+        if (bodyEl) bodyEl.textContent = content
+        return
+    }
+
+    _lastAnnPreviewType = type
     preview.innerHTML = `
-        <div class="p-3.5 rounded-xl border-2 border-line-muted bg-surface-muted/70 flex items-start gap-3">
-            <div class="w-8 h-8 rounded-lg border-2 flex items-center justify-center flex-shrink-0 ${style.box}">
-                <i data-lucide="${style.icon}" class="w-4 h-4 ${style.text}"></i>
-            </div>
-            <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-2 flex-wrap mb-1">
-                    <span class="font-heading text-xs text-ink">${escapeHtml(title)}</span>
-                    <span class="chip !text-[9px] !py-0 !px-2 ${style.badge}">${escapeHtml(type)}</span>
-                    ${!isActive ? '<span class="chip !text-[9px] !py-0 !px-2 bg-card text-ink-muted border-line-muted">DRAFT</span>' : ''}
+        <div class="ann-card rounded-xl border-2 border-line-muted bg-surface-muted/75 overflow-hidden" style="--ann-accent:${style.accent}">
+            <div class="p-3.5 pl-4 flex items-start gap-3">
+                <div class="w-8 h-8 rounded-lg border-2 flex items-center justify-center flex-shrink-0 ${style.box}">
+                    <i data-lucide="${style.icon}" class="w-4 h-4 ${style.text}"></i>
                 </div>
-                <p class="text-xs text-ink-muted whitespace-pre-wrap break-words">${escapeHtml(content)}</p>
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                        <span id="annPreviewTitleText" class="font-heading text-xs text-ink">${escapeHtml(title)}</span>
+                        <span id="annPreviewTypeBadge" class="chip !text-[9px] !py-0 !px-2 ${style.badge}">${escapeHtml(type)}</span>
+                        <span id="annPreviewDraftBadge" class="chip !text-[9px] !py-0 !px-2 bg-card text-ink-muted border-line-muted ${isActive ? 'hidden' : ''}">DRAFT</span>
+                    </div>
+                    <p id="annPreviewBodyText" class="text-xs text-ink-muted whitespace-pre-wrap break-words leading-relaxed">${escapeHtml(content)}</p>
+                </div>
             </div>
         </div>
     `
-    lucide.createIcons({ root: preview })
+    createIconsIn(preview)
 }
 
 async function toggleAnnouncementActive(id) {
@@ -591,45 +598,54 @@ function renderAnnouncements() {
     updateAnnouncementPreview()
 
     if (!filtered.length) {
-        list.innerHTML = `<div class="p-12 text-center text-ink-muted font-bold">
-            ${allAnnouncements.length ? 'No announcements match this status filter.' : 'No announcements created yet.'}
-        </div>`
+        list.innerHTML = renderEmptyCard({
+            icon: 'megaphone',
+            title: allAnnouncements.length ? 'No broadcasts match filter' : 'No announcements yet',
+            subtitle: allAnnouncements.length ? 'Switch to All to see paused or live broadcasts.' : 'Use the Broadcast composer on the left to publish your first Hub banner.'
+        })
+        createIconsIn(list)
         return
     }
 
     list.innerHTML = filtered.map(ann => {
         const date = new Date(ann.created_at).toLocaleDateString()
         const style = ANNOUNCEMENT_TYPE_STYLES[ann.type] || ANNOUNCEMENT_TYPE_STYLES.info
+        const accentColor = ann.is_active ? style.accent : 'var(--border-secondary)'
 
         return `
-            <div class="p-6 hover:bg-surface-muted/60 transition-all group relative border-l-4 border-transparent ${style.rowHover}">
+            <div class="ann-card p-5 pl-6 hover:bg-surface-muted/50 group" style="--ann-accent:${accentColor}">
                 <div class="flex items-start justify-between gap-4">
-                    <div class="flex gap-4 min-w-0 flex-1">
-                        <div class="w-10 h-10 rounded-xl border-2 flex items-center justify-center flex-shrink-0 ${style.box}">
-                            <i data-lucide="${style.icon}" class="w-5 h-5 ${style.text}"></i>
+                    <div class="flex gap-3.5 min-w-0 flex-1">
+                        <div class="w-9 h-9 rounded-xl border-2 flex items-center justify-center flex-shrink-0 ${style.box}">
+                            <i data-lucide="${style.icon}" class="w-4 h-4 ${style.text}"></i>
                         </div>
                         <div class="min-w-0 flex-1">
-                            <div class="flex items-center gap-2.5 mb-1 flex-wrap">
-                                <h3 class="font-heading text-ink tracking-tight">${escapeHtml(ann.title)}</h3>
+                            <div class="flex items-center gap-2 mb-1 flex-wrap">
+                                <h3 class="font-heading text-sm text-ink tracking-tight">${escapeHtml(ann.title)}</h3>
                                 <span class="chip ${style.badge}">${escapeHtml(ann.type)}</span>
                                 ${ann.is_active
-                                    ? '<span class="chip bg-green/10 text-green-ink border-green/30">LIVE</span>'
+                                    ? '<span class="chip bg-green/10 text-green-ink border-green/35">LIVE</span>'
                                     : '<span class="chip bg-surface-muted text-ink-muted border-line-muted">DRAFT</span>'}
                             </div>
-                            <p class="text-sm text-ink-muted leading-relaxed max-w-2xl whitespace-pre-wrap">${escapeHtml(ann.content)}</p>
-                            <div class="flex items-center flex-wrap gap-3 mt-4">
-                                <div class="flex items-center gap-1.5 text-[10px] font-mono text-ink-muted">
+                            <p class="text-xs text-ink-muted leading-relaxed max-w-2xl whitespace-pre-wrap">${escapeHtml(ann.content)}</p>
+                            <div class="flex items-center justify-between flex-wrap gap-2.5 mt-3 pt-2.5 border-t border-line-muted/60">
+                                <span class="inline-flex items-center gap-1.5 text-[10.5px] font-mono text-ink-muted">
                                     <i data-lucide="calendar" class="w-3 h-3"></i>
                                     ${date}
-                                </div>
-                                <div class="flex items-center gap-2.5 opacity-100 md:opacity-80 md:group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
-                                    <button type="button" onclick="toggleAnnouncementActive('${escapeJsAttr(ann.id)}')" class="text-[10px] font-black text-orange-ink hover:underline uppercase tracking-widest">
-                                        ${ann.is_active ? 'Pause' : 'Publish'}
+                                </span>
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" onclick="toggleAnnouncementActive('${escapeJsAttr(ann.id)}')"
+                                        class="neo-btn !px-2.5 !py-1 !text-[10.5px] bg-surface-muted text-orange-ink">
+                                        <i data-lucide="${ann.is_active ? 'pause' : 'play'}" class="w-3 h-3"></i> ${ann.is_active ? 'Pause' : 'Publish'}
                                     </button>
-                                    <span class="text-line-muted">|</span>
-                                    <button type="button" onclick="editAnnouncement('${escapeJsAttr(ann.id)}')" class="text-[10px] font-black text-blue-ink hover:underline uppercase tracking-widest">Edit</button>
-                                    <span class="text-line-muted">|</span>
-                                    <button type="button" onclick="openDeleteModal('${escapeJsAttr(ann.id)}', 'announcement')" class="text-[10px] font-black text-pink-ink hover:underline uppercase tracking-widest">Delete</button>
+                                    <button type="button" onclick="editAnnouncement('${escapeJsAttr(ann.id)}')"
+                                        class="neo-btn !px-2.5 !py-1 !text-[10.5px] bg-surface-muted text-blue-ink">
+                                        <i data-lucide="pencil" class="w-3 h-3"></i> Edit
+                                    </button>
+                                    <button type="button" onclick="openDeleteModal('${escapeJsAttr(ann.id)}', 'announcement')"
+                                        class="neo-btn !px-2 !py-1 !text-[10.5px] bg-surface-muted text-pink-ink" title="Delete announcement" aria-label="Delete announcement">
+                                        <i data-lucide="trash-2" class="w-3 h-3"></i>
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -638,7 +654,7 @@ function renderAnnouncements() {
             </div>
         `
     }).join('')
-    lucide.createIcons({ root: list })
+    createIconsIn(list)
 }
 
 function editAnnouncement(id) {

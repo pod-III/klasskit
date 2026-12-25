@@ -1,4 +1,4 @@
-// KlassKit Admin — App Inspector (Per-App Tab & Analytics)
+// KlassKit Admin — App Inspector Studio (Per-App Catalog & Telemetry)
 
 let selectedAppId = null
 let appCategoryFilter = 'all'
@@ -6,11 +6,15 @@ let appDetailSeq = 0
 let appCharts = []
 let appChartData = null
 let lastLoadedAppDetail = null
+let appSearchTimeout = null
+let _cachedObservedApps = null
+let _cachedObservedAppsKey = null
 
 function getAllCatalogAndObservedApps() {
+    const cacheKey = `${catalogLoaded ? activeCatalogGames.length : 0}:${dashboardSummaryContext?.loaded_at || ''}`
+    if (_cachedObservedApps && _cachedObservedAppsKey === cacheKey) return _cachedObservedApps
     const map = new Map()
 
-    // 1. Add all apps from games.json catalog
     ;(allGamesCatalog || []).forEach(g => {
         if (!g || !g.id || g.id === 'myspace-home') return
         const meta = getToolMeta(g.id)
@@ -32,7 +36,6 @@ function getAllCatalogAndObservedApps() {
         })
     })
 
-    // 2. Merge all-time tool stats from dashboardSummary
     ;(dashboardSummary?.tool_stats || []).forEach(row => {
         const meta = getToolMeta(row.canonical_tool)
         const id = meta.id
@@ -59,7 +62,6 @@ function getAllCatalogAndObservedApps() {
         entry.usersAllTime = Math.max(entry.usersAllTime, Number(row.users) || 0)
     })
 
-    // 3. Merge 7D tool stats from dashboardSummary
     ;(dashboardSummary?.top_tools_week || []).forEach(row => {
         const meta = getToolMeta(row.canonical_tool)
         const entry = map.get(meta.id)
@@ -69,16 +71,26 @@ function getAllCatalogAndObservedApps() {
         }
     })
 
-    return Array.from(map.values()).sort((a, b) => {
+    const result = Array.from(map.values()).sort((a, b) => {
         if (b.savesAllTime !== a.savesAllTime) return b.savesAllTime - a.savesAllTime
         if (b.usersAllTime !== a.usersAllTime) return b.usersAllTime - a.usersAllTime
         return a.title.localeCompare(b.title)
     })
+    _cachedObservedApps = result
+    _cachedObservedAppsKey = cacheKey
+    return result
+}
+
+function scheduleAppSearch() {
+    clearTimeout(appSearchTimeout)
+    appSearchTimeout = setTimeout(() => {
+        renderAppCatalogPicker()
+    }, 150)
 }
 
 function setAppCategoryFilter(cat) {
     appCategoryFilter = cat || 'all'
-    ;['all', 'Tools', 'Games', 'Printables', 'Workshop', 'My Space'].forEach(c => {
+    ;['all', 'Tools', 'Games', 'Printables', 'Worlds', 'Workshop', 'My Space'].forEach(c => {
         const btn = document.getElementById(`appcat-${c}`)
         if (btn) btn.classList.toggle('active', c === appCategoryFilter)
     })
@@ -102,37 +114,39 @@ function renderAppCatalogPicker() {
     })
 
     if (!apps.length) {
-        container.innerHTML = '<p class="text-xs text-ink-muted col-span-full py-2">No matching apps found.</p>'
+        container.innerHTML = `<div class="col-span-full py-4 text-center text-xs text-ink-muted font-bold">No apps match "${escapeHtml(q || appCategoryFilter)}".</div>`
         return
     }
 
     container.innerHTML = apps.map(app => {
         const isSelected = selectedAppId === app.id
+        const iconBg = colorWithAlpha(app.color, 0.14)
+        const iconBorder = colorWithAlpha(app.color, 0.4)
         return `
             <button type="button" onclick="viewApp('${escapeJsAttr(app.id)}')"
-                class="text-left p-2.5 rounded-xl border-2 transition-all flex items-center justify-between gap-2 cursor-pointer ${
-                    isSelected
-                        ? 'bg-blue/10 border-blue text-ink'
-                        : 'bg-surface-muted/70 hover:bg-surface-muted border-line-muted hover:border-blue text-ink'
-                }">
+                class="app-picker-tile ${isSelected ? 'is-selected' : ''} text-left p-2.5 rounded-xl flex items-center justify-between gap-2 cursor-pointer">
                 <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-8 h-8 rounded-lg bg-card border border-line-muted flex items-center justify-center flex-shrink-0">
-                        <i data-lucide="${escapeHtml(app.icon)}" class="w-4 h-4" style="color:${app.color}"></i>
+                    <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0" style="background:${iconBg}; border:1.5px solid ${iconBorder}">
+                        <i data-lucide="${escapeHtml(app.icon)}" class="w-4 h-4" style="color:${escapeHtml(app.color)}"></i>
                     </div>
                     <div class="min-w-0">
-                        <div class="text-xs font-bold truncate">${escapeHtml(app.title)}</div>
-                        <div class="text-[10px] text-ink-muted truncate">${escapeHtml(app.category)}${app.pro ? ' · Pro' : ''}</div>
+                        <div class="text-xs font-bold text-ink truncate">${escapeHtml(app.title)}</div>
+                        <div class="text-[10px] text-ink-muted truncate flex items-center gap-1">
+                            <span>${escapeHtml(app.category)}</span>
+                            ${app.pro ? '<span class="text-orange-ink font-black">· PRO</span>' : ''}
+                            ${app.underConstruction ? '<span class="text-pink-ink font-black">· WIP</span>' : ''}
+                        </div>
                     </div>
                 </div>
-                <div class="text-right flex-shrink-0">
+                <div class="text-right flex-shrink-0 tabular-nums">
                     ${app.savesAllTime > 0
-                        ? `<div class="text-[11px] font-mono font-bold text-ink">${app.savesAllTime}</div><div class="text-[9px] font-mono text-ink-muted">${app.usersAllTime}u</div>`
-                        : '<span class="text-[9px] font-bold uppercase text-ink-muted">Dormant</span>'}
+                        ? `<div class="text-[11px] font-mono font-bold text-ink leading-none">${app.savesAllTime}</div><div class="text-[9px] font-mono text-ink-muted mt-0.5">${app.usersAllTime}u</div>`
+                        : '<span class="text-[9px] font-black uppercase text-ink-muted bg-card px-1.5 py-0.5 rounded border border-line-muted">Idle</span>'}
                 </div>
             </button>
         `
     }).join('')
-    lucide.createIcons({ root: container })
+    createIconsIn(container)
 }
 
 function destroyAppCharts() {
@@ -168,14 +182,14 @@ function renderAppCharts() {
                     return isNaN(date.getTime()) ? item.date : date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
                 }),
                 datasets: [
-                    { label: 'Saves / Records', data: activity.map(item => item.saves), backgroundColor: colors.blue, borderRadius: 3 },
-                    { label: 'Tab Opens / Sessions', data: activity.map(item => item.logs), backgroundColor: colors.orange, borderRadius: 3 }
+                    { label: 'Saves / Records', data: activity.map(item => item.saves), backgroundColor: colors.blue, borderRadius: 4 },
+                    { label: 'Tab Opens / Sessions', data: activity.map(item => item.logs), backgroundColor: colors.orange, borderRadius: 4 }
                 ]
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                plugins: { legend: { labels: { color: colors.tickColor } }, tooltip: tooltipBase },
+                plugins: { legend: { labels: { color: colors.tickColor, font: { family: 'Nunito', weight: 'bold', size: 11 }, usePointStyle: true } }, tooltip: tooltipBase },
                 scales: {
                     x: { stacked: true, ticks: { color: colors.tickColor }, grid: { display: false } },
                     y: { stacked: true, beginAtZero: true, ticks: { color: colors.tickColor, precision: 0 }, grid: { color: colors.gridColor } }
@@ -195,7 +209,7 @@ function renderAppCharts() {
                     label: 'Events',
                     data: sources.map(s => s.count),
                     backgroundColor: sources.map((_, i) => sourcePalette[i % sourcePalette.length]),
-                    borderRadius: 5
+                    borderRadius: 6
                 }]
             },
             options: {
@@ -205,7 +219,7 @@ function renderAppCharts() {
                 plugins: { legend: { display: false }, tooltip: tooltipBase },
                 scales: {
                     x: { beginAtZero: true, ticks: { color: colors.tickColor, precision: 0 }, grid: { color: colors.gridColor } },
-                    y: { ticks: { color: colors.yLabelColor }, grid: { display: false } }
+                    y: { ticks: { color: colors.yLabelColor, font: { family: 'Fredoka', weight: '600', size: 11 } }, grid: { display: false } }
                 }
             }
         }))
@@ -275,7 +289,11 @@ async function viewApp(appId) {
     destroyAppCharts()
     appChartData = null
     lastLoadedAppDetail = null
-    detail.innerHTML = '<p class="text-xs text-ink-muted">Loading app analytics…</p>'
+    detail.innerHTML = `<div class="space-y-3" aria-hidden="true">
+        <div class="kk-skeleton h-20 rounded-2xl w-full"></div>
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">${'<div class="kk-skeleton h-16 rounded-2xl"></div>'.repeat(5)}</div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">${'<div class="kk-skeleton h-52 rounded-2xl"></div>'.repeat(2)}</div>
+    </div>`
 
     await loadGamesCatalog()
     const allApps = getAllCatalogAndObservedApps()
@@ -302,30 +320,28 @@ async function viewApp(appId) {
     const excludedIds = getValidExcludedUserIds()
     const recordTab = TOOL_TAB_MAP[canonicalId] || 'progress'
 
-    // Fetch recent audit events & saved records for this app in parallel
-    const auditPromise = callAuditEventsRpc({
-        p_excluded_ids: excludedIds,
-        p_search: '',
-        p_tool_filter: canonicalId,
-        p_source_filter: 'all',
-        p_limit: 100,
-        p_offset: 0
-    }, { silent: true })
-
-    const recordsPromise = callAdminRpc('admin_list_records', {
-        p_tab: recordTab,
-        p_excluded_ids: excludedIds,
-        p_search: '',
-        p_tool_filter: canonicalId,
-        p_status_filter: 'all',
-        p_sort_col: 'updated_at',
-        p_sort_dir: 'desc',
-        p_page: 1,
-        p_page_size: 20,
-        p_include_tab_counts: false
-    }, { silent: true })
-
-    const [auditRes, recordsRes] = await Promise.all([auditPromise, recordsPromise])
+    const [auditRes, recordsRes] = await Promise.all([
+        callAuditEventsRpc({
+            p_excluded_ids: excludedIds,
+            p_search: '',
+            p_tool_filter: canonicalId,
+            p_source_filter: 'all',
+            p_limit: 100,
+            p_offset: 0
+        }, { silent: true }),
+        callAdminRpc('admin_list_records', {
+            p_tab: recordTab,
+            p_excluded_ids: excludedIds,
+            p_search: '',
+            p_tool_filter: canonicalId,
+            p_status_filter: 'all',
+            p_sort_col: 'updated_at',
+            p_sort_dir: 'desc',
+            p_page: 1,
+            p_page_size: 20,
+            p_include_tab_counts: false
+        }, { silent: true })
+    ])
     if (seq !== appDetailSeq) return
 
     const auditItems = Array.isArray(auditRes?.data?.items) ? auditRes.data.items : []
@@ -333,13 +349,12 @@ async function viewApp(appId) {
     const recordItems = Array.isArray(recordsRes?.data?.items) ? recordsRes.data.items : []
     const recordsTotal = Number(recordsRes?.data?.total) || recordItems.length
 
-    // Build daily activity series (last 14 days) from fetched audit events
     const dayMap = new Map()
     const today = new Date()
     for (let i = 13; i >= 0; i--) {
         const d = new Date(today)
         d.setDate(today.getDate() - i)
-        const key = d.toISOString().slice(0, 10)
+        const key = localDateKey(d)
         dayMap.set(key, { date: key, saves: 0, logs: 0 })
     }
 
@@ -349,7 +364,7 @@ async function viewApp(appId) {
     auditItems.forEach(ev => {
         const ms = parseTimestampMs(ev.event_ts)
         if (ms > 0) {
-            const key = new Date(ms).toISOString().slice(0, 10)
+            const key = localDateKey(ms)
             if (dayMap.has(key)) {
                 const bucket = dayMap.get(key)
                 const src = String(ev.source || '').toLowerCase()
@@ -393,6 +408,7 @@ async function viewApp(appId) {
     const topUsers = Array.from(userMap.values())
         .sort((a, b) => (b.events + b.records) - (a.events + a.records) || b.latestMs - a.latestMs)
         .slice(0, 12)
+    const maxUserScore = topUsers.length ? Math.max(1, topUsers[0].events + topUsers[0].records) : 1
 
     const activitySeries = Array.from(dayMap.values())
     const sourcesSeries = Array.from(sourceCounts.entries())
@@ -416,160 +432,162 @@ async function viewApp(appId) {
     }
 
     const launchHref = appInfo.path ? `../${appInfo.path.replace(/^\.\//, '')}` : ''
+    const heroIconBg = colorWithAlpha(appInfo.color, 0.16)
+    const heroIconBorder = colorWithAlpha(appInfo.color, 0.45)
 
     detail.innerHTML = `
-        <div class="space-y-5 text-ink">
-            <div class="flex flex-wrap items-center justify-between gap-2 pb-1">
-                <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" onclick="copyTextToClipboard('${escapeJsAttr(appInfo.id)}', 'App ID copied')"
-                        class="neo-btn px-3 py-1.5 bg-surface-muted text-ink rounded-xl text-xs">
-                        <i data-lucide="copy" class="w-3.5 h-3.5 text-blue-ink"></i> Copy App ID
-                    </button>
-                    <button type="button" onclick="exportLoadedAppJson()"
-                        class="neo-btn px-3 py-1.5 bg-surface-muted text-ink rounded-xl text-xs">
-                        <i data-lucide="download" class="w-3.5 h-3.5 text-green-ink"></i> Export JSON
-                    </button>
-                    <button type="button" onclick="exportAppUsersCsv()"
-                        class="neo-btn px-3 py-1.5 bg-surface-muted text-ink rounded-xl text-xs">
-                        <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-blue-ink"></i> Users CSV
-                    </button>
-                    ${launchHref ? `
-                    <a href="${escapeHtml(launchHref)}" target="_blank" rel="noopener noreferrer"
-                        class="neo-btn px-3 py-1.5 bg-surface-muted text-ink rounded-xl text-xs">
-                        <i data-lucide="external-link" class="w-3.5 h-3.5 text-orange-ink"></i> Open App
-                    </a>` : ''}
-                </div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" onclick="jumpToAppLogs('${escapeJsAttr(appInfo.id)}')"
-                        class="neo-btn px-3 py-1.5 bg-surface-muted text-ink rounded-xl text-xs">
-                        <i data-lucide="scroll-text" class="w-3.5 h-3.5 text-orange-ink"></i> System Logs →
-                    </button>
-                    <button type="button" onclick="jumpToToolData('${escapeJsAttr(appInfo.id)}')"
-                        class="neo-btn px-3.5 py-1.5 bg-blue text-on-blue rounded-xl text-xs">
-                        <i data-lucide="database" class="w-3.5 h-3.5"></i> View Records →
-                    </button>
-                </div>
-            </div>
-
-            <div class="neo bg-surface-muted p-4 border-2 border-line-muted flex flex-wrap items-center justify-between gap-4">
-                <div class="flex items-center gap-3.5 min-w-0">
-                    <div class="w-12 h-12 rounded-2xl bg-card border-2 border-line flex items-center justify-center flex-shrink-0">
-                        <i data-lucide="${escapeHtml(appInfo.icon)}" class="w-6 h-6" style="color:${appInfo.color}"></i>
+        <div class="space-y-4 text-ink">
+            <!-- Unified Hero App Header -->
+            <div class="p-4 rounded-2xl bg-surface-muted/60 border-2 border-line-muted flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5 min-w-0 flex-1">
+                    <div class="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 shadow-hard-xs" style="background:${heroIconBg}; border:2px solid ${heroIconBorder}">
+                        <i data-lucide="${escapeHtml(appInfo.icon)}" class="w-7 h-7" style="color:${escapeHtml(appInfo.color)}"></i>
                     </div>
                     <div class="min-w-0">
                         <div class="flex items-center gap-2 flex-wrap">
-                            <h3 class="font-heading text-xl text-ink">${escapeHtml(appInfo.title)}</h3>
+                            <h3 class="font-heading text-xl text-ink leading-tight">${escapeHtml(appInfo.title)}</h3>
                             <span class="chip bg-card border-line-muted text-ink-muted">${escapeHtml(appInfo.category)}</span>
                             ${appInfo.pro ? '<span class="chip bg-orange/15 text-orange-ink border-orange/40">Pro</span>' : '<span class="chip bg-green/15 text-green-ink border-green/40">Free</span>'}
-                            ${appInfo.underConstruction ? '<span class="chip bg-pink/15 text-pink-ink border-pink/40">Under Construction</span>' : ''}
+                            ${appInfo.underConstruction ? '<span class="chip bg-pink/15 text-pink-ink border-pink/40">WIP</span>' : ''}
                         </div>
-                        <p class="text-xs text-ink-muted mt-0.5">${escapeHtml(appInfo.description || `Tool ID: ${appInfo.id}`)}</p>
+                        <p class="text-xs text-ink-muted mt-0.5 line-clamp-2">${escapeHtml(appInfo.description || `Catalog module ID: ${appInfo.id}`)}</p>
                     </div>
                 </div>
-                <div class="text-[11px] font-mono text-ink-muted bg-card px-2.5 py-1 rounded-lg border border-line-muted">
-                    ${escapeHtml(appInfo.id)}
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" onclick="copyTextToClipboard('${escapeJsAttr(appInfo.id)}', 'App ID copied')" title="Copy App ID"
+                        class="neo-btn !px-2.5 !py-1.5 bg-surface-muted text-ink text-xs">
+                        <i data-lucide="copy" class="w-3.5 h-3.5 text-blue-ink"></i> ${escapeHtml(appInfo.id)}
+                    </button>
+                    <button type="button" onclick="exportLoadedAppJson()" class="neo-btn !px-2.5 !py-1.5 bg-surface-muted text-ink text-xs">
+                        <i data-lucide="download" class="w-3.5 h-3.5 text-green-ink"></i> JSON
+                    </button>
+                    <button type="button" onclick="exportAppUsersCsv()" class="neo-btn !px-2.5 !py-1.5 bg-surface-muted text-ink text-xs">
+                        <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-blue-ink"></i> CSV
+                    </button>
+                    ${launchHref ? `
+                    <a href="${escapeHtml(launchHref)}" target="_blank" rel="noopener noreferrer" class="neo-btn !px-2.5 !py-1.5 bg-surface-muted text-ink text-xs">
+                        <i data-lucide="external-link" class="w-3.5 h-3.5 text-orange-ink"></i> Open
+                    </a>` : ''}
+                    <button type="button" onclick="jumpToAppLogs('${escapeJsAttr(appInfo.id)}')" class="neo-btn !px-2.5 !py-1.5 bg-surface-muted text-ink text-xs">
+                        <i data-lucide="scroll-text" class="w-3.5 h-3.5 text-orange-ink"></i> Logs
+                    </button>
+                    <button type="button" onclick="jumpToToolData('${escapeJsAttr(appInfo.id)}')" class="neo-btn !px-3 !py-1.5 bg-blue text-on-blue text-xs">
+                        <i data-lucide="database" class="w-3.5 h-3.5"></i> Records →
+                    </button>
                 </div>
             </div>
 
+            <!-- 5-Tile Metric Strip -->
             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-                <div class="neo bg-card p-3 text-center border-2 border-line-muted">
-                    <div class="text-xl font-heading text-blue-ink tabular-nums mb-0.5">${appInfo.savesAllTime.toLocaleString()}</div>
-                    <div class="text-[9px] uppercase font-bold text-ink-muted">All-Time Saves</div>
+                <div class="inspector-subcard p-3 text-center border-kk-blue/60">
+                    <div class="text-xl font-heading text-blue-ink tabular-nums">${appInfo.savesAllTime.toLocaleString()}</div>
+                    <div class="text-[9.5px] uppercase font-black text-ink-muted">All-Time Saves</div>
                 </div>
-                <div class="neo bg-card p-3 text-center border-2 border-line-muted">
-                    <div class="text-xl font-heading text-orange-ink tabular-nums mb-0.5">${appInfo.saves7d.toLocaleString()}</div>
-                    <div class="text-[9px] uppercase font-bold text-ink-muted">7D Saves</div>
+                <div class="inspector-subcard p-3 text-center border-kk-orange/60">
+                    <div class="text-xl font-heading text-orange-ink tabular-nums">${appInfo.saves7d.toLocaleString()}</div>
+                    <div class="text-[9.5px] uppercase font-black text-ink-muted">7D Saves</div>
                 </div>
-                <div class="neo bg-card p-3 text-center border-2 border-line-muted">
-                    <div class="text-xl font-heading text-green-ink tabular-nums mb-0.5">${appInfo.usersAllTime.toLocaleString()}</div>
-                    <div class="text-[9px] uppercase font-bold text-ink-muted">Unique Teachers (${appInfo.users7d} 7D)</div>
+                <div class="inspector-subcard p-3 text-center border-kk-green/60">
+                    <div class="text-xl font-heading text-green-ink tabular-nums">${appInfo.usersAllTime.toLocaleString()}</div>
+                    <div class="text-[9.5px] uppercase font-black text-ink-muted">Teachers (${appInfo.users7d} 7D)</div>
                 </div>
-                <div class="neo bg-card p-3 text-center border-2 border-line-muted">
-                    <div class="text-xl font-heading text-ink tabular-nums mb-0.5">${recordsTotal.toLocaleString()}</div>
-                    <div class="text-[9px] uppercase font-bold text-ink-muted">Saved Records (${escapeHtml(recordTab)})</div>
+                <div class="inspector-subcard p-3 text-center">
+                    <div class="text-xl font-heading text-ink tabular-nums">${recordsTotal.toLocaleString()}</div>
+                    <div class="text-[9.5px] uppercase font-black text-ink-muted">Records (${escapeHtml(recordTab)})</div>
                 </div>
-                <div class="neo bg-card p-3 text-center border-2 border-line-muted">
-                    <div class="text-xl font-heading text-pink-ink tabular-nums mb-0.5">${auditTotal.toLocaleString()}</div>
-                    <div class="text-[9px] uppercase font-bold text-ink-muted">Audit Events</div>
+                <div class="inspector-subcard p-3 text-center border-kk-pink/60">
+                    <div class="text-xl font-heading text-pink-ink tabular-nums">${auditTotal.toLocaleString()}</div>
+                    <div class="text-[9.5px] uppercase font-black text-ink-muted">Audit Events</div>
                 </div>
             </div>
 
+            <!-- Charts Row -->
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div class="neo bg-surface-muted p-4 border-2 border-line-muted">
-                    <div class="flex items-center justify-between mb-3">
-                        <h4 class="font-heading text-sm text-ink">14-Day Activity (Latest 100 Events)</h4>
-                    </div>
+                <div class="inspector-subcard p-4">
+                    <h4 class="font-heading text-sm text-ink mb-2">14-Day Activity (Latest 100 Events)</h4>
                     <div class="h-52 relative">
                         ${auditItems.length
                             ? '<canvas id="app-activity-chart"></canvas>'
-                            : '<div class="h-full flex items-center justify-center text-xs text-ink-muted font-bold">No recent audit events for this app</div>'}
+                            : renderEmptyCard({ icon: 'bar-chart-2', title: 'No recent events', subtitle: 'No audit events recorded for this app yet.' })}
                     </div>
                 </div>
-                <div class="neo bg-surface-muted p-4 border-2 border-line-muted">
-                    <div class="flex items-center justify-between mb-3">
-                        <h4 class="font-heading text-sm text-ink">Event Sources</h4>
-                    </div>
+                <div class="inspector-subcard p-4">
+                    <h4 class="font-heading text-sm text-ink mb-2">Event Sources</h4>
                     <div class="h-52 relative">
                         ${sourcesSeries.length
                             ? '<canvas id="app-sources-chart"></canvas>'
-                            : '<div class="h-full flex items-center justify-center text-xs text-ink-muted font-bold">No event source breakdown available</div>'}
+                            : renderEmptyCard({ icon: 'pie-chart', title: 'No source breakdown', subtitle: 'Waiting for events from this app.' })}
                     </div>
                 </div>
             </div>
 
+            <!-- Active Users & Recent Timeline -->
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div class="neo bg-surface-muted p-4 border-2 border-line-muted space-y-2.5">
+                <div class="inspector-subcard p-4 space-y-2.5">
                     <div class="flex items-center justify-between">
-                        <h4 class="font-heading text-sm text-ink">Active Users (Sampled)</h4>
-                        <span class="text-[10px] font-mono text-ink-muted">${topUsers.length} user${topUsers.length === 1 ? '' : 's'}</span>
+                        <h4 class="font-heading text-sm text-ink flex items-center gap-2"><i data-lucide="users" class="w-4 h-4 text-blue-ink"></i> Active Users (Sampled)</h4>
+                        <span class="chip bg-surface-muted text-ink-muted border-line-muted">${topUsers.length}</span>
                     </div>
                     <div class="space-y-1.5 max-h-72 overflow-y-auto scrollbar pr-1">
-                        ${topUsers.length ? topUsers.map(u => `
+                        ${topUsers.length ? topUsers.map(u => {
+                            const score = u.events + u.records
+                            const pct = Math.max(8, Math.round((score / maxUserScore) * 100))
+                            return `
                             <button type="button" onclick="viewUser('${escapeJsAttr(u.user_id)}')"
-                                class="w-full flex items-center justify-between p-2.5 bg-card hover:border-blue border border-line-muted rounded-xl text-left transition-colors cursor-pointer">
-                                <div class="min-w-0 pr-2">
-                                    <div class="text-xs font-bold text-ink truncate">${escapeHtml(u.display_name)}</div>
-                                    <div class="text-[10px] font-mono text-ink-muted">${formatRelativeTime(u.latestMs)}</div>
+                                class="w-full p-2.5 bg-surface-muted/60 hover:bg-surface-muted border border-line-muted hover:border-blue rounded-xl text-left transition-colors cursor-pointer group">
+                                <div class="flex items-center justify-between gap-2 mb-1">
+                                    <div class="flex items-center gap-2.5 min-w-0">
+                                        ${renderAvatarBadge(u.display_name, allProfiles[u.user_id]?.role || 'user', 'w-7 h-7 text-xs')}
+                                        <div class="min-w-0">
+                                            <div class="text-xs font-bold text-ink truncate group-hover:text-blue-ink transition-colors">${escapeHtml(u.display_name)}</div>
+                                            <div class="text-[10px] font-mono text-ink-muted">${formatRelativeTime(u.latestMs)}</div>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-1 flex-shrink-0 text-[10px] font-mono tabular-nums">
+                                        ${u.events ? `<span class="px-1.5 py-0.5 rounded bg-card border border-line-muted text-ink">${u.events} ev</span>` : ''}
+                                        ${u.records ? `<span class="px-1.5 py-0.5 rounded bg-blue/10 border border-blue/30 text-blue-ink">${u.records} rec</span>` : ''}
+                                    </div>
                                 </div>
-                                <div class="flex items-center gap-1.5 flex-shrink-0 text-[10px] font-mono">
-                                    ${u.events ? `<span class="px-2 py-0.5 rounded-lg bg-surface-muted text-ink">${u.events} ev</span>` : ''}
-                                    ${u.records ? `<span class="px-2 py-0.5 rounded-lg bg-blue/10 text-blue-ink">${u.records} rec</span>` : ''}
+                                <div class="h-1 bg-canvas rounded-full overflow-hidden">
+                                    <div class="h-full rounded-full bg-blue" style="width:${pct}%"></div>
                                 </div>
-                            </button>
-                        `).join('') : '<p class="text-xs text-ink-muted py-4 text-center">No user activity recorded for this app yet.</p>'}
+                            </button>`
+                        }).join('') : renderEmptyCard({ icon: 'user-x', title: 'No users yet', subtitle: 'No user activity recorded for this app.' })}
                     </div>
                 </div>
 
-                <div class="neo bg-surface-muted p-4 border-2 border-line-muted space-y-2.5">
+                <div class="inspector-subcard p-4 space-y-2.5">
                     <div class="flex items-center justify-between">
-                        <h4 class="font-heading text-sm text-ink">Recent Audit Events</h4>
-                        <span class="text-[10px] font-mono text-ink-muted">Latest ${Math.min(15, auditItems.length)}</span>
+                        <h4 class="font-heading text-sm text-ink flex items-center gap-2"><i data-lucide="activity" class="w-4 h-4 text-green-ink"></i> Recent Audit Events</h4>
+                        <span class="chip bg-surface-muted text-ink-muted border-line-muted">Latest ${Math.min(15, auditItems.length)}</span>
                     </div>
                     <div class="space-y-1.5 max-h-72 overflow-y-auto scrollbar pr-1">
-                        ${auditItems.length ? auditItems.slice(0, 15).map(ev => {
+                        ${auditItems.length ? `<div class="timeline-rail space-y-1.5">${auditItems.slice(0, 15).map(ev => {
                             const srcKey = String(ev.source || 'saves').toLowerCase()
                             const srcStyle = (typeof AUDIT_SOURCE_STYLES !== 'undefined' && AUDIT_SOURCE_STYLES[srcKey]) || { label: srcKey.replace(/_/g, ' '), cls: 'bg-blue/10 text-blue-ink border-blue/30' }
                             const name = ev.display_name || String(ev.user_id || '').slice(0, 8)
                             const ms = parseTimestampMs(ev.event_ts)
                             return `
-                                <div class="p-2.5 bg-card border border-line-muted rounded-xl flex items-center justify-between gap-2">
-                                    <div class="min-w-0">
-                                        <div class="flex items-center gap-1.5 flex-wrap">
-                                            <button type="button" onclick="viewUser('${escapeJsAttr(ev.user_id)}')" class="text-xs font-bold text-ink hover:text-blue-ink truncate cursor-pointer">${escapeHtml(name)}</button>
-                                            <span class="chip !text-[9px] !py-0 !px-1.5 ${srcStyle.cls}">${escapeHtml(srcStyle.label)}</span>
+                                <div class="relative flex items-start justify-between gap-2 py-1.5 pr-2 rounded-xl hover:bg-surface-muted/60">
+                                    <div class="flex items-start gap-2.5 min-w-0">
+                                        <span class="relative z-10 w-7 h-7 rounded-lg bg-card border-2 border-line-muted flex items-center justify-center text-[10px] font-heading text-ink-muted flex-shrink-0">${escapeHtml(String(name)[0]?.toUpperCase() || '?')}</span>
+                                        <div class="min-w-0">
+                                            <div class="flex items-center gap-1.5 flex-wrap">
+                                                <button type="button" onclick="viewUser('${escapeJsAttr(ev.user_id)}')" class="text-xs font-bold text-ink hover:text-blue-ink truncate cursor-pointer">${escapeHtml(name)}</button>
+                                                <span class="chip !text-[9px] !py-0 !px-1.5 ${srcStyle.cls}">${escapeHtml(srcStyle.label)}</span>
+                                            </div>
+                                            ${ev.label ? `<div class="text-[10px] text-ink-muted font-mono truncate mt-0.5">${escapeHtml(String(ev.label))}</div>` : ''}
                                         </div>
-                                        ${ev.label ? `<div class="text-[10px] text-ink-muted font-mono truncate mt-0.5">${escapeHtml(String(ev.label))}</div>` : ''}
                                     </div>
-                                    <span class="text-[10px] font-mono text-ink-muted flex-shrink-0">${formatRelativeTime(ms)}</span>
-                                </div>
-                            `
-                        }).join('') : '<p class="text-xs text-ink-muted py-4 text-center">No recent audit events.</p>'}
+                                    <span class="text-[10px] font-mono text-ink-muted flex-shrink-0 mt-0.5">${formatRelativeTime(ms)}</span>
+                                </div>`
+                        }).join('')}</div>` : renderEmptyCard({ icon: 'scroll-text', title: 'No recent events', subtitle: 'Audit events for this app will stream here.' })}
                     </div>
                 </div>
             </div>
         </div>
     `
 
-    lucide.createIcons({ root: detail })
+    createIconsIn(detail)
     renderAppCharts()
 }

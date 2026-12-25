@@ -32,40 +32,6 @@ function setDefaultAutoRefresh(seconds) {
     scheduleAdminSettingsCloudPush()
 }
 
-function selectAdminColorTheme(themeId, { skipCloud = false } = {}) {
-    if (window.KlassKitTheme && typeof window.KlassKitTheme.setColorTheme === 'function') {
-        window.KlassKitTheme.setColorTheme(themeId)
-    }
-    renderAdminThemePicker()
-    if (typeof refreshAdminChartsTheme === 'function') refreshAdminChartsTheme()
-    if (typeof renderSystemDiagnostics === 'function') renderSystemDiagnostics()
-    if (!skipCloud && !_applyingCloudSettings) {
-        scheduleAdminSettingsCloudPush()
-    }
-}
-
-function renderAdminThemePicker() {
-    const grid = document.getElementById('adminThemePickerGrid')
-    if (!grid || !window.KlassKitTheme || !Array.isArray(window.KlassKitTheme.THEMES)) return
-    const activeId = window.KlassKitTheme.getColorTheme()
-    grid.innerHTML = window.KlassKitTheme.THEMES.map(theme => {
-        const isActive = theme.id === activeId
-        const swatches = (theme.swatches || []).slice(0, 4).map(hex =>
-            `<span class="w-4 h-4 rounded-full border border-line/50 inline-block" style="background:${escapeHtml(hex)}"></span>`
-        ).join('')
-        return `
-            <button type="button" onclick="selectAdminColorTheme('${escapeJsAttr(theme.id)}')"
-                class="theme-swatch-btn ${isActive ? 'active' : ''}" aria-pressed="${isActive}">
-                <div class="flex items-center justify-between gap-2 mb-1.5">
-                    <span class="font-heading text-xs text-ink truncate">${escapeHtml(theme.label)}</span>
-                    ${isActive ? '<span class="w-2 h-2 rounded-full bg-blue flex-shrink-0"></span>' : ''}
-                </div>
-                <div class="flex items-center gap-1">${swatches}</div>
-            </button>
-        `
-    }).join('')
-}
-
 function renderSystemDiagnostics() {
     const container = document.getElementById('systemDiagnosticsGrid')
     if (!container) return
@@ -86,22 +52,26 @@ function renderSystemDiagnostics() {
     const syncOk = adminSettingsSyncState.status === 'synced' || adminSettingsSyncState.status === 'local'
 
     const cards = [
-        { label: 'Database Sync', value: `${tablesOk} tables`, ok: healthyTablesCount > 0, accent: 'green-ink' },
-        { label: 'Settings Sync', value: syncLabel, ok: syncOk, accent: 'blue-ink' },
-        { label: 'Catalog Apps', value: `${catalogCount} modules`, ok: catalogLoaded, accent: 'blue-ink' },
-        { label: 'RPC Capabilities', value: `${tzMode} · ${auditMode}`, ok: true, accent: 'orange-ink' },
-        { label: 'Active Theme', value: `${activeThemeId} (${isDark ? 'Dark' : 'Light'})`, ok: true, accent: 'pink-ink' }
+        { label: 'Database Sync', value: `${tablesOk} tables`, ok: healthyTablesCount > 0, icon: 'database', status: healthyTablesCount > 0 ? 'OK' : 'WARN' },
+        { label: 'Settings Sync', value: syncLabel, ok: syncOk, icon: 'cloud', status: adminSettingsSyncState.status === 'synced' ? 'SYNCED' : (syncOk ? 'LOCAL' : 'WARN') },
+        { label: 'Catalog Apps', value: `${catalogCount} modules`, ok: catalogLoaded, icon: 'blocks', status: catalogLoaded ? 'READY' : 'WAIT' },
+        { label: 'RPC Mode', value: `${tzMode} · ${auditMode}`, ok: true, icon: 'cpu', status: 'ACTIVE' },
+        { label: 'Active Theme', value: `${activeThemeId} (${isDark ? 'Dark' : 'Light'})`, ok: true, icon: 'palette', status: isDark ? 'DARK' : 'LIGHT' }
     ]
 
     container.innerHTML = cards.map(c => `
-        <div class="p-4 bg-surface-muted/60 rounded-2xl border-2 border-line-muted">
-            <div class="text-[10px] font-black text-ink-muted uppercase tracking-widest mb-1.5">${escapeHtml(c.label)}</div>
-            <div class="flex items-center gap-2 font-bold text-xs text-ink">
-                <span class="w-2 h-2 rounded-full flex-shrink-0 ${c.ok ? 'bg-green' : 'bg-pink'}"></span>
-                <span class="truncate">${escapeHtml(c.value)}</span>
+        <div class="p-3.5 bg-surface-muted/55 rounded-2xl border-2 border-line-muted flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-[9.5px] font-black text-ink-muted uppercase tracking-widest flex items-center gap-1.5">
+                    <i data-lucide="${escapeHtml(c.icon)}" class="w-3.5 h-3.5 ${c.ok ? 'text-blue-ink' : 'text-pink-ink'}"></i>
+                    ${escapeHtml(c.label)}
+                </span>
+                <span class="chip !text-[8.5px] !py-0 !px-1.5 ${c.ok ? 'bg-green/10 text-green-ink border-green/35' : 'bg-pink/15 text-pink-ink border-pink/40'}">${escapeHtml(c.status)}</span>
             </div>
+            <div class="font-mono font-bold text-xs text-ink truncate" title="${escapeHtml(c.value)}">${escapeHtml(c.value)}</div>
         </div>
     `).join('')
+    createIconsIn(container)
 }
 
 // ── CLOUD SETTINGS SYNC ──
@@ -196,16 +166,6 @@ function applyCloudAdminSettings(remote) {
             const currentMode = document.documentElement.classList.contains('dark') ? 'dark' : 'light'
             if (remote.appearanceMode !== currentMode && typeof setAdminTheme === 'function') {
                 setAdminTheme(remote.appearanceMode, { skipCloud: true })
-            }
-        }
-
-        if (remote.colorTheme && window.KlassKitTheme && Array.isArray(window.KlassKitTheme.THEMES)) {
-            const validTheme = window.KlassKitTheme.THEMES.some(t => t.id === remote.colorTheme)
-            const currentTheme = typeof window.KlassKitTheme.getColorTheme === 'function'
-                ? window.KlassKitTheme.getColorTheme()
-                : null
-            if (validTheme && remote.colorTheme !== currentTheme) {
-                selectAdminColorTheme(remote.colorTheme, { skipCloud: true })
             }
         }
 
@@ -342,6 +302,7 @@ async function saveSettings({ refreshExclusions = false } = {}) {
         excluded_ids: exclEl ? exclEl.value : (prev.excluded_ids || '')
     })
     scheduleAdminSettingsCloudPush()
+    if (typeof updateNavBadges === 'function') updateNavBadges()
     _lastRenderedSummaryRef = null
     await loadDashboardSummary()
     if (currentView !== 'settings' || refreshExclusions) {
@@ -366,7 +327,6 @@ function loadSettings({ fetchExclusions = true } = {}) {
     if (excl) excl.value = settings.excluded_ids || ''
 
     if (typeof syncAdminThemeUI === 'function') syncAdminThemeUI()
-    renderAdminThemePicker()
     updateAdminSettingsSyncUI()
     renderSystemDiagnostics()
     if (fetchExclusions) {
@@ -413,12 +373,14 @@ async function renderExcludedUserPicker() {
         chips.innerHTML = rawExcluded.map(id => {
             const p = selectedMap[id] || allProfiles[id]
             const name = p?.display_name || id.slice(0, 8)
-            return `<div class="inline-flex items-center gap-2 px-3 py-1 bg-pink/10 border border-pink/30 rounded-full text-xs text-pink-ink font-bold animate-pop-in">
-                ${escapeHtml(name)}
-                <button type="button" onclick="removeExcludedUser('${escapeJsAttr(id)}')" class="hover:text-ink transition-colors" title="Remove" aria-label="Remove excluded user"><i data-lucide="x" class="w-3 h-3"></i></button>
+            const initial = String(name)[0]?.toUpperCase() || '?'
+            return `<div class="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-0.5 bg-pink/10 border border-pink/35 rounded-full text-xs text-pink-ink font-bold animate-pop-in">
+                <span class="w-5 h-5 rounded-full bg-card border border-pink/40 flex items-center justify-center text-[10px] font-heading">${escapeHtml(initial)}</span>
+                <span>${escapeHtml(name)}</span>
+                <button type="button" onclick="removeExcludedUser('${escapeJsAttr(id)}')" class="hover:text-ink transition-colors ml-0.5" title="Remove" aria-label="Remove excluded user"><i data-lucide="x" class="w-3 h-3"></i></button>
             </div>`
         }).join('')
-        lucide.createIcons({ root: chips })
+        createIconsIn(chips)
     }
 
     if (!matchedProfiles.length) {
@@ -429,13 +391,19 @@ async function renderExcludedUserPicker() {
     const excludedSet = new Set(excluded)
     list.innerHTML = matchedProfiles.map(profile => {
         const name = profile.display_name || 'Unknown'
-        const initial = name[0]?.toUpperCase() || '?'
         const isExcluded = excludedSet.has(profile.id)
-        return `<label class="exclusion-item flex items-center gap-3 p-2 hover:bg-surface-muted rounded-xl cursor-pointer transition-colors ${isExcluded ? 'bg-pink/5' : ''}">
+        const roleMeta = getRoleMeta(profile.role)
+        return `<label class="exclusion-item flex items-center gap-2.5 px-2.5 py-2 hover:bg-surface-muted rounded-xl cursor-pointer transition-colors ${isExcluded ? 'bg-pink/5' : ''}">
             <input type="checkbox" value="${escapeHtml(profile.id)}" ${isExcluded ? 'checked' : ''} onchange="updateExcludedUsers()" class="w-4 h-4 rounded cursor-pointer exclusion-checkbox">
-            <div class="w-7 h-7 rounded-lg bg-blue/20 border-2 border-blue/30 flex items-center justify-center text-blue-ink text-xs font-heading flex-shrink-0">${escapeHtml(initial)}</div>
-            <span class="text-sm text-ink font-bold">${escapeHtml(name)}</span>
-            <span class="text-[10px] text-ink-muted font-mono ml-auto">${escapeHtml(profile.id.slice(0, 8))}...</span>
+            ${renderAvatarBadge(name, profile.role, 'w-7 h-7 text-xs')}
+            <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5">
+                    <span class="text-xs text-ink font-bold truncate">${escapeHtml(name)}</span>
+                    ${roleMeta.shortBadge}
+                </div>
+                ${profile.email ? `<div class="text-[10px] text-ink-muted font-mono truncate">${escapeHtml(profile.email)}</div>` : ''}
+            </div>
+            <span class="text-[10px] text-ink-muted font-mono flex-shrink-0">${escapeHtml(profile.id.slice(0, 8))}…</span>
         </label>`
     }).join('')
 }
@@ -475,6 +443,7 @@ async function toggleProfileExclusion(userId) {
         excluded_ids: next.join(', ')
     })
     scheduleAdminSettingsCloudPush()
+    if (typeof updateNavBadges === 'function') updateNavBadges()
     _lastRenderedSummaryRef = null
     showToast(exists ? 'User included in analytics' : 'User excluded from analytics')
     await loadDashboardSummary()
@@ -539,6 +508,35 @@ async function updateRole(userId, newRole) {
     }
 }
 
+function applySidebarCollapseState(collapsed = null) {
+    const sb = document.getElementById('sidebar')
+    if (!sb) return
+    let next = collapsed
+    if (next === null) {
+        try {
+            next = localStorage.getItem(SIDEBAR_COLLAPSE_KEY) === '1'
+        } catch (_) {
+            next = false
+        }
+    }
+    sb.classList.toggle('is-collapsed', Boolean(next))
+    const btn = document.getElementById('sidebarCollapseBtn')
+    if (btn) {
+        btn.setAttribute('aria-pressed', String(Boolean(next)))
+        btn.title = next ? 'Expand sidebar' : 'Collapse sidebar'
+    }
+}
+
+function toggleSidebarCollapse() {
+    const sb = document.getElementById('sidebar')
+    if (!sb) return
+    const next = !sb.classList.contains('is-collapsed')
+    applySidebarCollapseState(next)
+    try {
+        localStorage.setItem(SIDEBAR_COLLAPSE_KEY, next ? '1' : '0')
+    } catch (_) {}
+}
+
 function toggleSidebar() {
     const sb = document.getElementById('sidebar')
     const overlay = document.getElementById('mobileOverlay')
@@ -547,6 +545,8 @@ function toggleSidebar() {
 }
 
 // ── NAV ──
+const FILTER_ACTIVE_VIEWS = new Set(['dashboard', 'users', 'data-details', 'cloud', 'logs'])
+
 function setView(view, { skipHash = false } = {}) {
     const sb = document.getElementById('sidebar')
     if (sb && !sb.classList.contains('-translate-x-full') && window.innerWidth < 1024) {
@@ -562,6 +562,8 @@ function setView(view, { skipHash = false } = {}) {
         if (active) {
             const viewTitle = document.getElementById('view-title')
             if (viewTitle) viewTitle.textContent = entry.title
+            const viewSub = document.getElementById('view-subtitle')
+            if (viewSub) viewSub.textContent = entry.subtitle || ''
         }
 
         const btn = document.getElementById('nav-' + v)
@@ -573,9 +575,16 @@ function setView(view, { skipHash = false } = {}) {
             else btn.removeAttribute('aria-current')
         }
     })
+
+    const headerFilters = document.getElementById('header-filter-group')
+    if (headerFilters) {
+        headerFilters.classList.toggle('is-muted', !FILTER_ACTIVE_VIEWS.has(view))
+    }
+
     currentView = view
     if (!skipHash && typeof syncHashForView === 'function') syncHashForView(view)
     if (typeof renderActiveFilterBanner === 'function') renderActiveFilterBanner()
+    if (typeof updateNavBadges === 'function') updateNavBadges()
     if (view === 'dashboard') updateStats()
     if (view === 'profile' && typeof renderProfileCharts === 'function') renderProfileCharts()
     if (view === 'app') {

@@ -10,6 +10,8 @@ module.exports = {
     './404.html',
     './admin/index.html',
     './admin/js/**/*.js',
+    './admin/legacy/index.html',
+    './admin/legacy/js/**/*.js',
     './api/**/*.html',
     './components/**/*.js',
     './js/hub/**/*.js',

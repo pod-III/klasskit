@@ -364,10 +364,11 @@ test('supports active filter banner, theme switching, structured modal view, ann
   await expect(page.locator('#annList')).toContainText('Live Notice');
   await expect(page.locator('#annList')).not.toContainText('Draft Notice');
 
-  // 5. Settings 10-Theme Picker, 90d range, and Live Diagnostics
+  // 5. Settings (no per-app theme picker), 90d range, and Live Diagnostics
   await page.locator('#nav-settings').click();
-  await expect(page.locator('#adminThemePickerGrid button')).toHaveCount(10);
-  await page.locator('#adminThemePickerGrid').getByRole('button', { name: /Berry Pop/i }).click();
+  await expect(page.locator('#adminThemePickerGrid')).toHaveCount(0);
+  await expect(page.locator('[data-kk-theme-picker]')).toHaveCount(0);
+  await page.evaluate(() => window.KlassKitTheme.setColorTheme('berry-pop'));
   expect(await page.evaluate(() => document.documentElement.getAttribute('data-theme'))).toBe('berry-pop');
   await page.locator('#setting-range-90').click();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('kk_admin_settings')).defaultChartDays)).toBe(90);
@@ -414,4 +415,37 @@ test('persists admin settings locally and syncs with cloud RPCs', async ({ page 
     autoRefreshSeconds: 60,
     excluded_ids: alice,
   });
+});
+
+test('supports command palette (Ctrl+K), collapsible sidebar rail, Worlds filter, and legacy backup', async ({ page }) => {
+  // 1. Collapsible desktop sidebar rail
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.locator('#sidebarCollapseBtn').click();
+  await expect(page.locator('#sidebar')).toHaveClass(/is-collapsed/);
+  expect(await page.evaluate(() => localStorage.getItem('kk_admin_sidebar_collapsed'))).toBe('1');
+  await page.locator('#sidebarCollapseBtn').click();
+  await expect(page.locator('#sidebar')).not.toHaveClass(/is-collapsed/);
+
+  // 2. Command Palette (Ctrl+K) jump to Data Tab + live user search
+  await page.keyboard.press('Control+k');
+  await expect(page.locator('#cmdPaletteBg')).toBeVisible();
+  await page.locator('#cmdPaletteInput').fill('Notes');
+  await expect(page.locator('#cmdPaletteResults')).toContainText('Data: Lesson Notes');
+  await page.locator('#cmdPaletteInput').fill('alice');
+  await expect(page.locator('#cmdPaletteResults')).toContainText('Alice');
+  await page.locator('#cmdPaletteInput').fill('Lesson Notes');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#cmdPaletteBg')).toBeHidden();
+  await expect(page.locator('#view-data-details')).toBeVisible();
+  await expect(page.locator('#dataview-notes')).toBeVisible();
+
+  // 3. App Inspector Worlds category filter pill
+  await page.locator('#nav-app').click();
+  await expect(page.locator('#appcat-Worlds')).toBeVisible();
+  await page.locator('#appcat-Worlds').click();
+  await expect(page.locator('#appcat-Worlds')).toHaveClass(/active/);
+
+  // 4. Legacy backup link resolves and boots cleanly
+  await page.goto('/admin/legacy/index.html');
+  await expect(page.locator('#statUsers')).toHaveText('3');
 });

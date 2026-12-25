@@ -32,7 +32,7 @@ function formatStarString(rating) {
 async function loadUserReviews() {
     const tbody = document.getElementById('reviewsTableBody')
     if (tbody) {
-        tbody.innerHTML = '<tr><td colspan="5" class="p-8 text-center text-ink-muted">Loading reviews…</td></tr>'
+        tbody.innerHTML = renderSkeletonRows(5, 4, 'px-4 py-3')
     }
 
     try {
@@ -44,8 +44,8 @@ async function loadUserReviews() {
         console.error('[AdminReviews] Failed to load reviews:', err)
         allUserReviews = []
         if (tbody) {
-            const msg = escapeHtml(err?.message || 'Could not load reviews. Make sure phase18_user_reviews.sql has been applied.')
-            tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-pink-ink font-bold">${msg}</td></tr>`
+            tbody.innerHTML = renderErrorRow(5, err?.message || 'Could not load reviews. Apply phase18_user_reviews.sql.', 'loadUserReviews()')
+            createIconsIn(tbody)
         }
     }
 }
@@ -77,17 +77,19 @@ function renderUserReviews() {
 
     const distEl = document.getElementById('reviewsDistribution')
     if (distEl) {
+        const barColors = { 5: 'bg-green', 4: 'bg-blue', 3: 'bg-orange', 2: 'bg-pink', 1: 'bg-pink' }
         distEl.innerHTML = [5, 4, 3, 2, 1].map((star) => {
             const c = counts[star]
             const pct = totalSub > 0 ? Math.round((c / totalSub) * 100) : 0
             return `
-                <div class="flex items-center gap-3">
-                    <span class="w-8 font-heading font-bold text-ink shrink-0">${star}★</span>
+                <button type="button" onclick="setReviewsFilter('${star <= 2 ? 'low' : star}')"
+                    class="w-full flex items-center gap-3 group hover:bg-surface-muted/60 px-2 py-1 rounded-lg transition-colors cursor-pointer">
+                    <span class="w-8 font-heading font-bold text-ink shrink-0 text-left">${star}★</span>
                     <div class="flex-1 h-2.5 rounded-full bg-surface-muted border border-line-muted overflow-hidden">
-                        <div class="h-full bg-orange rounded-full transition-all" style="width:${pct}%"></div>
+                        <div class="h-full ${barColors[star]} rounded-full transition-all duration-500" style="width:${pct}%"></div>
                     </div>
-                    <span class="w-16 text-right font-mono text-[11px] text-ink-muted shrink-0">${c} (${pct}%)</span>
-                </div>
+                    <span class="w-16 text-right font-mono text-[11px] text-ink-muted shrink-0 tabular-nums">${c} (${pct}%)</span>
+                </button>
             `
         }).join('')
     }
@@ -100,33 +102,52 @@ function renderUserReviews() {
     if (!tbody) return
 
     if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" class="p-8 text-center text-ink-muted">No matching review entries yet.</td></tr>'
+        tbody.innerHTML = renderEmptyRow(5, {
+            icon: 'star',
+            title: 'No matching reviews',
+            subtitle: 'Try switching rating filters or wait for new submissions.',
+            actionHtml: reviewsFilter !== 'all' ? '<button type="button" onclick="setReviewsFilter(\'all\')" class="neo-btn !px-3 !py-1.5 bg-surface-muted text-ink text-xs">Show All</button>' : ''
+        })
+        createIconsIn(tbody)
         return
     }
 
     tbody.innerHTML = filtered.map((row) => {
-        const displayName = escapeHtml(row.display_name || 'Unnamed User')
+        const rawName = row.display_name || 'Unnamed User'
+        const displayName = escapeHtml(rawName)
         const email = escapeHtml(row.email || row.user_id || '')
         const isSubmitted = row.status === 'submitted'
+        const ratingNum = Number(row.rating) || 0
+        const ratingBadgeCls = ratingNum >= 4 ? 'bg-green/10 text-green-ink border-green/35' : (ratingNum === 3 ? 'bg-orange/10 text-orange-ink border-orange/35' : 'bg-pink/15 text-pink-ink border-pink/40')
         const ratingHtml = isSubmitted
-            ? `<span class="font-bold text-orange tracking-wider whitespace-nowrap" title="${Number(row.rating)} / 5">${formatStarString(row.rating)}</span> <span class="text-xs font-mono text-ink-muted ml-1">${Number(row.rating)}</span>`
+            ? `<div class="flex items-center gap-1.5 whitespace-nowrap">
+                <span class="font-bold text-orange tracking-wider text-xs" title="${ratingNum} / 5">${formatStarString(ratingNum)}</span>
+                <span class="chip !text-[9.5px] !py-0 !px-1.5 ${ratingBadgeCls}">${ratingNum}/5</span>
+               </div>`
             : '<span class="chip bg-surface-muted text-ink-muted border-line-muted">Dismissed</span>'
         const commentHtml = row.comment
-            ? `<span class="text-ink whitespace-pre-wrap break-words">${escapeHtml(row.comment)}</span>`
-            : `<span class="text-ink-muted italic">${isSubmitted ? 'No comment' : '—'}</span>`
+            ? `<div class="review-quote text-xs text-ink whitespace-pre-wrap break-words leading-relaxed">${escapeHtml(row.comment)}</div>`
+            : `<span class="text-xs text-ink-muted italic">${isSubmitted ? 'No comment left' : '—'}</span>`
         const dateStr = row.created_at
             ? new Date(row.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
             : '—'
         return `
             <tr class="hover:bg-surface-muted/40 transition-colors">
-                <td class="p-4 align-top">
-                    <div class="font-bold text-ink leading-tight">${displayName}</div>
-                    <div class="text-[11px] font-mono text-ink-muted mt-0.5 truncate max-w-[220px]">${email}</div>
+                <td class="px-4 py-3 align-top">
+                    <div class="flex items-center gap-2.5">
+                        ${renderAvatarBadge(rawName, row.role || 'user', 'w-8 h-8 text-xs')}
+                        <div class="min-w-0">
+                            <div class="font-bold text-ink text-xs leading-tight truncate">${displayName}</div>
+                            <div class="text-[10.5px] font-mono text-ink-muted mt-0.5 truncate max-w-[200px]">${email}</div>
+                        </div>
+                    </div>
                 </td>
-                <td class="p-4 align-top whitespace-nowrap">${ratingHtml}</td>
-                <td class="p-4 align-top max-w-md">${commentHtml}</td>
-                <td class="p-4 align-top font-mono text-xs text-ink">${Number(row.apps_used_count) || 0}</td>
-                <td class="p-4 align-top font-mono text-xs text-ink-muted whitespace-nowrap">${escapeHtml(dateStr)}</td>
+                <td class="px-4 py-3 align-top whitespace-nowrap">${ratingHtml}</td>
+                <td class="px-4 py-3 align-top max-w-md">${commentHtml}</td>
+                <td class="px-4 py-3 align-top whitespace-nowrap">
+                    <span class="chip bg-blue/10 text-blue-ink border-blue/30 tabular-nums">${Number(row.apps_used_count) || 0} apps</span>
+                </td>
+                <td class="px-4 py-3 align-top font-mono text-xs text-ink-muted whitespace-nowrap tabular-nums">${escapeHtml(dateStr)}</td>
             </tr>
         `
     }).join('')

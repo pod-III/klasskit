@@ -12,32 +12,44 @@ function renderTopToolsCard(summary) {
 
     if (topToolsTitle) {
         topToolsTitle.textContent = (topToolsMode === 'all' || isFallback)
-            ? (isFallback ? 'Top Tools Overall (No 7D Saves)' : 'Top Tools All-Time')
-            : 'Top Tools This Week (7D)'
+            ? (isFallback ? 'Top Tools (Overall)' : 'Top Tools (All-Time)')
+            : 'Top Tools (7D)'
     }
 
     const sliced = sourceList.slice(0, 4)
     if (sliced.length === 0) {
-        topToolsList.innerHTML = '<div class="text-center py-6 text-ink-muted font-bold text-xs">No activity yet</div>'
+        topToolsList.innerHTML = renderEmptyCard({ icon: 'award', title: 'No activity yet', subtitle: 'Tool saves will rank here.' })
+        createIconsIn(topToolsList)
         return
     }
-    topToolsList.innerHTML = sliced.map(info => {
+    const maxSaves = Math.max(1, ...sliced.map(i => Number(i.saves) || 0))
+    const rankColors = ['text-orange-ink bg-orange/15 border-orange/40', 'text-blue-ink bg-blue/15 border-blue/40', 'text-green-ink bg-green/15 border-green/40', 'text-ink-muted bg-card border-line-muted']
+    topToolsList.innerHTML = sliced.map((info, idx) => {
         const meta = getToolMeta(info.canonical_tool)
+        const saves = Number(info.saves) || 0
+        const users = Number(info.users) || 0
+        const pct = Math.max(6, Math.round((saves / maxSaves) * 100))
         return `
             <button type="button" onclick="jumpToToolData('${escapeJsAttr(meta.id)}')" title="Inspect ${escapeHtml(meta.name)} records"
-                class="w-full flex items-center justify-between p-2 bg-surface-muted/70 hover:bg-surface-muted rounded-xl border border-line-muted hover:border-blue transition-colors text-left cursor-pointer">
-                <span class="text-xs text-ink font-bold flex items-center gap-2 truncate pr-2">
-                    <i data-lucide="${escapeHtml(meta.icon)}" class="w-3.5 h-3.5 flex-shrink-0" style="color: ${escapeHtml(meta.color)}"></i>
-                    <span class="truncate">${escapeHtml(meta.name)}</span>
-                </span>
-                <div class="flex items-center gap-2 flex-shrink-0 tabular-nums">
-                    <span class="text-[10px] text-ink-muted font-mono">${Number(info.users) || 0}u</span>
-                    <span class="text-xs font-bold text-ink font-mono bg-card px-2 py-0.5 rounded-lg border border-line-muted">${Number(info.saves) || 0}</span>
+                class="group w-full p-2 bg-surface-muted/70 hover:bg-surface-muted rounded-xl border border-line-muted hover:border-blue transition-all text-left cursor-pointer">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                    <span class="text-xs text-ink font-bold flex items-center gap-1.5 min-w-0">
+                        <span class="w-4 h-4 rounded-md border text-[9px] font-heading flex items-center justify-center flex-shrink-0 ${rankColors[idx] || rankColors[3]}">${idx + 1}</span>
+                        <i data-lucide="${escapeHtml(meta.icon)}" class="w-3.5 h-3.5 flex-shrink-0" style="color: ${escapeHtml(meta.color)}"></i>
+                        <span class="truncate group-hover:text-blue-ink transition-colors">${escapeHtml(meta.name)}</span>
+                    </span>
+                    <div class="flex items-center gap-1.5 flex-shrink-0 tabular-nums">
+                        <span class="text-[10px] text-ink-muted font-mono">${users}u</span>
+                        <span class="text-[11px] font-bold text-ink font-mono bg-card px-1.5 py-0.2 rounded-md border border-line-muted">${saves}</span>
+                    </div>
+                </div>
+                <div class="h-1 bg-canvas rounded-full overflow-hidden">
+                    <div class="h-full rounded-full transition-all duration-500" style="width:${pct}%; background:${escapeHtml(meta.color)}"></div>
                 </div>
             </button>
         `
     }).join('')
-    lucide.createIcons({ root: topToolsList })
+    createIconsIn(topToolsList)
 }
 
 function updateStats({ force = false } = {}) {
@@ -109,8 +121,7 @@ function updateStats({ force = false } = {}) {
 
     const allToolStats = Array.isArray(summary.tool_stats) ? summary.tool_stats : []
     const adoptedCanonicalTools = new Set(allToolStats.map(t => resolveCanonicalToolId(t.canonical_tool)))
-    const activeCatalogGames = allGamesCatalog.filter(g => g.category !== 'under-construction' && g.id !== 'myspace-home')
-    const catalogTotalCount = activeCatalogGames.length
+    const catalogTotalCount = activeCatalogGames.length || allGamesCatalog.filter(g => g.category !== 'under-construction' && g.id !== 'myspace-home').length
 
     setElText('statRows', totalInteractions.toLocaleString())
     setElText('statAvgPerTeacher', `~${avgSavesPerTeacher} / active user`)
@@ -193,40 +204,30 @@ function upsertDashboardChart(key, ctx, config, animate) {
 }
 
 function getAdminChartColors() {
-    const isDark = document.documentElement.classList.contains('dark')
-    const blueRgb = getThemeRgbString('--color-blue-rgb', '38 70 143')
-    const orangeRgb = getThemeRgbString('--color-orange-rgb', '168 92 34')
-    const greenRgb = getThemeRgbString('--color-green-rgb', '229 162 41')
-    const pinkRgb = getThemeRgbString('--color-pink-rgb', '194 81 44')
-
-    const textPrimary = getThemeCssVar('--text-primary', 'currentColor')
-    const textSecondary = getThemeCssVar('--text-secondary', 'currentColor')
-    const surfaceCard = getThemeCssVar('--surface-card', 'transparent')
-    const borderPrimary = getThemeCssVar('--border-primary', textPrimary)
-    const borderSecondaryRgb = getThemeRgbString('--border-secondary-rgb', isDark ? '51 65 85' : '226 232 240')
-
+    const snap = getThemeSnapshot()
     return {
-        isDark,
-        blueRgb,
-        orangeRgb,
-        greenRgb,
-        pinkRgb,
-        blue: rgbTripletToColor(blueRgb),
-        orange: rgbTripletToColor(orangeRgb),
-        green: rgbTripletToColor(greenRgb),
-        pink: rgbTripletToColor(pinkRgb),
-        tickColor: textSecondary,
-        yLabelColor: textPrimary,
-        gridColor: rgbTripletToColor(borderSecondaryRgb, isDark ? 0.35 : 0.65),
-        pointBg: surfaceCard,
-        barBorder: borderPrimary,
-        doughnutBorder: surfaceCard,
-        centerText: textPrimary,
-        centerSubText: textSecondary,
-        tooltipBg: surfaceCard,
-        tooltipTitle: textPrimary,
-        tooltipBody: textSecondary,
-        tooltipBorder: borderPrimary
+        isDark: snap.isDark,
+        blueRgb: snap.blueRgb,
+        orangeRgb: snap.orangeRgb,
+        greenRgb: snap.greenRgb,
+        pinkRgb: snap.pinkRgb,
+        blue: snap.blue,
+        orange: snap.orange,
+        green: snap.green,
+        pink: snap.pink,
+        world: snap.world,
+        tickColor: snap.textSecondary,
+        yLabelColor: snap.textPrimary,
+        gridColor: rgbTripletToColor(snap.borderSecondaryRgb, snap.isDark ? 0.35 : 0.65),
+        pointBg: snap.surfaceCard,
+        barBorder: snap.borderPrimary,
+        doughnutBorder: snap.surfaceCard,
+        centerText: snap.textPrimary,
+        centerSubText: snap.textSecondary,
+        tooltipBg: snap.surfaceCard,
+        tooltipTitle: snap.textPrimary,
+        tooltipBody: snap.textSecondary,
+        tooltipBorder: snap.borderPrimary
     }
 }
 
@@ -251,7 +252,8 @@ function computeCanonicalToolStats(summary) {
         'Tools':      { count: 0, color: palette['Tools'].color },
         'Workshop':   { count: 0, color: palette['Workshop'].color },
         'Games':      { count: 0, color: palette['Games'].color },
-        'Printables': { count: 0, color: palette['Printables'].color }
+        'Printables': { count: 0, color: palette['Printables'].color },
+        'Worlds':     { count: 0, color: palette['Worlds'].color }
     }
 
     ;(summary?.tool_stats || []).forEach(row => {
@@ -666,25 +668,30 @@ function renderToolsPerformanceSection(summary, { animate = true, skipBreakdown 
             if (!filteredBreakdown.length) {
                 breakdownEl.innerHTML = '<div class="text-center py-8 text-ink-muted font-bold text-xs">No tools match search filter</div>'
             } else {
-                breakdownEl.innerHTML = filteredBreakdown.map(item => {
+                breakdownEl.innerHTML = filteredBreakdown.map((item, idx) => {
                     const metricVal = toolsChartMetric === 'users' ? item.users : item.saves
                     const percent = Math.max(4, Math.round((metricVal / maxVal) * 100))
+                    const iconBg = colorWithAlpha(item.meta.color, 0.14)
+                    const iconBorder = colorWithAlpha(item.meta.color, 0.38)
                     return `
                         <button type="button" onclick="jumpToToolData('${escapeJsAttr(item.meta.id)}')" title="Inspect ${escapeHtml(item.meta.name)} records"
-                            class="w-full text-left group p-2.5 bg-surface-muted/70 hover:bg-surface-muted border border-line-muted hover:border-blue rounded-xl transition-colors cursor-pointer">
+                            class="w-full text-left group p-2.5 bg-surface-muted/65 hover:bg-surface-muted border border-line-muted hover:border-blue rounded-xl transition-all cursor-pointer">
                             <div class="flex items-center justify-between text-xs mb-1.5 gap-2">
                                 <div class="flex items-center gap-2 min-w-0">
-                                    <i data-lucide="${escapeHtml(item.meta.icon)}" class="w-3.5 h-3.5 flex-shrink-0" style="color: ${escapeHtml(item.meta.color)}"></i>
+                                    <span class="w-4 text-[10px] font-mono font-bold text-ink-muted tabular-nums flex-shrink-0">${idx + 1}.</span>
+                                    <span class="w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0" style="background:${iconBg}; border:1.5px solid ${iconBorder}">
+                                        <i data-lucide="${escapeHtml(item.meta.icon)}" class="w-3 h-3" style="color:${escapeHtml(item.meta.color)}"></i>
+                                    </span>
                                     <span class="font-bold text-ink truncate group-hover:text-blue-ink transition-colors">${escapeHtml(item.meta.name)}</span>
                                 </div>
                                 <span class="text-ink-muted font-mono font-bold text-[10px] flex-shrink-0 tabular-nums">${item.saves} saves · ${item.users}u</span>
                             </div>
-                            <div class="h-2 bg-canvas border border-line-muted rounded-full overflow-hidden p-[1px]">
+                            <div class="h-1.5 bg-canvas border border-line-muted rounded-full overflow-hidden">
                                 <div class="h-full rounded-full transition-all duration-700" style="width: ${percent}%; background: ${escapeHtml(item.meta.color)}"></div>
                             </div>
                         </button>`
                 }).join('')
-                lucide.createIcons({ root: breakdownEl })
+                createIconsIn(breakdownEl)
             }
         }
     }
@@ -696,71 +703,94 @@ function renderDashboardInsights(summary, adoptedCanonicalTools) {
     if (topTeachersEl) {
         const rankedTeachers = Array.isArray(summary.top_teachers) ? summary.top_teachers : []
         if (!rankedTeachers.length) {
-            topTeachersEl.innerHTML = '<div class="text-center py-8 text-ink-muted font-bold text-xs">No active teachers yet</div>'
+            topTeachersEl.innerHTML = renderEmptyCard({ icon: 'users', title: 'No active teachers yet', subtitle: 'Top contributors will appear here.' })
+            createIconsIn(topTeachersEl)
         } else {
+            const maxScore = Math.max(1, ...rankedTeachers.map(t => Number(t.total_activity ?? t.saves) || 0))
+            const podiumClasses = [
+                'bg-orange/15 border-orange/50 text-orange-ink',
+                'bg-blue/15 border-blue/45 text-blue-ink',
+                'bg-green/15 border-green/45 text-green-ink'
+            ]
+            const barColors = ['bg-orange', 'bg-blue', 'bg-green']
             topTeachersEl.innerHTML = rankedTeachers.map((u, idx) => {
                 const name = u.display_name || String(u.user_id || '').slice(0, 8)
-                const role = u.role || 'user'
+                const roleMeta = getRoleMeta(u.role)
                 const latestTs = parseTimestampMs(u.latest_ts)
                 const hasBreakdown = u.total_logs !== undefined || u.total_activity !== undefined
                 const totalScore = Number(u.total_activity ?? u.saves) || 0
                 const savesCount = Number(u.saves) || 0
                 const logsCount = Number(u.total_logs) || 0
                 const activeDays = Number(u.active_days) || 0
-                const roleBadge = role === 'admin'
-                    ? '<span class="px-1.5 py-0.5 rounded bg-pink/15 text-pink-ink text-[9px] font-black uppercase">Admin</span>'
-                    : role === 'pro'
-                        ? '<span class="px-1.5 py-0.5 rounded bg-orange/15 text-orange-ink text-[9px] font-black uppercase">⭐ Pro</span>'
-                        : ''
+                const pct = Math.max(8, Math.round((totalScore / maxScore) * 100))
+                const rankCls = podiumClasses[idx] || 'bg-card border-line-muted text-ink-muted'
                 return `
-                    <div onclick="viewUser('${escapeJsAttr(u.user_id)}')" class="flex items-center justify-between p-2.5 bg-surface-muted/70 hover:bg-surface-muted border border-line-muted hover:border-blue rounded-xl cursor-pointer transition-all">
-                        <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-7 h-7 rounded-lg bg-blue/15 border border-blue/40 flex items-center justify-center font-heading text-xs text-blue-ink flex-shrink-0 tabular-nums">#${idx + 1}</div>
-                            <div class="min-w-0">
-                                <div class="flex items-center gap-1.5">
-                                    <span class="font-bold text-ink text-xs truncate">${escapeHtml(name)}</span>
-                                    ${roleBadge}
+                    <button type="button" onclick="viewUser('${escapeJsAttr(u.user_id)}')"
+                        class="w-full text-left p-2.5 bg-surface-muted/65 hover:bg-surface-muted border border-line-muted hover:border-blue rounded-xl cursor-pointer transition-all group">
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <div class="w-7 h-7 rounded-lg border-2 flex items-center justify-center font-heading text-xs flex-shrink-0 tabular-nums ${rankCls}">#${idx + 1}</div>
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="font-bold text-ink text-xs truncate group-hover:text-blue-ink transition-colors">${escapeHtml(name)}</span>
+                                        ${roleMeta.shortBadge}
+                                    </div>
+                                    <div class="text-[10px] text-ink-muted font-mono">${Number(u.tool_count) || 0} tools${hasBreakdown && activeDays > 0 ? ` · ${activeDays}d` : ''} · ${formatRelativeTime(latestTs)}</div>
                                 </div>
-                                <div class="text-[10px] text-ink-muted font-mono">${Number(u.tool_count) || 0} tools${hasBreakdown && activeDays > 0 ? ` · ${activeDays}d` : ''} · ${formatRelativeTime(latestTs)}</div>
+                            </div>
+                            <div class="text-right flex-shrink-0">
+                                <div class="font-heading text-sm text-ink leading-none tabular-nums">${totalScore}</div>
+                                <div class="text-[9px] text-ink-muted font-mono font-bold mt-0.5">${hasBreakdown ? `${savesCount}S · ${logsCount}L` : 'records'}</div>
                             </div>
                         </div>
-                        <div class="text-right flex-shrink-0 ml-2">
-                            <div class="font-heading text-sm text-ink">${totalScore}</div>
-                            <div class="text-[9px] text-ink-muted font-mono font-bold">${hasBreakdown ? `${savesCount}S · ${logsCount}L` : 'records'}</div>
+                        <div class="h-1 bg-canvas rounded-full overflow-hidden">
+                            <div class="h-full rounded-full ${barColors[idx] || 'bg-blue'}" style="width:${pct}%"></div>
                         </div>
-                    </div>
+                    </button>
                 `
             }).join('')
         }
     }
 
-    // 2. Recent Live Activity Stream
+    // 2. Recent Live Activity Timeline Stream
     const recentFeedEl = document.getElementById('recentActivityFeed')
     if (recentFeedEl) {
         const recent = Array.isArray(summary.recent_activity) ? summary.recent_activity : []
         if (!recent.length) {
-            recentFeedEl.innerHTML = '<div class="text-center py-8 text-ink-muted font-bold text-xs">No recent activity</div>'
+            recentFeedEl.innerHTML = renderEmptyCard({ icon: 'activity', title: 'No recent activity', subtitle: 'New saves and logs appear here.' })
+            createIconsIn(recentFeedEl)
         } else {
-            recentFeedEl.innerHTML = recent.map(ev => {
+            recentFeedEl.innerHTML = `<div class="timeline-rail space-y-2">${recent.map(ev => {
                 const name = ev.display_name || String(ev.user_id || '').slice(0, 8)
                 const meta = getToolMeta(ev.canonical_tool || ev.tool_key)
                 const tsMs = parseTimestampMs(ev.event_ts)
+                const actionLabel = String(ev.action_type || 'Save').replace(/_/g, ' ')
+                const iconBg = colorWithAlpha(meta.color, 0.16)
+                const iconBorder = colorWithAlpha(meta.color, 0.45)
                 return `
-                    <div onclick="viewUser('${escapeJsAttr(ev.user_id)}')" class="flex items-center justify-between p-2.5 bg-surface-muted/70 hover:bg-surface-muted border border-line-muted hover:border-green rounded-xl cursor-pointer transition-all gap-2">
-                        <div class="flex items-center gap-2.5 min-w-0">
-                            <div class="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0" style="background:${escapeHtml(meta.color)}20; border:1px solid ${escapeHtml(meta.color)}50">
+                    <button type="button" onclick="viewUser('${escapeJsAttr(ev.user_id)}')"
+                        class="relative w-full text-left flex items-start justify-between gap-2.5 pl-0 pr-2 py-1.5 rounded-xl hover:bg-surface-muted/70 cursor-pointer transition-colors group">
+                        <div class="flex items-start gap-2.5 min-w-0">
+                            <div class="relative z-10 w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 shadow-hard-xs" style="background:linear-gradient(${iconBg}, ${iconBg}), var(--surface-card); border:1.5px solid ${iconBorder}">
                                 <i data-lucide="${escapeHtml(meta.icon)}" class="w-3.5 h-3.5" style="color:${escapeHtml(meta.color)}"></i>
                             </div>
                             <div class="min-w-0">
-                                <div class="text-xs font-bold text-ink truncate">${escapeHtml(name)} <span class="text-ink-muted font-normal">→</span> <span style="color:${escapeHtml(meta.color)}">${escapeHtml(meta.name)}</span></div>
-                                <div class="text-[10px] text-ink-muted truncate font-mono">${escapeHtml(String(ev.action_type || 'Save').replace(/_/g, ' '))}: ${escapeHtml(String(ev.label || '').slice(0, 32))}</div>
+                                <div class="text-xs font-bold text-ink truncate leading-tight">
+                                    <span class="group-hover:text-blue-ink transition-colors">${escapeHtml(name)}</span>
+                                    <span class="text-ink-muted font-normal mx-0.5">→</span>
+                                    <span style="color:${escapeHtml(meta.color)}">${escapeHtml(meta.name)}</span>
+                                </div>
+                                <div class="flex items-center gap-1.5 mt-0.5 min-w-0">
+                                    <span class="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.2 rounded bg-surface-muted border border-line-muted text-ink-muted flex-shrink-0">${escapeHtml(actionLabel)}</span>
+                                    ${ev.label ? `<span class="text-[10px] text-ink-muted truncate font-mono">${escapeHtml(String(ev.label).slice(0, 34))}</span>` : ''}
+                                </div>
                             </div>
                         </div>
-                        <span class="text-[10px] font-mono text-ink-muted whitespace-nowrap flex-shrink-0">${formatRelativeTime(tsMs)}</span>
-                    </div>
+                        <span class="text-[10px] font-mono text-ink-muted whitespace-nowrap flex-shrink-0 mt-0.5">${formatRelativeTime(tsMs)}</span>
+                    </button>
                 `
-            }).join('')
-            lucide.createIcons({ root: recentFeedEl })
+            }).join('')}</div>`
+            createIconsIn(recentFeedEl)
         }
     }
 
@@ -770,7 +800,7 @@ function renderDashboardInsights(summary, adoptedCanonicalTools) {
     const dormantCountEl = document.getElementById('dormantToolsCount')
     const dormantListEl = document.getElementById('dormantToolsList')
 
-    const activeCatalog = allGamesCatalog.filter(g => g.category !== 'under-construction' && g.id !== 'myspace-home')
+    const activeCatalog = activeCatalogGames.length ? activeCatalogGames : allGamesCatalog.filter(g => g.category !== 'under-construction' && g.id !== 'myspace-home')
     if (activeCatalog.length > 0) {
         const adoptedInCatalog = activeCatalog.filter(g => adoptedCanonicalTools.has(g.id))
         const dormantTools = activeCatalog.filter(g => !adoptedCanonicalTools.has(g.id))
@@ -787,9 +817,20 @@ function renderDashboardInsights(summary, adoptedCanonicalTools) {
                 { key: 'printable', label: 'Printables', color: palette['Printables'].color },
                 { key: 'myspace',   label: 'My Space',   color: palette['My Space'].color },
                 { key: 'workshop',  label: 'Workshop',   color: palette['Workshop'].color },
-                { key: 'world',     label: 'Worlds',     color: palette['Tools'].color }
+                { key: 'world',     label: 'Worlds',     color: palette['Worlds'].color }
             ]
-            categoryBarsEl.innerHTML = catGroups.map(cg => {
+            const overallMeter = `
+                <div class="p-3 rounded-xl bg-surface-muted/70 border border-line-muted mb-3">
+                    <div class="flex items-center justify-between text-[11px] mb-1.5">
+                        <span class="font-bold text-ink">Overall Adoption</span>
+                        <span class="font-mono font-bold text-green-ink tabular-nums">${coveragePct}% active</span>
+                    </div>
+                    <div class="h-2.5 bg-canvas border border-line-muted rounded-full overflow-hidden flex">
+                        <div class="h-full bg-green transition-all duration-700" style="width:${coveragePct}%"></div>
+                    </div>
+                </div>
+            `
+            categoryBarsEl.innerHTML = overallMeter + catGroups.map(cg => {
                 const items = activeCatalog.filter(g => (g.id === 'lessonnotes' ? 'myspace' : g.category) === cg.key)
                 const used = items.filter(g => adoptedCanonicalTools.has(g.id)).length
                 const total = items.length || 1
@@ -797,10 +838,13 @@ function renderDashboardInsights(summary, adoptedCanonicalTools) {
                 return `
                     <div>
                         <div class="flex justify-between text-xs mb-1">
-                            <span class="font-bold text-ink">${cg.label}</span>
-                            <span class="font-mono text-ink-muted text-[11px]">${used} / ${items.length} (${pct}%)</span>
+                            <span class="font-bold text-ink flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full flex-shrink-0" style="background:${cg.color}"></span>
+                                ${cg.label}
+                            </span>
+                            <span class="font-mono text-ink-muted text-[10.5px] tabular-nums">${used}/${items.length} (${pct}%)</span>
                         </div>
-                        <div class="h-2 bg-canvas border border-line-muted rounded-full overflow-hidden p-[1px]">
+                        <div class="h-1.5 bg-canvas border border-line-muted rounded-full overflow-hidden">
                             <div class="h-full rounded-full transition-all duration-700" style="width:${pct}%; background:${cg.color}"></div>
                         </div>
                     </div>
@@ -810,11 +854,11 @@ function renderDashboardInsights(summary, adoptedCanonicalTools) {
 
         if (dormantListEl) {
             if (dormantTools.length === 0) {
-                dormantListEl.innerHTML = '<span class="text-xs text-green-ink font-bold">🎉 100% of catalog tools have been used!</span>'
+                dormantListEl.innerHTML = '<span class="text-xs text-green-ink font-bold">100% of catalog tools have been used!</span>'
             } else {
                 dormantListEl.innerHTML = dormantTools.map(g => `
                     <button type="button" onclick="jumpToToolData('${escapeJsAttr(g.id)}')" title="Filter records for ${escapeHtml(g.title)} (${escapeHtml(g.category)})"
-                        class="px-2 py-0.5 rounded-lg bg-surface-muted border border-line-muted hover:border-blue text-[10px] font-bold text-ink-muted hover:text-ink transition-colors cursor-pointer">${escapeHtml(g.title)}</button>
+                        class="px-2 py-0.5 rounded-lg bg-surface-muted border border-line-muted hover:border-blue hover:bg-blue/10 text-[10px] font-bold text-ink-muted hover:text-blue-ink transition-colors cursor-pointer">${escapeHtml(g.title)}</button>
                 `).join('')
             }
         }

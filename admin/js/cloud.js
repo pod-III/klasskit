@@ -46,7 +46,7 @@ async function renderCloudTable() {
 
     const seq = ++reqSeq.cloud
     if (body.children.length === 0) {
-        body.innerHTML = '<tr><td colspan="4" class="px-8 py-12 text-center text-ink-muted font-bold">Loading cloud storage nodes…</td></tr>'
+        body.innerHTML = renderSkeletonRows(4, 5, 'px-5 py-3')
     } else {
         body.classList.add('opacity-50')
     }
@@ -71,7 +71,8 @@ async function renderCloudTable() {
 
         if (seq !== reqSeq.cloud) return
         if (error || !data) {
-            body.innerHTML = renderErrorRow(4, 'Failed to load cloud storage breakdown', 'renderCloudTable()', 'px-8 py-12')
+            body.innerHTML = renderErrorRow(4, 'Failed to load cloud storage breakdown', 'renderCloudTable()', 'px-5 py-12')
+            createIconsIn(body)
             return
         }
 
@@ -114,53 +115,59 @@ async function renderCloudTable() {
         }
 
         if (!filteredProfiles.length) {
-            body.innerHTML = `<tr><td colspan="4" class="px-8 py-12 text-center text-ink-muted font-bold">
-                ${cloudQuotaFilter !== 'all' ? 'No users on this page match the quota filter. Try Next or switch back to All.' : 'No cloud storage users match your filter'}
-            </td></tr>`
+            body.innerHTML = renderEmptyRow(4, {
+                icon: 'hard-drive',
+                title: cloudQuotaFilter !== 'all' ? 'No nodes match on this page' : 'No cloud storage nodes found',
+                subtitle: cloudQuotaFilter !== 'all' ? 'Quota filters apply to the current page. Try Next or reset to All.' : 'Try clearing your search filter.',
+                actionHtml: cloudQuotaFilter !== 'all' ? '<button type="button" onclick="setCloudQuotaFilter(\'all\')" class="neo-btn !px-3 !py-1.5 bg-surface-muted text-ink text-xs">Show All</button>' : ''
+            })
         } else {
             body.innerHTML = filteredProfiles.map(p => {
                 const used = Number(p.storage_usage) || 0
                 const limit = Number(p.storage_limit) || getDefaultStorageQuota(p.role)
-                const percent = Math.min(100, Math.round((used / limit) * 100))
-                const usedMB = (used / (1024 * 1024)).toFixed(1)
-                const limitMB = formatQuotaMb(limit)
-                const barColor = percent < 60 ? 'bg-green' : (percent < 85 ? 'bg-orange' : 'bg-pink')
+                const storageUi = renderStorageBar(used, limit, 'flex-1 min-w-[120px]')
+                const percent = storageUi.pct
                 const name = p.display_name || '—'
-                const initial = name[0]?.toUpperCase() || '?'
+                const roleMeta = getRoleMeta(p.role)
+                const quotaChip = percent >= 85
+                    ? '<span class="chip bg-pink/15 text-pink-ink border-pink/40 !text-[8.5px] !py-0">Critical</span>'
+                    : (percent >= 75 ? '<span class="chip bg-orange/15 text-orange-ink border-orange/40 !text-[8.5px] !py-0">High</span>' : '')
 
                 return `
                     <tr class="group hover:bg-surface-muted/50 transition-all">
-                        <td class="px-8 py-5">
-                            <button type="button" onclick="viewUser('${escapeJsAttr(p.id)}')" class="flex items-center gap-4 text-left group/node cursor-pointer">
-                                <div class="w-10 h-10 rounded-xl bg-surface-muted border-3 border-line flex items-center justify-center font-heading text-ink-muted group-hover/node:border-blue group-hover/node:text-blue-ink transition-colors text-xs flex-shrink-0">${escapeHtml(initial)}</div>
+                        <td class="px-5 py-3">
+                            <button type="button" onclick="viewUser('${escapeJsAttr(p.id)}')" class="flex items-center gap-3 text-left group/node cursor-pointer">
+                                ${renderAvatarBadge(name, p.role, 'w-9 h-9 text-xs')}
                                 <div>
-                                    <div class="font-bold text-ink text-sm tracking-tight group-hover/node:text-blue-ink transition-colors">${escapeHtml(name)}</div>
-                                    <div class="text-[9px] text-ink-muted font-mono">ID: ${escapeHtml(p.id.slice(0, 8))} · ${escapeHtml((p.role || 'user').toUpperCase())}</div>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="font-bold text-ink text-sm tracking-tight group-hover/node:text-blue-ink transition-colors">${escapeHtml(name)}</span>
+                                        ${roleMeta.shortBadge}
+                                    </div>
+                                    <div class="text-[10px] text-ink-muted font-mono">ID: ${escapeHtml(p.id.slice(0, 8))} · ${escapeHtml((p.role || 'user').toUpperCase())}</div>
                                 </div>
                             </button>
                         </td>
-                        <td class="px-8 py-5">
-                            <div class="flex flex-col">
-                                <span class="font-mono text-xs text-ink font-bold">${usedMB} MB</span>
-                                <span class="text-[9px] text-ink-muted uppercase font-black">Quota: ${limitMB} MB</span>
+                        <td class="px-5 py-3">
+                            <div class="flex flex-col tabular-nums">
+                                <span class="font-mono text-xs text-ink font-bold">${storageUi.usedMB} MB</span>
+                                <span class="text-[9.5px] text-ink-muted uppercase font-black">Quota: ${storageUi.limitMB} MB</span>
                             </div>
                         </td>
-                        <td class="px-8 py-5">
-                            <div class="flex items-center gap-4">
-                                <div class="flex-1 h-3 bg-canvas border-2 border-line-muted rounded-full overflow-hidden p-0.5 min-w-[120px]">
-                                    <div class="h-full ${barColor} rounded-full transition-all duration-700" style="width: ${percent}%"></div>
-                                </div>
-                                <span class="text-[10px] font-black ${percent > 85 ? 'text-pink-ink' : 'text-blue-ink'} w-8">${percent}%</span>
+                        <td class="px-5 py-3">
+                            <div class="flex items-center gap-2.5">
+                                ${storageUi.html}
+                                <span class="text-[10.5px] font-black font-mono tabular-nums ${percent > 85 ? 'text-pink-ink' : (percent >= 75 ? 'text-orange-ink' : 'text-blue-ink')} w-9">${percent}%</span>
+                                ${quotaChip}
                             </div>
                         </td>
-                        <td class="px-8 py-5 text-right">
-                            <div class="inline-flex items-center gap-2">
+                        <td class="px-5 py-3 text-right">
+                            <div class="inline-flex items-center gap-1.5">
                                 <button type="button" onclick="syncUserStorage('${escapeJsAttr(p.id)}')" id="sync-btn-${escapeHtml(p.id)}" title="Recalculate User Cloud Storage"
-                                    class="neo-btn !p-2 hover:!border-blue transition-all group/sync">
+                                    class="neo-btn !p-1.5 hover:!border-blue transition-all group/sync">
                                     <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-ink-muted group-hover/sync:text-blue-ink sync-icon-${escapeHtml(p.id)}"></i>
                                 </button>
                                 <button type="button" onclick="openDeleteModal('${escapeJsAttr(p.id)}', 'cloud-storage')" id="delete-storage-btn-${escapeHtml(p.id)}" title="Clear User Cloud Storage"
-                                    class="neo-btn !p-2 hover:!border-pink transition-all group/btn">
+                                    class="neo-btn !p-1.5 hover:!border-pink transition-all group/btn">
                                     <i data-lucide="trash-2" class="w-3.5 h-3.5 text-ink-muted group-hover/btn:text-pink-ink delete-storage-icon-${escapeHtml(p.id)}"></i>
                                 </button>
                             </div>
@@ -195,7 +202,7 @@ async function renderCloudTable() {
         if (globalActiveUsers) globalActiveUsers.textContent = Number(storageSummary.active_nodes) || 0
 
         updateSortIcons('cloud')
-        lucide.createIcons({ root: body })
+        createIconsIn(body)
     } finally {
         if (seq === reqSeq.cloud) body.classList.remove('opacity-50')
     }
@@ -244,126 +251,121 @@ function updateSortIcons(targetView = null) {
         if (el) {
             const icon = conf.dir === 'asc' ? 'chevron-up' : 'chevron-down'
             el.innerHTML = `<i data-lucide="${icon}" class="w-3 h-3 text-blue-ink"></i>`
-            lucide.createIcons({ root: el })
+            createIconsIn(el)
         }
     })
 }
 
 async function deleteUserCloudStorage(userId) {
     const btn = document.getElementById(`delete-storage-btn-${userId}`)
-    const icon = document.querySelector(`.delete-storage-icon-${userId}`)
-    if (icon) icon.classList.add('animate-pulse')
-    if (btn) btn.disabled = true
-
-    try {
-        const result = await clearUserStorage(userId)
-
-        let nextUsage = 0
+    return withButtonBusy(btn, `.delete-storage-icon-${userId}`, async () => {
         try {
-            const { data: reconciled } = await callAdminRpc('admin_reconcile_storage_quotas', { p_user_id: userId })
-            if (reconciled) {
-                nextUsage = Number(reconciled.storage_usage) || 0
+            const result = await clearUserStorage(userId)
+
+            let nextUsage = 0
+            try {
+                const { data: reconciled } = await callAdminRpc('admin_reconcile_storage_quotas', { p_user_id: userId })
+                if (reconciled) {
+                    nextUsage = Number(reconciled.storage_usage) || 0
+                }
+            } catch (_) { /* non-fatal; triggers already decremented storage_usage */ }
+
+            if (allProfiles[userId]) {
+                allProfiles[userId].storage_usage = nextUsage
             }
-        } catch (_) { /* non-fatal; triggers already decremented storage_usage */ }
 
-        if (allProfiles[userId]) {
-            allProfiles[userId].storage_usage = nextUsage
+            if (currentView === 'cloud') await renderCloudTable()
+            if (currentView === 'users' && typeof loadUsersView === 'function') await loadUsersView()
+            await loadDashboardSummary()
+
+            if (typeof logAdminEvent === 'function') {
+                logAdminEvent({
+                    level: 'audit',
+                    source: 'admin_action',
+                    action: 'Storage_Cleared',
+                    userId,
+                    label: `Deleted ${result.deletedCount} cloud media files`,
+                    metadata: { deleted_count: result.deletedCount, remaining_bytes: nextUsage }
+                })
+            }
+            showToast(`Cleared cloud storage (${result.deletedCount} files deleted)`)
+        } catch (err) {
+            console.error('[ClearStorage] Error:', err)
+            showToast(`Failed to clear storage: ${err.message}`, 'error')
         }
-
-        if (currentView === 'cloud') await renderCloudTable()
-        if (currentView === 'users' && typeof loadUsersView === 'function') await loadUsersView()
-        await loadDashboardSummary()
-
-        if (typeof logAdminEvent === 'function') {
-            logAdminEvent({
-                level: 'audit',
-                source: 'admin_action',
-                action: 'Storage_Cleared',
-                userId,
-                label: `Deleted ${result.deletedCount} cloud media files`,
-                metadata: { deleted_count: result.deletedCount, remaining_bytes: nextUsage }
-            })
-        }
-        showToast(`Cleared cloud storage (${result.deletedCount} files deleted)`)
-    } catch (err) {
-        console.error('[ClearStorage] Error:', err)
-        showToast(`Failed to clear storage: ${err.message}`, 'error')
-    } finally {
-        if (icon) icon.classList.remove('animate-pulse')
-        if (btn) btn.disabled = false
-    }
+    }, 'animate-pulse')
 }
 
 async function syncUserStorage(userId) {
     const btn = document.getElementById(`sync-btn-${userId}`)
-    const icon = document.querySelector(`.sync-icon-${userId}`)
-    if (icon) icon.classList.add('animate-spin')
-    if (btn) btn.disabled = true
+    return withButtonBusy(btn, `.sync-icon-${userId}`, async () => {
+        try {
+            const { data, error } = await callAdminRpc('admin_reconcile_storage_quotas', { p_user_id: userId })
+            if (error) throw error
 
-    try {
-        const { data, error } = await callAdminRpc('admin_reconcile_storage_quotas', { p_user_id: userId })
-        if (error) throw error
+            if (allProfiles[userId] && data) {
+                allProfiles[userId].storage_usage = Number(data.storage_usage) || 0
+            }
 
-        if (allProfiles[userId] && data) {
-            allProfiles[userId].storage_usage = Number(data.storage_usage) || 0
+            if (currentView === 'cloud') await renderCloudTable()
+            if (currentView === 'users' && typeof loadUsersView === 'function') await loadUsersView()
+            await loadDashboardSummary()
+            if (typeof logAdminEvent === 'function') {
+                logAdminEvent({
+                    level: 'audit',
+                    source: 'admin_action',
+                    action: 'Storage_Reconciled',
+                    userId,
+                    label: `Reconciled storage usage (${Number(data?.storage_usage) || 0} bytes)`
+                })
+            }
+            showToast('User storage reconciled')
+        } catch (err) {
+            console.error('[Sync] Error:', err)
+            showToast(`Failed to sync storage: ${err.message}`, 'error')
         }
-
-        if (currentView === 'cloud') await renderCloudTable()
-        if (currentView === 'users' && typeof loadUsersView === 'function') await loadUsersView()
-        await loadDashboardSummary()
-        if (typeof logAdminEvent === 'function') {
-            logAdminEvent({
-                level: 'audit',
-                source: 'admin_action',
-                action: 'Storage_Reconciled',
-                userId,
-                label: `Reconciled storage usage (${Number(data?.storage_usage) || 0} bytes)`
-            })
-        }
-        showToast('User storage reconciled')
-    } catch (err) {
-        console.error('[Sync] Error:', err)
-        showToast(`Failed to sync storage: ${err.message}`, 'error')
-    } finally {
-        if (icon) icon.classList.remove('animate-spin')
-        if (btn) btn.disabled = false
-    }
+    })
 }
 
 async function syncAllStorage() {
     const btn = document.getElementById('syncAllBtn')
-    const icon = btn ? btn.querySelector('i, svg') : null
-    if (icon) icon.classList.add('animate-spin')
-    if (btn) btn.disabled = true
+    return withButtonBusy(btn, null, async () => {
+        try {
+            const { data, error } = await callAdminRpc('admin_reconcile_storage_quotas', { p_user_id: null })
+            if (error) throw error
 
-    try {
-        const { data, error } = await callAdminRpc('admin_reconcile_storage_quotas', { p_user_id: null })
-        if (error) throw error
-
-        if (currentView === 'cloud') await renderCloudTable()
-        await loadDashboardSummary()
-        if (typeof logAdminEvent === 'function') {
-            logAdminEvent({
-                level: 'audit',
-                source: 'admin_action',
-                action: 'Storage_Reconciled_All',
-                label: `Checked ${data?.total_users || 0} users (${data?.updated_users || 0} updated)`,
-                metadata: { total_users: data?.total_users || 0, updated_users: data?.updated_users || 0 }
-            })
+            if (currentView === 'cloud') await renderCloudTable()
+            await loadDashboardSummary()
+            if (typeof logAdminEvent === 'function') {
+                logAdminEvent({
+                    level: 'audit',
+                    source: 'admin_action',
+                    action: 'Storage_Reconciled_All',
+                    label: `Checked ${data?.total_users || 0} users (${data?.updated_users || 0} updated)`,
+                    metadata: { total_users: data?.total_users || 0, updated_users: data?.updated_users || 0 }
+                })
+            }
+            showToast(`Sync complete! Checked ${data?.total_users || 0} users (${data?.updated_users || 0} updated).`)
+        } catch (err) {
+            console.error('[SyncAll] Error:', err)
+            showToast(`Sync All failed: ${err.message}`, 'error')
         }
-        showToast(`Sync complete! Checked ${data?.total_users || 0} users (${data?.updated_users || 0} updated).`)
-    } catch (err) {
-        console.error('[SyncAll] Error:', err)
-        showToast(`Sync All failed: ${err.message}`, 'error')
-    } finally {
-        if (icon) icon.classList.remove('animate-spin')
-        if (btn) btn.disabled = false
-    }
+    })
 }
 
 // Keyboard shortcuts
 document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { closeViewModal(); closeDeleteModal(); return }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        if (typeof toggleCommandPalette === 'function') toggleCommandPalette()
+        return
+    }
+    if (e.key === 'Escape') {
+        if (typeof closeCommandPalette === 'function' && closeCommandPalette()) return
+        closeViewModal()
+        closeDeleteModal()
+        return
+    }
     if (e.ctrlKey || e.metaKey || e.altKey) return
     const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : ''
     if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable) return

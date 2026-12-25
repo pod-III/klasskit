@@ -75,19 +75,27 @@ const LOGS_PAGE_SIZE = 50
 const DEFAULT_STORAGE_QUOTA = 2621440 // 2.5 MB standard tier default
 const PRO_STORAGE_QUOTA = 26214400 // 25 MB pro/admin tier default
 const ADMIN_VIEWS = [
-    { id: 'dashboard', title: 'Dashboard', key: '1' },
-    { id: 'users', title: 'User Management', key: '2' },
-    { id: 'profile', title: 'User Profile', key: '3' },
-    { id: 'app', title: 'App Inspector', key: '4' },
-    { id: 'data-details', title: 'Data Details', key: '5' },
-    { id: 'cloud', title: 'Cloud Storage', key: '6' },
-    { id: 'logs', title: 'Audit Logs', key: '7' },
-    { id: 'announcements', title: 'Announcements', key: '8' },
-    { id: 'reviews', title: 'User Reviews', key: '0' },
-    { id: 'settings', title: 'Settings', key: '9' }
+    { id: 'dashboard', title: 'Dashboard', subtitle: 'Live telemetry & overview', group: 'Overview', icon: 'layout-dashboard', key: '1' },
+    { id: 'users', title: 'User Management', subtitle: 'Accounts, roles & quotas', group: 'People & Apps', icon: 'users', key: '2' },
+    { id: 'profile', title: 'User Profile', subtitle: 'Deep-dive account inspector', group: 'People & Apps', icon: 'user-round', key: '3' },
+    { id: 'app', title: 'App Inspector', subtitle: 'Catalog adoption & app telemetry', group: 'People & Apps', icon: 'blocks', key: '4' },
+    { id: 'data-details', title: 'Data Details', subtitle: '7-tab live record browser', group: 'Data & Ops', icon: 'database', key: '5' },
+    { id: 'cloud', title: 'Cloud Storage', subtitle: 'Media nodes & quota sync', group: 'Data & Ops', icon: 'hard-drive', key: '6' },
+    { id: 'logs', title: 'System Logs', subtitle: 'Archived audit & live stream', group: 'Data & Ops', icon: 'scroll-text', key: '7' },
+    { id: 'announcements', title: 'Announcements', subtitle: 'Hub banners & broadcasts', group: 'Engage & System', icon: 'megaphone', key: '8' },
+    { id: 'reviews', title: 'User Reviews', subtitle: 'Ratings & teacher feedback', group: 'Engage & System', icon: 'star', key: '0' },
+    { id: 'settings', title: 'Settings', subtitle: 'Preferences, filters & diagnostics', group: 'Engage & System', icon: 'settings', key: '9' }
 ]
+const ADMIN_VIEW_MAP = Object.fromEntries(ADMIN_VIEWS.map(v => [v.id, v]))
 const VALID_ADMIN_VIEWS = new Set(ADMIN_VIEWS.map(v => v.id))
 const VIEW_KEYS_MAP = Object.fromEntries(ADMIN_VIEWS.map(v => [v.key, v.id]))
+const SIDEBAR_COLLAPSE_KEY = 'kk_admin_sidebar_collapsed'
+const _textEncoder = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null
+
+let catalogById = new Map()
+let activeCatalogGames = []
+let _themeSnapshot = null
+let _themeSnapshotDark = null
 const TOOL_TAB_MAP = {
     lessonnotes: 'notes',
     'lesson-note': 'notes',
@@ -131,6 +139,73 @@ function getDefaultStorageQuota(role) {
 function formatQuotaMb(bytes) {
     const mb = bytes / (1024 * 1024)
     return Number.isInteger(mb) ? String(mb) : mb.toFixed(1)
+}
+
+function formatByteSize(bytes) {
+    const n = Number(bytes) || 0
+    if (n < 1024) return `${n} B`
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`
+    return `${(n / (1024 * 1024)).toFixed(2)} MB`
+}
+
+function measureTextBytes(text) {
+    if (!text) return 0
+    return _textEncoder ? _textEncoder.encode(text).length : text.length
+}
+
+function localDateKey(input = Date.now()) {
+    const d = input instanceof Date ? input : new Date(input)
+    if (isNaN(d.getTime())) return ''
+    const y = d.getFullYear()
+    const m = String(d.getMonth() + 1).padStart(2, '0')
+    const day = String(d.getDate()).padStart(2, '0')
+    return `${y}-${m}-${day}`
+}
+
+function createIconsIn(root) {
+    if (!window.lucide || typeof window.lucide.createIcons !== 'function') return
+    if (root) window.lucide.createIcons({ root })
+    else window.lucide.createIcons()
+}
+
+function renderStorageBar(usedBytes, limitBytes, widthClass = 'w-24') {
+    const used = Number(usedBytes) || 0
+    const limit = Number(limitBytes) || DEFAULT_STORAGE_QUOTA
+    const pct = limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 0
+    const barColor = pct < 60 ? 'bg-green' : (pct < 85 ? 'bg-orange' : 'bg-pink')
+    return {
+        pct,
+        barColor,
+        usedMB: (used / (1024 * 1024)).toFixed(1),
+        limitMB: formatQuotaMb(limit),
+        html: `<div class="h-1.5 ${widthClass} bg-surface-muted rounded-full overflow-hidden border border-line-muted"><div class="h-full ${barColor} rounded-full transition-all duration-500" style="width:${pct}%"></div></div>`
+    }
+}
+
+function updateNavBadges() {
+    const excludedCount = getValidExcludedUserIds().length
+    const settingsDot = document.getElementById('nav-badge-settings-dot')
+    if (settingsDot) settingsDot.classList.toggle('hidden', excludedCount === 0)
+
+    const usersBadge = document.getElementById('nav-badge-users')
+    if (usersBadge && dashboardSummary?.community?.total_users != null) {
+        const count = Number(dashboardSummary.community.total_users) || 0
+        usersBadge.textContent = count > 0 ? String(count) : ''
+        usersBadge.classList.toggle('hidden', count === 0)
+    }
+
+    const annBadge = document.getElementById('nav-badge-announcements')
+    if (annBadge && Array.isArray(allAnnouncements) && allAnnouncements.length > 0) {
+        const liveCount = allAnnouncements.filter(a => a.is_active).length
+        annBadge.textContent = liveCount > 0 ? String(liveCount) : ''
+        annBadge.classList.toggle('hidden', liveCount === 0)
+    }
+
+    const appsBadge = document.getElementById('nav-badge-app')
+    if (appsBadge && activeCatalogGames.length > 0) {
+        appsBadge.textContent = String(activeCatalogGames.length)
+        appsBadge.classList.remove('hidden')
+    }
 }
 
 function readStoredAdminSettings() {
@@ -183,13 +258,112 @@ function exportJsonFile(filename, payload, errorMsg = 'Failed to export JSON') {
     }
 }
 
-function renderErrorRow(colspan, message, retryExpr = '', cellClass = 'px-5 py-12') {
+function colorWithAlpha(color, alpha = 0.14) {
+    const raw = String(color || '').trim()
+    const rgbMatch = raw.match(/^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/i)
+    if (rgbMatch) return `rgba(${rgbMatch[1]}, ${rgbMatch[2]}, ${rgbMatch[3]}, ${alpha})`
+    const hexMatch = raw.match(/^#([0-9a-f]{6})$/i)
+    if (hexMatch) {
+        const n = parseInt(hexMatch[1], 16)
+        return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`
+    }
+    return `rgb(var(--color-blue-rgb) / ${alpha})`
+}
+
+function getRoleMeta(role) {
+    const r = String(role || 'user').toLowerCase()
+    if (r === 'admin') {
+        return {
+            key: 'admin',
+            label: 'Admin',
+            shortBadge: '<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-pink/15 border border-pink/40 text-[9px] font-black text-pink-ink uppercase tracking-wider whitespace-nowrap">🛡️ Admin</span>',
+            avatarCls: 'bg-pink/15 border-2 border-pink/45 text-pink-ink',
+            selectCls: 'text-pink-ink border-pink/40',
+            chipCls: 'bg-pink/15 text-pink-ink border-pink/40'
+        }
+    }
+    if (r === 'pro') {
+        return {
+            key: 'pro',
+            label: 'Pro',
+            shortBadge: '<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-orange/15 border border-orange/40 text-[9px] font-black text-orange-ink uppercase tracking-wider whitespace-nowrap">⭐ Pro</span>',
+            avatarCls: 'bg-orange/15 border-2 border-orange/45 text-orange-ink',
+            selectCls: 'text-orange-ink border-orange/40',
+            chipCls: 'bg-orange/15 text-orange-ink border-orange/40'
+        }
+    }
+    return {
+        key: 'user',
+        label: 'User',
+        shortBadge: '',
+        avatarCls: 'bg-blue/15 border-2 border-blue/40 text-blue-ink',
+        selectCls: 'text-ink-muted border-line-muted',
+        chipCls: 'bg-surface-muted text-ink-muted border-line-muted'
+    }
+}
+
+function renderAvatarBadge(name, role = 'user', sizeClass = 'w-8 h-8 text-sm') {
+    const initial = String(name || '?').trim()[0]?.toUpperCase() || '?'
+    const meta = getRoleMeta(role)
+    return `<div class="${sizeClass} rounded-xl flex items-center justify-center font-heading flex-shrink-0 ${meta.avatarCls}">${escapeHtml(initial)}</div>`
+}
+
+function renderSkeletonRows(colspan, count = 5, cellClass = 'px-4 py-3') {
+    const cols = Math.max(1, Number(colspan) || 4)
+    return Array.from({ length: count }, (_, idx) => {
+        const w = idx % 2 === 0 ? 'w-3/4' : 'w-1/2'
+        return `<tr aria-hidden="true">${Array.from({ length: cols }, (_, c) =>
+            `<td class="${cellClass}"><div class="kk-skeleton h-3.5 rounded-lg ${c === 0 ? 'w-4/5' : (c === cols - 1 ? 'w-12 ml-auto' : w)}"></div></td>`
+        ).join('')}</tr>`
+    }).join('')
+}
+
+function renderEmptyRow(colspan, { icon = 'inbox', title = 'No records found', subtitle = '', actionHtml = '', cellClass = 'px-4 py-12' } = {}) {
+    return `<tr><td colspan="${colspan}" class="${cellClass} text-center">
+        <div class="flex flex-col items-center gap-2 max-w-sm mx-auto">
+            <div class="w-10 h-10 rounded-xl bg-surface-muted border-2 border-line-muted flex items-center justify-center text-ink-muted">
+                <i data-lucide="${escapeHtml(icon)}" class="w-5 h-5"></i>
+            </div>
+            <div class="font-heading text-sm text-ink">${escapeHtml(title)}</div>
+            ${subtitle ? `<p class="text-xs text-ink-muted leading-relaxed">${escapeHtml(subtitle)}</p>` : ''}
+            ${actionHtml ? `<div class="pt-1 flex items-center justify-center gap-2 flex-wrap">${actionHtml}</div>` : ''}
+        </div>
+    </td></tr>`
+}
+
+function renderEmptyCard({ icon = 'inbox', title = 'Nothing selected', subtitle = '', actionHtml = '' } = {}) {
+    return `<div class="py-10 px-4 text-center flex flex-col items-center gap-2 max-w-sm mx-auto">
+        <div class="w-11 h-11 rounded-2xl bg-surface-muted border-2 border-line-muted flex items-center justify-center text-ink-muted">
+            <i data-lucide="${escapeHtml(icon)}" class="w-5 h-5"></i>
+        </div>
+        <div class="font-heading text-sm text-ink">${escapeHtml(title)}</div>
+        ${subtitle ? `<p class="text-xs text-ink-muted leading-relaxed">${escapeHtml(subtitle)}</p>` : ''}
+        ${actionHtml ? `<div class="pt-1 flex items-center justify-center gap-2 flex-wrap">${actionHtml}</div>` : ''}
+    </div>`
+}
+
+async function withButtonBusy(btn, iconSelector, fn, spinClass = 'animate-spin') {
+    const icon = iconSelector ? (typeof iconSelector === 'string' ? document.querySelector(iconSelector) : iconSelector) : btn?.querySelector('i, svg')
+    if (icon) icon.classList.add(spinClass)
+    if (btn) btn.disabled = true
+    try {
+        return await fn()
+    } finally {
+        if (icon) icon.classList.remove(spinClass)
+        if (btn) btn.disabled = false
+    }
+}
+
+function renderErrorRow(colspan, message, retryExpr = '', cellClass = 'px-4 py-12') {
     const retryBtn = retryExpr
-        ? `<button type="button" onclick="${escapeHtml(retryExpr)}" class="neo-btn px-3 py-1.5 bg-surface-muted text-ink rounded-xl text-xs">Retry</button>`
+        ? `<button type="button" onclick="${escapeHtml(retryExpr)}" class="neo-btn !px-3 !py-1.5 bg-surface-muted text-ink text-xs"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Retry</button>`
         : ''
     return `<tr><td colspan="${colspan}" class="${cellClass} text-center">
-        <div class="space-y-3">
-            <div class="text-pink-ink font-bold text-sm">${escapeHtml(message)}</div>
+        <div class="flex flex-col items-center gap-2.5 max-w-sm mx-auto">
+            <div class="w-10 h-10 rounded-xl bg-pink/15 border-2 border-pink/40 flex items-center justify-center text-pink-ink">
+                <i data-lucide="alert-circle" class="w-5 h-5"></i>
+            </div>
+            <div class="text-pink-ink font-heading text-sm">${escapeHtml(message)}</div>
             ${retryBtn}
         </div>
     </td></tr>`
@@ -453,9 +627,14 @@ const RAW_TOOL_TO_CATALOG_ID = {
     'poster': 'poster'
 }
 
-// ── THEME CONTROLS & DYNAMIC TOKENS ──
+// ── THEME CONTROLS & CACHED DYNAMIC TOKENS ──
 function getLocalTzOffsetMin() {
     return new Date().getTimezoneOffset()
+}
+
+function invalidateThemeCache() {
+    _themeSnapshot = null
+    _themeSnapshotDark = null
 }
 
 function getThemeCssVar(name, fallback = '') {
@@ -475,26 +654,68 @@ function getThemeRgbString(rgbVarName, fallback = '30 167 253') {
 function rgbTripletToColor(triplet, alpha = null) {
     const parts = String(triplet || '').trim().split(/\s+/).filter(Boolean)
     if (parts.length < 3) {
-        const fallback = getThemeCssVar('--color-blue-rgb', '38 70 143').replace(/,/g, ' ').trim().split(/\s+/)
-        const [fr = '38', fg = '70', fb = '143'] = fallback
+        const fallback = '38 70 143'.split(' ')
+        const [fr, fg, fb] = fallback
         return alpha == null ? `rgb(${fr}, ${fg}, ${fb})` : `rgba(${fr}, ${fg}, ${fb}, ${alpha})`
     }
     const [r, g, b] = parts
     return alpha == null ? `rgb(${r}, ${g}, ${b})` : `rgba(${r}, ${g}, ${b}, ${alpha})`
 }
 
-function getThemeCategoryPalette() {
+function mixRgbTriplets(a, b) {
+    const pa = String(a || '').trim().split(/\s+/).map(Number)
+    const pb = String(b || '').trim().split(/\s+/).map(Number)
+    if (pa.length < 3 || pb.length < 3 || pa.some(Number.isNaN) || pb.some(Number.isNaN)) return a || '30 167 253'
+    return `${Math.round((pa[0] + pb[0]) / 2)} ${Math.round((pa[1] + pb[1]) / 2)} ${Math.round((pa[2] + pb[2]) / 2)}`
+}
+
+function getThemeSnapshot() {
+    const isDark = document.documentElement.classList.contains('dark')
+    if (_themeSnapshot && _themeSnapshotDark === isDark) return _themeSnapshot
+
     const blueRgb = getThemeRgbString('--color-blue-rgb', '30 167 253')
     const orangeRgb = getThemeRgbString('--color-orange-rgb', '255 126 51')
     const pinkRgb = getThemeRgbString('--color-pink-rgb', '255 71 133')
     const greenRgb = getThemeRgbString('--color-green-rgb', '0 208 99')
-    return {
-        'My Space':  { color: rgbTripletToColor(orangeRgb), rgb: orangeRgb, icon: 'layout-dashboard' },
-        'Tools':     { color: rgbTripletToColor(blueRgb),   rgb: blueRgb,   icon: 'wrench' },
-        'Workshop':  { color: rgbTripletToColor(pinkRgb),   rgb: pinkRgb,   icon: 'sparkles' },
-        'Games':     { color: rgbTripletToColor(greenRgb),  rgb: greenRgb,  icon: 'gamepad-2' },
-        'Printables':{ color: rgbTripletToColor(orangeRgb), rgb: orangeRgb, icon: 'printer' }
+    const worldRgb = mixRgbTriplets(blueRgb, greenRgb)
+    const textPrimary = getThemeCssVar('--text-primary', 'currentColor')
+    const textSecondary = getThemeCssVar('--text-secondary', 'currentColor')
+    const surfaceCard = getThemeCssVar('--surface-card', 'transparent')
+    const borderPrimary = getThemeCssVar('--border-primary', textPrimary)
+    const borderSecondaryRgb = getThemeRgbString('--border-secondary-rgb', isDark ? '51 65 85' : '226 232 240')
+
+    _themeSnapshotDark = isDark
+    _themeSnapshot = {
+        isDark,
+        blueRgb,
+        orangeRgb,
+        greenRgb,
+        pinkRgb,
+        worldRgb,
+        blue: rgbTripletToColor(blueRgb),
+        orange: rgbTripletToColor(orangeRgb),
+        green: rgbTripletToColor(greenRgb),
+        pink: rgbTripletToColor(pinkRgb),
+        world: rgbTripletToColor(worldRgb),
+        textPrimary,
+        textSecondary,
+        surfaceCard,
+        borderPrimary,
+        borderSecondaryRgb,
+        categories: {
+            'My Space':   { color: rgbTripletToColor(orangeRgb), rgb: orangeRgb, icon: 'layout-dashboard' },
+            'Tools':      { color: rgbTripletToColor(blueRgb),   rgb: blueRgb,   icon: 'wrench' },
+            'Workshop':   { color: rgbTripletToColor(pinkRgb),   rgb: pinkRgb,   icon: 'sparkles' },
+            'Games':      { color: rgbTripletToColor(greenRgb),  rgb: greenRgb,  icon: 'gamepad-2' },
+            'Printables': { color: rgbTripletToColor(orangeRgb), rgb: orangeRgb, icon: 'printer' },
+            'Worlds':     { color: rgbTripletToColor(worldRgb),  rgb: worldRgb,  icon: 'compass' }
+        }
     }
+    return _themeSnapshot
+}
+
+function getThemeCategoryPalette() {
+    return getThemeSnapshot().categories
 }
 
 function syncAdminThemeUI() {
@@ -506,7 +727,6 @@ function syncAdminThemeUI() {
     const darkBtn = document.getElementById('setting-theme-dark')
     if (lightBtn) lightBtn.classList.toggle('active', !isDark)
     if (darkBtn) darkBtn.classList.toggle('active', isDark)
-    if (typeof renderAdminThemePicker === 'function') renderAdminThemePicker()
 }
 
 function isMissingRpcOrTableError(error) {
@@ -526,6 +746,7 @@ function setAdminTheme(mode, { skipCloud = false } = {}) {
         document.documentElement.classList.toggle('dark', isDark)
         localStorage.setItem('theme_hub', JSON.stringify(isDark ? 'dark' : 'light'))
     }
+    invalidateThemeCache()
     syncAdminThemeUI()
     if (typeof refreshAdminChartsTheme === 'function') refreshAdminChartsTheme()
     if (!skipCloud && !_applyingCloudSettings && typeof scheduleAdminSettingsCloudPush === 'function') {
@@ -539,6 +760,7 @@ function toggleAdminTheme() {
 }
 
 window.addEventListener('klasskit:theme-change', () => {
+    invalidateThemeCache()
     syncAdminThemeUI()
     if (typeof refreshAdminChartsTheme === 'function') refreshAdminChartsTheme()
     if (dashboardSummary && currentView === 'dashboard' && typeof updateStats === 'function') {
@@ -559,6 +781,7 @@ window.addEventListener('storage', (e) => {
                 document.documentElement.classList.toggle('dark', t === 'dark')
             } catch (_) {}
         }
+        invalidateThemeCache()
         syncAdminThemeUI()
         if (typeof refreshAdminChartsTheme === 'function') refreshAdminChartsTheme()
     }
@@ -639,7 +862,8 @@ async function init() {
         setTimeout(() => overlay.remove(), 400)
     }
     syncAdminThemeUI()
-    lucide.createIcons()
+    if (typeof applySidebarCollapseState === 'function') applySidebarCollapseState()
+    createIconsIn()
     loadSettings({ fetchExclusions: false })
     if (typeof syncAdminSettingsFromCloud === 'function') {
         await syncAdminSettingsFromCloud({ silent: true })
@@ -762,16 +986,26 @@ function loadGamesCatalog() {
             const toolCategoryMap = {}
             const toolTitleMap = {}
             const toolIconMap = {}
+            const nextMap = new Map()
+            const nextActive = []
             allGamesCatalog.forEach(g => {
+                if (!g || !g.id) return
                 const cat = g.id === 'lessonnotes' ? 'My Space' : (catDisplayNames[g.category] || 'Tools')
                 toolCategoryMap[g.id] = cat
                 toolTitleMap[g.id] = g.title
                 toolIconMap[g.id] = g.icon || 'box'
+                nextMap.set(g.id, g)
+                if (g.category !== 'under-construction' && g.id !== 'myspace-home') {
+                    nextActive.push(g)
+                }
             })
+            catalogById = nextMap
+            activeCatalogGames = nextActive
             window.toolCategoryMap = toolCategoryMap
             window.toolTitleMap = toolTitleMap
             window.toolIconMap = toolIconMap
             catalogLoaded = true
+            updateNavBadges()
             if (dashboardSummary && typeof updateStats === 'function' && currentView === 'dashboard') {
                 updateStats({ force: true })
             }
@@ -847,6 +1081,7 @@ async function loadDashboardSummary() {
     }
 
     await catalogPromise
+    updateNavBadges()
     updateStats()
     if (typeof populateToolFilter === 'function') {
         populateToolFilter(data.distinct_tool_keys || [])
@@ -976,11 +1211,11 @@ function formatRelativeTime(tsMs) {
 
 function resolveCanonicalToolId(rawKey) {
     if (!rawKey) return 'unknown'
-    if (RAW_TOOL_TO_CATALOG_ID[rawKey]) return RAW_TOOL_TO_CATALOG_ID[rawKey]
-    const normalized = rawKey.toLowerCase().replace(/_/g, '-')
-    if (RAW_TOOL_TO_CATALOG_ID[normalized]) return RAW_TOOL_TO_CATALOG_ID[normalized]
-    if (window.toolCategoryMap && window.toolCategoryMap[rawKey]) return rawKey
-    if (window.toolCategoryMap && window.toolCategoryMap[normalized]) return normalized
+    if (Object.hasOwn(RAW_TOOL_TO_CATALOG_ID, rawKey)) return RAW_TOOL_TO_CATALOG_ID[rawKey]
+    const normalized = String(rawKey).toLowerCase().replace(/_/g, '-')
+    if (Object.hasOwn(RAW_TOOL_TO_CATALOG_ID, normalized)) return RAW_TOOL_TO_CATALOG_ID[normalized]
+    if (catalogById.has(rawKey)) return rawKey
+    if (catalogById.has(normalized)) return normalized
     return rawKey
 }
 
@@ -1013,7 +1248,7 @@ function showToast(msg, type = 'success') {
     }
     toast.addEventListener('click', dismiss)
     container.appendChild(toast)
-    lucide.createIcons({ root: toast })
+    createIconsIn(toast)
     setTimeout(dismiss, 3200)
 }
 
@@ -1060,7 +1295,7 @@ function getToolMeta(toolKey) {
         id: canonicalId,
         name: displayName,
         category: cat,
-        color: categories[cat]?.color || rgbTripletToColor(getThemeRgbString('--color-blue-rgb', '30 167 253')),
+        color: categories[cat]?.color || getThemeSnapshot().blue,
         icon: iconMap[canonicalId] || categories[cat]?.icon || 'box'
     }
 }

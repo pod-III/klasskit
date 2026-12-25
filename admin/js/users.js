@@ -307,7 +307,7 @@ async function loadUsersView() {
 
     const seq = ++reqSeq.users
     if (body.children.length === 0) {
-        body.innerHTML = '<tr><td colspan="8" class="text-center py-12 text-ink-muted font-bold">Loading users…</td></tr>'
+        body.innerHTML = renderSkeletonRows(8, 6, 'px-3 py-3')
     } else {
         body.classList.add('opacity-50')
     }
@@ -330,6 +330,7 @@ async function loadUsersView() {
         if (seq !== reqSeq.users) return
         if (error || !data) {
             body.innerHTML = renderErrorRow(8, 'Failed to load users', 'loadUsersView()')
+            createIconsIn(body)
             return
         }
 
@@ -389,12 +390,13 @@ function renderUsersTable(users) {
     if (!users.length) {
         const { search, tool } = getGlobalFilterParams()
         const hasFilters = Boolean(search || tool || userRoleFilter !== 'all')
-        body.innerHTML = `<tr><td colspan="8" class="text-center py-12 text-ink-muted font-bold">
-            <div class="space-y-3">
-                <div>No users match the current filter</div>
-                ${hasFilters ? '<button type="button" onclick="clearFilters()" class="neo-btn px-3 py-1.5 bg-surface-muted text-ink rounded-xl text-xs">Clear Filters</button>' : ''}
-            </div>
-        </td></tr>`
+        body.innerHTML = renderEmptyRow(8, {
+            icon: 'users',
+            title: 'No users match this filter',
+            subtitle: hasFilters ? 'Try clearing search, role, or tool filters.' : 'No accounts found yet.',
+            actionHtml: hasFilters ? '<button type="button" onclick="clearFilters()" class="neo-btn !px-3 !py-1.5 bg-surface-muted text-ink text-xs">Clear Filters</button>' : ''
+        })
+        createIconsIn(body)
         return
     }
 
@@ -430,28 +432,12 @@ function renderUsersTable(users) {
             else activeDate = thatDay.toLocaleDateString()
         }
 
-        const initial = name[0]?.toUpperCase() || '?'
-        const isAdmin = role === 'admin'
-        const isPro = role === 'pro'
-
-        const avatarClass = isAdmin
-            ? 'bg-pink/15 border-2 border-pink/40 text-pink-ink'
-            : isPro
-                ? 'bg-orange/15 border-2 border-orange/40 text-orange-ink'
-                : 'bg-blue/15 border-2 border-blue/40 text-blue-ink'
-
-        const selectClass = isAdmin
-            ? 'text-pink-ink border-pink/40'
-            : isPro
-                ? 'text-orange-ink border-orange/40'
-                : 'text-ink-muted border-line-muted'
-
-        const displayTools = userToolIds.slice(0, 4)
+        const roleMeta = getRoleMeta(role)
+        const displayTools = userToolIds.slice(0, 2)
         const extraToolsCount = Math.max(0, userToolIds.length - displayTools.length)
         const usedBytes = Number(profile.storage_usage) || 0
         const limitBytes = Number(profile.storage_limit) || getDefaultStorageQuota(profile.role)
-        const storagePct = Math.min(100, Math.round((usedBytes / limitBytes) * 100))
-        const barColor = storagePct < 60 ? 'bg-green' : (storagePct < 85 ? 'bg-orange' : 'bg-pink')
+        const storageUi = renderStorageBar(usedBytes, limitBytes, 'w-20')
         const lastToolId = profile.last_tool_used || ''
         const lastToolTs = parseTimestampMs(profile.last_tool_ts)
         const lastToolMeta = lastToolId ? getToolMeta(lastToolId) : null
@@ -463,89 +449,92 @@ function renderUsersTable(users) {
             : (recordsCount > 0 ? `${recordsCount} saved records` : 'No saved records')
 
         return `<tr class="group transition-colors hover:bg-surface-muted/50">
-          <td class="px-5 py-3">
-            <button type="button" onclick="viewUser('${escapeJsAttr(uid)}')" class="flex items-center gap-3 text-left group/name focus:outline-none">
-              <div class="w-8 h-8 rounded-lg flex items-center justify-center font-heading text-sm flex-shrink-0 ${avatarClass}">${escapeHtml(initial)}</div>
-              <div class="min-w-0">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="font-bold text-ink group-hover/name:text-blue-ink transition-colors">${escapeHtml(name)}</span>
-                  ${isAdmin ? '<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-pink/15 border border-pink/40 text-[9px] font-black text-pink-ink uppercase tracking-wider">🛡️ Admin</span>' : ''}
-                  ${isPro ? '<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-orange/15 border border-orange/40 text-[9px] font-black text-orange-ink uppercase tracking-wider">⭐ Pro</span>' : ''}
+          <td class="px-3 py-2.5">
+            <div class="flex items-center gap-2.5">
+              <button type="button" onclick="viewUser('${escapeJsAttr(uid)}')" class="flex items-center gap-2.5 text-left group/name focus:outline-none min-w-0">
+                ${renderAvatarBadge(name, role, 'w-8 h-8 text-sm')}
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="font-bold text-ink text-[13px] group-hover/name:text-blue-ink transition-colors whitespace-nowrap">${escapeHtml(name)}</span>
+                    ${roleMeta.shortBadge}
+                  </div>
+                  <div class="text-[10px] text-ink-muted font-mono truncate max-w-[195px]">
+                    ${email ? `${escapeHtml(email)} · ` : ''}${activitySummaryText}
+                  </div>
                 </div>
-                <div class="text-[10px] text-ink-muted font-mono truncate max-w-[240px]">
-                  ${email ? `${escapeHtml(email)} · ` : ''}${activitySummaryText}
-                </div>
-              </div>
-            </button>
+              </button>
+              <button type="button" onclick="copyTextToClipboard('${escapeJsAttr(uid)}', 'User ID copied')" title="Copy UUID" aria-label="Copy UUID"
+                class="2xl:hidden opacity-0 group-hover:opacity-100 focus:opacity-100 p-1 rounded-md text-ink-muted hover:text-blue-ink hover:bg-surface-muted transition-all flex-shrink-0">
+                <i data-lucide="copy" class="w-3 h-3"></i>
+              </button>
+            </div>
           </td>
-          <td class="hidden md:table-cell px-5 py-3">
-            <div class="inline-flex items-center gap-1.5">
-              <span class="font-mono text-xs text-ink-muted" title="${escapeHtml(uid)}">${escapeHtml(uid.slice(0, 10))}…</span>
+          <td class="hidden 2xl:table-cell px-3 py-2.5 whitespace-nowrap">
+            <div class="inline-flex items-center gap-1">
+              <span class="font-mono text-[11px] text-ink-muted" title="${escapeHtml(uid)}">${escapeHtml(uid.slice(0, 8))}…</span>
               <button type="button" onclick="copyTextToClipboard('${escapeJsAttr(uid)}', 'User ID copied')" title="Copy full User ID" aria-label="Copy full User ID"
                 class="p-1 rounded-md text-ink-muted hover:text-blue-ink hover:bg-surface-muted transition-colors">
                 <i data-lucide="copy" class="w-3 h-3"></i>
               </button>
             </div>
           </td>
-          <td class="px-5 py-3">
+          <td class="px-3 py-2.5 whitespace-nowrap">
             <select aria-label="Change role for ${escapeHtml(name)}" onchange="updateRole('${escapeJsAttr(uid)}', this.value)"
-              class="role-select bg-card border-2 rounded-lg text-[10px] font-black uppercase px-2 py-1 outline-none focus:border-blue transition-colors cursor-pointer ${selectClass}">
+              class="role-select bg-card border-2 rounded-lg text-[10px] font-black uppercase px-1.5 py-1 outline-none focus:border-blue transition-colors cursor-pointer ${roleMeta.selectCls}">
               <option value="user" ${role === 'user' ? 'selected' : ''}>👤 User</option>
-              <option value="pro" ${isPro ? 'selected' : ''}>⭐ Pro</option>
-              <option value="admin" ${isAdmin ? 'selected' : ''}>🛡️ Admin</option>
+              <option value="pro" ${role === 'pro' ? 'selected' : ''}>⭐ Pro</option>
+              <option value="admin" ${role === 'admin' ? 'selected' : ''}>🛡️ Admin</option>
             </select>
           </td>
-          <td class="px-5 py-3">
+          <td class="px-3 py-2.5 whitespace-nowrap">
             <div class="flex flex-col gap-1">
-                <div class="flex justify-between items-center w-24 tabular-nums">
-                    <span class="text-[10px] font-bold text-ink">${(usedBytes / (1024 * 1024)).toFixed(1)} MB</span>
-                    <span class="text-[10px] text-ink-muted font-mono">${storagePct}%</span>
+                <div class="flex justify-between items-center w-20 tabular-nums">
+                    <span class="text-[10px] font-bold text-ink">${storageUi.usedMB} MB</span>
+                    <span class="text-[10px] text-ink-muted font-mono">${storageUi.pct}%</span>
                 </div>
-                <div class="w-24 h-1.5 bg-surface-muted rounded-full overflow-hidden border border-line-muted">
-                    <div class="h-full ${barColor}" style="width: ${storagePct}%"></div>
-                </div>
+                ${storageUi.html}
             </div>
           </td>
-          <td class="hidden lg:table-cell px-5 py-3">
-            ${userToolIds.length === 0 ? '<span class="text-xs text-ink-muted italic">No activity yet</span>' :
+          <td class="hidden lg:table-cell px-3 py-2.5 max-w-[210px]">
+            ${userToolIds.length === 0 ? '<span class="text-xs text-ink-muted italic">No activity</span>' :
                 `<div class="flex flex-wrap gap-1">
               ${displayTools.map(t => {
                     const meta = getToolMeta(t)
-                    return `<button type="button" onclick="filterDataByUser('${escapeJsAttr(uid)}', '${escapeJsAttr(t)}')" class="chip bg-blue/10 text-blue-ink border-blue/30 hover:bg-blue/20 transition-colors cursor-pointer" title="Filter ${escapeHtml(meta.name)} data for ${escapeHtml(name)}">${escapeHtml(meta.name)}</button>`
+                    return `<button type="button" onclick="filterDataByUser('${escapeJsAttr(uid)}', '${escapeJsAttr(t)}')" class="chip max-w-[130px] truncate bg-blue/10 text-blue-ink border-blue/30 hover:bg-blue/20 transition-colors cursor-pointer" title="Filter ${escapeHtml(meta.name)} data for ${escapeHtml(name)}">${escapeHtml(meta.name)}</button>`
                 }).join('')}
-              ${extraToolsCount > 0 ? `<button type="button" onclick="viewUser('${escapeJsAttr(uid)}')" class="chip bg-surface-muted text-ink-muted border-line-muted hover:text-ink transition-colors cursor-pointer">+${extraToolsCount} more</button>` : ''}
+              ${extraToolsCount > 0 ? `<button type="button" onclick="viewUser('${escapeJsAttr(uid)}')" class="chip bg-surface-muted text-ink-muted border-line-muted hover:text-ink transition-colors cursor-pointer">+${extraToolsCount}</button>` : ''}
             </div>`}
           </td>
-          <td class="hidden md:table-cell px-5 py-3">
+          <td class="hidden md:table-cell px-3 py-2.5 whitespace-nowrap">
             ${lastToolMeta ? `
               <div class="flex flex-col gap-0.5 items-start">
                 <button type="button" onclick="filterDataByUser('${escapeJsAttr(uid)}', '${escapeJsAttr(lastToolId)}')"
-                  class="chip bg-surface-muted border-line-muted hover:border-blue transition-colors cursor-pointer"
+                  class="chip max-w-[125px] truncate bg-surface-muted border-line-muted hover:border-blue transition-colors cursor-pointer"
                   style="color:${escapeHtml(lastToolMeta.color)}"
                   title="Filter ${escapeHtml(lastToolMeta.name)} data for ${escapeHtml(name)}">${escapeHtml(lastToolMeta.name)}</button>
                 ${lastToolTimeLabel ? `<span class="text-[10px] text-ink-muted font-mono" title="${escapeHtml(lastToolTimeTitle)}">${escapeHtml(lastToolTimeLabel)}</span>` : ''}
               </div>
             ` : '<span class="text-xs text-ink-muted italic">—</span>'}
           </td>
-          <td class="px-5 py-3 text-xs text-ink-muted font-bold whitespace-nowrap tabular-nums" title="${escapeHtml(activeTitle)}">
+          <td class="px-3 py-2.5 text-xs text-ink-muted font-bold whitespace-nowrap tabular-nums" title="${escapeHtml(activeTitle)}">
             <div class="inline-flex items-center gap-1.5">
               <span class="w-2 h-2 rounded-full flex-shrink-0 ${activeDotClass}"></span>
               <span>${escapeHtml(activeDate)}</span>
             </div>
           </td>
-          <td class="px-5 py-3">
-            <div class="flex items-center justify-end gap-1.5 opacity-100 md:opacity-75 md:group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
+          <td class="px-3 py-2.5 whitespace-nowrap">
+            <div class="flex items-center justify-end gap-1.5 opacity-100 md:opacity-80 md:group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
               <button type="button" onclick="filterDataByUser('${escapeJsAttr(uid)}')" title="View user's records in Data Details"
-                class="neo-btn px-2.5 py-1.5 bg-surface-muted text-ink rounded-xl text-xs">
+                class="neo-btn !px-2 !py-1 bg-surface-muted text-ink rounded-lg text-[11px]">
                 <i data-lucide="database" class="w-3 h-3"></i> Data
               </button>
               <button type="button" onclick="viewUser('${escapeJsAttr(uid)}')" title="Inspect profile details"
-                class="neo-btn px-3 py-1.5 bg-blue text-on-blue rounded-xl text-xs">
+                class="neo-btn !px-2 !py-1 bg-blue text-on-blue rounded-lg text-[11px]">
                 <i data-lucide="eye" class="w-3 h-3"></i> Details
               </button>
             </div>
           </td>
         </tr>`
     }).join('')
-    lucide.createIcons({ root: body })
+    createIconsIn(body)
 }
