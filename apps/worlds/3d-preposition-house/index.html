@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>3D House — Free Interactive 2D &amp; 3D World | KlassKit</title>
-  <meta name="description" content="Explore a playful isometric vector two-story house with 8 lively rooms and 24 interactive items. Free on KlassKit.">
+  <meta name="description" content="Explore a bright cartoon two-story house with 8 rooms, walk the avatar upstairs and downstairs, and teleport, swap. Free on KlassKit.">
   <link rel="canonical" href="https://klasskit.fun/apps/worlds/3d-preposition-house/index.html">
   <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
   <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
@@ -67,6 +67,9 @@
   <!-- 3D Canvas Mount -->
   <div id="canvas-wrap" aria-label="Interactive 3D two-story house"></div>
 
+  <!-- First-Person Crosshair -->
+  <div id="fp-crosshair" hidden aria-hidden="true"></div>
+
   <!-- Floating Projected 3D Labels -->
   <div id="labels-layer" aria-hidden="true"></div>
 
@@ -81,12 +84,18 @@
       <span id="room-badge" class="mono room-badge">Hallway</span>
     </div>
 
+    <!-- App Mode: Prepositions (Objects) vs Actions -->
+    <div class="kk-surface-sm toolbar-group" id="mode-group" role="group" aria-label="Activity mode">
+      <button type="button" class="kk-btn sm active" data-mode="prepositions">Objects</button>
+      <button type="button" class="kk-btn sm" data-mode="actions">Actions</button>
+    </div>
+
     <!-- View Modes -->
     <nav class="kk-surface-sm toolbar-group" id="view-group" aria-label="House view mode">
       <button type="button" class="kk-btn sm active" data-view="dollhouse">Dollhouse</button>
-      <button type="button" class="kk-btn sm" data-view="floor1">Floor 1</button>
-      <button type="button" class="kk-btn sm" data-view="floor2">Floor 2</button>
-      <button type="button" class="kk-btn sm" data-view="full">Full House</button>
+      <button type="button" class="kk-btn sm" data-view="floor1">F1</button>
+      <button type="button" class="kk-btn sm" data-view="floor2">F2</button>
+      <button type="button" class="kk-btn sm" data-view="full">Full</button>
     </nav>
 
     <!-- Lighting Moods -->
@@ -113,11 +122,29 @@
       <button type="button" class="kk-btn sm" id="btn-clean" title="Hide or show panels (H)" aria-pressed="false">
         <i data-lucide="eye-off" id="clean-icon"></i><span id="clean-text">Hide UI</span>
       </button>
+      <button type="button" class="kk-btn sm" id="btn-help" title="Controls guide (?)" aria-label="Controls guide">
+        <i data-lucide="help-circle"></i>
+      </button>
       <button type="button" class="kk-btn sm sky" id="btn-fullscreen" title="Toggle fullscreen (F)" aria-label="Toggle fullscreen" aria-pressed="false">
         <i data-lucide="maximize" id="fullscreen-icon"></i>
       </button>
     </div>
   </header>
+
+  <!-- Floating Camera View Switcher (Orbit / 3rd / 1st / Single Room Exclusive) -->
+  <div id="camera-dock" aria-label="Camera perspective">
+    <div class="kk-surface-sm toolbar-group" id="camera-group" role="group" aria-label="Camera mode">
+      <button type="button" class="kk-btn sm active" data-cam="orbit">Orbit</button>
+      <button type="button" class="kk-btn sm" data-cam="third">3rd</button>
+      <button type="button" class="kk-btn sm" data-cam="first">1st</button>
+      <button type="button" class="kk-btn sm" data-cam="room">Room</button>
+    </div>
+    <div class="kk-surface-sm room-excl-bar" id="room-excl-bar" hidden>
+      <button type="button" class="kk-btn sm" id="room-prev" aria-label="Previous room">&#9664;</button>
+      <span id="room-excl-name" class="display room-excl-name">Kitchen</span>
+      <button type="button" class="kk-btn sm" id="room-next" aria-label="Next room">&#9654;</button>
+    </div>
+  </div>
 
   <!-- Active Teleport Mode Banner -->
   <div id="teleport-banner" class="kk-surface-sm" role="status" aria-live="polite">
@@ -127,10 +154,11 @@
   </div>
 
   <!-- Left Dock -->
-  <aside id="left-dock" class="kk-surface" aria-label="Items and rooms browser">
+  <aside id="left-dock" class="kk-surface" aria-label="Items, rooms and family browser">
     <div class="dock-tabs" role="tablist">
       <button type="button" class="kk-btn active" id="tab-items" role="tab" aria-selected="true">Items (24)</button>
       <button type="button" class="kk-btn" id="tab-rooms" role="tab" aria-selected="false">Rooms (8)</button>
+      <button type="button" class="kk-btn" id="tab-family" role="tab" aria-selected="false">Family (5)</button>
     </div>
 
     <!-- Items Panel -->
@@ -148,6 +176,15 @@
     <div id="panel-rooms" class="dock-panel" hidden>
       <div class="dock-scroll" id="rooms-list"></div>
     </div>
+
+    <!-- Family & Actions Panel -->
+    <div id="panel-family" class="dock-panel" hidden>
+      <div class="dock-scroll">
+        <div id="family-list" class="family-list"></div>
+        <div class="action-section-title display">Actions</div>
+        <div id="action-grid" class="action-grid"></div>
+      </div>
+    </div>
   </aside>
 
   <!-- Bottom Floating HUD -->
@@ -160,6 +197,9 @@
         <button type="button" class="kk-btn sm" id="btn-toggle-sentence" title="Hide or show sentence for guessing games" aria-pressed="true">
           <i data-lucide="eye" id="sentence-icon"></i><span id="sentence-btn-text">Hide</span>
         </button>
+        <button type="button" class="kk-btn sm sun" id="btn-quiz-hint" title="Focus the target room" hidden>
+          <i data-lucide="compass"></i><span>Hint</span>
+        </button>
         <button type="button" class="kk-btn sm berry" id="btn-quiz" title="Toggle preposition quiz challenge (Q)" aria-pressed="false">
           <i data-lucide="sparkles" id="quiz-icon"></i><span id="quiz-btn-text">Quiz</span>
         </button>
@@ -167,22 +207,28 @@
       <div id="quiz-choices" class="quiz-choices" hidden></div>
     </div>
     <div id="bottom-actions">
-      <button type="button" class="kk-btn mint" id="btn-tp-mode" title="Show all placement rings (T) or just drag any item in 3D">
+      <button type="button" class="kk-btn mint" id="btn-tp-mode" data-mode-only="prepositions" title="Show all placement rings (T) or just drag any item in 3D">
         <i data-lucide="radio"></i><span>Teleport</span>
       </button>
-      <button type="button" class="kk-btn sky" id="btn-pick-spot">
+      <button type="button" class="kk-btn sky" id="btn-pick-spot" data-mode-only="prepositions">
         <i data-lucide="map-pin"></i><span>Pick Spot</span>
       </button>
-      <button type="button" class="kk-btn sun" id="btn-surprise">
+      <button type="button" class="kk-btn sun" id="btn-surprise" data-mode-only="prepositions">
         <i data-lucide="shuffle"></i><span>Surprise</span>
       </button>
-      <button type="button" class="kk-btn berry" id="btn-swap-modal">
+      <button type="button" class="kk-btn berry" id="btn-swap-modal" data-mode-only="prepositions">
         <i data-lucide="arrow-left-right"></i><span>Swap 2</span>
       </button>
-      <button type="button" class="kk-btn" id="btn-carry" title="Pick up the nearest item or drop what you're holding (E / Space)">
+      <button type="button" class="kk-btn" id="btn-carry" data-mode-only="prepositions" title="Pick up the nearest item or drop what you're holding (E / Space)">
         <i data-lucide="hand"></i><span id="carry-text">Pick Up</span>
       </button>
-      <button type="button" class="kk-btn" id="btn-undo" title="Undo last move (Z)" disabled>
+      <button type="button" class="kk-btn mint" id="btn-act-once" title="Play one quick action gesture (E)" hidden>
+        <i data-lucide="play"></i><span>Do Action</span>
+      </button>
+      <button type="button" class="kk-btn sun" id="btn-random-action" title="Give a random family member a new action" hidden>
+        <i data-lucide="shuffle"></i><span>Random Action</span>
+      </button>
+      <button type="button" class="kk-btn" id="btn-undo" data-mode-only="prepositions" title="Undo last move (Z)" disabled>
         <i data-lucide="undo-2"></i><span>Undo</span>
       </button>
       <button type="button" class="kk-btn coral" id="btn-reset">
@@ -250,6 +296,36 @@
         <button type="button" class="kk-btn mint modal-confirm-btn" id="confirm-swap">
           <i data-lucide="check"></i> Swap Places!
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Controls Guide Modal -->
+  <div class="modal-backdrop" id="modal-help" role="dialog" aria-modal="true" aria-labelledby="modal-help-title">
+    <div class="kk-surface modal-card modal-card-sm">
+      <div class="modal-header">
+        <span id="modal-help-title" class="display modal-title">
+          <i data-lucide="help-circle"></i> Controls Guide
+        </span>
+        <button type="button" class="kk-btn sm coral" id="close-help" aria-label="Close">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="help-grid">
+          <div class="help-row"><kbd class="kbd-key">WASD / Arrows</kbd><span>Walk around</span></div>
+          <div class="help-row"><kbd class="kbd-key">Drag canvas</kbd><span>Orbit / Look</span></div>
+          <div class="help-row"><kbd class="kbd-key">E / Space</kbd><span>Pick up, door, or act</span></div>
+          <div class="help-row"><kbd class="kbd-key">C</kbd><span>Cycle camera view</span></div>
+          <div class="help-row"><kbd class="kbd-key">M</kbd><span>Objects / Actions</span></div>
+          <div class="help-row"><kbd class="kbd-key">Q</kbd><span>Toggle Quiz</span></div>
+          <div class="help-row"><kbd class="kbd-key">T</kbd><span>Teleport rings</span></div>
+          <div class="help-row"><kbd class="kbd-key">Z</kbd><span>Undo item move</span></div>
+          <div class="help-row"><kbd class="kbd-key">R</kbd><span>Reset camera</span></div>
+          <div class="help-row"><kbd class="kbd-key">1 – 4</kbd><span>Dollhouse / F1 / F2 / Full</span></div>
+          <div class="help-row"><kbd class="kbd-key">H</kbd><span>Hide / Show UI</span></div>
+          <div class="help-row"><kbd class="kbd-key">F</kbd><span>Toggle fullscreen</span></div>
+        </div>
       </div>
     </div>
   </div>

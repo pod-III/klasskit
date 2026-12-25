@@ -99,6 +99,54 @@ test.describe('Sunny House 3D (3d-preposition-house)', () => {
     await page.click('#btn-reset');
     await expect(page.locator('#btn-undo')).toBeDisabled();
 
+    // Multi-camera views: 3rd person, 1st person (with crosshair), single room exclusive, view resets to Orbit
+    await page.click('[data-cam="third"]');
+    await expect(page.locator('[data-cam="third"]')).toHaveClass(/active/);
+    await page.click('[data-cam="first"]');
+    await expect(page.locator('#fp-crosshair')).toBeVisible();
+    await page.click('[data-view="dollhouse"]');
+    await expect(page.locator('[data-cam="orbit"]')).toHaveClass(/active/);
+    await expect(page.locator('#fp-crosshair')).toBeHidden();
+    await page.click('[data-cam="room"]');
+    await expect(page.locator('#room-excl-bar')).toBeVisible();
+    const firstRoom = await page.locator('#room-excl-name').textContent();
+    await page.click('#room-next');
+    const secondRoom = await page.locator('#room-excl-name').textContent();
+    expect(secondRoom).not.toBe(firstRoom);
+    await page.click('[data-cam="orbit"]');
+    await expect(page.locator('#room-excl-bar')).toBeHidden();
+    await expect(page.locator('#fp-crosshair')).toBeHidden();
+
+    // Controls Guide modal
+    await page.click('#btn-help');
+    await expect(page.locator('#modal-help')).toHaveClass(/open/);
+    await page.click('#close-help');
+    await expect(page.locator('#modal-help')).not.toHaveClass(/open/);
+
+    // Family (5) tab, context-aware bottom bar & Action Mode (multi-slot non-overlapping eating)
+    await page.click('[data-mode="actions"]');
+    await expect(page.locator('#panel-family')).toBeVisible();
+    await expect(page.locator('#family-list [data-char-id]')).toHaveCount(5);
+    await expect(page.locator('#btn-tp-mode')).toBeHidden();
+    await expect(page.locator('#btn-act-once')).toBeVisible();
+    await expect(page.locator('#btn-random-action')).toBeVisible();
+    await page.click('#action-grid [data-action-id="eating"]');
+    await expect(page.locator('#sentence-text')).toContainText('eating');
+    await page.click('#family-list [data-char-id="dad"]');
+    await page.click('#action-grid [data-action-id="eating"]');
+    await expect(page.locator('#sentence-text')).toContainText('eating');
+    await page.click('#action-grid [data-action-id="sleeping"]');
+    await expect(page.locator('#sentence-text')).toContainText('sleeping');
+    await page.click('#btn-act-once');
+    await page.click('#btn-random-action');
+    await page.click('[data-mode="prepositions"]');
+    await expect(page.locator('#btn-act-once')).toBeHidden();
+    await expect(page.locator('#btn-random-action')).toBeHidden();
+    await expect(page.locator('#btn-tp-mode')).toBeVisible();
+
+    // Final reset to defaults
+    await page.click('#btn-reset');
+
     expect(errors.pageErrors).toEqual([]);
     expect(errors.consoleErrors).toEqual([]);
   });
