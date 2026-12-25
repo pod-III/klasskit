@@ -122,7 +122,7 @@
   <!-- Active Teleport Mode Banner -->
   <div id="teleport-banner" class="kk-surface-sm" role="status" aria-live="polite">
     <i data-lucide="sparkles"></i>
-    <span>Click a glowing ring to teleport <strong id="tp-item-name">Item</strong>!</span>
+    <span id="tp-banner-text">Drag any item or click a ring to place <strong id="tp-item-name">Item</strong>!</span>
     <button type="button" class="kk-btn sm coral" id="btn-cancel-tp">Cancel (Esc)</button>
   </div>
 
@@ -152,14 +152,22 @@
 
   <!-- Bottom Floating HUD -->
   <div id="bottom-hud">
+    <div id="nearby-pill" class="kk-surface-sm" role="status" aria-live="polite" hidden></div>
     <div id="sentence-banner" class="kk-surface-sm">
-      <span id="sentence-text">Tap any item to see where it is!</span>
-      <button type="button" class="kk-btn sm" id="btn-toggle-sentence" title="Hide or show sentence for guessing games" aria-pressed="true">
-        <i data-lucide="eye" id="sentence-icon"></i><span id="sentence-btn-text">Hide</span>
-      </button>
+      <div class="sentence-main">
+        <span id="sentence-text">Tap any item to see where it is!</span>
+        <span id="quiz-streak" class="mono quiz-streak" hidden>&#9733; 0</span>
+        <button type="button" class="kk-btn sm" id="btn-toggle-sentence" title="Hide or show sentence for guessing games" aria-pressed="true">
+          <i data-lucide="eye" id="sentence-icon"></i><span id="sentence-btn-text">Hide</span>
+        </button>
+        <button type="button" class="kk-btn sm berry" id="btn-quiz" title="Toggle preposition quiz challenge (Q)" aria-pressed="false">
+          <i data-lucide="sparkles" id="quiz-icon"></i><span id="quiz-btn-text">Quiz</span>
+        </button>
+      </div>
+      <div id="quiz-choices" class="quiz-choices" hidden></div>
     </div>
     <div id="bottom-actions">
-      <button type="button" class="kk-btn mint" id="btn-tp-mode">
+      <button type="button" class="kk-btn mint" id="btn-tp-mode" title="Show all placement rings (T) or just drag any item in 3D">
         <i data-lucide="radio"></i><span>Teleport</span>
       </button>
       <button type="button" class="kk-btn sky" id="btn-pick-spot">
@@ -171,10 +179,10 @@
       <button type="button" class="kk-btn berry" id="btn-swap-modal">
         <i data-lucide="arrow-left-right"></i><span>Swap 2</span>
       </button>
-      <button type="button" class="kk-btn" id="btn-carry">
+      <button type="button" class="kk-btn" id="btn-carry" title="Pick up the nearest item or drop what you're holding (E / Space)">
         <i data-lucide="hand"></i><span id="carry-text">Pick Up</span>
       </button>
-      <button type="button" class="kk-btn" id="btn-undo" disabled>
+      <button type="button" class="kk-btn" id="btn-undo" title="Undo last move (Z)" disabled>
         <i data-lucide="undo-2"></i><span>Undo</span>
       </button>
       <button type="button" class="kk-btn coral" id="btn-reset">
