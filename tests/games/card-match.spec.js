@@ -84,8 +84,13 @@ test.describe('Card Match Overhaul', () => {
     await page.click('[data-team-count="2"]');
     await expect(page.locator('#team-config-panel')).not.toHaveClass(/is-hidden/);
 
+    // Switch to Custom mode to access the pair editor & Paste List bulk import
+    await page.click('#qc-btn-custom');
+    await expect(page.locator('#setup-modal')).toHaveAttribute('data-setup-mode', 'custom');
+    await expect(page.locator('#btn-bulk-import')).toBeVisible();
+
     // Load a 2-pair deck via Paste List (replace current deck)
-    await page.click('button:has-text("Paste List")');
+    await page.click('#btn-bulk-import');
     const importModal = page.locator('.kk-import-overlay.open');
     await expect(importModal).toBeVisible();
     await importModal.locator('textarea').fill('Sun | Moon\nDay | Night');
