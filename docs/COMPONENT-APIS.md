@@ -42,6 +42,7 @@ Compact reference for `components/*.js` so you do not need to read full componen
 ## `components/theme-picker.js` (`window.KlassKitThemePicker`)
 - Reusable Soft Brutalism 10-theme color-palette dropdown backed by `window.KlassKitTheme` (auto-injects `#kk-theme-picker-styles`).
 - Auto-mounts elements with `[data-kk-theme-picker]` (optional `data-align="left|right"`, `data-close-on-select="true"`).
+- Reserved for `index.html` (the Hub uses its own `#hub-theme-picker`); do not mount inside individual activity apps under `apps/` or in `admin/`.
 - `mount(target, { id, align, closeOnSelect, triggerClass, onChange })` → `{ el, open(), close(), toggle(), sync(), destroy() }`, `autoMount()`, `ensureStyles()`.
 
 ## `components/card-back.js` (`window.KlassKitCardBack`)
@@ -49,7 +50,7 @@ Compact reference for `components/*.js` so you do not need to read full componen
 - `render({ variant: 'default'|'question'|'missing', number, label, showPill, showCornerQuestion })` → HTML string, `ensureStyles()`.
 
 ## `components/student-view.js` (`window.KlassKitStudentView`)
-- Universal single-window Student View controller backed by `student-view.html` and `BroadcastChannel('klasskit-student-view')`. Open once on a projector/second screen, then click **Broadcast** in any app/tool to switch the same window (preserving fullscreen). Automatically mutes all audio/media/Web Audio/TTS/YouTube embeds inside Student View windows to prevent double audio (load before app scripts that create/cache `Audio`/`AudioContext`; `setMuted(false)` restores).
+- Universal single-window Broadcast controller backed by `student-view.html` and `BroadcastChannel('klasskit-student-view')`. Open once on a projector/second screen, then click **Broadcast** in any app/tool to switch the same window (preserving fullscreen). Automatically mutes all audio/media/Web Audio/TTS/YouTube embeds inside Broadcast windows to prevent double audio (load before app scripts that create/cache `Audio`/`AudioContext`; `setMuted(false)` restores). Use the `cast` Lucide icon (`data-lucide="cast"`) and **Broadcast** terminology consistently across pages and apps.
 - Auto-wires `[data-kk-student-view]` containers, `[data-kk-sv-open]`, `[data-kk-sv-broadcast]`, and `[data-kk-sv-stop]` buttons on host windows (skipped when `?player` or `?sv` is in URL). Control APIs (`open`, `broadcast`, `sendLoad`, `sendUpdate`, `setBlank`, `toggleBlank`, `standby`, `stop`, `close`) are no-ops inside player windows.
 - `open()` reuses a window owned by another tab via the channel (may return `null`). Outgoing messages queue until the window answers (`sv-ready`/`sv-pong`, 10 s timeout); `student-view.html` heartbeats every 5 s.
 - `student-view.html` supports iframe app mode (`sv-load`), direct card mode (`sv-update`, HTML sanitized — no scripts/handlers/iframes/styles), and muted video-only YouTube mode (`sv-update` with `mode: 'youtube'`, `videoId`, `currentTime`, `playing`, `seek`). `broadcast()` treats `data`/`title`/`body`/`html`/`image`/`videoId`/non-iframe `mode` as direct payloads.

@@ -335,8 +335,8 @@ if (!readme) {
   checkCountRegex('Pro-Gated Modules heading', /Role-Based Access & Pro-Gated Modules \((\d+)\)/, proCount);
   checkCountRegex('My Library prose count', /sets-library\.js`\)[^\n]*across \*\*(\d+) apps\*\*/, appFeatureCounts.sets);
   checkCountRegex('Bulk Import prose count', /bulk-import-modal\.js`\)[^\n]*across \*\*(\d+) apps\*\*/, appFeatureCounts.bulkImport);
-  checkCountRegex('Student View prose count', /Dual-Window Student View[^\n]*across \*\*(\d+) apps\*\*/, appFeatureCounts.studentView);
-  checkCountRegex('Student View heading count', /Dual-Window Student View \(`BroadcastChannel`, (\d+) Apps\)/, appFeatureCounts.studentView);
+  checkCountRegex('Broadcast prose count', /Dual-Window Broadcast[^\n]*across \*\*(\d+) apps\*\*/, appFeatureCounts.studentView);
+  checkCountRegex('Broadcast heading count', /Dual-Window Broadcast \(`BroadcastChannel`, (\d+) Apps\)/, appFeatureCounts.studentView);
   checkCountRegex('A4 Print Identity prose count', /klasskit-print\.css`\)[^\n]*across \*\*(\d+) printables\*\*/, appFeatureCounts.printCss);
 
   // tests/ spec file count

@@ -29,7 +29,7 @@ Check [docs/COMPONENT-APIS.md](file:///home/fahrul/Programming/klasskit/docs/COM
   - `KlassKitBulkImport` for fast AI-template / list paste import.
   - `KlassKitMediaInput` for word/card image uploads when visuals fit.
   - `showInputModal` / `showConfirmModal` instead of native `prompt()` / `confirm()`.
-  - Dual-window `?player` Student View (`BroadcastChannel`) for teacher-led projector games.
+  - Dual-window `?player` Broadcast (`BroadcastChannel`) with `data-lucide="cast"` for teacher-led projector games.
   - For printables: `css/klasskit-print.css` + `components/worksheet-view.js` (`#print-area`, `#view-switch`).
 - **Teacher-Friendly Copy (`rename` skill):** Apply `.agents/skills/rename/SKILL.md` to replace developer/technical UI jargon (like `Preset`, `Config`, `Render`, `Delimiter`) with clear, classroom-natural language while keeping `Quick`/`Custom` labels and internal selectors intact.
 - **Soft Brutalism & 10-Theme Polish:**

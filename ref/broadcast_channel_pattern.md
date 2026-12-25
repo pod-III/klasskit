@@ -1,24 +1,24 @@
-# BroadcastChannel Student-View Pattern
+# BroadcastChannel Broadcast Pattern
 
-This document outlines the standardized pattern for implementing a **Host/Student dual-window sync system** using the Web `BroadcastChannel` API, as established in the **Arcane VTT Map** and **Flashcard Displayer** tools. Adopt this pattern for any KlassKit tool that needs a "present to students" feature.
+This document outlines the standardized pattern for implementing a **Host/Broadcast dual-window sync system** using the Web `BroadcastChannel` API, as established in the **Arcane VTT Map** and **Flashcard Displayer** tools. Adopt this pattern for any KlassKit tool that needs a "present to students" feature.
 
 ---
 
 ## 1. How It Works (Architecture Overview)
 
-Two same-origin tabs/windows share a named `BroadcastChannel`. One window is the **Host** (Teacher) and one or more windows are **Students** (audience).
+Two same-origin tabs/windows share a named `BroadcastChannel`. One window is the **Host** (Teacher) and one or more windows are **Broadcast** windows (audience/projector).
 
 ```
-Host Window  ──── state-update ────►  Student Window(s)
+Host Window  ──── state-update ────►  Broadcast Window(s)
              ◄─── player-ready ──────
 ```
 
-- The Student window detects it is a student via a `?player` URL query parameter.
-- On load, the Student pings the Host with `player-ready`.
+- The Broadcast window detects it is a broadcast receiver via a `?player` URL query parameter.
+- On load, the Broadcast window pings the Host with `player-ready`.
 - The Host responds with a full state sync (`broadcastFullState`).
 - After that, every Host state change calls `broadcastState()`, which throttles outgoing messages to 60fps.
-- The Student receives `state-update` messages and re-renders itself.
-- Heavy assets (maps, images) are loaded independently by the Student from a shared local store (IndexedDB), not transferred over the channel.
+- The Broadcast window receives `state-update` messages and re-renders itself.
+- Heavy assets (maps, images) are loaded independently by the Broadcast window from a shared local store (IndexedDB), not transferred over the channel.
 
 ---
 
@@ -206,15 +206,15 @@ window.addEventListener('load', async () => {
     initUI();
 
     if (IS_PLAYER_WINDOW) {
-        // ── STUDENT WINDOW ──
-        document.documentElement.classList.add('player-mode'); // drives student-specific CSS
-        document.title = 'Student View | My Tool';
+        // ── BROADCAST WINDOW ──
+        document.documentElement.classList.add('player-mode'); // drives broadcast-specific CSS
+        document.title = 'Broadcast | My Tool';
 
         // Hide all Host-only chrome
         document.querySelector('header')?.style.setProperty('display', 'none');
         document.getElementById('host-sidebar')?.style.setProperty('display', 'none');
 
-        // Show student-specific UI
+        // Show broadcast-specific UI
         document.getElementById('player-toolbar')?.classList.remove('hidden');
 
         // Show loading indicator
@@ -241,11 +241,19 @@ window.addEventListener('load', async () => {
         }
     }
 
-    // Wire the "Open Student View" button
+    // Wire the "Broadcast" button
     document.getElementById('btn-open-player')?.addEventListener('click', () => {
+        if (window.KlassKitStudentView) {
+            window.KlassKitStudentView.broadcast({
+                appId: 'my-tool',
+                appTitle: 'My Tool',
+                url: location.href
+            });
+            return;
+        }
         window.open(
             location.pathname + '?player=1',
-            'my-tool-student-view',
+            'my-tool-broadcast',
             'width=1280,height=800,menubar=no,toolbar=no,location=no,status=no'
         );
     });
@@ -256,19 +264,19 @@ window.addEventListener('load', async () => {
 
 ## 6. HTML Requirements
 
-### A. "Open Student View" Button (Host UI)
+### A. "Broadcast" Button (Host UI)
 
-The button **must be prominent and immediately visible** to the teacher — not buried in a header or next to utility buttons like dark mode.
+The button **must be prominent and immediately visible** to the teacher — not buried in a header or next to utility buttons like dark mode. Always use the standardized **`cast`** Lucide icon (`data-lucide="cast"`) and **`Broadcast`** terminology across all pages and apps.
 
 **Placement:** As its own `shrink-0` block between the panel header and the scrollable content `<div class="flex-1 ...">`. This keeps it pinned at the top and always visible, even when the settings list is scrolled.
 
 ```html
 <!-- Placed between the panel header and the scrollable settings area -->
 <div class="px-4 pt-4 pb-2 shrink-0">
-    <button id="btn-open-player" title="Open Student View"
+    <button id="btn-open-player" title="Broadcast"
         class="w-full py-3 rounded-xl text-sm font-black tracking-widest flex items-center justify-center gap-2 transition-all"
         style="background:#16a34a;color:#ffffff;border:2px solid #15803d;box-shadow:0 4px 0 #14532d;">
-        <i data-lucide="monitor" class="w-5 h-5"></i> OPEN STUDENT VIEW
+        <i data-lucide="cast" class="w-5 h-5"></i> BROADCAST
     </button>
 </div>
 ```
@@ -276,32 +284,34 @@ The button **must be prominent and immediately visible** to the teacher — not 
 > **Why inline style for color?** Tailwind's `bg-green` utility resolves to a custom theme colour that may render as a muted tone in some palettes. Using explicit hex values (`#16a34a`) guarantees a vivid, accessible green in both light and dark mode without relying on Tailwind's JIT scan.
 
 > **Rules:**
-> - Never place this as an icon-only button next to other utility buttons (e.g. dark mode toggle).
-> - Must have a visible text label ("OPEN STUDENT VIEW") and stand alone.
+> - Always use `data-lucide="cast"` for Broadcast triggers, badges, and waiting states — do not mix in `monitor` or other icons.
+> - Use the term **Broadcast** (never "Student View" / "Student Display" / "Player View") in visible labels, badges, titles, aria-labels, and tooltips.
+> - Never place this as an icon-only button next to other utility buttons (e.g. dark mode toggle) unless it lives in a compact game header alongside `aria-label="Broadcast"`.
+> - Must have a visible text label ("BROADCAST" / "Broadcast") when space permits, and stand alone in sidebar panels.
 > - Must be `shrink-0` so it is never scrolled out of view.
 > - Must be above the primary settings/controls scroll area.
 
-### B. Student-Only UI Elements
+### B. Broadcast-Only UI Elements
 
-Mark student-only elements with `class="hidden"` — the init code removes `hidden` when `IS_PLAYER_WINDOW` is true.
+Mark broadcast-only elements with `class="hidden"` — the init code removes `hidden` when `IS_PLAYER_WINDOW` is true.
 
 ```html
-<!-- Hidden by default; shown only in student window -->
+<!-- Hidden by default; shown only in Broadcast window -->
 <div id="player-toolbar" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 ...">
-    <span>Student View</span>
-    <!-- student controls (fit to screen, etc.) -->
+    <span>Broadcast</span>
+    <!-- broadcast controls (fit to screen, etc.) -->
 </div>
 ```
 
 ---
 
-## 7. Loading State (Student Window)
+## 7. Loading State (Broadcast Window)
 
-The Student shows a loading overlay until the first `state-update` arrives. Two-phase design:
+The Broadcast window shows a loading overlay until the first `state-update` arrives. Two-phase design:
 
 | Phase | Indicator | Trigger |
 | :--- | :--- | :--- |
-| **Connecting** | Spinning icon + "Connecting to teacher..." | Immediately on student load |
+| **Connecting** | Spinning icon + "Connecting to teacher..." | Immediately on Broadcast window load |
 | **Loading Resource** | Pulsing icon + "Loading..." | On receiving `resource-ref` |
 | **Done** | Overlay removed | On receiving first `state-update` |
 
@@ -313,27 +323,27 @@ The overlay element is stored in `window._playerLoadingEl` so any async handler 
 
 | `type` | Direction | Purpose |
 | :--- | :--- | :--- |
-| `player-ready` | Student → Host | Initial ping; requests full state dump |
-| `resource-ref` | Host → Student | Lightweight ID for a new resource to load |
-| `state-update` | Host → Student | Full scalar state + delta-optimized item payload |
-| `map-image` *(legacy)* | Host → Student | Full image blob — kept for backward compat only |
+| `player-ready` | Broadcast → Host | Initial ping; requests full state dump |
+| `resource-ref` | Host → Broadcast | Lightweight ID for a new resource to load |
+| `state-update` | Host → Broadcast | Full scalar state + delta-optimized item payload |
+| `map-image` *(legacy)* | Host → Broadcast | Full image blob — kept for backward compat only |
 
 ---
 
 ## 9. Performance Rules
 
-1. **Never send binary/blob data on every tick.** Send an ID reference; let the Player fetch from IndexedDB or a URL.
+1. **Never send binary/blob data on every tick.** Send an ID reference; let the Broadcast window fetch from IndexedDB or a URL.
 2. **Throttle at 60fps (16ms).** Use the `_broadcastThrottle` pattern. Pass `{ immediate: true }` only for one-off events (resource change, full re-sync).
-3. **Delta-optimize item payloads.** Track sent asset IDs in `_assetCacheSent`. Omit `src` if the Player already has it cached.
+3. **Delta-optimize item payloads.** Track sent asset IDs in `_assetCacheSent`. Omit `src` if the Broadcast window already has it cached.
 4. **Clear caches on resource change.** `_assetCacheSent.clear()` whenever the active resource/map switches.
-5. **Reuse images on the Player.** Keep `window._playerImageCache` (Map) across messages to avoid re-decoding the same image.
+5. **Reuse images on the Broadcast window.** Keep `window._playerImageCache` (Map) across messages to avoid re-decoding the same image.
 6. **Cap in-memory image cache size.** If you cache map bitmaps, evict the oldest when size > N (e.g., keep last 3).
 
 ---
 
 ## 9. Hidden Content Behaviour
 
-Hosts and students must see different states for hidden/revealed items. Use the `.player-mode` class (added to `<html>` on student load) to drive this via pure CSS — no JS branching needed at render time.
+Hosts and the Broadcast window must see different states for hidden/revealed items. Use the `.player-mode` class (added to `<html>` on Broadcast window load) to drive this via pure CSS — no JS branching needed at render time.
 
 ```css
 /* Host view: hidden items are dimmed + badged — content still visible to teacher */
@@ -343,7 +353,7 @@ Hosts and students must see different states for hidden/revealed items. Use the 
 }
 .fc-card.hidden-card .card-flipper { transform: none; }
 
-/* Student view: hidden items show the flipped back face — content concealed */
+/* Broadcast window: hidden items show the flipped back face — content concealed */
 .player-mode .fc-card.hidden-card {
     opacity: 1 !important;
     outline: none !important;
@@ -353,7 +363,7 @@ Hosts and students must see different states for hidden/revealed items. Use the 
 }
 ```
 
-> **Rule:** Never use `display: none` on hidden items in student view — the item should remain spatially present (occupying space, showing a back face) so students don't get confused by the layout shifting.
+> **Rule:** Never use `display: none` on hidden items in Broadcast mode — the item should remain spatially present (occupying space, showing a back face) so students don't get confused by the layout shifting.
 
 ---
 

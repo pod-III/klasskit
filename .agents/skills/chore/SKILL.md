@@ -76,7 +76,7 @@ npm run css:build
 
 `npm run docs:build` does **not** update every line in `README.md`. Fix any remaining items flagged by `audit-meta.mjs`:
 - Tree counts (`apps/`, `printables/`, `tools/`, `games/`, `workshop/`, `my-space/`, `games.json`, `tests/` spec count)
-- Prose feature counts (`sets-library.js`, `bulk-import-modal.js`, Dual-Window Student View, `klasskit-print.css`, Pro-Gated Modules)
+- Prose feature counts (`sets-library.js`, `bulk-import-modal.js`, Dual-Window Broadcast, `klasskit-print.css`, Pro-Gated Modules)
 - Tree file listings (`components/`, `scripts/`, `docs/`)
 - New Hub/Admin capabilities or multi-page sub-modules if changed during the session
 - Preserve all `bump.js` regex anchors (see `docs/DEVELOPMENT.md`).

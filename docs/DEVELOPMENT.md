@@ -98,12 +98,12 @@ Every app registered in `games.json` follows this schema:
 - **System Keys**: `kk_mode`, `kk_storage_owner`, `kk_current_user_id`, `kk_cloud_idb_registry`, `after_login`, `sb-*`.
 - **App Data Keys** *(isolated per mode & backed up in `KlassKit_SandboxVault`)*: `prog_<toolKey>` (`saveProgress` / `loadProgress`), `klasskit_<appId>_v1`, `klasskit_<appId>_sets_v1`, `klasskit_<appId>_v1__meta`.
 - **Hub → Iframe Theme Sync**: `Theme.syncToIframe()` updates `iframe.contentDocument.documentElement` directly when same-origin and sends `postMessage({ type: 'klasskit:theme-sync', dark, colorTheme }, window.location.origin)`.
-- **URL Query Parameters**: `?player` / `?player=1` (Student View window), `?home=1` (stay on `index.html` instead of auto-redirecting to `hub.html`).
+- **URL Query Parameters**: `?player` / `?player=1` (Broadcast window), `?home=1` (stay on `index.html` instead of auto-redirecting to `hub.html`).
 
 ## 5. Architecture Pattern Docs (`ref/`)
 | Document | Topic & Current Usage Note |
 | :--- | :--- |
-| [`ref/broadcast_channel_pattern.md`](../ref/broadcast_channel_pattern.md) | Standard Host/Student `?player` sync protocol (`player-ready`, `resource-ref`, 16ms-throttled `state-update`, `.player-mode` CSS) |
+| [`ref/broadcast_channel_pattern.md`](../ref/broadcast_channel_pattern.md) | Standard Host/Broadcast `?player` sync protocol (`player-ready`, `resource-ref`, 16ms-throttled `state-update`, `.player-mode` CSS, `cast` icon) |
 | [`ref/sets_management_pattern.md`](../ref/sets_management_pattern.md) | Set library lifecycle; for new or updated apps, use the drop-in [`components/sets-library.js`](../components/sets-library.js) implementation |
 | [`ref/modal_toast_pattern.md`](../ref/modal_toast_pattern.md) | Confirm modal & toast patterns; use `css/tailwind.generated.css` instead of the legacy Tailwind CDN `<head>` snippet shown in the doc |
 | [`ref/tooltip-design.md`](../ref/tooltip-design.md) | Singleton `[data-tooltip]` overlay specification |
