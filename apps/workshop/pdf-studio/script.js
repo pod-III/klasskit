@@ -198,7 +198,57 @@ waiter | the person who serves food at your table`;
 
   // Thumbnail ObjectURL cache keyed by `${sourceId}:${sourcePageIndex}`
   const thumbCache = new Map();
-  const scratchCanvas = document.createElement('canvas');
+  // Dedicated offscreen canvas for committed annotation strokes during live draw preview
+  const annotStrokeBaseCanvas = document.createElement('canvas');
+  // Cached rendered page buffers for visual diff slider scrubbing
+  let diffCache = { keyA: '', keyB: '', cvA: null, cvB: null };
+  let diffRaf = 0;
+
+  function makeScratchCanvas(w = 1, h = 1) {
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(w));
+    cv.height = Math.max(1, Math.round(h));
+    return cv;
+  }
+
+  function readFileAsDataUrl(file) {
+    return new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(r.result);
+      r.onerror = () => rej(r.error || new Error('Failed to read file'));
+      r.readAsDataURL(file);
+    });
+  }
+
+  async function normalizeEmbeddableImage(dataUrl, mimeHint = '') {
+    const isPng = mimeHint === 'image/png' || /^data:image\/png/i.test(dataUrl);
+    const isJpeg = mimeHint === 'image/jpeg' || /^data:image\/jpe?g/i.test(dataUrl);
+    if (isPng || isJpeg) {
+      return { dataUrl, mime: isPng ? 'image/png' : 'image/jpeg' };
+    }
+    const img = await loadImageEl(dataUrl);
+    const cv = makeScratchCanvas(img.naturalWidth || img.width, img.naturalHeight || img.height);
+    const ctx = cv.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    return { dataUrl: cv.toDataURL('image/png'), mime: 'image/png' };
+  }
+
+  function cloneAnnot(a) {
+    const copy = { ...a };
+    if (Array.isArray(a.pts)) copy.pts = a.pts.map((pt) => [pt[0], pt[1]]);
+    return copy;
+  }
+
+  function cloneAnnots(list) {
+    return Array.isArray(list) ? list.map(cloneAnnot) : [];
+  }
+
+  function destroySourceDocs() {
+    for (const sid of state.sourceOrder) {
+      try { state.sources[sid]?.pdfJsDoc?.destroy?.(); } catch (_) {}
+    }
+    diffCache = { keyA: '', keyB: '', cvA: null, cvB: null };
+  }
 
   const state = {
     appMode: 'quick',
@@ -676,7 +726,7 @@ waiter | the person who serves food at your table`;
         origRot: p.origRot,
         userRot: p.userRot,
         selected: p.selected,
-        annots: JSON.parse(JSON.stringify(p.annots || []))
+        annots: cloneAnnots(p.annots)
       })),
       annotPageIdx: state.annotPageIdx,
       quickPageIdx: state.quickPageIdx
@@ -695,7 +745,7 @@ waiter | the person who serves food at your table`;
   }
 
   function restoreSnapshot(snap) {
-    state.pages = snap.pages.map((p) => ({ ...p }));
+    state.pages = snap.pages.map((p) => ({ ...p, annots: cloneAnnots(p.annots) }));
     const maxIdx = Math.max(0, state.pages.length - 1);
     state.annotPageIdx = Math.max(0, Math.min(maxIdx, snap.annotPageIdx || 0));
     state.quickPageIdx = Math.max(0, Math.min(maxIdx, snap.quickPageIdx || 0));
@@ -734,17 +784,22 @@ waiter | the person who serves food at your table`;
     const s = Math.min(tw / vw, th / vh);
     const dw = origW * s;
     const dh = origH * s;
+    const drawW = vw * s;
+    const drawH = vh * s;
+    const drawX = tx + (tw - drawW) / 2;
+    const drawY = ty + (th - drawH) / 2;
     const { degrees } = window.PDFLib;
 
     if (rot === 0) {
-      outPage.drawPage(embedded, { x: tx + (tw - dw) / 2, y: ty + (th - dh) / 2, width: dw, height: dh, rotate: degrees(0) });
+      outPage.drawPage(embedded, { x: drawX, y: drawY, width: dw, height: dh, rotate: degrees(0) });
     } else if (rot === 90) {
-      outPage.drawPage(embedded, { x: tx + (tw - dh) / 2, y: ty + (th + dw) / 2, width: dw, height: dh, rotate: degrees(-90) });
+      outPage.drawPage(embedded, { x: drawX, y: drawY + dw, width: dw, height: dh, rotate: degrees(-90) });
     } else if (rot === 180) {
-      outPage.drawPage(embedded, { x: tx + (tw + dw) / 2, y: ty + (th + dh) / 2, width: dw, height: dh, rotate: degrees(180) });
+      outPage.drawPage(embedded, { x: drawX + dw, y: drawY + dh, width: dw, height: dh, rotate: degrees(180) });
     } else if (rot === 270) {
-      outPage.drawPage(embedded, { x: tx + (tw + dh) / 2, y: ty + (th - dw) / 2, width: dw, height: dh, rotate: degrees(90) });
+      outPage.drawPage(embedded, { x: drawX + dh, y: drawY, width: dw, height: dh, rotate: degrees(90) });
     }
+    return { x: drawX, y: drawY, w: drawW, h: drawH };
   }
 
   function getEffectiveDims(p) {
@@ -793,10 +848,15 @@ waiter | the person who serves food at your table`;
         $('pwdModal').classList.remove('open');
         $('pwdOkBtn').onclick = null;
         $('pwdCancelBtn').onclick = null;
+        $('pwdModalInput').onkeydown = null;
         resolve(val);
       };
       $('pwdOkBtn').onclick = () => cleanup($('pwdModalInput').value);
       $('pwdCancelBtn').onclick = () => cleanup(null);
+      $('pwdModalInput').onkeydown = (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); cleanup($('pwdModalInput').value); }
+        else if (e.key === 'Escape') { e.preventDefault(); cleanup(null); }
+      };
     });
   }
 
@@ -928,12 +988,7 @@ waiter | the person who serves food at your table`;
   }
 
   async function convertImageFileToPdfBytes(file) {
-    const dataUrl = await new Promise((res, rej) => {
-      const r = new FileReader();
-      r.onload = () => res(r.result);
-      r.onerror = rej;
-      r.readAsDataURL(file);
-    });
+    const dataUrl = await readFileAsDataUrl(file);
     const img = await loadImageEl(dataUrl);
     const cv = document.createElement('canvas');
     cv.width = img.naturalWidth || img.width;
@@ -1214,8 +1269,16 @@ waiter | the person who serves food at your table`;
   /* ---------------- THUMBNAIL RENDERER ---------------- */
   async function renderThumbnailsLazy(pagesList) {
     const myToken = ++thumbRenderToken;
+    const activeSet = new Set(state.pages);
+    const imgByKey = new Map();
+    $$('[data-thumb-key]').forEach((img) => {
+      const k = img.dataset.thumbKey;
+      if (!imgByKey.has(k)) imgByKey.set(k, []);
+      imgByKey.get(k).push(img);
+    });
+    const thumbCv = makeScratchCanvas();
     for (const p of pagesList) {
-      if (myToken !== thumbRenderToken && !state.pages.includes(p)) continue;
+      if (myToken !== thumbRenderToken && !activeSet.has(p)) continue;
       const key = `${p.sourceId}:${p.sourcePageIndex}`;
       if (thumbCache.has(key)) continue;
       const src = state.sources[p.sourceId];
@@ -1223,13 +1286,15 @@ waiter | the person who serves food at your table`;
       try {
         const pdfPage = await src.pdfJsDoc.getPage(p.sourcePageIndex + 1);
         const vp = pdfPage.getViewport({ scale: 0.36, rotation: 0 });
-        scratchCanvas.width = Math.max(1, Math.round(vp.width));
-        scratchCanvas.height = Math.max(1, Math.round(vp.height));
-        await pdfPage.render({ canvasContext: scratchCanvas.getContext('2d'), viewport: vp }).promise;
-        const blob = await canvasToBlob(scratchCanvas, 'image/jpeg', 0.72);
+        thumbCv.width = Math.max(1, Math.round(vp.width));
+        thumbCv.height = Math.max(1, Math.round(vp.height));
+        await pdfPage.render({ canvasContext: thumbCv.getContext('2d'), viewport: vp }).promise;
+        pdfPage.cleanup?.();
+        const blob = await canvasToBlob(thumbCv, 'image/jpeg', 0.72);
         const url = URL.createObjectURL(blob);
         thumbCache.set(key, { url, blob });
-        $$(`[data-thumb-key="${key}"]`).forEach((img) => { img.src = url; });
+        const targets = imgByKey.get(key) || $$(`[data-thumb-key="${key}"]`);
+        targets.forEach((img) => { if (img.isConnected) img.src = url; });
       } catch (_) {}
     }
   }
@@ -1351,7 +1416,9 @@ waiter | the person who serves food at your table`;
       if (colorMode && colorMode !== 'original') {
         applyCanvasColorFilter(ctx, cv.width, cv.height, colorMode);
       }
-    } catch (_) {}
+    } catch (err) {
+      console.warn('[pdf-studio] quick preview failed:', err);
+    }
   }
 
   async function runQuickAction() {
@@ -1445,15 +1512,21 @@ waiter | the person who serves food at your table`;
         $('compQuality').value = isWa ? 62 : 78;
         $('compDpiVal').textContent = $('compDpi').value;
         $('compQualVal').textContent = `${$('compQuality').value}%`;
-        const res = await buildMasterPdf({ forceRaster: true, rasterDpi: +$('compDpi').value, rasterQ: +$('compQuality').value, forceGray: false });
-        hideProgress();
-        if (!res) return;
-        const fn = isWa ? 'whatsapp-compact.pdf' : 'balanced-print.pdf';
-        downloadBlob(new Blob([res.bytes], { type: 'application/pdf' }), fn);
-        recordExportHistory(fn, res.bytes, res.pages);
-        $('quickResultBadge').textContent = `${formatBytes(res.bytes.byteLength)}`;
-        playSfx('success');
-        toast(`Built ${fn} (${formatBytes(res.bytes.byteLength)})`, 'success');
+        try {
+          const res = await buildMasterPdf({ forceRaster: true, rasterDpi: +$('compDpi').value, rasterQ: +$('compQuality').value, forceGray: false });
+          if (!res) return;
+          const fn = isWa ? 'whatsapp-compact.pdf' : 'balanced-print.pdf';
+          downloadBlob(new Blob([res.bytes], { type: 'application/pdf' }), fn);
+          recordExportHistory(fn, res.bytes, res.pages);
+          $('quickResultBadge').textContent = `${formatBytes(res.bytes.byteLength)}`;
+          playSfx('success');
+          toast(`Built ${fn} (${formatBytes(res.bytes.byteLength)})`, 'success');
+        } catch (err) {
+          console.error(err);
+          toast('Compression failed: ' + (err.message || err), 'error');
+        } finally {
+          hideProgress();
+        }
       } else if (action === 'grayscale') {
         $('colorFilterMode').value = 'grayscale';
         $('expFilename').value = 'ink-saver-grayscale.pdf';
@@ -1519,12 +1592,13 @@ waiter | the person who serves food at your table`;
     if (isQuick) {
       state.quickTextView = false;
       scheduleQuickRender();
+      refreshIcons($('quick-panel'));
     } else {
       renderSourceChips();
       renderOrganizeGrid();
       switchTab(state.activeTab, false);
+      refreshIcons($('custom-panel'));
     }
-    refreshIcons();
   }
 
   /* ---------------- WORKSPACE 1: ORGANIZE ---------------- */
@@ -1577,7 +1651,7 @@ waiter | the person who serves food at your table`;
             <div class="page-flag-bar">
               ${p.userRot ? `<span class="mini-flag">${((p.userRot % 360) + 360) % 360}°</span>` : ''}
               ${annotCnt ? `<span class="mini-flag" style="background:var(--color-blue); color:var(--on-blue);">${annotCnt} edit${annotCnt > 1 ? 's' : ''}</span>` : ''}
-              ${redactCnt ? `<span class="mini-flag" style="background:var(--ps-danger); color:var(--ps-on-danger);">REDACT</span>` : ''}
+              ${redactCnt ? `<span class="mini-flag" style="background:var(--color-danger); color:var(--on-danger);">REDACT</span>` : ''}
             </div>
           </div>
           <div class="flex items-center justify-between gap-1 text-[10.5px] font-bold">
@@ -1614,6 +1688,7 @@ waiter | the person who serves food at your table`;
     const thresh = parseFloat($('blankThresh').value) / 100;
     showProgress('Scanning for Blank Pages', 'Analyzing pixel luminance...', 10);
     let found = 0;
+    const scanCv = makeScratchCanvas();
     try {
       for (let i = 0; i < state.pages.length; i++) {
         const p = state.pages[i];
@@ -1622,15 +1697,16 @@ waiter | the person who serves food at your table`;
         if (!src || !src.pdfJsDoc) continue;
         const pg = await src.pdfJsDoc.getPage(p.sourcePageIndex + 1);
         const vp = pg.getViewport({ scale: 0.2, rotation: 0 });
-        scratchCanvas.width = Math.max(1, Math.round(vp.width));
-        scratchCanvas.height = Math.max(1, Math.round(vp.height));
-        const ctx = scratchCanvas.getContext('2d', { willReadFrequently: true });
+        scanCv.width = Math.max(1, Math.round(vp.width));
+        scanCv.height = Math.max(1, Math.round(vp.height));
+        const ctx = scanCv.getContext('2d', { willReadFrequently: true });
         ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(0, 0, scratchCanvas.width, scratchCanvas.height);
+        ctx.fillRect(0, 0, scanCv.width, scanCv.height);
         await pg.render({ canvasContext: ctx, viewport: vp }).promise;
-        const d = ctx.getImageData(0, 0, scratchCanvas.width, scratchCanvas.height).data;
+        pg.cleanup?.();
+        const d = ctx.getImageData(0, 0, scanCv.width, scanCv.height).data;
         let whitePx = 0;
-        const total = scratchCanvas.width * scratchCanvas.height;
+        const total = scanCv.width * scanCv.height;
         for (let k = 0; k < d.length; k += 4) {
           if (d[k] > 242 && d[k + 1] > 242 && d[k + 2] > 242) whitePx++;
         }
@@ -1646,6 +1722,10 @@ waiter | the person who serves food at your table`;
         toast(found ? `Selected ${found} near-blank page(s)! Click Delete to remove.` : 'No blank pages detected at this threshold.', found ? 'warn' : 'success');
       }
       return found;
+    } catch (err) {
+      console.error(err);
+      toast('Blank page scan failed: ' + (err.message || err), 'error');
+      return 0;
     } finally {
       hideProgress();
     }
@@ -1958,7 +2038,9 @@ waiter | the person who serves food at your table`;
     const frame = $('annotPageFrame').getBoundingClientRect();
     const startX = ev.clientX, startY = ev.clientY;
     const origX = a.x, origY = a.y;
+    let moved = false;
     const onMove = (e) => {
+      if (Math.abs(e.clientX - startX) > 2 || Math.abs(e.clientY - startY) > 2) moved = true;
       a.x = Math.max(0, Math.min(1 - a.w * 0.2, origX + (e.clientX - startX) / frame.width));
       a.y = Math.max(0, Math.min(1 - a.h * 0.2, origY + (e.clientY - startY) / frame.height));
       const el = $('annotOverlay').querySelector(`[data-aid="${a.id}"]`);
@@ -1967,10 +2049,12 @@ waiter | the person who serves food at your table`;
     const onUp = () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
-      pushHistory();
+      window.removeEventListener('pointercancel', onUp);
+      if (moved) pushHistory();
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
   }
 
   function startResizeAnnot(ev, a) {
@@ -1978,7 +2062,9 @@ waiter | the person who serves food at your table`;
     const frame = $('annotPageFrame').getBoundingClientRect();
     const startX = ev.clientX, startY = ev.clientY;
     const origW = a.w, origH = a.h;
+    let moved = false;
     const onMove = (e) => {
+      if (Math.abs(e.clientX - startX) > 2 || Math.abs(e.clientY - startY) > 2) moved = true;
       a.w = Math.max(0.03, Math.min(1 - a.x, origW + (e.clientX - startX) / frame.width));
       a.h = Math.max(0.025, Math.min(1 - a.y, origH + (e.clientY - startY) / frame.height));
       const el = $('annotOverlay').querySelector(`[data-aid="${a.id}"]`);
@@ -1987,11 +2073,13 @@ waiter | the person who serves food at your table`;
     const onUp = () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
-      pushHistory();
+      window.removeEventListener('pointercancel', onUp);
+      if (moved) pushHistory();
       renderAnnotOverlay();
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
   }
 
   function updateSelectedAnnotPanel() {
@@ -2085,6 +2173,9 @@ waiter | the person who serves food at your table`;
       }
 
       if (state.annotTool === 'pen' || state.annotTool === 'highlight') {
+        annotStrokeBaseCanvas.width = dcv.width;
+        annotStrokeBaseCanvas.height = dcv.height;
+        annotStrokeBaseCanvas.getContext('2d').drawImage(dcv, 0, 0);
         isDrawingStroke = true;
         activeStroke = {
           id: nextId('an'),
@@ -2097,6 +2188,9 @@ waiter | the person who serves food at your table`;
         return;
       }
 
+      annotStrokeBaseCanvas.width = dcv.width;
+      annotStrokeBaseCanvas.height = dcv.height;
+      annotStrokeBaseCanvas.getContext('2d').drawImage(dcv, 0, 0);
       isDrawingStroke = true;
       activeStroke = {
         id: nextId('an'),
@@ -2126,9 +2220,10 @@ waiter | the person who serves food at your table`;
       const [nx, ny] = getNorm(ev);
       const ctx = dcv.getContext('2d');
       const W = dcv.width, H = dcv.height;
+      ctx.clearRect(0, 0, W, H);
+      ctx.drawImage(annotStrokeBaseCanvas, 0, 0);
       if (activeStroke.type === 'pen' || activeStroke.type === 'highlight') {
         activeStroke.pts.push([nx, ny]);
-        renderAnnotOverlay();
         ctx.save();
         ctx.globalAlpha = activeStroke.opacity;
         ctx.strokeStyle = activeStroke.color;
@@ -2146,7 +2241,6 @@ waiter | the person who serves food at your table`;
         activeStroke.y = Math.min(activeStroke.startY, ny);
         activeStroke.w = Math.abs(nx - activeStroke.startX);
         activeStroke.h = Math.abs(ny - activeStroke.startY);
-        renderAnnotOverlay();
         ctx.save();
         ctx.strokeStyle = activeStroke.color;
         ctx.fillStyle = activeStroke.type === 'whiteout' ? 'rgba(255,255,255,0.9)' : activeStroke.type === 'redact' ? 'rgba(0,0,0,0.85)' : activeStroke.fill;
@@ -2166,7 +2260,7 @@ waiter | the person who serves food at your table`;
       }
     });
 
-    window.addEventListener('pointerup', () => {
+    const finishStroke = () => {
       if (!isDrawingStroke || !activeStroke) return;
       isDrawingStroke = false;
       const p = currentAnnotPage();
@@ -2183,7 +2277,9 @@ waiter | the person who serves food at your table`;
       pushHistory();
       renderAnnotOverlay();
       playSfx('drop');
-    });
+    };
+    window.addEventListener('pointerup', finishStroke);
+    window.addEventListener('pointercancel', finishStroke);
   }
 
   /* ---------------- SIGNATURE STUDIO ---------------- */
@@ -2574,18 +2670,17 @@ waiter | the person who serves food at your table`;
         const img = await loadImageEl(it.dataUrl);
         const rot = ((it.rot || 0) % 360 + 360) % 360;
         const swap = rot === 90 || rot === 270;
-        scratchCanvas.width = swap ? img.naturalHeight : img.naturalWidth;
-        scratchCanvas.height = swap ? img.naturalWidth : img.naturalHeight;
-        const ctx = scratchCanvas.getContext('2d');
+        const imgCv = makeScratchCanvas(swap ? img.naturalHeight : img.naturalWidth, swap ? img.naturalWidth : img.naturalHeight);
+        const ctx = imgCv.getContext('2d');
         ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(0, 0, scratchCanvas.width, scratchCanvas.height);
+        ctx.fillRect(0, 0, imgCv.width, imgCv.height);
         ctx.save();
-        ctx.translate(scratchCanvas.width / 2, scratchCanvas.height / 2);
+        ctx.translate(imgCv.width / 2, imgCv.height / 2);
         ctx.rotate((rot * Math.PI) / 180);
         ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
         ctx.restore();
-        if (gray) applyCanvasColorFilter(ctx, scratchCanvas.width, scratchCanvas.height, 'grayscale');
-        const jpgUrl = scratchCanvas.toDataURL('image/jpeg', q);
+        if (gray) applyCanvasColorFilter(ctx, imgCv.width, imgCv.height, 'grayscale');
+        const jpgUrl = imgCv.toDataURL('image/jpeg', q);
         const emb = await doc.embedJpg(dataUrlToBytes(jpgUrl));
 
         const r = Math.floor(k / cols);
@@ -2605,22 +2700,22 @@ waiter | the person who serves food at your table`;
   }
 
   /* ---------------- WORKSPACE 4B: PDF -> IMAGES / ZIP / CONTACT SHEET ---------------- */
-  async function renderDeckPageToCanvas(p, dpi = 150, filter = 'original', burnAnnots = false) {
+  async function renderDeckPageToCanvas(p, dpi = 150, filter = 'original', burnAnnots = false, burnRedacts = false) {
     const src = state.sources[p.sourceId];
     if (!src || !src.pdfJsDoc) throw new Error('Source PDF missing.');
     const pdfPage = await src.pdfJsDoc.getPage(p.sourcePageIndex + 1);
     const totalRot = (((p.origRot || 0) + (p.userRot || 0)) % 360 + 360) % 360;
     const scale = dpi / 72;
     const vp = pdfPage.getViewport({ scale, rotation: totalRot });
-    const cv = document.createElement('canvas');
-    cv.width = Math.max(1, Math.round(vp.width));
-    cv.height = Math.max(1, Math.round(vp.height));
+    const cv = makeScratchCanvas(vp.width, vp.height);
     const ctx = cv.getContext('2d');
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, cv.width, cv.height);
     await pdfPage.render({ canvasContext: ctx, viewport: vp }).promise;
-    if (burnAnnots && p.annots && p.annots.length) {
-      await paintAnnotsOnCanvas(ctx, cv.width, cv.height, p.annots);
+    pdfPage.cleanup?.();
+    if (p.annots && p.annots.length && (burnAnnots || burnRedacts)) {
+      const toPaint = burnAnnots ? p.annots : p.annots.filter((a) => a.type === 'redact');
+      if (toPaint.length) await paintAnnotsOnCanvas(ctx, cv.width, cv.height, toPaint);
     }
     if (filter && filter !== 'original') applyCanvasColorFilter(ctx, cv.width, cv.height, filter);
     return cv;
@@ -2709,10 +2804,27 @@ waiter | the person who serves food at your table`;
           ctx.fillRect(0, 0, a.w * W, a.h * H);
         }
         const fs = Math.max(10, (a.size || 13) * (W / 595));
+        const fontFam = (a.font || '').includes('Times') ? 'Georgia, serif' : (a.font || '').includes('Courier') ? 'monospace' : 'Helvetica, sans-serif';
+        const weight = (a.font || '').includes('Bold') || a.type === 'note' ? 'bold ' : '';
         ctx.fillStyle = a.type === 'note' ? '#18181B' : (a.color || '#18181B');
-        ctx.font = `${(a.font || '').includes('Bold') || a.type === 'note' ? 'bold ' : ''}${fs}px Helvetica, sans-serif`;
-        const lines = String(a.text || '').split('\n');
-        lines.forEach((ln, li) => ctx.fillText(ln, 6, fs + 4 + li * fs * 1.25));
+        ctx.font = `${weight}${fs}px ${fontFam}`;
+        const maxW = Math.max(20, a.w * W - 12);
+        const lh = fs * 1.25;
+        let lineIdx = 0;
+        String(a.text || '').split('\n').forEach((para) => {
+          const words = para.split(/\s+/);
+          let cur = '';
+          words.forEach((w) => {
+            const test = cur ? `${cur} ${w}` : w;
+            if (cur && ctx.measureText(test).width > maxW) {
+              ctx.fillText(cur, 6, fs + 4 + lineIdx++ * lh);
+              cur = w;
+            } else {
+              cur = test;
+            }
+          });
+          ctx.fillText(cur, 6, fs + 4 + lineIdx++ * lh);
+        });
       }
       ctx.restore();
     }
@@ -2738,6 +2850,9 @@ waiter | the person who serves food at your table`;
       downloadBlob(blob, `pdf-pages-${fmt}.zip`);
       playSfx('success');
       toast(`Exported ${idxs.length} image(s) to ZIP!`, 'success');
+    } catch (err) {
+      console.error(err);
+      toast('Image export failed: ' + (err.message || err), 'error');
     } finally {
       hideProgress();
     }
@@ -2891,6 +3006,7 @@ waiter | the person who serves food at your table`;
         if (!src || !src.pdfJsDoc) continue;
         const pg = await src.pdfJsDoc.getPage(p.sourcePageIndex + 1);
         const tc = await pg.getTextContent();
+        pg.cleanup?.();
         let lastY = null, text = '';
         for (const item of tc.items) {
           const curY = item.transform ? Math.round(item.transform[5]) : null;
@@ -2905,6 +3021,10 @@ waiter | the person who serves food at your table`;
       }
       state.extractedPages = results;
       $('extOutput').value = results.map((r) => `--- PAGE ${r.pageNum} (${r.source}) ---\n${r.text}`).join('\n\n');
+      return results;
+    } catch (err) {
+      console.error(err);
+      toast('Text extraction failed: ' + (err.message || err), 'error');
       return results;
     } finally {
       hideProgress();
@@ -2935,16 +3055,25 @@ waiter | the person who serves food at your table`;
   }
 
   /* ---------------- WORKSPACE 4E: VISUAL PAGE DIFF ---------------- */
-  async function runVisualDiff() {
+  async function runVisualDiff(opts = {}) {
     if (!state.pages.length) { toast('Load PDF pages first.', 'warn'); return; }
     const aIdx = Math.max(0, Math.min(state.pages.length - 1, (parseInt($('diffPageA').value, 10) || 1) - 1));
     const bIdx = Math.max(0, Math.min(state.pages.length - 1, (parseInt($('diffPageB').value, 10) || 1) - 1));
+    const pA = state.pages[aIdx];
+    const pB = state.pages[bIdx];
+    const keyA = `${pA.uid}:${pA.userRot || 0}`;
+    const keyB = `${pB.uid}:${pB.userRot || 0}`;
     const mode = $('diffMode').value;
     const val = parseFloat($('diffSlider').value) / 100;
-    showProgress('Comparing Pages', `Diffing p.${aIdx + 1} vs p.${bIdx + 1}...`, 35);
+    const needsRender = diffCache.keyA !== keyA || diffCache.keyB !== keyB || !diffCache.cvA || !diffCache.cvB;
+    if (needsRender && !opts.silent) showProgress('Comparing Pages', `Diffing p.${aIdx + 1} vs p.${bIdx + 1}...`, 35);
     try {
-      const cvA = await renderDeckPageToCanvas(state.pages[aIdx], 100, 'original', false);
-      const cvB = await renderDeckPageToCanvas(state.pages[bIdx], 100, 'original', false);
+      let cvA = diffCache.cvA, cvB = diffCache.cvB;
+      if (needsRender) {
+        cvA = await renderDeckPageToCanvas(pA, 100, 'original', false);
+        cvB = await renderDeckPageToCanvas(pB, 100, 'original', false);
+        diffCache = { keyA, keyB, cvA, cvB };
+      }
       const out = $('diffOutput');
       out.innerHTML = '';
 
@@ -2952,11 +3081,13 @@ waiter | the person who serves food at your table`;
         [cvA, cvB].forEach((c, i) => {
           const wrap = document.createElement('div');
           wrap.className = 'text-center';
-          c.style.maxHeight = '460px';
-          c.style.width = 'auto';
-          c.className = 'border-2 border-line rounded bg-white';
+          const copy = makeScratchCanvas(c.width, c.height);
+          copy.getContext('2d').drawImage(c, 0, 0);
+          copy.style.maxHeight = '460px';
+          copy.style.width = 'auto';
+          copy.className = 'border-2 border-line rounded bg-white';
           wrap.innerHTML = `<div class="ps-label-mini mb-1">Page ${i === 0 ? aIdx + 1 : bIdx + 1}</div>`;
-          wrap.appendChild(c);
+          wrap.appendChild(copy);
           out.appendChild(wrap);
         });
         $('diffStat').textContent = 'Side-by-side';
@@ -2965,19 +3096,16 @@ waiter | the person who serves food at your table`;
 
       const W = Math.max(cvA.width, cvB.width);
       const H = Math.max(cvA.height, cvB.height);
+      const normCv = makeScratchCanvas(W, H);
+      const tx = normCv.getContext('2d', { willReadFrequently: true });
       const norm = (c) => {
-        scratchCanvas.width = W;
-        scratchCanvas.height = H;
-        const tx = scratchCanvas.getContext('2d', { willReadFrequently: true });
         tx.fillStyle = '#FFFFFF';
         tx.fillRect(0, 0, W, H);
         tx.drawImage(c, 0, 0);
         return new Uint8ClampedArray(tx.getImageData(0, 0, W, H).data);
       };
       const dA = norm(cvA), dB = norm(cvB);
-      const resCv = document.createElement('canvas');
-      resCv.width = W;
-      resCv.height = H;
+      const resCv = makeScratchCanvas(W, H);
       const rctx = resCv.getContext('2d');
       const img = rctx.createImageData(W, H);
       const dd = img.data;
@@ -3009,8 +3137,11 @@ waiter | the person who serves food at your table`;
       out.appendChild(resCv);
       const pct = ((changed / (W * H)) * 100).toFixed(2);
       $('diffStat').textContent = mode === 'heatmap' ? `${pct}% pixels differ` : `Blend ${Math.round(val * 100)}%`;
+    } catch (err) {
+      console.error(err);
+      toast('Visual diff failed: ' + (err.message || err), 'error');
     } finally {
-      hideProgress();
+      if (needsRender && !opts.silent) hideProgress();
     }
   }
 
@@ -3120,9 +3251,10 @@ waiter | the person who serves food at your table`;
     const dirs = diff === 'easy' ? [[0, 1], [1, 0]]
       : diff === 'hard' ? [[0, 1], [1, 0], [1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1], [-1, 1]]
       : [[0, 1], [1, 0], [1, 1], [1, -1]];
-    const cleanWords = words.map((w) => w.word.toUpperCase().replace(/[^A-Z]/g, ''))
-      .filter((w) => w.length >= 2 && w.length <= size)
-      .sort((a, b) => b.length - a.length);
+    const cleanWords = [...new Set(
+      words.map((w) => w.word.toUpperCase().replace(/[^A-Z]/g, ''))
+        .filter((w) => w.length >= 2 && w.length <= size)
+    )].sort((a, b) => b.length - a.length);
     for (const w of cleanWords) {
       let ok = false;
       for (let tries = 0; tries < 120 && !ok; tries++) {
@@ -3325,16 +3457,18 @@ waiter | the person who serves food at your table`;
     } else if (type === 'handwriting') {
       const words = vocab.map((v) => v.word);
       const copies = Math.max(1, Math.min(4, parseInt($('hwCopies')?.value || '2', 10)));
+      const fontSize = Math.max(18, Math.min(36, parseInt($('hwSize')?.value || '24', 10)));
       sheets.push({
         kind: 'handwriting',
         subtitle: 'Tracing & Spelling',
         words,
         copies,
+        fontSize,
         bodyHtml: words.slice(0, 7).map((w) => `
           <div class="mb-5">
-            <div class="border-t-2 border-b-2 relative h-12 flex items-center gap-6 px-3" style="border-color:#60a5fa;">
-              <div class="absolute inset-x-0 top-1/2 border-t border-dashed pointer-events-none" style="border-color:#f87171;"></div>
-              ${Array.from({ length: copies }, (_, i) => `<span class="font-display font-bold text-2xl relative z-10" style="color:${i === 0 ? '#18181B' : '#CBD5E1'};">${escapeHtml(w)}</span>`).join('')}
+            <div class="border-t-2 border-b-2 relative flex items-center gap-6 px-3" style="height:${Math.round(fontSize * 2)}px; border-color:${bw ? '#18181B' : '#60a5fa'};">
+              <div class="absolute inset-x-0 top-1/2 border-t border-dashed pointer-events-none" style="border-color:${bw ? '#6b7280' : '#f87171'};"></div>
+              ${Array.from({ length: copies }, (_, i) => `<span class="font-display font-bold relative z-10" style="font-size:${fontSize}px; color:${i === 0 ? '#18181B' : '#CBD5E1'};">${escapeHtml(w)}</span>`).join('')}
             </div>
           </div>`).join('')
       });
@@ -3383,11 +3517,13 @@ waiter | the person who serves food at your table`;
         p.drawLine({ start: { x: mX, y }, end: { x: pw - mX, y }, thickness: 1.6, color: ink });
         y -= 24;
       }
-      p.drawText(sanitizeWinAnsi(data.title), { x: mX, y, size: 19, font: fBold, color: ink });
+      p.drawText(sanitizeWinAnsi(data.title), { x: mX, y, size: 19, font: fBold, color: ink, maxWidth: pw - mX * 2 - 80 });
       if (data.level) p.drawText(sanitizeWinAnsi(data.level), { x: pw - mX - fMono.widthOfTextAtSize(sanitizeWinAnsi(data.level), 9) - 10, y: y + 4, size: 9, font: fMono, color: ink });
-      y -= 16;
-      p.drawText(sanitizeWinAnsi(`${sh.subtitle}${data.instr ? ' - ' + data.instr : ''}`), { x: mX, y, size: 9.5, font: fIt, color: gray, maxWidth: pw - mX * 2 });
-      y -= 22;
+      y -= 18;
+      const instrTxt = sanitizeWinAnsi(`${sh.subtitle}${data.instr ? ' - ' + data.instr : ''}`);
+      const instrEstLines = Math.max(1, Math.ceil(fIt.widthOfTextAtSize(instrTxt, 9.5) / Math.max(120, pw - mX * 2)));
+      p.drawText(instrTxt, { x: mX, y, size: 9.5, font: fIt, color: gray, maxWidth: pw - mX * 2, lineHeight: 12 });
+      y -= (instrEstLines * 12 + 12);
 
       if (sh.kind === 'wordsearch') {
         const ws = sh.wsData;
@@ -3474,32 +3610,55 @@ waiter | the person who serves food at your table`;
           }
         }
       } else if (sh.kind === 'handwriting') {
+        const hwFs = Math.max(16, Math.min(34, sh.fontSize || 22));
+        const guideCol = data.bw ? rgb(0.1, 0.1, 0.12) : rgb(0.3, 0.55, 0.85);
+        const midCol = data.bw ? rgb(0.45, 0.45, 0.48) : rgb(0.85, 0.4, 0.4);
         sh.words.slice(0, 8).forEach((w) => {
           if (y < 80) return;
-          p.drawLine({ start: { x: mX, y }, end: { x: pw - mX, y }, thickness: 1, color: rgb(0.3, 0.55, 0.85) });
-          p.drawLine({ start: { x: mX, y: y - 18 }, end: { x: pw - mX, y: y - 18 }, thickness: 0.8, color: rgb(0.85, 0.4, 0.4), dashArray: [4, 4] });
-          p.drawLine({ start: { x: mX, y: y - 36 }, end: { x: pw - mX, y: y - 36 }, thickness: 1.2, color: rgb(0.3, 0.55, 0.85) });
+          const lineH = Math.max(36, Math.round(hwFs * 1.6));
+          p.drawLine({ start: { x: mX, y }, end: { x: pw - mX, y }, thickness: 1, color: guideCol });
+          p.drawLine({ start: { x: mX, y: y - lineH / 2 }, end: { x: pw - mX, y: y - lineH / 2 }, thickness: 0.8, color: midCol, dashArray: [4, 4] });
+          p.drawLine({ start: { x: mX, y: y - lineH }, end: { x: pw - mX, y: y - lineH }, thickness: 1.2, color: guideCol });
           const clean = sanitizeWinAnsi(w);
           const step = Math.min(180, (pw - mX * 2) / Math.max(1, sh.copies));
           for (let k = 0; k < sh.copies; k++) {
-            p.drawText(clean, { x: mX + 10 + k * step, y: y - 31, size: 22, font: fBold, color: k === 0 ? ink : rgb(0.78, 0.8, 0.84) });
+            p.drawText(clean, { x: mX + 10 + k * step, y: y - lineH + Math.max(5, (lineH - hwFs) / 2), size: hwFs, font: fBold, color: k === 0 ? ink : rgb(0.78, 0.8, 0.84) });
           }
-          y -= 66;
+          y -= (lineH + 28);
         });
       } else {
+        let curPage = p;
+        const drawSheetFooter = (targetPage) => {
+          if (!data.showFooter) return;
+          targetPage.drawLine({ start: { x: mX, y: 34 }, end: { x: pw - mX, y: 34 }, thickness: 0.7, color: gray });
+          targetPage.drawText('Made with KlassKit', { x: mX, y: 21, size: 8.5, font: fBold, color: gray });
+          const footRight = sanitizeWinAnsi(`${data.title} - ${sh.subtitle}`).slice(0, 68);
+          const frw = fReg.widthOfTextAtSize(footRight, 8);
+          targetPage.drawText(footRight, { x: pw - mX - frw, y: 21, size: 8, font: fReg, color: gray });
+        };
         (sh.pdfLines || []).forEach((block) => {
           const words = sanitizeWinAnsi(block).split(/\s+/);
           let line = '';
+          const flushLine = (txt) => {
+            if (y < 60) {
+              drawSheetFooter(curPage);
+              curPage = doc.addPage([pw, ph]);
+              y = ph - 48;
+            }
+            curPage.drawText(txt, { x: mX, y, size: 12.5, font: fReg, color: ink });
+            y -= 22;
+          };
           for (const w of words) {
             const test = line ? `${line} ${w}` : w;
             if (fReg.widthOfTextAtSize(test, 12.5) > pw - mX * 2 && line) {
-              if (y > 60) p.drawText(line, { x: mX, y, size: 12.5, font: fReg, color: ink });
-              y -= 26; line = w;
+              flushLine(line);
+              line = w;
             } else line = test;
           }
-          if (line && y > 60) { p.drawText(line, { x: mX, y, size: 12.5, font: fReg, color: ink }); y -= 24; }
-          y -= 8;
+          if (line) flushLine(line);
+          y -= 6;
         });
+        if (curPage !== p && data.showFooter) drawSheetFooter(curPage);
       }
 
       if (data.showFooter) {
@@ -3546,7 +3705,21 @@ waiter | the person who serves food at your table`;
   }
 
   /* ---------------- WORKSPACE 7: MASTER EXPORT PIPELINE ---------------- */
-  async function drawVectorAnnotsOnPdfPage(outDoc, outPage, effW, effH, annots, fontCache) {
+  function rotateAroundBoxCenter(bx, by, bw, bh, rotDeg, lx = 0, ly = 0) {
+    const rad = (rotDeg * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    const cx = bx + bw / 2;
+    const cy = by + bh / 2;
+    const dx = lx - bw / 2;
+    const dy = ly - bh / 2;
+    return {
+      x: cx + dx * cos - dy * sin,
+      y: cy + dx * sin + dy * cos
+    };
+  }
+
+  async function drawVectorAnnotsOnPdfPage(outDoc, outPage, effW, effH, annots, fontCache, ox = 0, oy = 0) {
     const { StandardFonts, rgb, degrees } = window.PDFLib;
     const getFont = async (name) => {
       const key = StandardFonts[name] ? name : 'Helvetica';
@@ -3561,28 +3734,49 @@ waiter | the person who serves food at your table`;
         const op = a.type === 'highlight' ? Math.min(0.4, a.opacity || 0.35) : (a.opacity ?? 1);
         for (let i = 1; i < a.pts.length; i++) {
           outPage.drawLine({
-            start: { x: a.pts[i - 1][0] * effW, y: (1 - a.pts[i - 1][1]) * effH },
-            end: { x: a.pts[i][0] * effW, y: (1 - a.pts[i][1]) * effH },
+            start: { x: ox + a.pts[i - 1][0] * effW, y: oy + (1 - a.pts[i - 1][1]) * effH },
+            end: { x: ox + a.pts[i][0] * effW, y: oy + (1 - a.pts[i][1]) * effH },
             thickness: thick,
             color: col,
             opacity: op
           });
         }
       } else if (a.type === 'whiteout' || a.type === 'redact') {
+        const bx = ox + a.x * effW, by = oy + (1 - a.y - a.h) * effH, bw = a.w * effW, bh = a.h * effH;
+        const rot = -(a.rot || 0);
+        const pt = rot ? rotateAroundBoxCenter(bx, by, bw, bh, rot) : { x: bx, y: by };
         outPage.drawRectangle({
-          x: a.x * effW,
-          y: (1 - a.y - a.h) * effH,
-          width: a.w * effW,
-          height: a.h * effH,
+          x: pt.x,
+          y: pt.y,
+          width: bw,
+          height: bh,
           color: a.type === 'redact' ? rgb(0, 0, 0) : pdfRgb(a.fill || '#FFFFFF'),
-          opacity: 1
+          opacity: 1,
+          rotate: rot ? degrees(rot) : undefined
         });
       } else if (a.type === 'rect') {
+        const bx = ox + a.x * effW, by = oy + (1 - a.y - a.h) * effH, bw = a.w * effW, bh = a.h * effH;
+        const rot = -(a.rot || 0);
+        const pt = rot ? rotateAroundBoxCenter(bx, by, bw, bh, rot) : { x: bx, y: by };
         outPage.drawRectangle({
-          x: a.x * effW,
-          y: (1 - a.y - a.h) * effH,
-          width: a.w * effW,
-          height: a.h * effH,
+          x: pt.x,
+          y: pt.y,
+          width: bw,
+          height: bh,
+          borderColor: pdfRgb(a.color),
+          borderWidth: Math.max(1, (a.size || 3) * (effW / 600)),
+          borderDashArray: a.dash ? [6, 4] : undefined,
+          color: a.useFill ? pdfRgb(a.fill) : undefined,
+          opacity: a.opacity ?? 1,
+          borderOpacity: a.opacity ?? 1,
+          rotate: rot ? degrees(rot) : undefined
+        });
+      } else if (a.type === 'ellipse') {
+        outPage.drawEllipse({
+          x: ox + (a.x + a.w / 2) * effW,
+          y: oy + (1 - a.y - a.h / 2) * effH,
+          xScale: (a.w * effW) / 2,
+          yScale: (a.h * effH) / 2,
           borderColor: pdfRgb(a.color),
           borderWidth: Math.max(1, (a.size || 3) * (effW / 600)),
           borderDashArray: a.dash ? [6, 4] : undefined,
@@ -3590,21 +3784,9 @@ waiter | the person who serves food at your table`;
           opacity: a.opacity ?? 1,
           borderOpacity: a.opacity ?? 1
         });
-      } else if (a.type === 'ellipse') {
-        outPage.drawEllipse({
-          x: (a.x + a.w / 2) * effW,
-          y: (1 - a.y - a.h / 2) * effH,
-          xScale: (a.w * effW) / 2,
-          yScale: (a.h * effH) / 2,
-          borderColor: pdfRgb(a.color),
-          borderWidth: Math.max(1, (a.size || 3) * (effW / 600)),
-          color: a.useFill ? pdfRgb(a.fill) : undefined,
-          opacity: a.opacity ?? 1,
-          borderOpacity: a.opacity ?? 1
-        });
       } else if (a.type === 'line' || a.type === 'arrow') {
-        const x1 = a.x1 * effW, y1 = (1 - a.y1) * effH;
-        const x2 = a.x2 * effW, y2 = (1 - a.y2) * effH;
+        const x1 = ox + a.x1 * effW, y1 = oy + (1 - a.y1) * effH;
+        const x2 = ox + a.x2 * effW, y2 = oy + (1 - a.y2) * effH;
         const th = Math.max(1.2, (a.size || 3) * (effW / 600));
         outPage.drawLine({ start: { x: x1, y: y1 }, end: { x: x2, y: y2 }, thickness: th, color: pdfRgb(a.color), opacity: a.opacity ?? 1, dashArray: a.dash ? [6, 4] : undefined });
         if (a.type === 'arrow') {
@@ -3614,51 +3796,70 @@ waiter | the person who serves food at your table`;
           outPage.drawLine({ start: { x: x2, y: y2 }, end: { x: x2 - hl * Math.cos(ang + 0.45), y: y2 - hl * Math.sin(ang + 0.45) }, thickness: th, color: pdfRgb(a.color) });
         }
       } else if (a.type === 'signature' || a.type === 'image') {
-        const bytes = dataUrlToBytes(a.dataUrl);
-        const emb = a.dataUrl.includes('image/png') ? await outDoc.embedPng(bytes) : await outDoc.embedJpg(bytes);
+        const norm = await normalizeEmbeddableImage(a.dataUrl);
+        const bytes = dataUrlToBytes(norm.dataUrl);
+        const emb = norm.mime === 'image/png' ? await outDoc.embedPng(bytes) : await outDoc.embedJpg(bytes);
+        const bx = ox + a.x * effW, by = oy + (1 - a.y - a.h) * effH, bw = a.w * effW, bh = a.h * effH;
+        const rot = -(a.rot || 0);
+        const pt = rot ? rotateAroundBoxCenter(bx, by, bw, bh, rot) : { x: bx, y: by };
         outPage.drawImage(emb, {
-          x: a.x * effW,
-          y: (1 - a.y - a.h) * effH,
-          width: a.w * effW,
-          height: a.h * effH,
+          x: pt.x,
+          y: pt.y,
+          width: bw,
+          height: bh,
           opacity: a.opacity ?? 1,
-          rotate: degrees(-(a.rot || 0))
+          rotate: rot ? degrees(rot) : undefined
         });
       } else if (a.type === 'stamp') {
-        const bx = a.x * effW, by = (1 - a.y - a.h) * effH, bw = a.w * effW, bh = a.h * effH;
+        const bx = ox + a.x * effW, by = oy + (1 - a.y - a.h) * effH, bw = a.w * effW, bh = a.h * effH;
         const font = await getFont('HelveticaBold');
         const col = pdfRgb(a.color || '#DC2626');
         const txt = sanitizeWinAnsi(a.text || 'STAMP').toUpperCase();
         const sz = Math.max(8, Math.min(28, bh * 0.42));
         const tw = font.widthOfTextAtSize(txt, sz);
         const rot = -(a.rot || 0);
-        const rad = (rot * Math.PI) / 180;
-        const localX = Math.max(4, (bw - tw) / 2);
-        const localY = bh / 2 - sz / 3;
-        const rx = bx + localX * Math.cos(rad) - localY * Math.sin(rad);
-        const ry = by + localX * Math.sin(rad) + localY * Math.cos(rad);
-        outPage.drawRectangle({ x: bx, y: by, width: bw, height: bh, borderColor: col, borderWidth: 2.5, opacity: 0.14, borderOpacity: a.opacity ?? 0.9, rotate: degrees(rot) });
-        outPage.drawText(txt, { x: rx, y: ry, size: sz, font, color: col, opacity: a.opacity ?? 0.9, rotate: degrees(rot) });
+        const rectPt = rot ? rotateAroundBoxCenter(bx, by, bw, bh, rot) : { x: bx, y: by };
+        const txtPt = rotateAroundBoxCenter(bx, by, bw, bh, rot, Math.max(4, (bw - tw) / 2), bh / 2 - sz / 3);
+        outPage.drawRectangle({ x: rectPt.x, y: rectPt.y, width: bw, height: bh, borderColor: col, borderWidth: 2.5, opacity: 0.14, borderOpacity: a.opacity ?? 0.9, rotate: rot ? degrees(rot) : undefined });
+        outPage.drawText(txt, { x: txtPt.x, y: txtPt.y, size: sz, font, color: col, opacity: a.opacity ?? 0.9, rotate: rot ? degrees(rot) : undefined });
       } else if (a.type === 'text' || a.type === 'note') {
-        const bx = a.x * effW, by = (1 - a.y - a.h) * effH, bw = a.w * effW, bh = a.h * effH;
+        const bx = ox + a.x * effW, by = oy + (1 - a.y - a.h) * effH, bw = a.w * effW, bh = a.h * effH;
+        const rot = -(a.rot || 0);
+        const rectPt = rot ? rotateAroundBoxCenter(bx, by, bw, bh, rot) : { x: bx, y: by };
         if (a.type === 'note') {
-          outPage.drawRectangle({ x: bx, y: by, width: bw, height: bh, color: pdfRgb(a.fill || '#FEF08A'), borderColor: pdfRgb(a.color || '#CA8A04'), borderWidth: 1.5, opacity: a.opacity ?? 1 });
+          outPage.drawRectangle({ x: rectPt.x, y: rectPt.y, width: bw, height: bh, color: pdfRgb(a.fill || '#FEF08A'), borderColor: pdfRgb(a.color || '#CA8A04'), borderWidth: 1.5, opacity: a.opacity ?? 1, rotate: rot ? degrees(rot) : undefined });
         } else if (a.useFill && a.fill) {
-          outPage.drawRectangle({ x: bx, y: by, width: bw, height: bh, color: pdfRgb(a.fill), opacity: a.opacity ?? 1 });
+          outPage.drawRectangle({ x: rectPt.x, y: rectPt.y, width: bw, height: bh, color: pdfRgb(a.fill), opacity: a.opacity ?? 1, rotate: rot ? degrees(rot) : undefined });
         }
         const font = await getFont(a.type === 'note' ? 'HelveticaBold' : (a.font || 'Helvetica'));
         const sz = Math.max(7, a.type === 'note' ? 10 : (a.size || 13));
-        const lines = sanitizeWinAnsi(a.text || '').split('\n');
-        lines.forEach((ln, idx) => {
+        const lh = sz * 1.25;
+        const maxW = Math.max(20, bw - 8);
+        const wrappedLines = [];
+        sanitizeWinAnsi(a.text || '').split('\n').forEach((para) => {
+          const words = para.split(/\s+/);
+          let cur = '';
+          for (const w of words) {
+            const test = cur ? `${cur} ${w}` : w;
+            if (cur && font.widthOfTextAtSize(test, sz) > maxW) {
+              wrappedLines.push(cur);
+              cur = w;
+            } else {
+              cur = test;
+            }
+          }
+          wrappedLines.push(cur);
+        });
+        wrappedLines.forEach((ln, idx) => {
+          const pt = rotateAroundBoxCenter(bx, by, bw, bh, rot, 4, bh - sz - 3 - idx * lh);
           outPage.drawText(ln, {
-            x: bx + 4,
-            y: by + bh - sz - 3 - idx * sz * 1.25,
+            x: pt.x,
+            y: pt.y,
             size: sz,
             font,
             color: a.type === 'note' ? rgb(0.09, 0.09, 0.11) : pdfRgb(a.color || '#18181B'),
             opacity: a.opacity ?? 1,
-            maxWidth: Math.max(20, bw - 8),
-            lineHeight: sz * 1.25
+            rotate: rot ? degrees(rot) : undefined
           });
         });
       }
@@ -3684,7 +3885,7 @@ waiter | the person who serves food at your table`;
           } catch (_) {}
         }
       }
-      if (flattenForms || hasEdits) form.flatten();
+      if (flattenForms) form.flatten();
       return await doc.save();
     } catch (_) {
       return src.bytes.slice();
@@ -3707,10 +3908,10 @@ waiter | the person who serves food at your table`;
     const useRedact = overrides.useRedact ?? $('expUseRedact').checked;
     const useSec = overrides.useSec ?? $('expUseSec').checked;
 
-    const forceRaster = Boolean(overrides.forceRaster);
+    const forceRaster = overrides.forceRaster ?? ($('compMethod').value === 'raster');
     const rasterDpi = overrides.rasterDpi || parseFloat($('compDpi').value) || 150;
     const rasterQ = (overrides.rasterQ ?? parseFloat($('compQuality').value) ?? 78) / 100;
-    const forceGray = Boolean(overrides.forceGray);
+    const forceGray = overrides.forceGray ?? $('compGray').checked;
 
     const normSize = useGeom ? $('normSize').value : 'keep';
     const noteSide = useGeom ? $('normNoteSide').value : 'none';
@@ -3726,8 +3927,9 @@ waiter | the person who serves food at your table`;
     showProgress('Building PDF', 'Preparing sources...', 8);
 
     const srcDocCache = {};
+    const activeSourceIds = new Set(state.pages.map((p) => p.sourceId));
     for (const sid of state.sourceOrder) {
-      if (!state.pages.some((p) => p.sourceId === sid)) continue;
+      if (!activeSourceIds.has(sid)) continue;
       const bytes = await prepareSourceBytesWithForms(sid, flattenForms);
       srcDocCache[sid] = await PDFDocument.load(bytes.slice(), { ignoreEncryption: true });
     }
@@ -3763,15 +3965,14 @@ waiter | the person who serves food at your table`;
 
       if (needRaster) {
         const dpiUse = forceRaster ? rasterDpi : Math.max(140, rasterDpi);
-        const cv = await renderDeckPageToCanvas(p, dpiUse, filterMode, useAnnots);
+        const cv = await renderDeckPageToCanvas(p, dpiUse, filterMode, useAnnots, burnRedacts);
         let jpg;
         if (cropPt > 0) {
           const cp = Math.round(cropPt * (dpiUse / 72));
           const sw = Math.max(10, cv.width - cp * 2), sh = Math.max(10, cv.height - cp * 2);
-          scratchCanvas.width = sw;
-          scratchCanvas.height = sh;
-          scratchCanvas.getContext('2d').drawImage(cv, cp, cp, sw, sh, 0, 0, sw, sh);
-          jpg = scratchCanvas.toDataURL('image/jpeg', rasterQ);
+          const cropCv = makeScratchCanvas(sw, sh);
+          cropCv.getContext('2d').drawImage(cv, cp, cp, sw, sh, 0, 0, sw, sh);
+          jpg = cropCv.toDataURL('image/jpeg', rasterQ);
         } else {
           jpg = cv.toDataURL('image/jpeg', rasterQ);
         }
@@ -3789,9 +3990,9 @@ waiter | the person who serves food at your table`;
           }
         }
         const emb = await stage1.embedPage(srcPage, box);
-        drawEmbeddedPageUpright(outPage, emb, box ? (box.right - box.left) : p.width, box ? (box.top - box.bottom) : p.height, eff.rot, targetX, targetY, targetW, targetH);
+        const drawn = drawEmbeddedPageUpright(outPage, emb, box ? (box.right - box.left) : p.width, box ? (box.top - box.bottom) : p.height, eff.rot, targetX, targetY, targetW, targetH);
         if (useAnnots && p.annots && p.annots.length) {
-          await drawVectorAnnotsOnPdfPage(stage1, outPage, outW, outH, p.annots, fontCache);
+          await drawVectorAnnotsOnPdfPage(stage1, outPage, drawn.w, drawn.h, p.annots, fontCache, drawn.x, drawn.y);
         }
       }
 
@@ -3838,7 +4039,7 @@ waiter | the person who serves food at your table`;
               const s = Math.min(tw / emb.width, th / emb.height);
               tp.drawPage(emb, { x: m + (tw - emb.width * s) / 2, y: m + (th - emb.height * s) / 2, width: emb.width * s, height: emb.height * s });
               if (cfg.impCutLines) tp.drawRectangle({ x: m, y: m, width: tw, height: th, borderColor: rgb(0.55, 0.57, 0.6), borderWidth: 0.7, borderDashArray: [5, 4] });
-              tp.drawText(`p.${pi + 1} Tile R${r + 1}C${c + 1}`, { x: m + 4, y: m - 10, size: 7.5, font: fLbl, color: rgb(0.45, 0.45, 0.5) });
+              tp.drawText(`p.${pi + 1} Tile R${r + 1}C${c + 1}`, { x: Math.max(4, m + 4), y: Math.max(4, m - 10), size: 7.5, font: fLbl, color: rgb(0.45, 0.45, 0.5) });
             }
           }
         }
@@ -3948,7 +4149,7 @@ waiter | the person who serves food at your table`;
           : sanitizeWinAnsi(formatTokens(cfg.pgFormat, cfg.pgStart + i, cfg.pgStart + totalOut - 1, outName));
         const sz = cfg.pgSize;
         const tw = fHFBold.widthOfTextAtSize(label, sz);
-        const py = cfg.pgPos.startsWith('t') ? H - 30 : 12;
+        const py = cfg.pgPos.startsWith('t') ? H - 30 : (useHF && cfg.hfEnabled ? 29 : 12);
         const px = cfg.pgPos.endsWith('l') ? 26 : cfg.pgPos.endsWith('r') ? W - 26 - tw : (W - tw) / 2;
         if (cfg.pgBadge) {
           p.drawRectangle({ x: px - 6, y: py - 3, width: tw + 12, height: sz + 6, color: rgb(1, 1, 1), borderColor: pdfRgb(cfg.pgColor), borderWidth: 0.8 });
@@ -4030,6 +4231,9 @@ waiter | the person who serves food at your table`;
       recordExportHistory(filename, bytes, indices.length);
       playSfx('success');
       toast(`Downloaded ${filename}`, 'success');
+    } catch (err) {
+      console.error(err);
+      toast('Extract failed: ' + (err.message || err), 'error');
     } finally {
       hideProgress();
     }
@@ -4063,6 +4267,9 @@ waiter | the person who serves food at your table`;
       recordExportHistory(zipName, bytes, state.pages.length);
       playSfx('success');
       toast(`Downloaded ${zipName} (${groups.length} PDFs)`, 'success');
+    } catch (err) {
+      console.error(err);
+      toast('Split ZIP failed: ' + (err.message || err), 'error');
     } finally {
       hideProgress();
     }
@@ -4086,9 +4293,21 @@ waiter | the person who serves food at your table`;
   }
 
   function applyTeacherPreset(id, notify = true) {
+    // Reset stale compression / security / watermark / geometry defaults before applying preset
+    $('compMethod').value = 'vector';
+    $('compGray').checked = false;
+    $('secRasterLock').checked = false;
+    $('secFlattenForms').checked = false;
+    $('normSize').value = 'keep';
+    $('normNoteSide').value = 'none';
+    $('cropMarginPt').value = 0;
+    $('addMarginPt').value = 0;
+    $('cropMarginVal').textContent = '0 pt';
+    $('addMarginVal').textContent = '0 pt';
+    $('wmEnabled').checked = false;
     if (id === 'student') {
       $('hfEnabled').checked = true; $('hfNameBar').checked = true; $('hfBotL').value = 'Made with KlassKit'; $('hfBotR').value = 'Page {n} of {total}';
-      $('pgNumEnabled').checked = false; $('wmEnabled').checked = false; $('colorFilterMode').value = 'grayscale'; $('impMode').value = '1up';
+      $('pgNumEnabled').checked = false; $('colorFilterMode').value = 'grayscale'; $('impMode').value = '1up';
       $('expFilename').value = 'student-handout-bw.pdf';
     } else if (id === 'answerkey') {
       $('hfEnabled').checked = true; $('hfTopC').value = 'TEACHER ANSWER KEY'; $('hfNameBar').checked = false;
@@ -4100,13 +4319,15 @@ waiter | the person who serves food at your table`;
       $('expFilename').value = 'classroom-booklet.pdf';
     } else if (id === 'flash6') {
       $('impMode').value = '6up'; $('impCutLines').checked = true; $('impGap').value = 14; $('impMargin').value = 18;
+      $('impGapVal').textContent = '14 pt'; $('impMarginVal').textContent = '18 pt';
       $('expFilename').value = 'flashcards-6up.pdf';
     } else if (id === 'whatsapp') {
       $('compMethod').value = 'raster'; $('compDpi').value = 110; $('compQuality').value = 62; $('compDpiVal').textContent = '110'; $('compQualVal').textContent = '62%';
       $('expFilename').value = 'whatsapp-compact.pdf';
     } else if (id === 'archive') {
       ['metaTitle', 'metaAuthor', 'metaSubject', 'metaKeywords', 'metaCreator', 'metaProducer'].forEach((k) => { $(k).value = ''; });
-      $('colorFilterMode').value = 'original'; $('impMode').value = '1up'; $('wmEnabled').checked = false;
+      $('metaApply').checked = true;
+      $('colorFilterMode').value = 'original'; $('impMode').value = '1up';
       $('expFilename').value = 'clean-archive.pdf';
     }
     scheduleLayoutPreview();
@@ -4165,17 +4386,31 @@ waiter | the person who serves food at your table`;
     if (!state.pages.length) return;
     const ok = await confirmDialog('Clear PDF Workspace?', 'This removes all loaded PDFs and unsaved page edits from this session.', { confirmText: 'Clear All' });
     if (!ok) return;
+    destroySourceDocs();
     clearThumbCache();
     state.pages = [];
     state.sources = {};
     state.sourceOrder = [];
     state.extractedPages = [];
+    state.formValues = {};
+    state.lastCompressedBytes = null;
+    state.minedVocab = [];
     state.selectedAnnotId = null;
     state.quickPageIdx = 0;
     state.annotPageIdx = 0;
     state.quickTextView = false;
+    state.history = [];
+    state.historyIdx = -1;
     $('quickResultBadge').textContent = 'Cleared';
-    pushHistory();
+    $('minedVocabBox').classList.add('hidden');
+    $('extOutput').value = '';
+    $('extSearchResults').innerHTML = '';
+    $('extSearchResults').classList.add('hidden');
+    $('diagMetrics').innerHTML = '';
+    $('diagWarnings').innerHTML = '';
+    $('diagOutline').innerHTML = '';
+    ['metaTitle', 'metaAuthor', 'metaSubject', 'metaKeywords'].forEach((id) => { $(id).value = ''; });
+    updateUndoButtons();
     renderAllAfterDeckChange();
     playSfx('delete');
   }
@@ -4321,12 +4556,24 @@ waiter | the person who serves food at your table`;
       if (e.shiftKey && state.lastClickedIdx >= 0) {
         const a = Math.min(state.lastClickedIdx, idx);
         const b = Math.max(state.lastClickedIdx, idx);
-        for (let i = a; i <= b; i++) state.pages[i].selected = true;
+        const cards = orgGrid.querySelectorAll('.page-card');
+        for (let i = a; i <= b; i++) {
+          state.pages[i].selected = true;
+          const c = cards[i];
+          if (c) {
+            c.classList.add('selected');
+            const chk = c.querySelector('.page-sel-check');
+            if (chk) chk.innerHTML = '&#10003;';
+          }
+        }
       } else {
-        state.pages[idx].selected = !state.pages[idx].selected;
+        const nextSel = !state.pages[idx].selected;
+        state.pages[idx].selected = nextSel;
+        card.classList.toggle('selected', nextSel);
+        const chk = card.querySelector('.page-sel-check');
+        if (chk) chk.innerHTML = nextSel ? '&#10003;' : '';
       }
       state.lastClickedIdx = idx;
-      renderOrganizeGrid();
       updateHeaderStats();
       playSfx('click');
     });
@@ -4486,10 +4733,17 @@ waiter | the person who serves food at your table`;
       ], 'odd-even-split.zip');
     };
     $('btnSplitBySource').onclick = () => {
-      const groups = state.sourceOrder.map((sid, idx) => ({
-        name: `${idx + 1}-${(state.sources[sid].name || 'file.pdf').replace(/\.pdf$/i, '')}.pdf`,
-        indices: state.pages.map((p, i) => (p.sourceId === sid ? i : -1)).filter((i) => i >= 0)
-      })).filter((g) => g.indices.length);
+      const grouped = new Map();
+      state.pages.forEach((p, i) => {
+        if (!grouped.has(p.sourceId)) grouped.set(p.sourceId, []);
+        grouped.get(p.sourceId).push(i);
+      });
+      const groups = state.sourceOrder
+        .map((sid, idx) => ({
+          name: `${idx + 1}-${(state.sources[sid]?.name || 'file.pdf').replace(/\.pdf$/i, '')}.pdf`,
+          indices: grouped.get(sid) || []
+        }))
+        .filter((g) => g.indices.length);
       exportSplitGroupsZip(groups, 'split-by-source.zip');
     };
     $('btnInterleave').onclick = () => {
@@ -4508,7 +4762,8 @@ waiter | the person who serves food at your table`;
       pushHistory(); renderOrganizeGrid(); playSfx('drop');
     };
     $('btnSortSource').onclick = () => {
-      state.pages.sort((a, b) => state.sourceOrder.indexOf(a.sourceId) - state.sourceOrder.indexOf(b.sourceId));
+      const orderMap = new Map(state.sourceOrder.map((sid, i) => [sid, i]));
+      state.pages.sort((a, b) => (orderMap.get(a.sourceId) ?? 999) - (orderMap.get(b.sourceId) ?? 999));
       pushHistory(); renderOrganizeGrid(); playSfx('drop');
     };
 
@@ -4586,9 +4841,15 @@ waiter | the person who serves food at your table`;
     $('imgInsertInput').onchange = async (e) => {
       const f = e.target.files?.[0];
       if (!f) return;
-      const url = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); });
-      const img = await loadImageEl(url);
-      placeImageAnnot(url, img.naturalWidth / Math.max(1, img.naturalHeight), 'image');
+      try {
+        const rawUrl = await readFileAsDataUrl(f);
+        const norm = await normalizeEmbeddableImage(rawUrl, f.type);
+        const img = await loadImageEl(norm.dataUrl);
+        placeImageAnnot(norm.dataUrl, img.naturalWidth / Math.max(1, img.naturalHeight), 'image');
+      } catch (err) {
+        console.error(err);
+        toast('Could not load image: ' + (err.message || err), 'error');
+      }
       e.target.value = '';
     };
     $('annotSize').oninput = (e) => { $('annotSizeVal').textContent = e.target.value; };
@@ -4635,6 +4896,9 @@ waiter | the person who serves food at your table`;
       const a = p?.annots?.find((x) => x.id === state.selectedAnnotId);
       if (a) { a.opacity = (parseFloat(e.target.value) || 100) / 100; renderAnnotOverlay(); }
     };
+    ['selAnnotText', 'selAnnotColor', 'selAnnotRot', 'selAnnotOpacity'].forEach((id) => {
+      $(id).addEventListener('change', () => { if (state.selectedAnnotId) pushHistory(); });
+    });
     $('btnApplyAnnotAll').onclick = () => {
       const p = currentAnnotPage();
       const a = p?.annots?.find((x) => x.id === state.selectedAnnotId);
@@ -4642,9 +4906,9 @@ waiter | the person who serves food at your table`;
       state.pages.forEach((pg, idx) => {
         if (idx === state.annotPageIdx) return;
         pg.annots = pg.annots || [];
-        pg.annots.push({ ...JSON.parse(JSON.stringify(a)), id: nextId('an') });
+        pg.annots.push({ ...cloneAnnot(a), id: nextId('an') });
       });
-      pushHistory(); renderOrganizeGrid(); toast('Cloned item to ALL pages!', 'success'); playSfx('success');
+      pushHistory(); renderOrganizeGrid(); updateHeaderStats(); toast('Cloned item to ALL pages!', 'success'); playSfx('success');
     };
     $('btnApplyAnnotOdd').onclick = () => {
       const p = currentAnnotPage();
@@ -4654,9 +4918,9 @@ waiter | the person who serves food at your table`;
       state.pages.forEach((pg, idx) => {
         if (idx === state.annotPageIdx || idx % 2 !== parity) return;
         pg.annots = pg.annots || [];
-        pg.annots.push({ ...JSON.parse(JSON.stringify(a)), id: nextId('an') });
+        pg.annots.push({ ...cloneAnnot(a), id: nextId('an') });
       });
-      pushHistory(); renderOrganizeGrid(); toast(`Cloned to ${parity === 0 ? 'odd' : 'even'} pages!`, 'success');
+      pushHistory(); renderOrganizeGrid(); updateHeaderStats(); toast(`Cloned to ${parity === 0 ? 'odd' : 'even'} pages!`, 'success');
     };
     $('btnDeleteSelectedAnnot').onclick = () => {
       const p = currentAnnotPage();
@@ -4666,16 +4930,19 @@ waiter | the person who serves food at your table`;
     };
 
     // Workspace 3: Layout live updates
+    const layoutLabels = {
+      wmSize: (v) => { $('wmSizeVal').textContent = v; },
+      wmOpacity: (v) => { $('wmOpVal').textContent = `${v}%`; },
+      wmAngle: (v) => { $('wmAngVal').textContent = `${v}°`; },
+      impMargin: (v) => { $('impMarginVal').textContent = `${v} pt`; },
+      impGap: (v) => { $('impGapVal').textContent = `${v} pt`; }
+    };
     const layoutIds = ['hfEnabled','hfNameBar','hfTopL','hfTopC','hfTopR','hfBotL','hfBotC','hfBotR','hfSize','hfColor','hfRule','pgNumEnabled','pgNumFormat','pgNumPos','pgNumStart','pgBatesPrefix','pgNumSize','pgNumColor','pgSkipFirst','pgBadge','wmEnabled','wmText','wmMode','wmPages','wmSize','wmOpacity','wmAngle','wmColor','impMode','impSheetSize','colorFilterMode','impMargin','impGap','impCutLines','impLabels'];
     layoutIds.forEach((id) => {
       const el = $(id);
       if (!el) return;
       const handler = () => {
-        $('wmSizeVal').textContent = $('wmSize').value;
-        $('wmOpVal').textContent = `${$('wmOpacity').value}%`;
-        $('wmAngVal').textContent = `${$('wmAngle').value}°`;
-        $('impMarginVal').textContent = `${$('impMargin').value} pt`;
-        $('impGapVal').textContent = `${$('impGap').value} pt`;
+        if (layoutLabels[id]) layoutLabels[id](el.value);
         scheduleLayoutPreview();
       };
       el.addEventListener('input', handler);
@@ -4688,14 +4955,20 @@ waiter | the person who serves food at your table`;
     $('wmImageInput').onchange = async (e) => {
       const f = e.target.files?.[0];
       if (!f) return;
-      const url = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); });
-      state.wmImageBytes = dataUrlToBytes(url);
-      state.wmImageMime = f.type === 'image/png' ? 'image/png' : 'image/jpeg';
-      state.wmImageName = f.name;
-      $('wmImgName').textContent = f.name;
-      $('wmMode').value = 'image';
-      $('wmEnabled').checked = true;
-      scheduleLayoutPreview();
+      try {
+        const rawUrl = await readFileAsDataUrl(f);
+        const norm = await normalizeEmbeddableImage(rawUrl, f.type);
+        state.wmImageBytes = dataUrlToBytes(norm.dataUrl);
+        state.wmImageMime = norm.mime;
+        state.wmImageName = f.name;
+        $('wmImgName').textContent = f.name;
+        $('wmMode').value = 'image';
+        $('wmEnabled').checked = true;
+        scheduleLayoutPreview();
+      } catch (err) {
+        console.error(err);
+        toast('Could not load watermark image: ' + (err.message || err), 'error');
+      }
       e.target.value = '';
     };
     $('btnLayoutGoExport').onclick = triggerMasterExport;
@@ -4708,9 +4981,13 @@ waiter | the person who serves food at your table`;
     $('i2pClearBtn').onclick = () => { state.i2pItems = []; renderI2PList(); };
     $('i2pInput').onchange = async (e) => {
       for (const f of Array.from(e.target.files || [])) {
-        const dataUrl = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); });
-        const img = await loadImageEl(dataUrl);
-        state.i2pItems.push({ id: nextId('im'), name: f.name, dataUrl, width: img.naturalWidth, height: img.naturalHeight, rot: 0 });
+        try {
+          const dataUrl = await readFileAsDataUrl(f);
+          const img = await loadImageEl(dataUrl);
+          state.i2pItems.push({ id: nextId('im'), name: f.name, dataUrl, width: img.naturalWidth, height: img.naturalHeight, rot: 0 });
+        } catch (err) {
+          toast(`Skipped ${f.name}: unreadable image`, 'warn');
+        }
       }
       renderI2PList();
       e.target.value = '';
@@ -4768,10 +5045,13 @@ waiter | the person who serves food at your table`;
           const r = Math.floor(i / cols), col = i % cols;
           ctx.drawImage(c, pad + col * (cellW + pad), pad + r * (cellH + pad));
         });
-        out.toBlob((blob) => {
-          if (blob) downloadBlob(blob, 'klasskit-contact-sheet.png');
-          playSfx('success'); toast('Downloaded Contact Sheet PNG!', 'success');
-        }, 'image/png');
+        const blob = await new Promise((res) => out.toBlob(res, 'image/png'));
+        if (blob) downloadBlob(blob, 'klasskit-contact-sheet.png');
+        playSfx('success');
+        toast('Downloaded Contact Sheet PNG!', 'success');
+      } catch (err) {
+        console.error(err);
+        toast('Contact sheet export failed: ' + (err.message || err), 'error');
       } finally {
         hideProgress();
       }
@@ -4832,8 +5112,14 @@ waiter | the person who serves food at your table`;
     };
 
     // Visual Diff
-    $('btnRunDiff').onclick = runVisualDiff;
-    $('diffSlider').oninput = () => { if ($('diffOutput').children.length) runVisualDiff(); };
+    $('btnRunDiff').onclick = () => runVisualDiff();
+    $('diffSlider').oninput = () => {
+      if (!$('diffOutput').children.length || diffRaf) return;
+      diffRaf = requestAnimationFrame(() => {
+        diffRaf = 0;
+        runVisualDiff({ silent: true });
+      });
+    };
 
     // Workspace 5: Compress & Security
     $$('.comp-preset').forEach((btn) => {
@@ -4851,23 +5137,29 @@ waiter | the person who serves food at your table`;
     $('compDpi').oninput = (e) => { $('compDpiVal').textContent = e.target.value; };
     $('compQuality').oninput = (e) => { $('compQualVal').textContent = `${e.target.value}%`; };
     $('btnTestCompress').onclick = async () => {
-      const res = await buildMasterPdf({
-        forceRaster: $('compMethod').value === 'raster',
-        rasterDpi: parseInt($('compDpi').value, 10) || 150,
-        rasterQ: parseInt($('compQuality').value, 10) || 78,
-        forceGray: $('compGray').checked
-      });
-      hideProgress();
-      if (!res) return;
-      state.lastCompressedBytes = res.bytes;
-      const orig = state.sourceOrder.reduce((a, id) => a + (state.sources[id]?.bytes?.byteLength || 0), 0) || 1;
-      const delta = ((orig - res.bytes.byteLength) / orig) * 100;
-      $('compNewSize').textContent = formatBytes(res.bytes.byteLength);
-      $('compSavedBadge').textContent = delta >= 0 ? `-${delta.toFixed(1)}%` : `+${Math.abs(delta).toFixed(1)}%`;
-      $('compSavedBadge').style.background = delta >= 0 ? 'var(--color-green)' : 'var(--color-orange)';
-      $('compSavedBadge').style.color = delta >= 0 ? 'var(--on-green)' : 'var(--on-orange)';
-      playSfx('success');
-      toast(`Test build complete: ${formatBytes(res.bytes.byteLength)}`, 'success');
+      try {
+        const res = await buildMasterPdf({
+          forceRaster: $('compMethod').value === 'raster',
+          rasterDpi: parseInt($('compDpi').value, 10) || 150,
+          rasterQ: parseInt($('compQuality').value, 10) || 78,
+          forceGray: $('compGray').checked
+        });
+        if (!res) return;
+        state.lastCompressedBytes = res.bytes;
+        const orig = state.sourceOrder.reduce((a, id) => a + (state.sources[id]?.bytes?.byteLength || 0), 0) || 1;
+        const delta = ((orig - res.bytes.byteLength) / orig) * 100;
+        $('compNewSize').textContent = formatBytes(res.bytes.byteLength);
+        $('compSavedBadge').textContent = delta >= 0 ? `-${delta.toFixed(1)}%` : `+${Math.abs(delta).toFixed(1)}%`;
+        $('compSavedBadge').style.background = delta >= 0 ? 'var(--color-green)' : 'var(--color-orange)';
+        $('compSavedBadge').style.color = delta >= 0 ? 'var(--on-green)' : 'var(--on-orange)';
+        playSfx('success');
+        toast(`Test build complete: ${formatBytes(res.bytes.byteLength)}`, 'success');
+      } catch (err) {
+        console.error(err);
+        toast('Compression test failed: ' + (err.message || err), 'error');
+      } finally {
+        hideProgress();
+      }
     };
     $('btnDownloadCompressed').onclick = async () => {
       if (!state.lastCompressedBytes) await $('btnTestCompress').onclick();
@@ -4896,8 +5188,10 @@ waiter | the person who serves food at your table`;
       renderEltPreview();
     };
     $('eltPullTextBtn').onclick = async () => {
+      if (!state.pages.length) { toast('Load a PDF first to pull text.', 'warn'); return; }
       if (!state.extractedPages.length) await extractAllDeckText();
-      const joined = state.extractedPages.map((p) => p.text).join('\n\n').slice(0, 3500);
+      const joined = state.extractedPages.map((p) => p.text).join('\n\n').trim().slice(0, 3500);
+      if (!joined) { toast('No extractable text found in deck.', 'warn'); return; }
       if (['cloze', 'reading'].includes($('eltType').value)) $('eltPassageInput').value = joined;
       else $('eltVocabInput').value = joined.split('\n').slice(0, 12).join('\n');
       renderEltPreview();
@@ -4958,16 +5252,52 @@ waiter | the person who serves food at your table`;
           $('hfEnabled').checked = !!L.hfEnabled; $('hfNameBar').checked = !!L.hfNameBar;
           $('hfTopL').value = L.hfTopL || ''; $('hfTopC').value = L.hfTopC || ''; $('hfTopR').value = L.hfTopR || '';
           $('hfBotL').value = L.hfBotL || ''; $('hfBotC').value = L.hfBotC || ''; $('hfBotR').value = L.hfBotR || '';
+          if (L.hfSize != null) $('hfSize').value = L.hfSize;
+          if (L.hfColor) $('hfColor').value = L.hfColor;
+          if (L.hfRule != null) $('hfRule').checked = !!L.hfRule;
           $('pgNumEnabled').checked = !!L.pgEnabled; $('pgNumFormat').value = L.pgFormat || 'Page {n} of {total}';
+          if (L.pgPos) $('pgNumPos').value = L.pgPos;
+          if (L.pgStart != null) $('pgNumStart').value = L.pgStart;
+          if (L.pgBatesPrefix != null) $('pgBatesPrefix').value = L.pgBatesPrefix;
+          if (L.pgSize != null) $('pgNumSize').value = L.pgSize;
+          if (L.pgColor) $('pgNumColor').value = L.pgColor;
+          if (L.pgSkipFirst != null) $('pgSkipFirst').checked = !!L.pgSkipFirst;
+          if (L.pgBadge != null) $('pgBadge').checked = !!L.pgBadge;
           $('wmEnabled').checked = !!L.wmEnabled; $('wmText').value = L.wmText || 'SAMPLE';
-          $('impMode').value = L.impMode || '1up'; $('colorFilterMode').value = L.colorFilter || 'original';
+          if (L.wmMode) $('wmMode').value = L.wmMode;
+          if (L.wmPages) $('wmPages').value = L.wmPages;
+          if (L.wmSize != null) $('wmSize').value = L.wmSize;
+          if (L.wmOpacity != null) $('wmOpacity').value = Math.round(L.wmOpacity <= 1 ? L.wmOpacity * 100 : L.wmOpacity);
+          if (L.wmAngle != null) $('wmAngle').value = L.wmAngle;
+          if (L.wmColor) $('wmColor').value = L.wmColor;
+          $('impMode').value = L.impMode || '1up';
+          if (L.impSheetSize) $('impSheetSize').value = L.impSheetSize;
+          if (L.impMargin != null) $('impMargin').value = L.impMargin;
+          if (L.impGap != null) $('impGap').value = L.impGap;
+          if (L.impCutLines != null) $('impCutLines').checked = !!L.impCutLines;
+          if (L.impLabels != null) $('impLabels').checked = !!L.impLabels;
+          $('colorFilterMode').value = L.colorFilter || 'original';
         }
         if (rec.geom) {
           $('normSize').value = rec.geom.normSize || 'keep'; $('normNoteSide').value = rec.geom.normNoteSide || 'none';
           $('cropMarginPt').value = rec.geom.crop || 0; $('addMarginPt').value = rec.geom.add || 0;
           $('mirrorGutter').checked = !!rec.geom.mirror;
         }
+        if (rec.meta) {
+          $('metaTitle').value = rec.meta.title || '';
+          $('metaAuthor').value = rec.meta.author || '';
+          $('metaSubject').value = rec.meta.subject || '';
+          $('metaKeywords').value = rec.meta.keywords || '';
+          $('metaApply').checked = true;
+        }
         if (rec.filename) $('expFilename').value = rec.filename;
+        $('wmSizeVal').textContent = $('wmSize').value;
+        $('wmOpVal').textContent = `${$('wmOpacity').value}%`;
+        $('wmAngVal').textContent = `${$('wmAngle').value}°`;
+        $('impMarginVal').textContent = `${$('impMargin').value} pt`;
+        $('impGapVal').textContent = `${$('impGap').value} pt`;
+        $('cropMarginVal').textContent = `${$('cropMarginPt').value} pt`;
+        $('addMarginVal').textContent = `${$('addMarginPt').value} pt`;
         scheduleLayoutPreview();
         toast('Recipe loaded!', 'success');
       } catch (_) {
@@ -5032,6 +5362,8 @@ waiter | the person who serves food at your table`;
       if (layoutRaf) cancelAnimationFrame(layoutRaf);
       if (mdRaf) cancelAnimationFrame(mdRaf);
       if (resizeRaf) cancelAnimationFrame(resizeRaf);
+      if (diffRaf) cancelAnimationFrame(diffRaf);
+      destroySourceDocs();
       clearThumbCache();
       clearExportHistoryUrls();
     };

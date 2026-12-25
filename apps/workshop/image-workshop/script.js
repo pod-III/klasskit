@@ -252,10 +252,65 @@
   };
 
   // Scratch canvas caches (avoid per-frame allocations)
-  const previewSrcCanvas = makeCanvas();
   const adjScratchCanvas = makeCanvas();
   const histScratchCanvas = makeCanvas();
   const imgCache = new Map(); // key `${id}@${rev}` | `${id}@orig` -> HTMLImageElement
+  const drawLayerUrlRefs = new Map(); // url -> refCount
+  let collageRenderGen = 0;
+  let eraserRaf = 0;
+
+  function invalidateCutoutPreview() {
+    state.cutPreviewCanvas = null;
+    state.cutoutImageData = null;
+  }
+
+  function replaceWorkCanvas(srcCv) {
+    state.workCanvas.width = srcCv.width;
+    state.workCanvas.height = srcCv.height;
+    state.workCanvas.getContext('2d', { willReadFrequently: true }).drawImage(srcCv, 0, 0);
+    invalidateCutoutPreview();
+  }
+
+  function flattenOntoBg(srcCv, bg = '#FFFFFF') {
+    const out = makeCanvas(srcCv.width, srcCv.height);
+    const ctx = out.getContext('2d');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, out.width, out.height);
+    ctx.drawImage(srcCv, 0, 0);
+    return out;
+  }
+
+  function retainDrawLayerUrl(url) {
+    if (!url) return;
+    drawLayerUrlRefs.set(url, (drawLayerUrlRefs.get(url) || 0) + 1);
+  }
+
+  function releaseDrawLayerUrl(url) {
+    if (!url) return;
+    const prev = drawLayerUrlRefs.get(url);
+    if (prev === undefined || prev <= 1) {
+      drawLayerUrlRefs.delete(url);
+      try { URL.revokeObjectURL(url); } catch (_) {}
+    } else {
+      drawLayerUrlRefs.set(url, prev - 1);
+    }
+  }
+
+  function revokeDrawLayerUrls(layers) {
+    for (let i = 0; i < (layers || []).length; i++) {
+      if (layers[i].type === 'image' && layers[i].url) releaseDrawLayerUrl(layers[i].url);
+    }
+  }
+
+  function sampleCutoutPixel(ev) {
+    const id = state.cutoutImageData;
+    if (!id) return null;
+    const r = ev.currentTarget.getBoundingClientRect();
+    const x = Math.max(0, Math.min(id.width - 1, Math.floor((ev.clientX - r.left) * (id.width / r.width))));
+    const y = Math.max(0, Math.min(id.height - 1, Math.floor((ev.clientY - r.top) * (id.height / r.height))));
+    const off = (y * id.width + x) * 4;
+    return { r: id.data[off], g: id.data[off + 1], b: id.data[off + 2] };
+  }
   const scriptPromises = new Map();
   let dbPromise = null;
   let aiRemoveBgFn = null;
@@ -871,17 +926,17 @@
 
     state.adj = defaultAdj();
     state.activePreset = 'original';
+    revokeDrawLayerUrls(state.drawLayers);
     state.drawLayers = [];
     state.selectedLayerId = null;
-    state.cutPreviewCanvas = null;
-    state.cutoutImageData = null;
+    invalidateCutoutPreview();
     state.quickShowOriginal = false;
     state.b64ItemKey = '';
     if ($('b64Out')) $('b64Out').value = '';
     if ($('inspCompare')) $('inspCompare').innerHTML = '';
 
     // Reset history with initial item Blob (no re-encode needed!)
-    state.history = [{ blob: item.blob, bytes: item.blob.size || 0 }];
+    state.history = [{ blob: item.blob, mime: item.mime || item.blob.type || 'image/png', bytes: item.blob.size || 0 }];
     state.historyIdx = 0;
     state.historyBytes = item.blob.size || 0;
     updateUndoBtns();
@@ -913,7 +968,7 @@
       const removed = state.history.splice(state.historyIdx + 1);
       for (let i = 0; i < removed.length; i++) state.historyBytes -= removed[i].bytes;
     }
-    const entry = { blob, bytes: blob.size || 0 };
+    const entry = { blob, mime: blob.type || it.mime || 'image/png', bytes: blob.size || 0 };
     state.history.push(entry);
     state.historyBytes += entry.bytes;
     while ((state.history.length > MAX_HISTORY_STEPS || state.historyBytes > MAX_HISTORY_BYTES) && state.history.length > 2) {
@@ -929,6 +984,7 @@
     const oldUrl = it.url;
     const newUrl = URL.createObjectURL(blob);
     it.blob = blob;
+    it.mime = blob.type || it.mime || 'image/png';
     it.url = newUrl;
     it.w = state.workCanvas.width;
     it.h = state.workCanvas.height;
@@ -942,7 +998,7 @@
     }
     state.batchDirty = true;
     state.gifDirty = true;
-    state.cutoutImageData = null;
+    invalidateCutoutPreview();
     updateHeaderInfo();
     patchTrayItem(it);
     scheduleQueueSave();
@@ -1038,10 +1094,10 @@
     state.activeId = null;
     state.collageOrder = [];
     state.gifFrameIds = [];
+    revokeDrawLayerUrls(state.drawLayers);
     state.drawLayers = [];
     state.selectedLayerId = null;
-    state.cutPreviewCanvas = null;
-    state.cutoutImageData = null;
+    invalidateCutoutPreview();
     state.extractedPalette = [];
     state.paletteItemKey = '';
     state.batchDirty = true;
@@ -1242,7 +1298,8 @@
     const hc = $('histCanvas');
     const hctx = hc.getContext('2d');
     const W = hc.width, H = hc.height;
-    hctx.fillStyle = '#0F172A';
+    const histBg = getComputedStyle(document.documentElement).getPropertyValue('--iw-hist-bg').trim() || '#0F172A';
+    hctx.fillStyle = histBg;
     hctx.fillRect(0, 0, W, H);
     if (!cv.width || !cv.height) return;
     const tw = 160;
@@ -1381,15 +1438,8 @@
       if (!cfg) return;
       const base = hasNonDefaultAdj(state.adj) ? (() => { const t = makeCanvas(); renderAdjustedCanvas(state.workCanvas, t, state.adj); return t; })() : state.workCanvas;
       let out = resizeCanvasToFit(base, cfg.size, cfg.size, cfg);
-      if (cfg.mime === 'image/jpeg') {
-        const bg = makeCanvas(out.width, out.height);
-        const bx = bg.getContext('2d');
-        bx.fillStyle = '#FFFFFF'; bx.fillRect(0, 0, bg.width, bg.height); bx.drawImage(out, 0, 0);
-        out = bg;
-      }
-      state.workCanvas.width = out.width;
-      state.workCanvas.height = out.height;
-      state.workCanvas.getContext('2d', { willReadFrequently: true }).drawImage(out, 0, 0);
+      if (cfg.mime === 'image/jpeg') out = flattenOntoBg(out, '#FFFFFF');
+      replaceWorkCanvas(out);
       state.adj = defaultAdj();
       state.activePreset = 'original';
       const blob = await canvasToBlob(out, cfg.mime, cfg.q);
@@ -1426,9 +1476,8 @@
       }
       if (action === 'sticker') {
         const res = addStickerOutline(state.workCanvas, '#FFFFFF', 10);
-        state.workCanvas.width = res.width;
-        state.workCanvas.height = res.height;
-        state.workCanvas.getContext('2d', { willReadFrequently: true }).drawImage(res, 0, 0);
+        replaceWorkCanvas(res);
+        it.mime = 'image/png';
         await commitWorkCanvasToHistory();
         syncResizeInputs();
         $('quickResultBadge').textContent = 'Sticker Contour';
@@ -1438,9 +1487,8 @@
         return;
       }
       const res = computeCutoutCanvas(action === 'chromaFlood', action === 'chromaFlood' ? '#FFFFFF' : $('bgKeyColor').value);
-      state.workCanvas.width = res.width;
-      state.workCanvas.height = res.height;
-      state.workCanvas.getContext('2d', { willReadFrequently: true }).drawImage(res, 0, 0);
+      replaceWorkCanvas(res);
+      it.mime = 'image/png';
       await commitWorkCanvasToHistory();
       $('quickResultBadge').textContent = 'BG Removed';
       renderQuickPreview();
@@ -1474,6 +1522,7 @@
 
   /* ---------------- WORKSPACE 1: STUDIO ---------------- */
   function scheduleStudioRender(liveDrag = false) {
+    if (state.appMode !== 'custom' || state.activeTab !== 'studio') return;
     studioLiveFlag = studioLiveFlag || liveDrag;
     if (studioRaf) return;
     studioRaf = requestAnimationFrame(() => {
@@ -1581,12 +1630,10 @@
     if (!state.workCanvas.width) return;
     const out = fn(state.workCanvas);
     if (!out || out === state.workCanvas) return;
-    state.workCanvas.width = out.width;
-    state.workCanvas.height = out.height;
-    state.workCanvas.getContext('2d', { willReadFrequently: true }).drawImage(out, 0, 0);
+    replaceWorkCanvas(out);
     commitWorkCanvasToHistory();
     syncResizeInputs();
-    scheduleStudioRender(false);
+    renderActiveView();
     playSfx('click');
   }
 
@@ -1668,17 +1715,21 @@
     $('cropDimLabel').textContent = `${cw}×${ch}`;
   }
 
-  function enforceCropAspect() {
+  function enforceCropAspect(anchorHandle = '') {
     const ar = parseFloat($('cropAspect').value);
     if (!ar || !state.workCanvas.width) return;
     const imgAR = state.workCanvas.width / state.workCanvas.height;
     const normAR = ar / imgAR;
+    const rightEdge = state.crop.x + state.crop.w;
+    const bottomEdge = state.crop.y + state.crop.h;
     let w = state.crop.w;
     let h = w / normAR;
     if (h > 0.96) { h = 0.96; w = h * normAR; }
     if (w > 0.96) { w = 0.96; h = w / normAR; }
     state.crop.w = Math.max(0.06, w);
     state.crop.h = Math.max(0.06, h);
+    if (anchorHandle.includes('w')) state.crop.x = rightEdge - state.crop.w;
+    if (anchorHandle.includes('n')) state.crop.y = bottomEdge - state.crop.h;
     state.crop.x = Math.min(1 - state.crop.w, Math.max(0, state.crop.x));
     state.crop.y = Math.min(1 - state.crop.h, Math.max(0, state.crop.y));
   }
@@ -1779,6 +1830,7 @@
 
   function addDrawLayer(layer) {
     const obj = { id: nextId('ly'), ...layer };
+    if (obj.type === 'image' && obj.url) retainDrawLayerUrl(obj.url);
     state.drawLayers.push(obj);
     state.selectedLayerId = obj.id;
     setDrawTool('select');
@@ -2014,10 +2066,10 @@
         node.style.cssText += ';background:#000000;color:#EF4444;font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center;';
         node.textContent = 'REDACTED';
       } else if (l.type === 'pixelate' || l.type === 'blur') {
-        node.style.cssText += `;border:2px dashed #38A3F1;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;color:#18181B;background:${l.type === 'pixelate' ? 'repeating-conic-gradient(#0002 0% 25%, #fff3 0% 50%) 0 0 / 12px 12px' : 'rgba(255,255,255,0.28)'};backdrop-filter:${l.type === 'blur' ? 'blur(8px)' : 'none'};`;
+        node.style.cssText += `;border:2px dashed var(--color-blue);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;color:#18181B;background:${l.type === 'pixelate' ? 'repeating-conic-gradient(#0002 0% 25%, #fff3 0% 50%) 0 0 / 12px 12px' : 'rgba(255,255,255,0.28)'};backdrop-filter:${l.type === 'blur' ? 'blur(8px)' : 'none'};`;
         node.textContent = l.type.toUpperCase();
       } else if (l.type === 'spotlight') {
-        node.style.border = '2px dashed #FACC15';
+        node.style.border = '2px dashed var(--color-orange)';
       } else if (l.type === 'image') {
         const im = document.createElement('img');
         im.src = l.url;
@@ -2053,9 +2105,11 @@
     const up = () => {
       window.removeEventListener('pointermove', mv);
       window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
     };
     window.addEventListener('pointermove', mv);
     window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
   }
 
   function startDrawResize(ev, l) {
@@ -2072,10 +2126,12 @@
     const up = () => {
       window.removeEventListener('pointermove', mv);
       window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
       renderDrawOverlayDom();
     };
     window.addEventListener('pointermove', mv);
     window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
   }
 
   function updateDrawInspector() {
@@ -2106,7 +2162,7 @@
         `<div class="flex items-center justify-between gap-1 px-2 py-1 rounded-lg border-2 cursor-pointer" data-dl-id="${escapeHtml(l.id)}"
           style="border-color:${active ? 'var(--color-blue)' : 'var(--border-secondary)'};background:var(--surface-card);">
           <span class="truncate">${escapeHtml(l.type.toUpperCase())}${l.text ? ': ' + escapeHtml(l.text.slice(0, 12)) : ''}</span>
-          <button type="button" class="px-1 font-bold" style="color:var(--iw-danger);" data-dl-del="${escapeHtml(l.id)}">&times;</button>
+          <button type="button" class="px-1 font-bold" style="color:var(--color-danger);" data-dl-del="${escapeHtml(l.id)}">&times;</button>
         </div>`
       );
     }
@@ -2128,13 +2184,10 @@
         paintDrawLayerOnCtx(ctx, W, H, l, true);
       }
     }
-    for (let i = 0; i < state.drawLayers.length; i++) {
-      if (state.drawLayers[i].type === 'image' && state.drawLayers[i].url) {
-        try { URL.revokeObjectURL(state.drawLayers[i].url); } catch (_) {}
-      }
-    }
+    revokeDrawLayerUrls(state.drawLayers);
     state.drawLayers = [];
     state.selectedLayerId = null;
+    invalidateCutoutPreview();
     await commitWorkCanvasToHistory();
     renderDrawStage();
     playSfx('success');
@@ -2238,7 +2291,9 @@
         state.workCanvas.width = im.naturalWidth;
         state.workCanvas.height = im.naturalHeight;
         state.workCanvas.getContext('2d', { willReadFrequently: true }).drawImage(im, 0, 0);
-        state.cutPreviewCanvas = null;
+        invalidateCutoutPreview();
+        const cur = activeItem();
+        if (cur) cur.mime = 'image/png';
         await commitWorkCanvasToHistory(resultBlob);
         renderCutoutStage();
         toast('AI background removal complete!', 'success');
@@ -2316,47 +2371,63 @@
     const sctx = histScratchCanvas.getContext('2d', { willReadFrequently: true });
     sctx.drawImage(src, 0, 0, tw, th);
     const d = sctx.getImageData(0, 0, tw, th).data;
-    const pts = [];
-    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 180) pts.push([d[i], d[i + 1], d[i + 2]]);
-    if (!pts.length) return [];
+    const rawPts = new Uint8Array(tw * th * 3);
+    let nPts = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] > 180) {
+        const o = nPts * 3;
+        rawPts[o] = d[i];
+        rawPts[o + 1] = d[i + 1];
+        rawPts[o + 2] = d[i + 2];
+        nPts++;
+      }
+    }
+    if (!nPts) return [];
 
-    const centers = Array.from({ length: k }, (_, i) => pts[Math.floor((i / k) * pts.length)].slice());
-    const sums = Array.from({ length: k }, () => [0, 0, 0, 0]);
+    const cR = new Float64Array(k);
+    const cG = new Float64Array(k);
+    const cB = new Float64Array(k);
+    for (let i = 0; i < k; i++) {
+      const o = Math.floor((i / k) * nPts) * 3;
+      cR[i] = rawPts[o];
+      cG[i] = rawPts[o + 1];
+      cB[i] = rawPts[o + 2];
+    }
+    const sR = new Float64Array(k);
+    const sG = new Float64Array(k);
+    const sB = new Float64Array(k);
+    const counts = new Uint32Array(k);
 
     for (let iter = 0; iter < 10; iter++) {
-      for (let c = 0; c < k; c++) { sums[c][0] = 0; sums[c][1] = 0; sums[c][2] = 0; sums[c][3] = 0; }
-      for (let j = 0; j < pts.length; j++) {
-        const p = pts[j];
+      sR.fill(0); sG.fill(0); sB.fill(0); counts.fill(0);
+      for (let j = 0; j < nPts; j++) {
+        const o = j * 3;
+        const r = rawPts[o], g = rawPts[o + 1], b = rawPts[o + 2];
         let best = 0, bestD = 1e9;
         for (let c = 0; c < k; c++) {
-          const dr = p[0] - centers[c][0], dg = p[1] - centers[c][1], db = p[2] - centers[c][2];
+          const dr = r - cR[c], dg = g - cG[c], db = b - cB[c];
           const dd = dr * dr + dg * dg + db * db;
           if (dd < bestD) { bestD = dd; best = c; }
         }
-        sums[best][0] += p[0]; sums[best][1] += p[1]; sums[best][2] += p[2]; sums[best][3]++;
+        sR[best] += r; sG[best] += g; sB[best] += b; counts[best]++;
       }
-      for (let c = 0; c < k; c++) {
-        const n = sums[c][3];
-        if (n > 0) { centers[c][0] = sums[c][0] / n; centers[c][1] = sums[c][1] / n; centers[c][2] = sums[c][2] / n; }
+      if (iter < 9) {
+        for (let c = 0; c < k; c++) {
+          const n = counts[c];
+          if (n > 0) { cR[c] = sR[c] / n; cG[c] = sG[c] / n; cB[c] = sB[c] / n; }
+        }
       }
     }
 
-    const counts = new Uint32Array(k);
-    for (let j = 0; j < pts.length; j++) {
-      const p = pts[j];
-      let best = 0, bestD = 1e9;
-      for (let c = 0; c < k; c++) {
-        const dr = p[0] - centers[c][0], dg = p[1] - centers[c][1], db = p[2] - centers[c][2];
-        const dd = dr * dr + dg * dg + db * db;
-        if (dd < bestD) { bestD = dd; best = c; }
+    const pal = [];
+    for (let c = 0; c < k; c++) {
+      const pct = (counts[c] / nPts) * 100;
+      if (pct > 0.5) {
+        const n = counts[c];
+        pal.push({ hex: rgbToHex(sR[c] / n, sG[c] / n, sB[c] / n), pct });
       }
-      counts[best]++;
     }
-    const total = pts.length;
-    const pal = centers
-      .map((c, i) => ({ hex: rgbToHex(c[0], c[1], c[2]), pct: (counts[i] / total) * 100 }))
-      .filter((x) => x.pct > 0.5)
-      .sort((a, b) => b.pct - a.pct);
+    pal.sort((a, b) => b.pct - a.pct);
 
     state.extractedPalette = pal;
     state.paletteItemKey = itemKey;
@@ -2620,6 +2691,7 @@
   }
 
   async function renderCollageWorkspace() {
+    const myGen = ++collageRenderGen;
     const cv = $('collageCanvas');
     const ctx = cv.getContext('2d');
     if (state.colSubTab === 'collage') {
@@ -2638,25 +2710,31 @@
       const usePool = pool.length ? pool : state.items.map((x) => x.id);
 
       for (let i = 0; i < rects.length; i++) {
+        if (myGen !== collageRenderGen || state.colSubTab !== 'collage') return;
         const [x, y, w, h] = rects[i];
+        let im = null;
+        let it = null;
+        if (usePool.length) {
+          it = itemMap.get(usePool[i % usePool.length]);
+          if (it) {
+            im = await getCachedItemImage(it, false);
+            if (myGen !== collageRenderGen || state.colSubTab !== 'collage') return;
+          }
+        }
         ctx.save();
         copyCanvasRoundRect(ctx, x, y, w, h, rad);
         ctx.clip();
         ctx.fillStyle = '#E5E7EB';
         ctx.fillRect(x, y, w, h);
-        if (usePool.length) {
-          const it = itemMap.get(usePool[i % usePool.length]);
-          if (it) {
-            const im = await getCachedItemImage(it, false);
-            const s = Math.max(w / im.naturalWidth, h / im.naturalHeight);
-            ctx.drawImage(im, x + (w - im.naturalWidth * s) / 2, y + (h - im.naturalHeight * s) / 2, im.naturalWidth * s, im.naturalHeight * s);
-            if (labels) {
-              ctx.fillStyle = 'rgba(24,24,27,0.76)';
-              ctx.fillRect(x, y + h - 34, w, 34);
-              ctx.fillStyle = '#FFFFFF';
-              ctx.font = 'bold 18px Nunito, sans-serif';
-              ctx.fillText(it.name, x + 12, y + h - 11);
-            }
+        if (im && it) {
+          const s = Math.max(w / im.naturalWidth, h / im.naturalHeight);
+          ctx.drawImage(im, x + (w - im.naturalWidth * s) / 2, y + (h - im.naturalHeight * s) / 2, im.naturalWidth * s, im.naturalHeight * s);
+          if (labels) {
+            ctx.fillStyle = 'rgba(24,24,27,0.76)';
+            ctx.fillRect(x, y + h - 34, w, 34);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = 'bold 18px Nunito, sans-serif';
+            ctx.fillText(it.name, x + 12, y + h - 11);
           }
         }
         ctx.restore();
@@ -3321,6 +3399,8 @@
       await saveQueueToIDB();
       if (firstId) await selectActiveItem(firstId);
       renderTray();
+      if (state.appMode === 'custom' && state.activeTab === 'batch') renderBatchQueue();
+      if (state.appMode === 'custom' && state.activeTab === 'gif') renderGifFrameList();
       toast('Loaded 4 classroom sample images!', 'success');
       playSfx('success');
     };
@@ -3356,6 +3436,8 @@
           }
         );
         if (!ok) return;
+      } else if (!window.confirm('Clear all images from your local workshop tray?')) {
+        return;
       }
       await clearAllImages();
       toast('Tray cleared.', 'info');
@@ -3515,13 +3597,18 @@
           if (handle.includes('n')) y1 = Math.max(0, Math.min(y2 - 0.06, start.y + dy));
           if (handle.includes('s')) y2 = Math.min(1, Math.max(y1 + 0.06, start.y + start.h + dy));
           state.crop.x = x1; state.crop.y = y1; state.crop.w = x2 - x1; state.crop.h = y2 - y1;
-          enforceCropAspect();
+          enforceCropAspect(handle);
         }
         updateCropBoxGeometry();
       };
-      const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); };
+      const up = () => {
+        window.removeEventListener('pointermove', mv);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', up);
+      };
       window.addEventListener('pointermove', mv);
       window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);
     });
     $('cropOverlay').addEventListener('pointerdown', (e) => {
       if (e.target !== $('cropOverlay')) return;
@@ -3536,9 +3623,14 @@
         enforceCropAspect();
         updateCropBoxGeometry();
       };
-      const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); };
+      const up = () => {
+        window.removeEventListener('pointermove', mv);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', up);
+      };
       window.addEventListener('pointermove', mv);
       window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);
     });
 
     // Resize
@@ -3613,9 +3705,14 @@
         $('splitOverlay').style.clipPath = `inset(0 ${(1 - state.splitRatio) * 100}% 0 0)`;
         $('splitDivider').style.left = `${state.splitRatio * 100}%`;
       };
-      const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); };
+      const up = () => {
+        window.removeEventListener('pointermove', mv);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', up);
+      };
       window.addEventListener('pointermove', mv);
       window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);
     });
     $('stZoomIn').addEventListener('click', () => { state.zoom = Math.min(3, (state.zoom || 1) + 0.25); scheduleStudioRender(false); });
     $('stZoomOut').addEventListener('click', () => { state.zoom = Math.max(0.25, (state.zoom || 1) - 0.25); scheduleStudioRender(false); });
@@ -3675,18 +3772,26 @@
     });
     $('btnFlattenDraw').addEventListener('click', flattenDrawToWorkCanvas);
     $('btnClearDraw').addEventListener('click', () => {
-      for (let i = 0; i < state.drawLayers.length; i++) {
-        if (state.drawLayers[i].type === 'image' && state.drawLayers[i].url) {
-          try { URL.revokeObjectURL(state.drawLayers[i].url); } catch (_) {}
-        }
-      }
+      revokeDrawLayerUrls(state.drawLayers);
       state.drawLayers = [];
       state.selectedLayerId = null;
       renderDrawInkCanvas();
       renderDrawOverlayDom();
       playSfx('delete');
     });
-    $('drSelText').addEventListener('input', (e) => { const l = state.drawLayers.find((x) => x.id === state.selectedLayerId); if (l) { l.text = e.target.value; renderDrawOverlayDom(); } });
+    $('drSelText').addEventListener('input', (e) => {
+      const l = state.drawLayers.find((x) => x.id === state.selectedLayerId);
+      if (!l) return;
+      l.text = e.target.value;
+      const domEl = $('drawOverlay').querySelector(`[data-lid="${CSS.escape(l.id)}"]`);
+      if (domEl) {
+        const rh = domEl.querySelector('.draw-rh');
+        domEl.textContent = l.text || '';
+        if (rh) domEl.appendChild(rh);
+      } else {
+        renderDrawOverlayDom();
+      }
+    });
     $('drSelColor').addEventListener('input', (e) => { const l = state.drawLayers.find((x) => x.id === state.selectedLayerId); if (l) { l.color = e.target.value; renderDrawOverlayDom(); } });
     $('drSelRot').addEventListener('input', (e) => { const l = state.drawLayers.find((x) => x.id === state.selectedLayerId); if (l) { l.rot = parseFloat(e.target.value) || 0; renderDrawOverlayDom(); } });
     $('drSelOp').addEventListener('input', (e) => { const l = state.drawLayers.find((x) => x.id === state.selectedLayerId); if (l) { l.opacity = parseFloat(e.target.value) / 100; renderDrawOverlayDom(); } });
@@ -3694,6 +3799,7 @@
       const l = state.drawLayers.find((x) => x.id === state.selectedLayerId);
       if (!l) return;
       const c = { ...l, pts: l.pts ? l.pts.map((p) => p.slice()) : undefined, id: nextId('ly'), x: Math.min(0.85, l.x + 0.03), y: Math.min(0.85, l.y + 0.03) };
+      if (c.type === 'image' && c.url) retainDrawLayerUrl(c.url);
       state.drawLayers.push(c); state.selectedLayerId = c.id;
       renderDrawInkCanvas(); renderDrawOverlayDom();
     });
@@ -3702,6 +3808,8 @@
       if (i >= 0) { const [it] = state.drawLayers.splice(i, 1); state.drawLayers.push(it); renderDrawInkCanvas(); renderDrawOverlayDom(); }
     });
     $('btnDrDel').addEventListener('click', () => {
+      const target = state.drawLayers.find((x) => x.id === state.selectedLayerId);
+      if (target && target.type === 'image' && target.url) releaseDrawLayerUrl(target.url);
       state.drawLayers = state.drawLayers.filter((x) => x.id !== state.selectedLayerId);
       state.selectedLayerId = null;
       renderDrawInkCanvas(); renderDrawOverlayDom(); playSfx('delete');
@@ -3728,6 +3836,8 @@
       const del = e.target.closest('[data-dl-del]');
       if (del) {
         e.stopPropagation();
+        const target = state.drawLayers.find((x) => x.id === del.dataset.dlDel);
+        if (target && target.type === 'image' && target.url) releaseDrawLayerUrl(target.url);
         state.drawLayers = state.drawLayers.filter((x) => x.id !== del.dataset.dlDel);
         if (state.selectedLayerId === del.dataset.dlDel) state.selectedLayerId = null;
         renderDrawInkCanvas(); renderDrawOverlayDom(); playSfx('delete');
@@ -3757,9 +3867,17 @@
       ctx.lineTo(pt2[0] * W, pt2[1] * H);
       ctx.stroke();
       ctx.restore();
-      const bctx = $('drawBaseCanvas').getContext('2d');
-      bctx.clearRect(0, 0, W, H);
-      bctx.drawImage(state.workCanvas, 0, 0);
+      invalidateCutoutPreview();
+      if (!eraserRaf) {
+        eraserRaf = requestAnimationFrame(() => {
+          eraserRaf = 0;
+          const bcv = $('drawBaseCanvas');
+          if (!bcv || !state.workCanvas.width) return;
+          const bctx = bcv.getContext('2d');
+          bctx.clearRect(0, 0, bcv.width, bcv.height);
+          bctx.drawImage(state.workCanvas, 0, 0);
+        });
+      }
     };
     dic.addEventListener('pointerdown', (ev) => {
       const t = state.drawTool;
@@ -3815,13 +3933,18 @@
       }
       scheduleDrawInkRender();
     });
-    window.addEventListener('pointerup', () => {
+    const finishDrawStroke = () => {
       if (!isDrawingLayer || !activeDrawStroke) return;
       isDrawingLayer = false;
       const a = activeDrawStroke;
       activeDrawStroke = null;
       lastEraserPt = null;
-      if (a.type === 'eraser') { commitWorkCanvasToHistory(); return; }
+      if (a.type === 'eraser') {
+        const cur = activeItem();
+        if (cur) cur.mime = 'image/png';
+        commitWorkCanvasToHistory();
+        return;
+      }
       if ((a.type === 'brush' || a.type === 'highlight') && a.pts.length < 2) { renderDrawInkCanvas(); return; }
       if (a.type !== 'brush' && a.type !== 'highlight' && a.type !== 'line' && a.type !== 'arrow' && (a.w < 0.015 || a.h < 0.015)) { renderDrawInkCanvas(); return; }
       delete a.sx; delete a.sy;
@@ -3830,7 +3953,9 @@
       renderDrawInkCanvas();
       renderDrawOverlayDom();
       playSfx('click');
-    });
+    };
+    window.addEventListener('pointerup', finishDrawStroke);
+    window.addEventListener('pointercancel', finishDrawStroke);
 
     // Workspace 3: Cutout & Palette
     $('bgTol').addEventListener('input', (e) => { $('bgTolVal').textContent = e.target.value; });
@@ -3839,26 +3964,17 @@
     $('btnBgEyedrop').addEventListener('click', () => { state.eyedropPicking = true; toast('Click the background color directly on the image.', 'info'); });
 
     $('cutoutCanvas').addEventListener('pointermove', (e) => {
-      const id = state.cutoutImageData;
-      if (!id) return;
-      const r = e.currentTarget.getBoundingClientRect();
-      const x = Math.max(0, Math.min(id.width - 1, Math.floor((e.clientX - r.left) * (id.width / r.width))));
-      const y = Math.max(0, Math.min(id.height - 1, Math.floor((e.clientY - r.top) * (id.height / r.height))));
-      const off = (y * id.width + x) * 4;
-      const pr = id.data[off], pg = id.data[off + 1], pb = id.data[off + 2];
-      const hex = rgbToHex(pr, pg, pb);
-      const [h, s, l] = rgbToHsl(pr, pg, pb);
+      const px = sampleCutoutPixel(e);
+      if (!px) return;
+      const hex = rgbToHex(px.r, px.g, px.b);
+      const [h, s, l] = rgbToHsl(px.r, px.g, px.b);
       $('eyeSwatch').style.background = hex;
-      $('eyeReadout').textContent = `${hex}  RGB(${pr},${pg},${pb})  HSL(${h},${s}%,${l}%)`;
+      $('eyeReadout').textContent = `${hex}  RGB(${px.r},${px.g},${px.b})  HSL(${h},${s}%,${l}%)`;
     });
     $('cutoutCanvas').addEventListener('click', (e) => {
-      const id = state.cutoutImageData;
-      if (!id) return;
-      const r = e.currentTarget.getBoundingClientRect();
-      const x = Math.max(0, Math.min(id.width - 1, Math.floor((e.clientX - r.left) * (id.width / r.width))));
-      const y = Math.max(0, Math.min(id.height - 1, Math.floor((e.clientY - r.top) * (id.height / r.height))));
-      const off = (y * id.width + x) * 4;
-      const hex = rgbToHex(id.data[off], id.data[off + 1], id.data[off + 2]);
+      const px = sampleCutoutPixel(e);
+      if (!px) return;
+      const hex = rgbToHex(px.r, px.g, px.b);
       if (state.eyedropPicking) {
         $('bgKeyColor').value = hex;
         state.eyedropPicking = false;
@@ -3870,14 +3986,13 @@
       }
     });
     $('btnPreviewCutout').addEventListener('click', () => { state.cutPreviewCanvas = computeCutoutCanvas(); renderCutoutStage(); playSfx('click'); });
-    $('btnCutReset').addEventListener('click', () => { state.cutPreviewCanvas = null; renderCutoutStage(); });
+    $('btnCutReset').addEventListener('click', () => { invalidateCutoutPreview(); renderCutoutStage(); });
     $('btnApplyCutout').addEventListener('click', async () => {
       if (!state.workCanvas.width) return;
       const c = state.cutPreviewCanvas || computeCutoutCanvas();
-      state.workCanvas.width = c.width;
-      state.workCanvas.height = c.height;
-      state.workCanvas.getContext('2d', { willReadFrequently: true }).drawImage(c, 0, 0);
-      state.cutPreviewCanvas = null;
+      replaceWorkCanvas(c);
+      const cur = activeItem();
+      if (cur) cur.mime = 'image/png';
       await commitWorkCanvasToHistory();
       renderCutoutStage();
       toast('Background removed!', 'success');
@@ -3898,10 +4013,7 @@
       const src = state.cutPreviewCanvas || state.workCanvas;
       if (!src.width) return;
       const res = applyBackdropToCanvas(src);
-      state.workCanvas.width = res.width;
-      state.workCanvas.height = res.height;
-      state.workCanvas.getContext('2d', { willReadFrequently: true }).drawImage(res, 0, 0);
-      state.cutPreviewCanvas = null;
+      replaceWorkCanvas(res);
       await commitWorkCanvasToHistory();
       renderCutoutStage();
       toast('Backdrop applied!', 'success');
@@ -3911,10 +4023,9 @@
       const src = state.cutPreviewCanvas || state.workCanvas;
       if (!src.width) return;
       const res = addStickerOutline(src, $('stkColor').value, parseInt($('stkWidth').value, 10) || 8);
-      state.workCanvas.width = res.width;
-      state.workCanvas.height = res.height;
-      state.workCanvas.getContext('2d', { willReadFrequently: true }).drawImage(res, 0, 0);
-      state.cutPreviewCanvas = null;
+      replaceWorkCanvas(res);
+      const cur = activeItem();
+      if (cur) cur.mime = 'image/png';
       await commitWorkCanvasToHistory();
       renderCutoutStage();
       syncResizeInputs();
@@ -3938,6 +4049,7 @@
         }
       }
       ctx.putImageData(img, 0, 0);
+      invalidateCutoutPreview();
       await commitWorkCanvasToHistory();
       renderCutoutStage();
       toast(`Swapped ${count.toLocaleString()} pixels!`, 'success');
@@ -3953,16 +4065,19 @@
     });
     $('btnPalCss').addEventListener('click', async () => {
       const pal = state.extractedPalette.length ? state.extractedPalette : extractDominantPalette(6, true);
+      if (!pal.length) { toast('Load an image first.', 'warn'); return; }
       const css = `:root {\n${pal.map((p, i) => `  --palette-${i + 1}: ${p.hex};`).join('\n')}\n}`;
       try { await navigator.clipboard.writeText(css); } catch (_) {}
       toast('Copied CSS variables!', 'success');
     });
     $('btnPalJson').addEventListener('click', () => {
       const pal = state.extractedPalette.length ? state.extractedPalette : extractDominantPalette(6, true);
+      if (!pal.length) { toast('Load an image first.', 'warn'); return; }
       downloadBlob(new Blob([JSON.stringify(pal, null, 2)], { type: 'application/json' }), 'klasskit-palette.json');
     });
     $('btnPalCard').addEventListener('click', async () => {
       const pal = state.extractedPalette.length ? state.extractedPalette : extractDominantPalette(6, true);
+      if (!pal.length) { toast('Load an image first.', 'warn'); return; }
       const cv = makeCanvas(960, 360);
       const ctx = cv.getContext('2d');
       ctx.fillStyle = '#FAF7F2'; ctx.fillRect(0, 0, 960, 360);
@@ -4084,6 +4199,8 @@
       }
       await saveQueueToIDB();
       renderTray();
+      if (state.appMode === 'custom' && state.activeTab === 'batch') renderBatchQueue();
+      if (state.appMode === 'custom' && state.activeTab === 'gif') renderGifFrameList();
       toast(`Added ${state.pdfRenderedPages.length} PDF page(s) to tray!`, 'success');
       playSfx('success');
     });
@@ -4100,13 +4217,16 @@
 
     // Workspace 5: Collage / Flashcard / Slicer
     $$('[data-coltab]').forEach((btn) => btn.addEventListener('click', () => { setCollageSubTab(btn.dataset.coltab); playSfx('click'); }));
+    const colLabels = {
+      colPad: (v) => { $('colPadVal').textContent = `${v}px`; },
+      colGap: (v) => { $('colGapVal').textContent = `${v}px`; },
+      colRad: (v) => { $('colRadVal').textContent = `${v}px`; }
+    };
     ['colLayout', 'colRatio', 'colBg', 'colPad', 'colGap', 'colRad', 'colBorder', 'colLabels', 'fcTitle', 'fcSub', 'fcBadge', 'fcExample', 'fcAccent', 'fcStyle', 'fcHeader', 'fcFooter', 'slRows', 'slCols', 'slLabels'].forEach((id) => {
       const el = $(id);
       if (!el) return;
       el.addEventListener('input', () => {
-        $('colPadVal').textContent = `${$('colPad').value}px`;
-        $('colGapVal').textContent = `${$('colGap').value}px`;
-        $('colRadVal').textContent = `${$('colRad').value}px`;
+        if (colLabels[id]) colLabels[id](el.value);
         scheduleCollageRender();
       });
       el.addEventListener('change', () => { scheduleCollageRender(); scheduleSaveSettings(); });
@@ -4119,8 +4239,21 @@
       scheduleCollageRender();
       playSfx('click');
     });
-    $('btnColPrint').addEventListener('click', () => { renderCollageWorkspace().then(() => window.print()); });
+    $('btnColPrint').addEventListener('click', () => {
+      if (collageRaf) { cancelAnimationFrame(collageRaf); collageRaf = 0; }
+      renderCollageWorkspace().then(() => {
+        document.documentElement.setAttribute('data-iw-print', 'collage');
+        const clearPrintAttr = () => {
+          document.documentElement.removeAttribute('data-iw-print');
+          window.removeEventListener('afterprint', clearPrintAttr);
+        };
+        window.addEventListener('afterprint', clearPrintAttr);
+        window.print();
+        setTimeout(clearPrintAttr, 1500);
+      });
+    });
     $('btnColSaveTray').addEventListener('click', async () => {
+      if (collageRaf) { cancelAnimationFrame(collageRaf); collageRaf = 0; }
       await renderCollageWorkspace();
       const blob = await canvasToBlob($('collageCanvas'), 'image/png');
       await addBlobToTray(blob, `klasskit-${state.colSubTab}.png`, { mime: 'image/png', setActive: false });
@@ -4128,6 +4261,7 @@
       playSfx('success');
     });
     $('btnColDownload').addEventListener('click', async () => {
+      if (collageRaf) { cancelAnimationFrame(collageRaf); collageRaf = 0; }
       await renderCollageWorkspace();
       downloadBlob(await canvasToBlob($('collageCanvas'), 'image/png'), `klasskit-${state.colSubTab}.png`);
       playSfx('success');
@@ -4254,13 +4388,16 @@
 
     // Workspace 7: Meme, Mockup & Inspector
     $$('[data-mkptab]').forEach((btn) => btn.addEventListener('click', () => { setMockupSubTab(btn.dataset.mkptab); playSfx('click'); }));
+    const mkpLabels = {
+      mmSize: (v) => { $('mmSizeVal').textContent = `${v}px`; },
+      dvPad: (v) => { $('dvPadVal').textContent = `${v}px`; },
+      dvShad: (v) => { $('dvShadVal').textContent = `${v}px`; }
+    };
     ['mmStyle', 'mmTop', 'mmBot', 'mmColor', 'mmStroke', 'mmSize', 'mmUpper', 'dvFrame', 'dvLabel', 'dvBg1', 'dvBg2', 'dvPad', 'dvShad', 'dvDots'].forEach((id) => {
       const el = $(id);
       if (!el) return;
       el.addEventListener('input', () => {
-        $('mmSizeVal').textContent = `${$('mmSize').value}px`;
-        $('dvPadVal').textContent = `${$('dvPad').value}px`;
-        $('dvShadVal').textContent = `${$('dvShad').value}px`;
+        if (mkpLabels[id]) mkpLabels[id](el.value);
         scheduleMockupRender();
       });
       el.addEventListener('change', scheduleMockupRender);
@@ -4279,15 +4416,22 @@
     });
     $('btnRunCompare').addEventListener('click', async () => {
       const cv = state.workCanvas;
-      if (!cv.width) return;
-      const entries = [
-        ['PNG', (await canvasToBlob(cv, 'image/png')).size],
-        ['JPG 90%', (await canvasToBlob(cv, 'image/jpeg', 0.9)).size],
-        ['JPG 70%', (await canvasToBlob(cv, 'image/jpeg', 0.7)).size],
-        ['WebP 85%', (await canvasToBlob(cv, 'image/webp', 0.85)).size],
-        ['WebP 60%', (await canvasToBlob(cv, 'image/webp', 0.6)).size]
-      ];
-      $('inspCompare').innerHTML = entries.map(([k, b]) => `<div class="flex justify-between"><span>${k}</span><span class="font-bold">${formatBytes(b)}</span></div>`).join('');
+      const btn = $('btnRunCompare');
+      if (!cv.width || btn.disabled) return;
+      btn.disabled = true;
+      try {
+        const flat = flattenOntoBg(cv, '#FFFFFF');
+        const entries = [
+          ['PNG', (await canvasToBlob(cv, 'image/png')).size],
+          ['JPG 90%', (await canvasToBlob(flat, 'image/jpeg', 0.9)).size],
+          ['JPG 70%', (await canvasToBlob(flat, 'image/jpeg', 0.7)).size],
+          ['WebP 85%', (await canvasToBlob(cv, 'image/webp', 0.85)).size],
+          ['WebP 60%', (await canvasToBlob(cv, 'image/webp', 0.6)).size]
+        ];
+        $('inspCompare').innerHTML = entries.map(([k, b]) => `<div class="flex justify-between"><span>${k}</span><span class="font-bold">${formatBytes(b)}</span></div>`).join('');
+      } finally {
+        btn.disabled = false;
+      }
     });
     $('btnGenBase64').addEventListener('click', async () => {
       if (!state.workCanvas.width) return;
@@ -4296,15 +4440,21 @@
       toast('Generated Base64 data URL!', 'success');
     });
     $('btnCopyB64').addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText($('b64Out').value); toast('Copied Base64!', 'success'); }
+      const val = $('b64Out').value;
+      if (!val) { toast('Generate Base64 first.', 'warn'); return; }
+      try { await navigator.clipboard.writeText(val); toast('Copied Base64!', 'success'); }
       catch (_) { toast('Clipboard copy blocked.', 'warn'); }
     });
     $('btnCopyHtmlTag').addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(`<img src="${$('b64Out').value}" alt="KlassKit Image" />`); toast('Copied <img> tag!', 'success'); }
+      const val = $('b64Out').value;
+      if (!val) { toast('Generate Base64 first.', 'warn'); return; }
+      try { await navigator.clipboard.writeText(`<img src="${val}" alt="KlassKit Image" />`); toast('Copied <img> tag!', 'success'); }
       catch (_) { toast('Clipboard copy blocked.', 'warn'); }
     });
     $('btnCopyCssBg').addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(`background-image: url('${$('b64Out').value}');`); toast('Copied CSS background!', 'success'); }
+      const val = $('b64Out').value;
+      if (!val) { toast('Generate Base64 first.', 'warn'); return; }
+      try { await navigator.clipboard.writeText(`background-image: url('${val}');`); toast('Copied CSS background!', 'success'); }
       catch (_) { toast('Clipboard copy blocked.', 'warn'); }
     });
     $('btnDlSvgWrap').addEventListener('click', async () => {
@@ -4365,12 +4515,9 @@
       if (resizeRaf) cancelAnimationFrame(resizeRaf);
       if (mockupRaf) cancelAnimationFrame(mockupRaf);
       if (collageRaf) cancelAnimationFrame(collageRaf);
+      if (eraserRaf) cancelAnimationFrame(eraserRaf);
       for (let i = 0; i < state.items.length; i++) revokeItemUrls(state.items[i]);
-      for (let i = 0; i < state.drawLayers.length; i++) {
-        if (state.drawLayers[i].type === 'image' && state.drawLayers[i].url) {
-          try { URL.revokeObjectURL(state.drawLayers[i].url); } catch (_) {}
-        }
-      }
+      revokeDrawLayerUrls(state.drawLayers);
       clearPdfResults();
     };
     window.addEventListener('pagehide', cleanup);

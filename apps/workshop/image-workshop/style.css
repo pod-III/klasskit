@@ -9,16 +9,12 @@
   --iw-radius-sm: 11px;
   --iw-radius-md: 15px;
   --iw-radius-lg: 20px;
-  --iw-danger: #dc2626;
-  --iw-on-danger: #ffffff;
   --iw-checker-a: #e5e7eb;
   --iw-checker-b: #ffffff;
   --iw-hist-bg: #0f172a;
 }
 
 .dark {
-  --iw-danger: #f87171;
-  --iw-on-danger: #111827;
   --iw-checker-a: #2e3440;
   --iw-checker-b: #3b4252;
   --iw-hist-bg: #090d16;
@@ -251,7 +247,7 @@ body {
 .iw-btn-orange { background: var(--color-orange); color: var(--on-orange); }
 .iw-btn-green { background: var(--color-green); color: var(--on-green); }
 .iw-btn-blue { background: var(--color-blue); color: var(--on-blue); }
-.iw-btn-danger { background: var(--iw-danger); color: var(--iw-on-danger); }
+.iw-btn-danger { background: var(--color-danger); color: var(--on-danger); }
 .iw-btn-active {
   background: var(--color-blue);
   color: var(--on-blue);
@@ -566,8 +562,8 @@ input[type='range'] {
   height: 16px;
   border-radius: 4px;
   border: 1.5px solid var(--border-primary);
-  background: var(--iw-danger);
-  color: var(--iw-on-danger);
+  background: var(--color-danger);
+  color: var(--on-danger);
   font-size: 10px;
   font-weight: 800;
   line-height: 1;
@@ -586,7 +582,7 @@ input[type='range'] {
   bottom: 0;
   left: 0;
   right: 0;
-  background: rgba(15, 23, 42, 0.78);
+  background: var(--backdrop-strong-bg);
   color: #ffffff;
   font-family: 'JetBrains Mono', monospace;
   font-size: 8.5px;
@@ -616,7 +612,7 @@ input[type='range'] {
 #cropBox {
   position: absolute;
   border: 2.5px dashed #ffffff;
-  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.52), inset 0 0 0 1.5px #18181b;
+  box-shadow: 0 0 0 9999px var(--backdrop-bg), inset 0 0 0 1.5px var(--border-primary);
   cursor: move;
 }
 
@@ -635,7 +631,7 @@ input[type='range'] {
   width: 14px;
   height: 14px;
   background: var(--color-orange);
-  border: 2px solid #18181b;
+  border: 2px solid var(--border-primary);
   border-radius: 4px;
   z-index: 2;
 }
@@ -665,8 +661,8 @@ input[type='range'] {
   bottom: 0;
   width: 3px;
   background: var(--color-orange);
-  border-left: 1px solid #18181b;
-  border-right: 1px solid #18181b;
+  border-left: 1px solid var(--border-primary);
+  border-right: 1px solid var(--border-primary);
   pointer-events: auto;
   cursor: ew-resize;
   z-index: 5;
@@ -681,13 +677,13 @@ input[type='range'] {
   transform: translate(-50%, -50%);
   background: var(--color-orange);
   color: var(--on-orange);
-  border: 2px solid #18181b;
+  border: 2px solid var(--border-primary);
   border-radius: 999px;
   font-weight: 800;
   font-size: 11px;
   padding: 3px 6px;
   white-space: nowrap;
-  box-shadow: 0 2px 0 #18181b;
+  box-shadow: 0 2px 0 var(--shadow-color);
 }
 
 /* Draw Layer Overlay */
@@ -794,7 +790,7 @@ input[type='range'] {
 #globalDropOverlay {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.72);
+  background: var(--backdrop-strong-bg);
   z-index: 999;
   display: none;
   align-items: center;
@@ -809,7 +805,7 @@ input[type='range'] {
 .iw-modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.62);
+  background: var(--backdrop-bg);
   z-index: 120;
   display: none;
   align-items: center;
@@ -824,7 +820,7 @@ input[type='range'] {
 #progressOverlay {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.68);
+  background: var(--backdrop-strong-bg);
   z-index: 200;
   display: none;
   align-items: center;
@@ -843,31 +839,31 @@ input[type='range'] {
     margin: 10mm;
   }
 
-  html,
-  body {
+  html[data-iw-print="collage"],
+  html[data-iw-print="collage"] body {
     background: #ffffff !important;
     background-image: none !important;
     height: auto !important;
     overflow: visible !important;
   }
 
-  .iw-header,
-  .iw-tab-bar,
-  .iw-media-tray,
-  #quick-panel,
-  #progressOverlay,
-  .iw-modal-backdrop,
-  .no-print,
-  .iw-side-rail,
-  .iw-workspace-pane:not(#pane-collage) {
+  html[data-iw-print="collage"] .iw-header,
+  html[data-iw-print="collage"] .iw-tab-bar,
+  html[data-iw-print="collage"] .iw-media-tray,
+  html[data-iw-print="collage"] #quick-panel,
+  html[data-iw-print="collage"] #progressOverlay,
+  html[data-iw-print="collage"] .iw-modal-backdrop,
+  html[data-iw-print="collage"] .no-print,
+  html[data-iw-print="collage"] .iw-side-rail,
+  html[data-iw-print="collage"] .iw-workspace-pane:not(#pane-collage) {
     display: none !important;
   }
 
-  #custom-panel,
-  .iw-shell,
-  .iw-workspace-area,
-  #pane-collage,
-  #colStageWrap {
+  html[data-iw-print="collage"] #custom-panel,
+  html[data-iw-print="collage"] .iw-shell,
+  html[data-iw-print="collage"] .iw-workspace-area,
+  html[data-iw-print="collage"] #pane-collage,
+  html[data-iw-print="collage"] #colStageWrap {
     display: block !important;
     height: auto !important;
     overflow: visible !important;
@@ -875,13 +871,13 @@ input[type='range'] {
     background: #ffffff !important;
   }
 
-  .iw-canvas-frame {
+  html[data-iw-print="collage"] .iw-canvas-frame {
     box-shadow: none !important;
     border: none !important;
     margin: 0 auto !important;
   }
 
-  #collageCanvas {
+  html[data-iw-print="collage"] #collageCanvas {
     max-width: 100% !important;
     height: auto !important;
   }

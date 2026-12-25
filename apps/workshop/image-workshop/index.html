@@ -454,8 +454,8 @@
             <div class="iw-panel-muted p-2 flex flex-col gap-1.5">
               <div class="iw-label-mini !mb-0">Style Controls</div>
               <div class="grid grid-cols-2 gap-1.5">
-                <div><span class="text-[10px] font-bold">Stroke / Text</span><input id="drColor" type="color" value="#FF2E63" class="iw-color-input" /></div>
-                <div><span class="text-[10px] font-bold">Fill / Bg</span><div class="flex gap-1 items-center"><input id="drFill" type="color" value="#FEF08A" class="iw-color-input" /><input id="drUseFill" type="checkbox" class="w-4 h-4 accent-blue" title="Enable Fill" /></div></div>
+                <div><span class="text-[10px] font-bold">Stroke / Text</span><input id="drColor" type="color" value="#FF2E63" aria-label="Stroke or text color" class="iw-color-input" /></div>
+                <div><span class="text-[10px] font-bold">Fill / Bg</span><div class="flex gap-1 items-center"><input id="drFill" type="color" value="#FEF08A" aria-label="Fill or background color" class="iw-color-input" /><input id="drUseFill" type="checkbox" class="w-4 h-4 accent-blue" title="Enable Fill" aria-label="Enable fill" /></div></div>
               </div>
               <div><div class="flex justify-between text-[11px] font-bold"><span>Size / Strength</span><span id="drSizeVal" class="font-mono">16</span></div><input id="drSize" type="range" min="2" max="96" value="16" class="w-full" /></div>
               <div><div class="flex justify-between text-[11px] font-bold"><span>Opacity</span><span id="drOpVal" class="font-mono">100%</span></div><input id="drOpacity" type="range" min="10" max="100" value="100" class="w-full" /></div>
@@ -530,7 +530,7 @@
             <div class="iw-panel-muted p-2.5 flex flex-col gap-2">
               <div class="iw-label-mini flex items-center gap-1"><i data-lucide="scissors" class="w-3 h-3"></i><span>Background Remover</span></div>
               <div class="grid grid-cols-2 gap-1.5 items-center">
-                <div><span class="text-[10px] font-bold">Key Color</span><input id="bgKeyColor" type="color" value="#FFFFFF" class="iw-color-input !h-8" /></div>
+                <div><span class="text-[10px] font-bold">Key Color</span><input id="bgKeyColor" type="color" value="#FFFFFF" aria-label="Background key color" class="iw-color-input !h-8" /></div>
                 <button type="button" id="btnBgEyedrop" class="iw-btn iw-btn-xs iw-btn-orange mt-3"><i data-lucide="pipette" class="w-3.5 h-3.5"></i><span>Pick Color</span></button>
               </div>
               <div><div class="flex justify-between text-[11px] font-bold"><span>Tolerance</span><span id="bgTolVal" class="font-mono">32</span></div><input id="bgTol" type="range" min="2" max="150" value="32" class="w-full" /></div>
@@ -560,8 +560,8 @@
                 <option value="image">Custom Image Backdrop</option>
               </select>
               <div class="grid grid-cols-2 gap-1.5">
-                <input id="bgFillC1" type="color" value="#38A3F1" class="iw-color-input" />
-                <input id="bgFillC2" type="color" value="#FF5D8F" class="iw-color-input" />
+                <input id="bgFillC1" type="color" value="#38A3F1" aria-label="Backdrop primary color" class="iw-color-input" />
+                <input id="bgFillC2" type="color" value="#FF5D8F" aria-label="Backdrop secondary color" class="iw-color-input" />
               </div>
               <div class="flex gap-1.5">
                 <button type="button" id="btnPickBgImg" class="iw-btn iw-btn-xs flex-1"><i data-lucide="image" class="w-3 h-3"></i><span>BG Image</span></button>
@@ -572,8 +572,8 @@
             <div class="iw-panel-muted p-2.5 flex flex-col gap-1.5">
               <div class="iw-label-mini">Die-Cut Sticker Outline</div>
               <div class="grid grid-cols-2 gap-1.5 items-center">
-                <input id="stkColor" type="color" value="#FFFFFF" class="iw-color-input" />
-                <div><div class="flex justify-between text-[10px] font-bold"><span>Width</span><span id="stkWidthVal" class="font-mono">8px</span></div><input id="stkWidth" type="range" min="2" max="24" value="8" class="w-full" /></div>
+                <input id="stkColor" type="color" value="#FFFFFF" aria-label="Sticker outline color" class="iw-color-input" />
+                <div><div class="flex justify-between text-[10px] font-bold"><span>Width</span><span id="stkWidthVal" class="font-mono">8px</span></div><input id="stkWidth" type="range" min="2" max="24" value="8" aria-label="Sticker outline width" class="w-full" /></div>
               </div>
               <button type="button" id="btnApplySticker" class="iw-btn iw-btn-pink iw-btn-xs w-full">Add Sticker Contour</button>
             </div>
@@ -581,9 +581,9 @@
             <div class="iw-panel-muted p-2.5 flex flex-col gap-1.5">
               <div class="iw-label-mini">Color Swap (A → B)</div>
               <div class="flex items-center gap-1.5">
-                <input id="repFrom" type="color" value="#38A3F1" class="iw-color-input !w-10 shrink-0" />
+                <input id="repFrom" type="color" value="#38A3F1" aria-label="Replace color from" class="iw-color-input !w-10 shrink-0" />
                 <i data-lucide="arrow-right" class="w-4 h-4 shrink-0"></i>
-                <input id="repTo" type="color" value="#2ECC71" class="iw-color-input !w-10 shrink-0" />
+                <input id="repTo" type="color" value="#2ECC71" aria-label="Replace color to" class="iw-color-input !w-10 shrink-0" />
                 <input id="repTol" type="number" min="5" max="150" value="40" class="iw-input !py-1 font-mono" title="Tolerance" />
               </div>
               <button type="button" id="btnColorSwap" class="iw-btn iw-btn-xs w-full">Swap Color in Image</button>

@@ -9,13 +9,6 @@
   --ps-radius-sm: 11px;
   --ps-radius-md: 15px;
   --ps-radius-lg: 20px;
-  --ps-danger: #dc2626;
-  --ps-on-danger: #ffffff;
-}
-
-.dark {
-  --ps-danger: #f87171;
-  --ps-on-danger: #111827;
 }
 
 *,
@@ -262,13 +255,8 @@ body {
 }
 
 .ps-btn-danger {
-  background: var(--ps-danger);
-  color: var(--ps-on-danger);
-}
-
-.ps-btn-ink {
-  background: var(--text-primary);
-  color: var(--bg-primary);
+  background: var(--color-danger);
+  color: var(--on-danger);
 }
 
 .ps-btn-active {
@@ -810,7 +798,7 @@ input[type='range'] {
 #globalDropOverlay {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.72);
+  background: var(--backdrop-strong-bg);
   z-index: 999;
   display: none;
   align-items: center;
@@ -825,7 +813,7 @@ input[type='range'] {
 .ps-modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.62);
+  background: var(--backdrop-bg);
   z-index: 120;
   display: none;
   align-items: center;
@@ -840,7 +828,7 @@ input[type='range'] {
 #progressOverlay {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.68);
+  background: var(--backdrop-strong-bg);
   z-index: 200;
   display: none;
   align-items: center;

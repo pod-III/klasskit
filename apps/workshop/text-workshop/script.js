@@ -82,18 +82,24 @@
   const US_TO_UK_RE = UK_US_PAIRS.map(([uk, us]) => [new RegExp(`\\b${us}\\b`, 'gi'), uk]);
 
   const EXPAND_CONTR_RULES = [
-    [/\bdon't\b/gi,'do not'], [/\bdoesn't\b/gi,'does not'], [/\bdidn't\b/gi,'did not'],
-    [/\bcan't\b/gi,'cannot'], [/\bwon't\b/gi,'will not'], [/\bisn't\b/gi,'is not'],
-    [/\baren't\b/gi,'are not'], [/\bwasn't\b/gi,'was not'], [/\bweren't\b/gi,'were not'],
-    [/\bi'm\b/gi,'I am'], [/\bit's\b/gi,'it is'], [/\bthey're\b/gi,'they are'],
-    [/\bwe're\b/gi,'we are'], [/\byou're\b/gi,'you are'], [/\bthat's\b/gi,'that is']
+    [/\bdon['\u2019]t\b/gi,'do not'], [/\bdoesn['\u2019]t\b/gi,'does not'], [/\bdidn['\u2019]t\b/gi,'did not'],
+    [/\bcan['\u2019]t\b/gi,'cannot'], [/\bwon['\u2019]t\b/gi,'will not'], [/\bisn['\u2019]t\b/gi,'is not'],
+    [/\baren['\u2019]t\b/gi,'are not'], [/\bwasn['\u2019]t\b/gi,'was not'], [/\bweren['\u2019]t\b/gi,'were not'],
+    [/\bwouldn['\u2019]t\b/gi,'would not'], [/\bcouldn['\u2019]t\b/gi,'could not'], [/\bshouldn['\u2019]t\b/gi,'should not'],
+    [/\bhasn['\u2019]t\b/gi,'has not'], [/\bhaven['\u2019]t\b/gi,'have not'], [/\bhadn['\u2019]t\b/gi,'had not'],
+    [/\bi['\u2019]m\b/gi,'I am'], [/\bi['\u2019]ll\b/gi,'I will'], [/\bi['\u2019]ve\b/gi,'I have'],
+    [/\bit['\u2019]s\b/gi,'it is'], [/\bthey['\u2019]re\b/gi,'they are'], [/\blet['\u2019]s\b/gi,'let us'],
+    [/\bwe['\u2019]re\b/gi,'we are'], [/\byou['\u2019]re\b/gi,'you are'], [/\bthat['\u2019]s\b/gi,'that is']
   ];
 
   const CONTRACT_RULES = [
     [/\bdo not\b/gi,"don't"], [/\bdoes not\b/gi,"doesn't"], [/\bdid not\b/gi,"didn't"],
     [/\bcannot\b/gi,"can't"], [/\bwill not\b/gi,"won't"], [/\bis not\b/gi,"isn't"],
     [/\bare not\b/gi,"aren't"], [/\bwas not\b/gi,"wasn't"], [/\bwere not\b/gi,"weren't"],
-    [/\bI am\b/g,"I'm"], [/\bit is\b/gi,"it's"], [/\bthey are\b/gi,"they're"],
+    [/\bwould not\b/gi,"wouldn't"], [/\bcould not\b/gi,"couldn't"], [/\bshould not\b/gi,"shouldn't"],
+    [/\bhas not\b/gi,"hasn't"], [/\bhave not\b/gi,"haven't"], [/\bhad not\b/gi,"hadn't"],
+    [/\bi am\b/gi,"I'm"], [/\bi will\b/gi,"I'll"], [/\bi have\b/gi,"I've"],
+    [/\bit is\b/gi,"it's"], [/\bthey are\b/gi,"they're"], [/\blet us\b/gi,"let's"],
     [/\bwe are\b/gi,"we're"], [/\byou are\b/gi,"you're"], [/\bthat is\b/gi,"that's"]
   ];
 
@@ -250,13 +256,14 @@
     ocrView: 'edit',
     ocrWorker: null,
     ocrWorkerLang: null,
+    ocrBusy: false,
     ocrRenderSeq: 0,
     ocrImgCache: new Map(),   // id -> HTMLImageElement
     ocrRotCache: new Map(),   // `${id}:${rot}` -> HTMLCanvasElement
     // Readability
     anWordFilter: '',
     lastVocabRows: [],
-    lastReadCache: { text: null, metrics: null },
+    lastReadCacheMap: new Map(),
     letterCells: [],
     // Diff
     diffMode: 'inline',
@@ -266,10 +273,14 @@
     spPlaying: false,
     spRaf: null,
     spLastTs: 0,
+    spScrollPos: 0,
+    // Quick -> Custom handoff tracking
+    quickInputDirty: false,
     // Snippets
     snippets: [],
     // Camera
-    camStream: null
+    camStream: null,
+    camOpenToken: 0
   };
 
   let uidSeq = 1;
@@ -277,8 +288,93 @@
   let saveLocalTimer = null;
   let saveCloudTimer = null;
   let ocrRafId = 0;
-  let ocrFullResPending = false;
   const cdnPromises = Object.create(null);
+
+  function readFileAsDataUrl(file) {
+    return new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(r.result);
+      r.onerror = () => rej(r.error || new Error('File read error'));
+      r.readAsDataURL(file);
+    });
+  }
+
+  function evictOcrCachesFor(id) {
+    state.ocrImgCache.delete(id);
+    for (const k of Array.from(state.ocrRotCache.keys())) {
+      if (k.startsWith(`${id}:`)) state.ocrRotCache.delete(k);
+    }
+  }
+
+  function enforceOcrCacheLimit() {
+    while (state.ocrRotCache.size > 16) {
+      const oldest = state.ocrRotCache.keys().next().value;
+      state.ocrRotCache.delete(oldest);
+    }
+  }
+
+  function drawPdfWrappedMultiPage(doc, fR, fB, W, H, mX, ink, startY, footerText, drawHeaderFn) {
+    let page = doc.getPages()[doc.getPageCount() - 1];
+    let y = startY;
+    const maxW = W - mX * 2;
+    const drawFooter = (pg) => {
+      if (!footerText) return;
+      pg.drawLine({ start: { x: mX, y: 34 }, end: { x: W - mX, y: 34 }, thickness: 0.7, color: ink });
+      pg.drawText(footerText, { x: mX, y: 20, size: 8.5, font: fB, color: ink });
+    };
+    const ensureSpace = (needed) => {
+      if (y - needed < 52) {
+        drawFooter(page);
+        page = doc.addPage([W, H]);
+        y = drawHeaderFn ? drawHeaderFn(page) : H - 44;
+      }
+    };
+    const drawParagraphs = (text, size, lineH, font, col) => {
+      const paras = sanitizeWinAnsi(text).split('\n');
+      for (const para of paras) {
+        if (!para.trim()) { y -= lineH * 0.6; continue; }
+        const words = para.split(/\s+/);
+        let line = '';
+        const pushLine = (txt) => {
+          ensureSpace(lineH);
+          page.drawText(txt, { x: mX, y, size, font, color: col });
+          y -= lineH;
+        };
+        for (const w of words) {
+          const cand = line ? `${line} ${w}` : w;
+          if (font.widthOfTextAtSize(cand, size) <= maxW) {
+            line = cand;
+          } else {
+            if (line) pushLine(line);
+            if (font.widthOfTextAtSize(w, size) > maxW) {
+              // Character-wrap spaceless tokens (e.g. Word-Snake!)
+              let chunk = '';
+              for (const ch of w) {
+                if (chunk && font.widthOfTextAtSize(chunk + ch, size) > maxW) {
+                  pushLine(chunk);
+                  chunk = ch;
+                } else {
+                  chunk += ch;
+                }
+              }
+              line = chunk;
+            } else {
+              line = w;
+            }
+          }
+        }
+        if (line) pushLine(line);
+      }
+    };
+    return {
+      getPage: () => page,
+      getY: () => y,
+      setY: (ny) => { y = ny; },
+      ensureSpace,
+      drawParagraphs,
+      drawFooter: () => drawFooter(page)
+    };
+  }
 
   const nextId = (prefix = 'id') => `${prefix}_${Date.now().toString(36)}_${(uidSeq++).toString(36)}`;
 
@@ -738,7 +834,7 @@
       label: 'Smart Cleaned',
       fn: (src) => src
         .replace(/\r\n?/g, '\n')
-        .replace(/[\u200B-\u200D\uFEFF]/g, '')
+        .replace(/[\u200B-\u200D\uFEFF\u00AD]/g, '')
         .replace(/\u00A0/g, ' ')
         .replace(/[\u2018\u2019]/g, "'")
         .replace(/[\u201C\u201D]/g, '"')
@@ -835,8 +931,8 @@
     },
     uk2us: { label: 'UK → US Spelling', fn: (src) => replaceRules(src, UK_TO_US_RE, true) },
     us2uk: { label: 'US → UK Spelling', fn: (src) => replaceRules(src, US_TO_UK_RE, true) },
-    expandContr: { label: 'Contractions Expanded', fn: (src) => replaceRules(src, EXPAND_CONTR_RULES, false) },
-    contract: { label: 'Contractions Applied', fn: (src) => replaceRules(src, CONTRACT_RULES, false) },
+    expandContr: { label: 'Contractions Expanded', fn: (src) => replaceRules(src, EXPAND_CONTR_RULES, true) },
+    contract: { label: 'Contractions Applied', fn: (src) => replaceRules(src, CONTRACT_RULES, true) },
     extEmails: { label: 'Extracted Emails', fn: (src) => (src.match(/[\w.+-]+@[\w-]+\.[\w.-]+/g) || []).join('\n') || '(No emails found)' },
     extUrls: { label: 'Extracted URLs', fn: (src) => (src.match(/https?:\/\/[^\s"'<>]+/g) || []).join('\n') || '(No URLs found)' },
     extNums: { label: 'Extracted Numbers', fn: (src) => (src.match(/-?\d+(?:[.,]\d+)*/g) || []).join('\n') || '(No numbers found)' },
@@ -876,7 +972,7 @@
     kebab: { label: 'kebab-case', fn: (raw) => toSlugCase(raw, '-') },
     const: {
       label: 'CONSTANT_CASE',
-      fn: (raw) => raw.split('\n').map(l => l.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '')).join('\n')
+      fn: (raw) => toSlugCase(raw, '_').toUpperCase()
     }
   };
 
@@ -929,7 +1025,7 @@
     const trim = useOptions ? d('trimItems').checked : true;
     if (action === 'paragraphToCsv') {
       const lines = rawText.split(/[.;!?]+/).map(s => {
-        const clean = s.replace(/[,/#!$%^&*:{}=\-_`~"'(?)]/g, '');
+        const clean = s.replace(/[,/#!$%^&*:{}=\-_`~"(?)]/g, '');
         const words = clean.trim().split(/\s+/).filter(Boolean);
         return (useOptions ? applyAffixes(words) : words).join(', ');
       }).filter(Boolean);
@@ -1009,15 +1105,16 @@
 
   function computeReadability(text) {
     const raw = String(text || '').trim();
-    if (state.lastReadCache.text === raw && state.lastReadCache.metrics) {
-      return state.lastReadCache.metrics;
+    if (state.lastReadCacheMap.has(raw)) {
+      return state.lastReadCacheMap.get(raw);
     }
     const cleanWords = (raw.match(ALPHA_WORD_RE) || [])
       .map(w => w.replace(/^['-]+|['-]+$/g, ''))
       .filter(w => /[A-Za-z]/.test(w));
     const wordCount = cleanWords.length;
     const sentences = (raw.match(SENT_RE) || []).map(s => s.trim()).filter(s => /[A-Za-z0-9]/.test(s));
-    const sentCount = Math.max(1, sentences.length);
+    const sentCount = wordCount ? Math.max(1, sentences.length) : 0;
+    const safeSentDiv = sentCount || 1;
     const paras = raw ? raw.split(/\n\s*\n/).filter(p => p.trim()).length : 0;
     const letters = (raw.match(/[A-Za-z]/g) || []).length;
 
@@ -1041,12 +1138,12 @@
       if (wc > longestLen) { longestLen = wc; longest = s; }
     }
 
-    const asl = wordCount ? wordCount / sentCount : 0;
+    const asl = wordCount ? wordCount / safeSentDiv : 0;
     const asw = wordCount ? syllables / wordCount : 0;
     const fre = wordCount ? Math.max(0, Math.min(100, 206.835 - 1.015 * asl - 84.6 * asw)) : 0;
     const fkGrade = wordCount ? Math.max(0, 0.39 * asl + 11.8 * asw - 15.59) : 0;
     const fog = wordCount ? Math.max(0, 0.4 * (asl + 100 * (complex / wordCount))) : 0;
-    const smog = wordCount ? Math.max(0, 1.043 * Math.sqrt(complex * (30 / sentCount)) + 3.1291) : 0;
+    const smog = wordCount ? Math.max(0, 1.043 * Math.sqrt(complex * (30 / safeSentDiv)) + 3.1291) : 0;
     const ari = wordCount ? Math.max(0, 4.71 * (letters / wordCount) + 0.5 * asl - 21.43) : 0;
     const ttr = wordCount ? (unique.size / wordCount) * 100 : 0;
 
@@ -1062,7 +1159,10 @@
       uniqueCount: unique.size, ttr, asl, asw, fre, fkGrade, fog, smog, ari, cefr,
       freq, sentences, longest, longestLen
     };
-    state.lastReadCache = { text: raw, metrics };
+    if (state.lastReadCacheMap.size >= 4) {
+      state.lastReadCacheMap.delete(state.lastReadCacheMap.keys().next().value);
+    }
+    state.lastReadCacheMap.set(raw, metrics);
     return metrics;
   }
 
@@ -1106,8 +1206,7 @@
 
   // Highlight active search word directly on plain text before HTML serialization (entity-safe!)
   function renderTextWithFilter(text, filterLower) {
-    const safe = escapeHtml(text);
-    if (!filterLower) return safe;
+    if (!filterLower) return escapeHtml(text);
     const esc = escapeRegExp(filterLower);
     const re = new RegExp(`\\b(${esc})\\b`, 'gi');
     // Match on raw text chunks so HTML entities (&amp;, &#39;) are never matched
@@ -1310,10 +1409,11 @@
       for (let i = 0; i < maxL; i++) {
         const sa = la[i];
         const sb = lb[i];
-        if (sa === undefined) ops.push({ type: 'ins', text: `${sb}\n` });
-        else if (sb === undefined) ops.push({ type: 'del', text: `${sa}\n` });
-        else if (eq(sa, sb)) ops.push({ type: 'eq', text: `${sb}\n` });
-        else { ops.push({ type: 'del', text: `${sa}\n` }); ops.push({ type: 'ins', text: `${sb}\n` }); }
+        if (sa === undefined) { ops.push({ type: 'ins', text: sb }); }
+        else if (sb === undefined) { ops.push({ type: 'del', text: sa }); }
+        else if (eq(sa, sb)) { ops.push({ type: 'eq', text: sb }); }
+        else { ops.push({ type: 'del', text: sa }); ops.push({ type: 'ins', text: sb }); }
+        if (i < maxL - 1) ops.push({ type: 'eq', text: '\n' });
       }
       return ops;
     } else {
@@ -1378,7 +1478,7 @@
         if (o.type === 'ins') return `<span class="diff-ins">${s}</span>`;
         if (o.type === 'del') return `<span class="diff-del">${s}</span>`;
         return s;
-      }).join(' ').replace(/ \n /g, '\n');
+      }).join(' ').replace(/[ ]*\n[ ]*/g, '\n');
     } else if (state.diffMode === 'side') {
       const la = a.split('\n');
       const lb = b.split('\n');
@@ -1440,26 +1540,13 @@
     p.drawText('Writing Feedback & Revision Sheet', { x: mX, y, size: 17, font: fB, color: ink });
     y -= 24;
 
+    const writer = drawPdfWrappedMultiPage(doc, fR, fB, W, H, mX, ink, y, 'Made with KlassKit • Text Studio');
     const drawSection = (title, body, col = ink) => {
-      p.drawText(title, { x: mX, y, size: 11, font: fB, color: col });
-      y -= 16;
-      const words = sanitizeWinAnsi(body).replace(/\n/g, ' \n ').split(' ');
-      let line = '';
-      const flush = () => {
-        if (line && y > 54) {
-          p.drawText(line, { x: mX, y, size: 10, font: fR, color: ink });
-          y -= 14;
-        }
-        line = '';
-      };
-      for (const w of words) {
-        if (w === '\n') { flush(); continue; }
-        const cand = line ? `${line} ${w}` : w;
-        if (fR.widthOfTextAtSize(cand, 10) > W - mX * 2) { flush(); line = w; }
-        else line = cand;
-      }
-      flush();
-      y -= 14;
+      writer.ensureSpace(32);
+      writer.getPage().drawText(title, { x: mX, y: writer.getY(), size: 11, font: fB, color: col });
+      writer.setY(writer.getY() - 16);
+      writer.drawParagraphs(body, 10, 14, fR, ink);
+      writer.setY(writer.getY() - 12);
     };
 
     drawSection('DRAFT 1 (ORIGINAL):', d('diffA').value || '-');
@@ -1468,8 +1555,7 @@
     if (tags) drawSection('FOCUS AREAS:', tags);
     if (d('dfComment').value.trim()) drawSection('TEACHER NOTE:', d('dfComment').value.trim());
 
-    p.drawLine({ start: { x: mX, y: 34 }, end: { x: W - mX, y: 34 }, thickness: 0.7, color: rgb(0.5, 0.5, 0.55) });
-    p.drawText('Made with KlassKit • Text Studio', { x: mX, y: 20, size: 8.5, font: fB, color: rgb(0.4, 0.42, 0.46) });
+    writer.drawFooter();
     downloadBlob(new Blob([await doc.save()], { type: 'application/pdf' }), 'klasskit-writing-feedback.pdf');
     playSfx('success');
     toast('Downloaded Writing Feedback PDF!', 'success');
@@ -1517,14 +1603,18 @@
     }
     if (mode === 'sentScram') {
       const sents = splitSentences(cleanText);
-      const labels = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
       const items = sents.map((s, i) => ({ orig: i + 1, s }));
-      const shuf = shuffleArr(items);
+      let shuf = shuffleArr(items);
+      if (items.length > 1 && shuf.every((x, i) => x.orig === items[i].orig)) shuf = [...items.slice(1), items[0]];
+      const itemLabel = (idx) => {
+        if (idx < 26) return String.fromCharCode(65 + idx);
+        return String.fromCharCode(65 + Math.floor(idx / 26) - 1) + String.fromCharCode(65 + (idx % 26));
+      };
       return {
         instr: 'Number the sentences in the correct logical order (1, 2, 3...) to rebuild the text.',
-        studentPlain: shuf.map((x, i) => `[  ] ${labels[i] || i + 1}. ${x.s}`).join('\n'),
+        studentPlain: shuf.map((x, i) => `[  ] ${itemLabel(i)}. ${x.s}`).join('\n'),
         keyPlain: items.map(x => `${x.orig}. ${x.s}`).join('\n'),
-        studentHtml: `<div class="flex flex-col gap-3">${shuf.map((x, i) => `<div class="p-3 border-2 border-[#18181B] rounded-lg flex gap-3 items-start text-sm"><span class="font-mono font-bold border-2 border-[#18181B] w-8 h-8 flex items-center justify-center rounded shrink-0">&nbsp;</span><div><b>${labels[i] || i + 1}.</b> ${escapeHtml(x.s)}</div></div>`).join('')}</div>`,
+        studentHtml: `<div class="flex flex-col gap-3">${shuf.map((x, i) => `<div class="p-3 border-2 border-[#18181B] rounded-lg flex gap-3 items-start text-sm"><span class="font-mono font-bold border-2 border-[#18181B] w-8 h-8 flex items-center justify-center rounded shrink-0">&nbsp;</span><div><b>${itemLabel(i)}.</b> ${escapeHtml(x.s)}</div></div>`).join('')}</div>`,
         keyHtml: items.map(x => `<div class="mb-2 text-sm"><b>${x.orig}.</b> ${escapeHtml(x.s)}</div>`).join('')
       };
     }
@@ -1545,12 +1635,14 @@
     }
     if (mode === 'paraScram') {
       const tagged = cleanText.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean).map((p, i) => ({ orig: i + 1, p }));
-      const shuf = shuffleArr(tagged);
+      let shuf = shuffleArr(tagged);
+      if (tagged.length > 1 && shuf.every((x, i) => x.orig === tagged[i].orig)) shuf = [...tagged.slice(1), tagged[0]];
+      const partLabel = (idx) => (idx < 26 ? String.fromCharCode(65 + idx) : `P${idx + 1}`);
       return {
         instr: 'Read the paragraphs and number them in the correct reading order.',
-        studentPlain: shuf.map((x, i) => `[  ] Part ${String.fromCharCode(65 + i)}:\n${x.p}`).join('\n\n'),
+        studentPlain: shuf.map((x, i) => `[  ] Part ${partLabel(i)}:\n${x.p}`).join('\n\n'),
         keyPlain: tagged.map(x => `${x.orig}. ${x.p}`).join('\n\n'),
-        studentHtml: shuf.map((x, i) => `<div class="p-3.5 border-2 border-[#18181B] rounded-lg mb-3 text-sm leading-relaxed flex gap-3"><span class="font-mono font-bold border-2 border-[#18181B] w-9 h-9 flex items-center justify-center rounded shrink-0">&nbsp;</span><div><b>Part ${String.fromCharCode(65 + i)}:</b> ${escapeHtml(x.p)}</div></div>`).join(''),
+        studentHtml: shuf.map((x, i) => `<div class="p-3.5 border-2 border-[#18181B] rounded-lg mb-3 text-sm leading-relaxed flex gap-3"><span class="font-mono font-bold border-2 border-[#18181B] w-9 h-9 flex items-center justify-center rounded shrink-0">&nbsp;</span><div><b>Part ${partLabel(i)}:</b> ${escapeHtml(x.p)}</div></div>`).join(''),
         keyHtml: tagged.map(x => `<div class="mb-3 text-sm"><b>${x.orig}.</b> ${escapeHtml(x.p)}</div>`).join('')
       };
     }
@@ -1560,7 +1652,7 @@
       const customSet = new Set(String(opts.vocab || '').split(/[,\n]+/).map(s => s.trim().toLowerCase()).filter(Boolean));
       const answers = [];
       let wc = 0;
-      const blanked = cleanText.replace(/\b([A-Za-z]+)\b/g, (m) => {
+      const blanked = cleanText.replace(/\b([A-Za-z]+(?:['\u2019][A-Za-z]+)?)\b/g, (m) => {
         wc++;
         const lw = m.toLowerCase();
         let hit = false;
@@ -1571,7 +1663,7 @@
         else hit = wc % nStep === 0 && m.length > 2;
         if (!hit) return m;
         answers.push(m);
-        return ctype === 'first' ? `${m[0]}${'_'.repeat(Math.max(4, m.length - 1))}` : `(${answers.length}) _________`;
+        return ctype === 'first' ? `(${answers.length}) ${m[0]}${'_'.repeat(Math.max(4, m.length - 1))}` : `(${answers.length}) _________`;
       });
       const bank = shuffleArr(answers.slice());
       return {
@@ -1660,35 +1752,38 @@
     const ink = rgb(0.09, 0.09, 0.11);
 
     const addPage = (sub, bodyText) => {
-      const p = doc.addPage([W, H]);
-      let y = H - 38;
-      if (info.showHead) {
-        p.drawText('Name: _______________________   Class: ________   Date: ________   Score: ___/___', { x: mX, y, size: 9, font: fB, color: ink });
-        y -= 8;
-        p.drawLine({ start: { x: mX, y }, end: { x: W - mX, y }, thickness: 1.5, color: ink });
-        y -= 24;
-      }
-      p.drawText(sanitizeWinAnsi(info.title), { x: mX, y, size: 18, font: fB, color: ink });
-      y -= 16;
-      p.drawText(sanitizeWinAnsi(`${sub}: ${info.instr}`), { x: mX, y, size: 9.5, font: fI, color: rgb(0.38, 0.4, 0.44), maxWidth: W - mX * 2 });
-      y -= 26;
-      const maxW = W - mX * 2;
-      for (const para of sanitizeWinAnsi(bodyText).split('\n')) {
-        if (!para.trim()) { y -= 12; continue; }
-        let line = '';
-        for (const w of para.split(/\s+/)) {
-          const cand = line ? `${line} ${w}` : w;
-          if (fR.widthOfTextAtSize(cand, 11.5) > maxW && line) {
-            if (y > 60) { p.drawText(line, { x: mX, y, size: 11.5, font: fR, color: ink }); y -= 20; }
-            line = w;
-          } else line = cand;
+      const drawHead = (pg, includeStudentLine = false) => {
+        let y = H - 38;
+        if (includeStudentLine && info.showHead) {
+          pg.drawText('Name: _______________________   Class: ________   Date: ________   Score: ___/___', { x: mX, y, size: 9, font: fB, color: ink });
+          y -= 8;
+          pg.drawLine({ start: { x: mX, y }, end: { x: W - mX, y }, thickness: 1.5, color: ink });
+          y -= 24;
         }
-        if (line && y > 60) { p.drawText(line, { x: mX, y, size: 11.5, font: fR, color: ink }); y -= 20; }
-      }
-      if (info.showFoot) {
-        p.drawLine({ start: { x: mX, y: 34 }, end: { x: W - mX, y: 34 }, thickness: 0.7, color: rgb(0.55, 0.57, 0.6) });
-        p.drawText('Made with KlassKit • Text Studio', { x: mX, y: 20, size: 8.5, font: fB, color: rgb(0.4, 0.42, 0.46) });
-      }
+        const safeTitle = sanitizeWinAnsi(info.title);
+        pg.drawText(safeTitle, { x: mX, y, size: 18, font: fB, color: ink, maxWidth: W - mX * 2 });
+        const titleLines = Math.max(1, Math.ceil(fB.widthOfTextAtSize(safeTitle, 18) / Math.max(120, W - mX * 2)));
+        y -= titleLines * 22;
+        if (includeStudentLine) {
+          const instrTxt = sanitizeWinAnsi(`${sub}: ${info.instr}`);
+          pg.drawText(instrTxt, { x: mX, y, size: 9.5, font: fI, color: rgb(0.38, 0.4, 0.44), maxWidth: W - mX * 2, lineHeight: 13 });
+          const instrLines = Math.max(1, Math.ceil(fI.widthOfTextAtSize(instrTxt, 9.5) / Math.max(120, W - mX * 2)));
+          y -= instrLines * 13 + 14;
+        } else {
+          pg.drawText(sanitizeWinAnsi(`${sub} (continued)`), { x: mX, y, size: 9.5, font: fI, color: rgb(0.38, 0.4, 0.44) });
+          y -= 18;
+        }
+        return y;
+      };
+      const firstPage = doc.addPage([W, H]);
+      const startY = drawHead(firstPage, true);
+      const writer = drawPdfWrappedMultiPage(
+        doc, fR, fB, W, H, mX, ink, startY,
+        info.showFoot ? 'Made with KlassKit • Text Studio' : '',
+        (pg) => drawHead(pg, false)
+      );
+      writer.drawParagraphs(bodyText, 11.5, 20, fR, ink);
+      writer.drawFooter();
     };
 
     addPage('Student Sheet', info.studentPlain);
@@ -1755,9 +1850,14 @@
       }).join('');
       cView.innerHTML = `<div class="print-sheet"><h3 class="font-heading text-lg font-bold mb-3">Discourse &amp; Rhetorical Highlights</h3><div class="text-sm leading-loose whitespace-pre-wrap">${html}</div><div class="ws-foot"><span>Made with KlassKit</span><span>Green = Signposts • Pink = Fillers • Blue = Questions</span></div></div>`;
     } else if (mode === 'pauses') {
-      const paused = escapeHtml(text)
-        .replace(/([,;:])\s+/g, '$1 <b style="color:#EA580C;">/</b> ')
-        .replace(/([.!?]+)\s+/g, '$1 <b style="color:#DC2626;">//</b>\n');
+      const paused = text
+        .split(/([,;:]\s+|[.!?]+\s+)/)
+        .map((chunk) => {
+          if (/^[,;:]\s+$/.test(chunk)) return `${escapeHtml(chunk.trimEnd())} <b style="color:#EA580C;">/</b> `;
+          if (/^[.!?]+\s+$/.test(chunk)) return `${escapeHtml(chunk.trimEnd())} <b style="color:#DC2626;">//</b>\n`;
+          return escapeHtml(chunk);
+        })
+        .join('');
       cView.innerHTML = `<div class="print-sheet"><h3 class="font-heading text-lg font-bold mb-3">Breath-Group Pause Cues</h3><div class="text-base leading-[2] whitespace-pre-wrap font-semibold">${paused}</div><div class="ws-foot"><span>Made with KlassKit</span><span>/ = short pause • // = full breath pause</span></div></div>`;
     } else if (mode === 'timed') {
       const wArr = text.split(/\s+/).filter(Boolean);
@@ -1804,7 +1904,12 @@
       state.spRaf = null;
     }
     if (!playing) return;
-
+    if (d('spViewMode').value !== 'prompt') {
+      d('spViewMode').value = 'prompt';
+      renderSpeechView();
+    }
+    const startBox = d('spPrompterBox');
+    state.spScrollPos = startBox ? startBox.scrollTop : 0;
     state.spLastTs = performance.now();
     const step = (ts) => {
       if (!state.spPlaying) return;
@@ -1812,7 +1917,10 @@
       state.spLastTs = ts;
       const box = d('spPrompterBox');
       const wpm = parseFloat(d('spWpm').value) || 135;
-      box.scrollTop += Math.max(18, (wpm / 135) * 42) * dt;
+      // Sync if the user manually scrolled the teleprompter
+      if (Math.abs(box.scrollTop - state.spScrollPos) > 4) state.spScrollPos = box.scrollTop;
+      state.spScrollPos += Math.max(18, (wpm / 135) * 42) * dt;
+      box.scrollTop = state.spScrollPos;
       if (box.scrollTop + box.clientHeight >= box.scrollHeight - 4) {
         setSpeechPlaying(false);
         return;
@@ -1883,6 +1991,9 @@
       state.ocrActiveId = id;
       state.ocrCrop = null;
       if (invertHint !== null) d('ocrInvert').checked = invertHint;
+      d('ocrOutput').value = '';
+      d('ocrCropLabel').textContent = '';
+      updateOcrConfView(item);
     }
     renderOcrQueue();
     scheduleOcrPreview(false);
@@ -1925,6 +2036,7 @@
     bctx.drawImage(im, -im.naturalWidth / 2, -im.naturalHeight / 2);
     bctx.restore();
     state.ocrRotCache.set(key, base);
+    enforceOcrCacheLimit();
     return base;
   }
 
@@ -1996,7 +2108,6 @@
   }
 
   function scheduleOcrPreview(previewOnly = true) {
-    ocrFullResPending = ocrFullResPending && previewOnly;
     if (ocrRafId) return;
     ocrRafId = requestAnimationFrame(async () => {
       ocrRafId = 0;
@@ -2123,7 +2234,10 @@
   }
 
   function closeCamera() {
+    state.camOpenToken++;
     d('camModal').classList.remove('open');
+    const v = d('camVideo');
+    if (v) v.srcObject = null;
     if (state.camStream) {
       state.camStream.getTracks().forEach(t => t.stop());
       state.camStream = null;
@@ -2149,15 +2263,28 @@
     };
   }
 
+  function prepareHiDpiCanvas(cv, logicalW, logicalH) {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(logicalW * dpr) || cv.height !== Math.round(logicalH * dpr)) {
+      cv.width = Math.round(logicalW * dpr);
+      cv.height = Math.round(logicalH * dpr);
+    }
+    cv.style.width = `${logicalW}px`;
+    cv.style.height = `${logicalH}px`;
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return ctx;
+  }
+
   function renderUtilCharts() {
     const pal = readThemePalette();
     const m = computeReadability(d('anInput').value || d('inputText').value || '');
 
     // Top 10 content words
     const cw = d('chartWordsCanvas');
-    const cx = cw.getContext('2d');
+    const cx = prepareHiDpiCanvas(cw, 480, 300);
     cx.fillStyle = pal.card;
-    cx.fillRect(0, 0, cw.width, cw.height);
+    cx.fillRect(0, 0, 480, 300);
     const top = Object.entries(m.freq).filter(([w]) => w.length >= 3 && !STOPWORDS.has(w)).sort((a, b) => b[1] - a[1]).slice(0, 10);
     const maxC = Math.max(1, ...top.map(t => t[1]));
     if (!top.length) {
@@ -2185,9 +2312,9 @@
 
     // Sentence length distribution
     const cs = d('chartSentsCanvas');
-    const sx = cs.getContext('2d');
+    const sx = prepareHiDpiCanvas(cs, 480, 300);
     sx.fillStyle = pal.card;
-    sx.fillRect(0, 0, cs.width, cs.height);
+    sx.fillRect(0, 0, 480, 300);
     const buckets = [['1-8w', 0], ['9-15w', 0], ['16-22w', 0], ['23-30w', 0], ['31+w', 0]];
     for (const s of m.sentences) {
       const n = countWordsFast(s);
@@ -2198,7 +2325,7 @@
       else buckets[4][1]++;
     }
     const maxB = Math.max(1, ...buckets.map(b => b[1]));
-    const histCols = [pal.colors[2], pal.colors[1], '#facc15', pal.colors[3], pal.colors[0]];
+    const histCols = [pal.colors[2], pal.colors[1], pal.colors[0], pal.colors[3], pal.colors[1]];
     buckets.forEach(([lbl, val], i) => {
       const x = 44 + i * 82;
       const bh = (val / maxB) * 190;
@@ -2243,6 +2370,13 @@
       card('Union (Unique All)', Array.from(union.values()), 'bg-blue text-on-blue');
   }
 
+  function formatInlineMd(raw) {
+    return escapeHtml(raw)
+      .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+      .replace(/\*(.+?)\*/g, '<i>$1</i>')
+      .replace(/`([^`]+)`/g, '<code class="px-1 bg-surface-muted rounded">$1</code>');
+  }
+
   function renderUtilMarkdown() {
     const lines = (d('utMdIn').value || '').split('\n');
     let html = '';
@@ -2253,19 +2387,19 @@
         const cells = ln.split('|').slice(1, -1).map(c => c.trim());
         if (cells.every(c => /^[-:]+$/.test(c))) continue;
         if (!inTbl) { html += '<table class="w-full border-collapse my-2 text-xs">'; inTbl = true; }
-        html += `<tr>${cells.map(c => `<td class="border border-line px-2 py-1">${escapeHtml(c)}</td>`).join('')}</tr>`;
+        html += `<tr>${cells.map(c => `<td class="border border-line px-2 py-1">${formatInlineMd(c)}</td>`).join('')}</tr>`;
         continue;
       } else if (inTbl) {
         html += '</table>';
         inTbl = false;
       }
       if (/^---+$/.test(ln)) html += '<hr class="my-3 border-t-2 border-line" />';
-      else if (ln.startsWith('### ')) html += `<h3 class="text-sm font-bold mt-3 mb-1">${escapeHtml(ln.slice(4))}</h3>`;
-      else if (ln.startsWith('## ')) html += `<h2 class="text-base font-bold mt-4 mb-1 border-b border-line-muted">${escapeHtml(ln.slice(3))}</h2>`;
-      else if (ln.startsWith('# ')) html += `<h1 class="text-xl font-bold mb-2">${escapeHtml(ln.slice(2))}</h1>`;
-      else if (/^\[ \]\s+/.test(ln)) html += `<div class="text-xs my-0.5">&#9744; ${escapeHtml(ln.slice(4))}</div>`;
-      else if (ln.startsWith('- ')) html += `<div class="text-xs ml-4 my-0.5">&bull; ${escapeHtml(ln.slice(2)).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')}</div>`;
-      else if (ln) html += `<p class="text-xs my-1 leading-relaxed">${escapeHtml(ln).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>').replace(/`([^`]+)`/g, '<code class="px-1 bg-surface-muted rounded">$1</code>')}</p>`;
+      else if (ln.startsWith('### ')) html += `<h3 class="text-sm font-bold mt-3 mb-1">${formatInlineMd(ln.slice(4))}</h3>`;
+      else if (ln.startsWith('## ')) html += `<h2 class="text-base font-bold mt-4 mb-1 border-b border-line-muted">${formatInlineMd(ln.slice(3))}</h2>`;
+      else if (ln.startsWith('# ')) html += `<h1 class="text-xl font-bold mb-2">${formatInlineMd(ln.slice(2))}</h1>`;
+      else if (/^(?:-\s+)?\[ \]\s+/.test(ln)) html += `<div class="text-xs my-0.5">&#9744; ${formatInlineMd(ln.replace(/^(?:-\s+)?\[ \]\s+/, ''))}</div>`;
+      else if (ln.startsWith('- ')) html += `<div class="text-xs ml-4 my-0.5">&bull; ${formatInlineMd(ln.slice(2))}</div>`;
+      else if (ln) html += `<p class="text-xs my-1 leading-relaxed">${formatInlineMd(ln)}</p>`;
       else html += '<div class="h-2"></div>';
     }
     if (inTbl) html += '</table>';
@@ -2297,7 +2431,10 @@
     urld: (s) => decodeURIComponent(s),
     htme: (s) => escapeHtml(s),
     htmd: (s) => { const ta = document.createElement('textarea'); ta.innerHTML = s; return ta.value; },
-    caesar: (s) => caesarShift(s, parseInt(d('cipShift').value, 10) || 3),
+    caesar: (s) => {
+      const n = parseInt(d('cipShift').value, 10);
+      return caesarShift(s, Number.isNaN(n) ? 3 : n);
+    },
     rot13: (s) => caesarShift(s, 13),
     morseE: (s) => s.toUpperCase().split('').map(c => MORSE_MAP[c] || c).join(' '),
     morseD: (s) => s.trim().split(/\s*\/\s*/).map(w => w.trim().split(/\s+/).map(c => MORSE_REV[c] || c).join('')).join(' '),
@@ -2432,17 +2569,19 @@
     if (prev === 'quick' && next === 'custom') {
       const qIn = d('quickInput').value;
       const qOut = d('quickOutput').value;
-      if (qIn !== d('inputText').value) {
+      if (state.quickInputDirty || qIn !== d('inputText').value) {
         d('inputText').value = qIn;
         state.lastCommittedInput = qIn;
-        if (!d('anInput').value || d('anInput').value === SAMPLES[0].text) {
+        if (!d('anInput').value || d('anInput').value === SAMPLES[0].text || state.quickInputDirty) {
           d('anInput').value = qIn;
           state.dirtyTabs.add('analyze');
         }
-        if (!d('eltInput').value || d('eltInput').value === SAMPLES[0].text) {
+        if (!d('eltInput').value || d('eltInput').value === SAMPLES[0].text || state.quickInputDirty) {
           d('eltInput').value = qIn;
           state.dirtyTabs.add('elt');
         }
+        state.dirtyTabs.add('utils');
+        state.quickInputDirty = false;
       }
       if (qOut) {
         d('outputText').value = qOut;
@@ -2712,7 +2851,11 @@
   }
 
   function saveSnippets() {
-    try { localStorage.setItem(SNIPPETS_KEY, JSON.stringify(state.snippets.slice(0, 50))); } catch (_) {}
+    if (state.snippets.length > 50) {
+      state.snippets = state.snippets.slice(0, 50);
+      toast('Snippet Vault holds up to 50 items — oldest entry trimmed.', 'warning');
+    }
+    try { localStorage.setItem(SNIPPETS_KEY, JSON.stringify(state.snippets)); } catch (_) {}
   }
 
   function loadSnippets() {
@@ -2909,6 +3052,14 @@
     window.addEventListener('dragover', (e) => {
       if (e.dataTransfer?.types?.includes('Files')) e.preventDefault();
     });
+    window.addEventListener('dragend', () => {
+      dragDepth = 0;
+      d('globalDropOverlay').classList.remove('show');
+    });
+    d('globalDropOverlay').addEventListener('click', () => {
+      dragDepth = 0;
+      d('globalDropOverlay').classList.remove('show');
+    });
     window.addEventListener('drop', async (e) => {
       dragDepth = 0;
       d('globalDropOverlay').classList.remove('show');
@@ -2919,14 +3070,22 @@
       const txts = files.filter(f => !f.type.startsWith('image/'));
       if (imgs.length) {
         state.ocrSeeded = true;
+        let loaded = 0;
         for (let i = 0; i < imgs.length; i++) {
-          const url = await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(imgs[i]); });
-          await addOcrImage(url, imgs[i].name, i === 0);
+          try {
+            const url = await readFileAsDataUrl(imgs[i]);
+            await addOcrImage(url, imgs[i].name, loaded === 0);
+            loaded++;
+          } catch (_) {
+            toast(`Skipped ${imgs[i].name}: unreadable image`, 'warning');
+          }
         }
-        state.activeTab = 'ocr';
-        setAppMode('custom');
-        switchTab('ocr');
-        toast(`Queued ${imgs.length} image(s) for OCR!`, 'success');
+        if (loaded) {
+          state.activeTab = 'ocr';
+          setAppMode('custom');
+          switchTab('ocr');
+          toast(`Queued ${loaded} image(s) for OCR!`, 'success');
+        }
       } else if (txts.length) {
         const t = await txts[0].text();
         setSourceText(t, true, true);
@@ -2938,19 +3097,27 @@
       }
     });
 
-    // Global Paste image into OCR
+    // Global Paste image into OCR (do not hijack rich-text pastes containing text/plain inside inputs)
     window.addEventListener('paste', async (e) => {
+      const tag = document.activeElement?.tagName;
+      const inField = tag === 'TEXTAREA' || tag === 'INPUT';
+      const types = Array.from(e.clipboardData?.types || []);
+      if (inField && types.includes('text/plain')) return;
       const it = Array.from(e.clipboardData?.items || []).find(x => x.type.startsWith('image/'));
       if (!it) return;
       const f = it.getAsFile();
       if (!f) return;
       state.ocrSeeded = true;
-      const u = await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); });
-      await addOcrImage(u, 'clipboard-image.png', true);
-      state.activeTab = 'ocr';
-      setAppMode('custom');
-      switchTab('ocr');
-      toast('Screenshot pasted into OCR!', 'success');
+      try {
+        const u = await readFileAsDataUrl(f);
+        await addOcrImage(u, 'clipboard-image.png', true);
+        state.activeTab = 'ocr';
+        setAppMode('custom');
+        switchTab('ocr');
+        toast('Screenshot pasted into OCR!', 'success');
+      } catch (_) {
+        toast('Could not read pasted image.', 'error');
+      }
     });
 
     // Global keyboard shortcuts
@@ -2978,8 +3145,13 @@
     d('quickRunBtn').addEventListener('click', runQuickAction);
     d('quickInput').addEventListener('input', () => {
       const val = d('quickInput').value;
-      if (Math.abs(val.length - state.lastCommittedInput.length) > 12) recordHistory(state.lastCommittedInput);
+      if (Math.abs(val.length - state.lastCommittedInput.length) > 12) {
+        recordHistory(state.lastCommittedInput);
+        state.lastCommittedInput = val;
+      }
+      state.quickInputDirty = true;
       d('inputText').value = val;
+      state.dirtyTabs.add('utils');
       debUpdateStats();
       scheduleSave();
     });
@@ -3073,8 +3245,14 @@
       }
     });
     d('btnOcrCam').addEventListener('click', async () => {
+      const myToken = ++state.camOpenToken;
       try {
-        state.camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        if (myToken !== state.camOpenToken) {
+          stream.getTracks().forEach(t => t.stop());
+          return;
+        }
+        state.camStream = stream;
         d('camVideo').srcObject = state.camStream;
         d('camModal').classList.add('open');
       } catch (_) {
@@ -3163,36 +3341,55 @@
       window.addEventListener('pointerup', up);
     });
     d('btnRunOcr').addEventListener('click', async () => {
+      if (state.ocrBusy) return;
       const it = activeOcrItem();
       if (!it) { toast('Add an image first.', 'warning'); return; }
+      state.ocrBusy = true;
       d('btnRunOcr').disabled = true;
-      const res = await recognizeSingleOcr(it);
-      d('btnRunOcr').disabled = false;
-      d('ocrProgressWrap').classList.add('hidden');
-      if (res) {
-        d('ocrOutput').value = res.text;
-        updateOcrConfView(res);
-        renderOcrQueue();
-        updateHeaderStats();
-        playSfx('success');
-        toast(`OCR finished (${Math.round(res.confidence)}% avg confidence)!`, 'success');
+      d('btnRunOcrBatch').disabled = true;
+      try {
+        const res = await recognizeSingleOcr(it);
+        if (res) {
+          if (res.id === state.ocrActiveId) {
+            d('ocrOutput').value = res.text;
+            updateOcrConfView(res);
+          }
+          renderOcrQueue();
+          updateHeaderStats();
+          playSfx('success');
+          toast(`OCR finished (${Math.round(res.confidence)}% avg confidence)!`, 'success');
+        }
+      } finally {
+        state.ocrBusy = false;
+        d('btnRunOcr').disabled = false;
+        d('btnRunOcrBatch').disabled = false;
+        d('ocrProgressWrap').classList.add('hidden');
       }
     });
     d('btnRunOcrBatch').addEventListener('click', async () => {
+      if (state.ocrBusy) return;
       if (!state.ocrItems.length) { toast('Queue is empty.', 'warning'); return; }
+      state.ocrBusy = true;
+      d('btnRunOcr').disabled = true;
       d('btnRunOcrBatch').disabled = true;
       const parts = [];
-      for (const it of state.ocrItems) {
-        const res = await recognizeSingleOcr(it);
-        if (res) parts.push(`--- ${it.name} (${Math.round(res.confidence)}%) ---\n${res.text}`);
+      try {
+        for (const it of state.ocrItems) {
+          const res = await recognizeSingleOcr(it);
+          if (res) parts.push(`--- ${it.name} (${Math.round(res.confidence)}%) ---\n${res.text}`);
+        }
+        d('ocrOutput').value = parts.join('\n\n');
+        updateOcrConfView(activeOcrItem());
+        renderOcrQueue();
+        updateHeaderStats();
+        playSfx('success');
+        toast(`Batch OCR complete (${parts.length} images)!`, 'success');
+      } finally {
+        state.ocrBusy = false;
+        d('btnRunOcr').disabled = false;
+        d('btnRunOcrBatch').disabled = false;
+        d('ocrProgressWrap').classList.add('hidden');
       }
-      d('btnRunOcrBatch').disabled = false;
-      d('ocrProgressWrap').classList.add('hidden');
-      d('ocrOutput').value = parts.join('\n\n');
-      renderOcrQueue();
-      updateHeaderStats();
-      playSfx('success');
-      toast(`Batch OCR complete (${parts.length} images)!`, 'success');
     });
     $$('.ocr-view-btn').forEach(b => b.addEventListener('click', () => {
       state.ocrView = b.dataset.oview;
@@ -3222,7 +3419,11 @@
     d('ocrSendSpeech').addEventListener('click', () => pushOcr('speech', 'spInput'));
 
     // Workspace 2: Analyzer
-    ['anInput', 'anWpm'].forEach(id => d(id).addEventListener('input', () => { debRenderAnalyzer(); scheduleSave(); }));
+    ['anInput', 'anWpm'].forEach(id => d(id).addEventListener('input', () => {
+      if (id === 'anInput') state.dirtyTabs.add('utils');
+      debRenderAnalyzer();
+      scheduleSave();
+    }));
     ['anHeatMode', 'anHideStop'].forEach(id => d(id).addEventListener('change', () => { renderAnalyzer(); scheduleSave(); }));
     d('anVocabTable').addEventListener('click', (e) => {
       const b = e.target.closest('[data-wclick]');
@@ -3286,12 +3487,18 @@
     // Workspace 4: Clean, Format & Case (delegated sub-tabs & tool buttons)
     $$('[data-ctab]').forEach(b => b.addEventListener('click', () => { switchCleanSubtab(b.dataset.ctab); playSfx('click'); }));
     ['splitMode', 'joinMode'].forEach(id => d(id).addEventListener('change', onFormatterOptionChange));
-    ['customSplitInput', 'customJoinInput', 'itemPrefix', 'itemSuffix', 'frFind', 'frReplace'].forEach(id => d(id).addEventListener('input', scheduleSave));
+    ['customSplitInput', 'customJoinInput', 'itemPrefix', 'itemSuffix', 'frFind', 'frReplace'].forEach(id => d(id).addEventListener('input', () => {
+      if (id === 'frFind' || id === 'frReplace') d('frStatus').textContent = '';
+      scheduleSave();
+    }));
     ['trimItems', 'dedupeCaseInsensitive', 'bulletOpt', 'numOpt', 'frRegex', 'frCase'].forEach(id => d(id).addEventListener('change', scheduleSave));
 
     d('inputText').addEventListener('input', () => {
       const val = d('inputText').value;
-      if (Math.abs(val.length - state.lastCommittedInput.length) > 12) recordHistory(state.lastCommittedInput);
+      if (Math.abs(val.length - state.lastCommittedInput.length) > 12) {
+        recordHistory(state.lastCommittedInput);
+        state.lastCommittedInput = val;
+      }
       d('quickInput').value = val;
       debUpdateStats();
       state.dirtyTabs.add('utils');
@@ -3364,10 +3571,11 @@
       const rep = d('frReplace').value;
       const flags = 'g' + (d('frCase').checked ? '' : 'i');
       try {
-        const re = d('frRegex').checked ? new RegExp(find, flags) : new RegExp(escapeRegExp(find), flags);
+        const useRegex = d('frRegex').checked;
+        const re = useRegex ? new RegExp(find, flags) : new RegExp(escapeRegExp(find), flags);
         const src = d('inputText').value;
         const count = (src.match(re) || []).length;
-        setOutput(src.replace(re, rep), count ? `Replaced ${count}` : '0 Matches');
+        setOutput(src.replace(re, useRegex ? rep : () => rep), count ? `Replaced ${count}` : '0 Matches');
         d('frStatus').textContent = `${count} replaced`;
         playSfx('success');
       } catch (_) {
@@ -3436,8 +3644,8 @@
       const ctx = out.getContext('2d');
       ctx.fillStyle = pal.canvas;
       ctx.fillRect(0, 0, 1000, 340);
-      ctx.drawImage(d('chartWordsCanvas'), 14, 20);
-      ctx.drawImage(d('chartSentsCanvas'), 506, 20);
+      ctx.drawImage(d('chartWordsCanvas'), 14, 20, 480, 300);
+      ctx.drawImage(d('chartSentsCanvas'), 506, 20, 480, 300);
       out.toBlob(b => { if (b) downloadBlob(b, 'klasskit-text-charts.png'); });
     });
     d('btnSetRun').addEventListener('click', runListCompare);
@@ -3449,7 +3657,12 @@
     d('utMdIn').addEventListener('input', debRenderMd);
     d('btnMdCopyHtml').addEventListener('click', () => copyText(d('utMdOut').innerHTML, 'Copied HTML!'));
     d('btnMdStrip').addEventListener('click', () => {
-      const plain = d('utMdIn').value.replace(/[#*`_\[\]]/g, '').replace(/^-\s+/gm, '');
+      const plain = d('utMdIn').value
+        .replace(/^\s{0,3}#{1,6}\s+/gm, '')
+        .replace(/(\*\*|__|\*|~~|`)/g, '')
+        .replace(/\b_([^_\n]+)_\b/g, '$1')
+        .replace(/^\s*-\s+\[[ xX]\]\s+/gm, '')
+        .replace(/^-\s+/gm, '');
       copyText(plain, 'Copied plain text!');
     });
     d('util-encode').addEventListener('click', (e) => {

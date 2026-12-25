@@ -1,12 +1,73 @@
 let quill;
 let dataBase;
 
-const COURSE_LIST = [
-  "Early Years",
-  "Primary",
-  "Pre-Teens",
-  "Teens",
-];
+const MODE_KEY = "kk_lesson-parser_mode";
+let appMode = "quick";
+let overviewDirty = true;
+let cachedOverviewSections = { lang: [], gram: [] };
+let metaPersistTimer = null;
+let filterTimer = null;
+const extractFieldRegexCache = new Map();
+
+function refreshIcons(root) {
+  if (!window.lucide || typeof window.lucide.createIcons !== "function") return;
+  try {
+    if (root && root !== document) {
+      if (!root.querySelector("[data-lucide]")) return;
+      lucide.createIcons({ root });
+    } else {
+      lucide.createIcons();
+    }
+  } catch (_) {
+    try { lucide.createIcons(); } catch (__) {}
+  }
+}
+
+function setLucideIcon(wrapId, iconName, cls) {
+  const wrap = document.getElementById(wrapId);
+  if (!wrap) return;
+  wrap.innerHTML = `<i data-lucide="${iconName}" class="${cls}"></i>`;
+  refreshIcons(wrap);
+}
+
+function copyText(text, successMsg = "Copied!") {
+  if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
+    showToast("Clipboard unavailable in this browser", "warn");
+    return;
+  }
+  navigator.clipboard.writeText(text).then(
+    () => showToast(successMsg),
+    () => showToast("Could not copy to clipboard", "error"),
+  );
+}
+
+function sanitizeQuillHtml(rawHtml) {
+  try {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(String(rawHtml || ""), "text/html");
+    const allowed = new Set(["P", "BR", "STRONG", "B", "EM", "I", "U", "S", "OL", "UL", "LI", "DIV", "SPAN", "H1", "H2", "H3", "H4"]);
+    const cleanNode = (node) => {
+      if (node.nodeType === Node.TEXT_NODE) return document.createTextNode(node.textContent || "");
+      if (node.nodeType !== Node.ELEMENT_NODE) return document.createDocumentFragment();
+      const tag = node.tagName.toUpperCase();
+      if (tag === "SCRIPT" || tag === "STYLE" || tag === "IFRAME" || tag === "OBJECT" || tag === "EMBED") {
+        return document.createDocumentFragment();
+      }
+      const target = allowed.has(tag) ? document.createElement(tag.toLowerCase()) : document.createDocumentFragment();
+      for (const child of Array.from(node.childNodes)) {
+        target.appendChild(cleanNode(child));
+      }
+      return target;
+    };
+    const out = document.createElement("div");
+    for (const child of Array.from(doc.body.childNodes)) {
+      out.appendChild(cleanNode(child));
+    }
+    return out.innerHTML;
+  } catch (_) {
+    return escapeHtml(rawHtml);
+  }
+}
 
 const CANONICAL_STAGE_BY_LOWER = {
   "early years": "Early Years",
@@ -89,42 +150,6 @@ function normalizeModule(m) {
   };
 }
 
-function serializeCloudResult(result) {
-  const r = result && typeof result === "object" ? result : {};
-  return {
-    v: 2,
-    course: normalizeCourseName(r.course),
-    lessonAims: String(r.lessonAims || ""),
-    overview: normalizeOverview(r.overview),
-    items: (Array.isArray(r.modules) ? r.modules : []).map(normalizeModule),
-  };
-}
-
-function deserializeCloudResult(rawModules) {
-  if (Array.isArray(rawModules)) {
-    return {
-      course: "",
-      lessonAims: "",
-      overview: emptyOverview(),
-      modules: rawModules.map(normalizeModule),
-    };
-  }
-  if (rawModules && typeof rawModules === "object" && Array.isArray(rawModules.items)) {
-    return {
-      course: normalizeCourseName(rawModules.course),
-      lessonAims: String(rawModules.lessonAims || ""),
-      overview: normalizeOverview(rawModules.overview),
-      modules: rawModules.items.map(normalizeModule),
-    };
-  }
-  return {
-    course: "",
-    lessonAims: "",
-    overview: emptyOverview(),
-    modules: [],
-  };
-}
-
 function deserializeModuleRow(row) {
   const src = row && typeof row === "object" ? row : {};
   return normalizeModule({
@@ -194,10 +219,47 @@ let uiPrefs = {
   focusMode: false,
   metaCollapsed: false,
 };
-let activeLibraryCourseFilter = "";
 let allOutcomesExpanded = false;
 let setsLib = null;
 let isHydrating = false;
+
+function setAppMode(mode, persist = true) {
+  const next = mode === "custom" ? "custom" : "quick";
+  appMode = next;
+  const isQuick = next === "quick";
+  if (document.body) document.body.dataset.lpMode = next;
+  const qBtn = document.getElementById("btn-mode-quick");
+  const cBtn = document.getElementById("btn-mode-custom");
+  if (qBtn) {
+    qBtn.classList.toggle("is-active", isQuick);
+    qBtn.setAttribute("aria-selected", String(isQuick));
+  }
+  if (cBtn) {
+    cBtn.classList.toggle("is-active", !isQuick);
+    cBtn.setAttribute("aria-selected", String(!isQuick));
+  }
+  // Ensure Quick mode always shows input sidebar (Focus mode is a Custom-only classroom toggle)
+  if (isQuick) {
+    const sidebar = document.getElementById("input-sidebar");
+    const stage = document.getElementById("results-stage");
+    if (sidebar) sidebar.classList.remove("hidden");
+    if (stage) {
+      stage.classList.add("lg:col-span-8");
+      stage.classList.remove("lg:col-span-12");
+    }
+    const searchInput = document.getElementById("module-search-input");
+    if (searchInput && searchInput.value) {
+      searchInput.value = "";
+      filterModules();
+    }
+  } else {
+    applyFocusModeState();
+    applyCardLayoutClass();
+  }
+  if (persist) {
+    try { localStorage.setItem(MODE_KEY, next); } catch (_) {}
+  }
+}
 
 function isValidPgIntId(val) {
   const num = Number(val);
@@ -263,13 +325,28 @@ async function bootLessonParser() {
       "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
   }
   loadUiPrefs();
+  let savedMode = "quick";
+  try {
+    if (localStorage.getItem(MODE_KEY) === "custom") savedMode = "custom";
+  } catch (_) {}
+  setAppMode(savedMode, false);
   initQuill();
   setupPdfDropzone();
   setupKeyboardShortcuts();
   applyUiPrefs();
-  await initDB();
-  await initializeData();
-  if (window.lucide) lucide.createIcons();
+  try {
+    await initDB();
+  } catch (err) {
+    console.warn("[LessonParser] IndexedDB unavailable, using session-only storage:", err);
+    showToast("Local browser storage unavailable — raw PDF text won't persist", "warn");
+  }
+  try {
+    await initializeData();
+  } catch (err) {
+    console.warn("[LessonParser] Initialization error:", err);
+    updateUIFromState();
+  }
+  refreshIcons();
 }
 
 if (typeof window !== "undefined") {
@@ -281,18 +358,7 @@ if (typeof window !== "undefined") {
 }
 
 function setupKeyboardShortcuts() {
-  document.addEventListener("keydown", (e) => {
-    if (document.querySelector(".kk-sets-drawer-overlay.open, .kk-sets-modal-overlay.open, .kk-sets-confirm-overlay.open")) return;
-    if (e.key !== "Escape") return;
-    const confirmModal = document.getElementById("confirm-modal");
-    if (confirmModal && !confirmModal.classList.contains("hidden")) {
-      document.getElementById("confirm-cancel")?.click();
-    }
-  });
-}
-
-function updateSyncStatus(state, labelText) {
-  // Handled by KlassKitSets bar
+  // Handled by KlassKitSets / KlassKitModalToast
 }
 
 function getAllLocalSets() {
@@ -373,14 +439,19 @@ function persistSessionLocalSnapshot(lastSavedOverride = null) {
     modules: appState.current.modules,
   };
 
-  localStorage.setItem(
-    "lp_session",
-    JSON.stringify({
-      activeId: appState.activeId,
-      lastSaved: lastSavedOverride ?? Date.now(),
-      data: snapshot,
-    }),
-  );
+  try {
+    localStorage.setItem(
+      "lp_session",
+      JSON.stringify({
+        activeId: appState.activeId,
+        lastSaved: lastSavedOverride ?? Date.now(),
+        data: snapshot,
+      }),
+    );
+  } catch (err) {
+    console.warn("[LessonParser] Could not persist session snapshot:", err);
+    showToast("Browser storage is full — unable to save local snapshot", "warn");
+  }
 }
 
 function buildLessonWorkspaceSnapshot(extra = {}) {
@@ -762,10 +833,11 @@ async function initializeData() {
 
         return { sets: filteredSets, workspace: cloudWorkspace, meta: cloudMeta };
       },
-      saveSet: async (record, prevId) => {
+      saveSet: async (record, prevId, opts = {}) => {
+        const isDuplicate = Boolean(opts && opts.isDuplicate);
         const numericId = await allocateLocalIntId(isValidPgIntId(prevId) ? Number(prevId) : record?.id);
         const existingLocal = await getLocalSet(numericId);
-        const isCurrentActive = appState.activeId === numericId || prevId === null;
+        const isCurrentActive = !isDuplicate && (appState.activeId === numericId || prevId === null);
         const rawTextToStore = isCurrentActive
           ? (appState.current.rawText || existingLocal?.rawText || "")
           : (existingLocal?.rawText || "");
@@ -786,7 +858,7 @@ async function initializeData() {
           _hydrated: true,
         };
         await putLocalSet(idbEntry);
-        appState.activeId = numericId;
+        if (isCurrentActive) appState.activeId = numericId;
 
         const user = await getAuthenticatedCloudUser();
         if (user && typeof db !== "undefined") {
@@ -800,11 +872,11 @@ async function initializeData() {
             p_modules: idbEntry.modules,
             p_last_used: new Date().toISOString(),
             p_usage_count: idbEntry.usageCount,
-            p_active_set_id: numericId,
-            p_update_session_pointer: true,
+            p_active_set_id: isCurrentActive ? numericId : appState.activeId,
+            p_update_session_pointer: isCurrentActive,
           });
           if (error) throw error;
-          _pendingModulesDirty = false;
+          if (isCurrentActive) _pendingModulesDirty = false;
         }
         return numericId;
       },
@@ -950,14 +1022,20 @@ function updateUIFromState() {
     if (!val) {
       quill.setText("");
     } else if (val.trim().startsWith("<")) {
-      quill.root.innerHTML = val;
+      quill.root.innerHTML = sanitizeQuillHtml(val);
     } else {
       quill.setText(val);
     }
   }
 
   renderModules(data.modules || []);
-  renderOverview(data.modules || []);
+  const ovView = document.getElementById("view-overview");
+  if (ovView && !ovView.classList.contains("hidden")) {
+    renderOverview(data.modules || []);
+    overviewDirty = false;
+  } else {
+    overviewDirty = true;
+  }
 }
 
 function updateCourseBadge(course) {
@@ -973,7 +1051,7 @@ function updateCourseBadge(course) {
     "Early Years": "bg-orange text-on-orange",
     "Primary": "bg-pink text-on-pink",
     "Pre-Teens": "bg-green text-on-green",
-    "Teens": "bg-purple text-white",
+    "Teens": "bg-blue text-on-blue",
   };
   badge.className = `px-3 py-1 font-heading font-bold text-xs uppercase border-2 border-line rounded-xl shadow-hard-sm rotate-2 ${colorMap[stage] || "bg-surface-muted text-ink"}`;
   badge.innerText = stage;
@@ -1023,43 +1101,6 @@ async function initDB() {
 }
 
 // ── Persistence & Cloud Sync (Result-Only, NO raw_text on cloud) ─────────────
-function buildCloudPayloadRows(userId, library, activeId, current) {
-  const rows = (library || [])
-    .filter((set) => set && set.id && set.id !== 0)
-    .map((set) => ({
-      user_id: userId,
-      local_id: set.id,
-      name: set.name || "Untitled Lesson",
-      unit_aims: set.unitAims || "",
-      modules: serializeCloudResult({
-        course: set.course || "",
-        lessonAims: set.lessonAims || "",
-        overview: set.overview,
-        modules: set.modules || [],
-      }),
-      last_used: new Date(set.lastUsed || Date.now()).toISOString(),
-      usage_count: set.usageCount || 1,
-    }));
-
-  rows.push({
-    user_id: userId,
-    local_id: 0,
-    name: current.title || "Session",
-    unit_aims: current.aims || "",
-    modules: serializeCloudResult({
-      course: current.course || "",
-      lessonAims: current.lessonAims || "",
-      overview: current.overview,
-      modules: current.modules || [],
-    }),
-    last_used: new Date().toISOString(),
-    usage_count: 1,
-    active_set_id: activeId || null,
-  });
-
-  return rows;
-}
-
 let _pendingModulesDirty = false;
 
 function updateSessionPersistence(options = {}) {
@@ -1077,7 +1118,7 @@ function updateSessionPersistence(options = {}) {
     aims: aimsEl ? aimsEl.value : appState.current.aims,
     lessonAims: lessonAimsEl ? lessonAimsEl.value : appState.current.lessonAims,
     overview: normalizeOverview(appState.current.overview),
-    rawText: quill ? quill.getText() : (appState.current.rawText || ""),
+    rawText: appState.current.rawText || "",
     modules: appState.current.modules || [],
   };
 
@@ -1117,12 +1158,13 @@ async function clearData() {
         "trash-2",
         "pink"
       )
-    : await showConfirmModal(
-        "Clear Everything?",
-        "This will wipe your current session and reset the editor.",
-        "Clear",
-        "trash-2"
-      );
+    : (window.KlassKitModalToast && typeof window.KlassKitModalToast.confirm === "function"
+        ? await window.KlassKitModalToast.confirm(
+            "Clear Everything?",
+            "This will wipe your current session and reset the editor.",
+            { variant: "danger", confirmText: "Clear", icon: "trash-2" }
+          )
+        : window.confirm("This will wipe your current session and reset the editor."));
   if (!ok) return;
 
   await createBlankLessonWorkspace();
@@ -1133,26 +1175,12 @@ async function clearData() {
   showToast("Session cleared");
 }
 
-// ── Toast ─────────────────────────────────────────────────────────────────────
+// ── Toast (delegated to shared KlassKitModalToast) ────────────────────────────
 function showToast(msg, type = "success") {
-  const c = document.getElementById("toast-container");
-  if (!c) return;
-  const iconMap = {
-    success: { name: "check-circle", color: "#00d063", cls: "" },
-    warn: { name: "alert-triangle", color: "#ff7e33", cls: "toast-warn" },
-    error: { name: "x-circle", color: "#ff4785", cls: "toast-error" },
-  };
-  const cfg = iconMap[type] || iconMap.success;
-  const t = document.createElement("div");
-  t.className = `toast ${cfg.cls}`;
-  t.innerHTML = `<i data-lucide="${cfg.name}" class="w-5 h-5 stroke-[2.5] shrink-0" style="color:${cfg.color};"></i><span>${escapeHtml(msg)}</span>`;
-  c.appendChild(t);
-  if (window.lucide) lucide.createIcons();
-  setTimeout(() => {
-    t.style.opacity = "0";
-    t.style.transform = "translateY(-16px)";
-    setTimeout(() => t.remove(), 350);
-  }, 2800);
+  const mapped = type === "warn" ? "warning" : type;
+  if (window.KlassKitModalToast && typeof window.KlassKitModalToast.toast === "function") {
+    window.KlassKitModalToast.toast(msg, mapped);
+  }
 }
 
 // ── Tabs & Workspace Controls ─────────────────────────────────────────────────
@@ -1195,9 +1223,18 @@ function switchTab(tab) {
   const isOverview = tab === "overview";
   if (overviewView) overviewView.classList.toggle("hidden", !isOverview);
   if (modulesView) modulesView.classList.toggle("hidden", isOverview);
-  if (searchWrap) searchWrap.classList.toggle("opacity-40", isOverview);
+  if (searchWrap) {
+    searchWrap.classList.toggle("opacity-40", isOverview);
+    searchWrap.classList.toggle("pointer-events-none", isOverview);
+  }
+  const searchInput = document.getElementById("module-search-input");
+  if (searchInput) searchInput.disabled = isOverview;
   if (layoutBtn) layoutBtn.classList.toggle("hidden", isOverview);
   if (willBtn) willBtn.classList.toggle("hidden", isOverview);
+  if (isOverview && overviewDirty) {
+    renderOverview(appState.current.modules || []);
+    overviewDirty = false;
+  }
 }
 
 function switchInputMode(mode, focusEditor = false, persist = true) {
@@ -1276,7 +1313,6 @@ function toggleMetadataCard() {
 
 function applyCardLayoutClass() {
   const container = document.getElementById("modules-container");
-  const icon = document.getElementById("layout-toggle-icon");
   const label = document.getElementById("layout-toggle-label");
   const isList = uiPrefs.cardLayout === "list";
 
@@ -1285,9 +1321,8 @@ function applyCardLayoutClass() {
       ? "flex flex-col gap-5"
       : "grid grid-cols-1 xl:grid-cols-2 gap-5 items-start";
   }
-  if (icon) icon.setAttribute("data-lucide", isList ? "layout-grid" : "rows-3");
+  setLucideIcon("layout-toggle-icon-wrap", isList ? "layout-grid" : "rows-3", "w-4 h-4 text-orange");
   if (label) label.innerText = isList ? "Grid" : "List";
-  if (window.lucide) lucide.createIcons();
 }
 
 function toggleCardLayout() {
@@ -1299,18 +1334,16 @@ function toggleCardLayout() {
 function applyFocusModeState() {
   const sidebar = document.getElementById("input-sidebar");
   const stage = document.getElementById("results-stage");
-  const icon = document.getElementById("focus-mode-icon");
   const label = document.getElementById("focus-mode-label");
-  const isFocus = uiPrefs.focusMode;
+  const isFocus = appMode === "custom" && uiPrefs.focusMode;
 
   if (sidebar) sidebar.classList.toggle("hidden", isFocus);
   if (stage) {
     stage.classList.toggle("lg:col-span-8", !isFocus);
     stage.classList.toggle("lg:col-span-12", isFocus);
   }
-  if (icon) icon.setAttribute("data-lucide", isFocus ? "panel-left-open" : "panel-left-close");
+  setLucideIcon("focus-mode-icon-wrap", isFocus ? "panel-left-open" : "panel-left-close", "w-4 h-4 text-blue");
   if (label) label.innerText = isFocus ? "Show Input" : "Focus";
-  if (window.lucide) lucide.createIcons();
 }
 
 function toggleFocusMode() {
@@ -1328,6 +1361,14 @@ function toggleAllWill() {
     el.classList.toggle("hidden", !allOutcomesExpanded);
     if (chev) chev.style.transform = allOutcomesExpanded ? "rotate(180deg)" : "rotate(0deg)";
   });
+}
+
+function scheduleFilterModules() {
+  if (filterTimer) clearTimeout(filterTimer);
+  filterTimer = setTimeout(() => {
+    filterTimer = null;
+    filterModules();
+  }, 100);
 }
 
 function filterModules() {
@@ -1374,7 +1415,7 @@ function filterModules() {
         </button>
       </div>`,
     );
-    if (window.lucide) lucide.createIcons();
+    refreshIcons(container.querySelector("#filter-empty-state") || container);
   }
 }
 
@@ -1384,7 +1425,7 @@ function clearModuleFilter() {
   filterModules();
 }
 
-async function updateUnitMetadata() {
+function updateUnitMetadata() {
   const titleInput = document.getElementById("unit-title-input");
   const courseSelect = document.getElementById("unit-course-select");
   const docTitle = document.getElementById("doc-title");
@@ -1405,8 +1446,17 @@ async function updateUnitMetadata() {
       lessonAimsGroup.classList.toggle("flex", show);
     }
   }
-  updateSessionPersistence({ modulesDirty: false });
-  renderOverview(appState.current.modules || []);
+  overviewDirty = true;
+  if (metaPersistTimer) clearTimeout(metaPersistTimer);
+  metaPersistTimer = setTimeout(() => {
+    metaPersistTimer = null;
+    updateSessionPersistence({ modulesDirty: false });
+    const ovView = document.getElementById("view-overview");
+    if (ovView && !ovView.classList.contains("hidden")) {
+      renderOverview(appState.current.modules || []);
+      overviewDirty = false;
+    }
+  }, 280);
 }
 
 // ── Direct PDF Upload & Extraction (PDF.js) ───────────────────────────────────
@@ -1569,169 +1619,184 @@ function isRunningHeaderOrFooter(text, y, pageHeight) {
   return false;
 }
 
+function isTwoColBreakLine(text) {
+  const t = String(text || "").trim();
+  return (
+    /\(\s*\d+\s*min\.?\s*\)\s*$/i.test(t) ||
+    /\(\s*\d+\s+minutes?\s*\)\s*$/i.test(t) ||
+    BODY_SECTION_RE.test(t) ||
+    /^(?:Activity Procedure|Expected outcome:|Project Summary|Setting the Context|Greeting the Class|Open (?:the )?(?:Unit )?Presentation)/i.test(t)
+  );
+}
+
+function isTwoColSubHeading(cand, leftList, rightList) {
+  const getTxt = (item) => (typeof item === "string" ? item : item.text).trim();
+  const hasInThisSectionBullet =
+    leftList.some((r) => /^In\s+this\s+section\b/i.test(getTxt(r))) &&
+    leftList.some((r) => /[.?!]['"”’)]?$/.test(getTxt(r)));
+  const hasRightHeaderContent =
+    rightList.some((r) => /^(?:Materials|Preparations?):/i.test(getTxt(r))) &&
+    rightList.length >= 2;
+  return (
+    hasInThisSectionBullet &&
+    hasRightHeaderContent &&
+    cand.length >= 3 &&
+    cand.length <= 65 &&
+    /^[A-Z]/.test(cand) &&
+    !cand.includes(":") &&
+    !/[.?!]$/.test(cand) &&
+    !/^(?:None|Flashcards)$/i.test(cand)
+  );
+}
+
 async function extractTextFromPdf(file, onProgress) {
   const buf = await file.arrayBuffer();
   const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
   const allOutLines = [];
   const allOutBold = [];
+  let pageCount = 0;
 
-  for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
-    if (onProgress) onProgress(pageNum, pdf.numPages);
-    const page = await pdf.getPage(pageNum);
-    const viewport = page.getViewport({ scale: 1.0 });
-    const pageWidth = viewport.width || 595;
-    const pageHeight = viewport.height || 842;
-    const content = await page.getTextContent();
-    const styles = content.styles || {};
+  try {
+    pageCount = pdf.numPages;
+    for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+      if (onProgress) onProgress(pageNum, pdf.numPages);
+      const page = await pdf.getPage(pageNum);
+      const viewport = page.getViewport({ scale: 1.0 });
+      const pageWidth = viewport.width || 595;
+      const pageHeight = viewport.height || 842;
+      const content = await page.getTextContent();
+      page.cleanup?.();
+      const styles = content.styles || {};
 
-    const rawItems = [];
-    for (const it of content.items) {
-      if (!it.str || !it.str.length) continue;
-      const tr = it.transform || [1, 0, 0, 1, 0, 0];
-      rawItems.push({
-        str: it.str,
-        x: tr[4],
-        y: tr[5],
-        w: it.width || 0,
-        bold: isBoldPdfFont(it.fontName, styles),
-      });
-    }
-
-    // Group items into visual horizontal rows (Y descending, X ascending)
-    rawItems.sort((a, b) => b.y - a.y || a.x - b.x);
-    const rows = [];
-    for (const item of rawItems) {
-      let placed = false;
-      for (let i = rows.length - 1; i >= Math.max(0, rows.length - 5); i--) {
-        if (Math.abs(rows[i].y - item.y) <= 3.5) {
-          rows[i].items.push(item);
-          placed = true;
-          break;
-        }
-      }
-      if (!placed) {
-        rows.push({ y: item.y, items: [item] });
-      }
-    }
-
-    // Reorder 2-column metadata blocks (Left column before Right column)
-    const midX = pageWidth * 0.48;
-    let inTwoCol = false;
-    let leftRows = [];
-    let rightRows = [];
-
-    const flushTwoCol = () => {
-      if (!leftRows.length && !rightRows.length) return;
-      leftRows.forEach((r) => {
-        allOutLines.push(r.text);
-        allOutBold.push(r.bold);
-      });
-      rightRows.forEach((r) => {
-        allOutLines.push(r.text);
-        allOutBold.push(r.bold);
-      });
-      leftRows = [];
-      rightRows = [];
-      inTwoCol = false;
-    };
-
-    for (const row of rows) {
-      const fullJoined = joinPdfRowItems(row.items);
-      if (isRunningHeaderOrFooter(fullJoined.text, row.y, pageHeight)) continue;
-
-      const sortedItems = [...row.items].sort((a, b) => a.x - b.x);
-      const fullMaxX = sortedItems.length
-        ? Math.max(...sortedItems.map((it) => it.x + (it.w || it.str.length * 4)))
-        : 0;
-      const leftItems = sortedItems.filter((it) => it.x < midX - 6);
-      const rightItems = sortedItems.filter((it) => it.x >= midX - 6);
-
-      const leftMaxX = leftItems.length
-        ? Math.max(...leftItems.map((it) => it.x + (it.w || it.str.length * 4)))
-        : 0;
-      const rightMinX = rightItems.length ? Math.min(...rightItems.map((it) => it.x)) : pageWidth;
-      const colGap = rightMinX - leftMaxX;
-
-      const hasTwoColSplit =
-        leftItems.length > 0 &&
-        rightItems.length > 0 &&
-        sortedItems[0].x < pageWidth * 0.44 &&
-        rightMinX >= pageWidth * 0.45 &&
-        colGap >= pageWidth * 0.045;
-
-      const isRightAnchorOnly =
-        leftItems.length === 0 &&
-        rightItems.length > 0 &&
-        rightMinX >= pageWidth * 0.45 &&
-        /^(?:Materials|Preparations?):/i.test(fullJoined.text.trim());
-
-      const isModuleOrBodyBreak =
-        /\(\s*\d+\s*min\.?\s*\)\s*$/i.test(fullJoined.text.trim()) ||
-        /\(\s*\d+\s+minutes?\s*\)\s*$/i.test(fullJoined.text.trim()) ||
-        BODY_SECTION_RE.test(fullJoined.text.trim()) ||
-        /^(?:Activity Procedure|Expected outcome:|Project Summary|Setting the Context|Greeting the Class|Open (?:the )?(?:Unit )?Presentation)/i.test(
-          fullJoined.text.trim(),
-        );
-
-      const isWideSingleLine =
-        !hasTwoColSplit &&
-        !isRightAnchorOnly &&
-        leftItems.length > 0 &&
-        fullMaxX > midX + 18;
-
-      if (isModuleOrBodyBreak || isWideSingleLine) {
-        flushTwoCol();
-        allOutLines.push(fullJoined.text);
-        allOutBold.push(fullJoined.bold);
-        continue;
+      const rawItems = [];
+      for (const it of content.items) {
+        if (!it.str || !it.str.length) continue;
+        const tr = it.transform || [1, 0, 0, 1, 0, 0];
+        rawItems.push({
+          str: it.str,
+          x: tr[4],
+          y: tr[5],
+          w: it.width || 0,
+          bold: isBoldPdfFont(it.fontName, styles),
+        });
       }
 
-      if (hasTwoColSplit || isRightAnchorOnly || inTwoCol) {
-        if (inTwoCol && leftItems.length > 0 && rightItems.length === 0) {
-          const cand = fullJoined.text.trim();
-          const hasInThisSectionBullet =
-            leftRows.some((r) => /^In\s+this\s+section\b/i.test(r.text.trim())) &&
-            leftRows.some((r) => /[.?!]['"”’)]?$/.test(r.text.trim()));
-          const hasRightHeaderContent =
-            rightRows.some((r) => /^(?:Materials|Preparations?):/i.test(r.text.trim())) &&
-            rightRows.length >= 2;
-          const isSubHeadingCandidate =
-            cand.length >= 3 &&
-            cand.length <= 65 &&
-            /^[A-Z]/.test(cand) &&
-            !cand.includes(":") &&
-            !/[.?!]$/.test(cand) &&
-            !/^(?:None|Flashcards)$/i.test(cand);
-          if (hasInThisSectionBullet && hasRightHeaderContent && isSubHeadingCandidate) {
-            flushTwoCol();
-            allOutLines.push(fullJoined.text);
-            allOutBold.push(fullJoined.bold);
-            continue;
+      // Group items into visual horizontal rows (Y descending, X ascending)
+      rawItems.sort((a, b) => b.y - a.y || a.x - b.x);
+      const rows = [];
+      for (const item of rawItems) {
+        let placed = false;
+        for (let i = rows.length - 1; i >= Math.max(0, rows.length - 5); i--) {
+          if (Math.abs(rows[i].y - item.y) <= 3.5) {
+            rows[i].items.push(item);
+            placed = true;
+            break;
           }
         }
-        inTwoCol = true;
-        if (leftItems.length) {
-          const lj = joinPdfRowItems(leftItems);
-          if (lj.text.trim()) leftRows.push(lj);
+        if (!placed) {
+          rows.push({ y: item.y, items: [item] });
         }
-        if (rightItems.length) {
-          const rj = joinPdfRowItems(rightItems);
-          if (rj.text.trim()) rightRows.push(rj);
-        }
-        continue;
       }
 
-      allOutLines.push(fullJoined.text);
-      allOutBold.push(fullJoined.bold);
-    }
+      // Reorder 2-column metadata blocks (Left column before Right column)
+      const midX = pageWidth * 0.48;
+      let inTwoCol = false;
+      let leftRows = [];
+      let rightRows = [];
 
-    flushTwoCol();
+      const flushTwoCol = () => {
+        if (!leftRows.length && !rightRows.length) return;
+        leftRows.forEach((r) => {
+          allOutLines.push(r.text);
+          allOutBold.push(r.bold);
+        });
+        rightRows.forEach((r) => {
+          allOutLines.push(r.text);
+          allOutBold.push(r.bold);
+        });
+        leftRows = [];
+        rightRows = [];
+        inTwoCol = false;
+      };
+
+      for (const row of rows) {
+        const fullJoined = joinPdfRowItems(row.items);
+        if (isRunningHeaderOrFooter(fullJoined.text, row.y, pageHeight)) continue;
+
+        const sortedItems = [...row.items].sort((a, b) => a.x - b.x);
+        const fullMaxX = sortedItems.length
+          ? Math.max(...sortedItems.map((it) => it.x + (it.w || it.str.length * 4)))
+          : 0;
+        const leftItems = sortedItems.filter((it) => it.x < midX - 6);
+        const rightItems = sortedItems.filter((it) => it.x >= midX - 6);
+
+        const leftMaxX = leftItems.length
+          ? Math.max(...leftItems.map((it) => it.x + (it.w || it.str.length * 4)))
+          : 0;
+        const rightMinX = rightItems.length ? Math.min(...rightItems.map((it) => it.x)) : pageWidth;
+        const colGap = rightMinX - leftMaxX;
+
+        const hasTwoColSplit =
+          leftItems.length > 0 &&
+          rightItems.length > 0 &&
+          sortedItems[0].x < pageWidth * 0.44 &&
+          rightMinX >= pageWidth * 0.45 &&
+          colGap >= pageWidth * 0.045;
+
+        const isRightAnchorOnly =
+          leftItems.length === 0 &&
+          rightItems.length > 0 &&
+          rightMinX >= pageWidth * 0.45 &&
+          /^(?:Materials|Preparations?):/i.test(fullJoined.text.trim());
+
+        const isWideSingleLine =
+          !hasTwoColSplit &&
+          !isRightAnchorOnly &&
+          leftItems.length > 0 &&
+          fullMaxX > midX + 18;
+
+        if (isTwoColBreakLine(fullJoined.text) || isWideSingleLine) {
+          flushTwoCol();
+          allOutLines.push(fullJoined.text);
+          allOutBold.push(fullJoined.bold);
+          continue;
+        }
+
+        if (hasTwoColSplit || isRightAnchorOnly || inTwoCol) {
+          if (inTwoCol && leftItems.length > 0 && rightItems.length === 0) {
+            if (isTwoColSubHeading(fullJoined.text.trim(), leftRows, rightRows)) {
+              flushTwoCol();
+              allOutLines.push(fullJoined.text);
+              allOutBold.push(fullJoined.bold);
+              continue;
+            }
+          }
+          inTwoCol = true;
+          if (leftItems.length) {
+            const lj = joinPdfRowItems(leftItems);
+            if (lj.text.trim()) leftRows.push(lj);
+          }
+          if (rightItems.length) {
+            const rj = joinPdfRowItems(rightItems);
+            if (rj.text.trim()) rightRows.push(rj);
+          }
+          continue;
+        }
+
+        allOutLines.push(fullJoined.text);
+        allOutBold.push(fullJoined.bold);
+      }
+
+      flushTwoCol();
+    }
+  } finally {
+    await pdf.destroy().catch(() => {});
   }
 
   return {
     fullText: allOutLines.join("\n"),
     boldText: allOutBold.join("\n"),
-    pageCount: pdf.numPages,
+    pageCount,
   };
 }
 
@@ -1925,11 +1990,14 @@ function joinWrappedModuleTitles(lines, boldLines) {
       joinedCandidate.length <= 165 &&
       (isOnlyDuration || startsLower || unmatchedParen || unmatchedQuote || prevIncompleteTitle)
     ) {
+      const prevTrimmedEndLen = out[p].trimEnd().length;
+      const curRaw = out[i];
+      const curLeadTrim = curRaw.length - curRaw.trimStart().length;
       out[p] = `${out[p].trimEnd()} ${cur}`;
       out[i] = "";
       if (outBold) {
-        const pb = (outBold[p] || "").slice(0, out[p].length);
-        const cb = (outBold[i] || "").trim();
+        const pb = (outBold[p] || "").padEnd(prevTrimmedEndLen, " ").slice(0, prevTrimmedEndLen);
+        const cb = (outBold[i] || "").slice(curLeadTrim, curLeadTrim + cur.length).padEnd(cur.length, " ");
         outBold[p] = `${pb} ${cb}`.padEnd(out[p].length, " ").slice(0, out[p].length);
         outBold[i] = "";
       }
@@ -1973,14 +2041,7 @@ function deinterleaveSpacedTwoColLines(lines, boldLines) {
     const bline = boldLines ? boldLines[i] || " ".repeat(line.length) : "";
     const trimmed = line.trim();
 
-    if (
-      /\(\s*\d+\s*min\.?\s*\)\s*$/i.test(trimmed) ||
-      /\(\s*\d+\s+minutes?\s*\)\s*$/i.test(trimmed) ||
-      BODY_SECTION_RE.test(trimmed) ||
-      /^(?:Activity Procedure|Expected outcome:|Project Summary|Setting the Context|Greeting the Class|Open (?:the )?(?:Unit )?Presentation)/i.test(
-        trimmed,
-      )
-    ) {
+    if (isTwoColBreakLine(trimmed)) {
       flush();
       out.push(line);
       if (outBold) outBold.push(bline);
@@ -2001,7 +2062,7 @@ function deinterleaveSpacedTwoColLines(lines, boldLines) {
       const lPart = sepMatch[1].trim();
       const rPart = sepMatch[2].trim();
       const lIdx = line.indexOf(lPart);
-      const rIdx = line.indexOf(rPart, sepMatch[1].length + 2);
+      const rIdx = line.indexOf(rPart, sepMatch[1].length + 1);
       const rPos = rIdx !== -1 ? rIdx : line.lastIndexOf(rPart);
       if (tabSplit || (rPos >= 34 && (inTwoCol || twoColAnchorRe.test(lPart) || twoColAnchorRe.test(rPart)))) {
         inTwoCol = true;
@@ -2032,20 +2093,7 @@ function deinterleaveSpacedTwoColLines(lines, boldLines) {
         continue;
       }
       if (trimmed) {
-        const hasInThisSectionBullet =
-          leftLines.some((l) => /^In\s+this\s+section\b/i.test(l)) &&
-          leftLines.some((l) => /[.?!]['"”’)]?$/.test(l.trim()));
-        const hasRightHeaderContent =
-          rightLines.some((r) => /^(?:Materials|Preparations?):/i.test(r)) &&
-          rightLines.length >= 2;
-        const isSubHeadingCandidate =
-          trimmed.length >= 3 &&
-          trimmed.length <= 65 &&
-          /^[A-Z]/.test(trimmed) &&
-          !trimmed.includes(":") &&
-          !/[.?!]$/.test(trimmed) &&
-          !/^(?:None|Flashcards)$/i.test(trimmed);
-        if (hasInThisSectionBullet && hasRightHeaderContent && isSubHeadingCandidate) {
+        if (isTwoColSubHeading(trimmed, leftLines, rightLines)) {
           flush();
           out.push(line);
           if (outBold) outBold.push(bline);
@@ -2302,17 +2350,25 @@ const ANCHOR_SPECS = [
 ];
 
 const ALL_ANCHOR_LOOKAHEAD = ANCHOR_SPECS.map((a) => a.pattern).join("|");
+const LAST_HEADER_ANCHOR_RE = new RegExp(`(?:^|\\n)[ \\t]*(?:${ALL_ANCHOR_LOOKAHEAD})`, "gi");
+const ANCHOR_LINE_RE = new RegExp(`^(?:${ALL_ANCHOR_LOOKAHEAD})`, "i");
 
 function extractAllFields(targetKeys, textBlock) {
   const results = [];
-  const specs = ANCHOR_SPECS.filter((a) => targetKeys.includes(a.key));
-  if (!specs.length || !textBlock) return results;
-
-  const targetPat = specs.map((s) => s.pattern).join("|");
-  const re = new RegExp(
-    `(?:^|\\n)[ \\t]*(?:${targetPat})[ \\t]*([\\s\\S]*?)(?=\\n[ \\t]*(?:${ALL_ANCHOR_LOOKAHEAD})|$)`,
-    "gi",
-  );
+  if (!targetKeys.length || !textBlock) return results;
+  const cacheKey = targetKeys.join("|");
+  let re = extractFieldRegexCache.get(cacheKey);
+  if (!re) {
+    const specs = ANCHOR_SPECS.filter((a) => targetKeys.includes(a.key));
+    if (!specs.length) return results;
+    const targetPat = specs.map((s) => s.pattern).join("|");
+    re = new RegExp(
+      `(?:^|\\n)[ \\t]*(?:${targetPat})[ \\t]*([\\s\\S]*?)(?=\\n[ \\t]*(?:${ALL_ANCHOR_LOOKAHEAD})|$)`,
+      "gi",
+    );
+    extractFieldRegexCache.set(cacheKey, re);
+  }
+  re.lastIndex = 0;
 
   let m;
   while ((m = re.exec(textBlock)) !== null) {
@@ -2364,10 +2420,10 @@ const BODY_MARKER_RE = new RegExp(
 );
 
 function findLastHeaderAnchorPos(text) {
-  const re = new RegExp(`(?:^|\\n)[ \\t]*(?:${ALL_ANCHOR_LOOKAHEAD})`, "gi");
+  LAST_HEADER_ANCHOR_RE.lastIndex = 0;
   let last = -1;
   let m;
-  while ((m = re.exec(text)) !== null) last = m.index;
+  while ((m = LAST_HEADER_ANCHOR_RE.exec(text)) !== null) last = m.index;
   return last;
 }
 
@@ -2400,12 +2456,11 @@ function splitChunk(chunk) {
 
   if (lastNonEmptyIdx >= 0) {
     const candidate = pLines[lastNonEmptyIdx].trim();
-    const anchorLineRe = new RegExp(`^(?:${ALL_ANCHOR_LOOKAHEAD})`, "i");
     const looksLikeSubHeading =
       candidate.length >= 3 &&
       candidate.length <= 75 &&
       /^[A-Z]/.test(candidate) &&
-      !anchorLineRe.test(candidate) &&
+      !ANCHOR_LINE_RE.test(candidate) &&
       !/^None$/i.test(candidate) &&
       !/[.?!]$/.test(candidate) &&
       !candidate.includes(":");
@@ -2589,20 +2644,17 @@ function buildRefsState(tokens) {
     if (!pres[pt.value]) pres[pt.value] = new Set();
   });
 
+  let lastPresToken = null;
+  const firstPresToken = presTokens[0] || null;
   tokens.forEach((tok) => {
-    if (tok.type === "paired_slide") {
+    if (tok.type === "pres") {
+      lastPresToken = tok;
+    } else if (tok.type === "paired_slide") {
       if (!pres[tok.presKey]) pres[tok.presKey] = new Set();
       expandNums(tok.value).forEach((n) => pres[tok.presKey].add(n));
     } else if (tok.type === "slide") {
-      if (!presTokens.length) return;
-      // Prefer nearest PRECEDING presentation token; fallback to nearest overall
-      const preceding = presTokens.filter((pt) => pt.pos <= tok.pos);
-      let chosen;
-      if (preceding.length) {
-        chosen = preceding[preceding.length - 1];
-      } else {
-        chosen = presTokens[0];
-      }
+      const chosen = lastPresToken || firstPresToken;
+      if (!chosen) return;
       expandNums(tok.value).forEach((n) => pres[chosen.value].add(n));
     } else if (tok.type === "page") {
       expandNums(tok.value).forEach((n) => {
@@ -2746,7 +2798,7 @@ function parseLessonDocument(rawFull, rawBold = "", forcedCourse = "") {
   const boldText = split.boldLines ? split.boldLines.join("\n") : "";
   const boldOK = boldText.length === fullText.length && boldText.length > 0;
 
-  const detectedCourse = normalizeCourseName(forcedCourse) || detectCourse(fullText, normFull);
+  const detectedCourse = normalizeCourseName(forcedCourse) || detectCourse(fullText);
   const detectedTitle = detectTitle(fullText);
 
   // Match top-level module headers ending in "(XXmin.)" — never "(X minutes)"
@@ -2873,10 +2925,6 @@ function parseLessonDocument(rawFull, rawBold = "", forcedCourse = "") {
     overview,
     modules,
   };
-}
-
-function parseExtractedText(rawFull, rawBold) {
-  return parseLessonDocument(rawFull, rawBold).modules;
 }
 
 // ── Renderer ──────────────────────────────────────────────────────────────────
@@ -3021,7 +3069,7 @@ function renderModules(modules) {
           <span class="px-3 py-1 rounded-xl bg-orange text-on-orange border-2 border-line text-xs font-black uppercase -rotate-2 shadow-hard-sm">Early Years</span>
           <span class="px-3 py-1 rounded-xl bg-pink text-on-pink border-2 border-line text-xs font-black uppercase rotate-2 shadow-hard-sm">Primary</span>
           <span class="px-3 py-1 rounded-xl bg-green text-on-green border-2 border-line text-xs font-black uppercase -rotate-2 shadow-hard-sm">Pre-Teens</span>
-          <span class="px-3 py-1 rounded-xl bg-purple text-white border-2 border-line text-xs font-black uppercase rotate-2 shadow-hard-sm">Teens</span>
+          <span class="px-3 py-1 rounded-xl bg-blue text-on-blue border-2 border-line text-xs font-black uppercase rotate-2 shadow-hard-sm">Teens</span>
         </div>
         <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
           <button type="button" onclick="if (uiPrefs.focusMode) toggleFocusMode(); switchInputMode('pdf'); triggerPdfPicker();"
@@ -3036,12 +3084,13 @@ function renderModules(modules) {
           </button>
         </div>
       </div>`;
-    if (window.lucide) lucide.createIcons();
+    refreshIcons(container);
     return;
   }
 
   applyCardLayoutClass();
 
+  const cardsHtml = [];
   modules.forEach((rawMod, i) => {
     const mod = normalizeModule(rawMod);
     const id = `mod-${i}`;
@@ -3052,10 +3101,10 @@ function renderModules(modules) {
     const targetBlocks = [
       targetSubsectionHTML("Vocabulary / Language", d.lang, "bg-pink/15 text-pink-ink border-pink/40"),
       targetSubsectionHTML("Recycled Vocab", d.recycledLang, "bg-orange/15 text-orange-ink border-orange/40"),
-      targetSubsectionHTML("Phonics", d.phonics, "bg-purple/15 text-purple border-purple/40"),
+      targetSubsectionHTML("Phonics", d.phonics, "bg-blue/15 text-blue-ink border-blue/40"),
       targetSubsectionHTML("High-Frequency Words", d.hfw, "bg-blue/15 text-blue-ink border-blue/40"),
       targetSubsectionHTML("Grammar / Structures", d.gram, "bg-orange/15 text-orange-ink border-orange/40"),
-      targetSubsectionHTML("Recycled Grammar", d.recycledGram, "bg-yellow/20 text-orange-ink border-yellow/60"),
+      targetSubsectionHTML("Recycled Grammar", d.recycledGram, "bg-orange/10 text-orange-ink border-orange/35"),
       targetSubsectionHTML("Target Skill", d.skill, "bg-green/15 text-green-ink border-green/40"),
     ]
       .filter(Boolean)
@@ -3139,10 +3188,11 @@ function renderModules(modules) {
           }
         </div>
       </article>`;
-    container.insertAdjacentHTML("beforeend", html);
+    cardsHtml.push(html);
   });
 
-  if (window.lucide) lucide.createIcons();
+  container.innerHTML = cardsHtml.join("");
+  refreshIcons(container);
   filterModules();
 }
 
@@ -3153,7 +3203,7 @@ function getUniqueCategorized(items) {
       .split(":")
       .slice(1)
       .join(":")
-      .split(";")
+      .split(/[;,]/)
       .map((s) => s.trim())
       .filter(Boolean);
   (items || []).forEach((item) => {
@@ -3176,13 +3226,20 @@ function getUniqueCategorized(items) {
         if (trimmed.length > existing.length) categoryMap.set(category, trimmed);
         return;
       }
-      // Same category on both: union the sub-items instead of dropping one side
+      // Same category on both: union sub-items case-insensitively without dropping either side
       const prefix = existing.split(":")[0];
-      const merged = [...new Set([...splitSubItems(existing), ...splitSubItems(trimmed)])].join("; ");
-      const candidate = `${prefix}: ${merged}`;
-      if (candidate.length > existing.length || candidate !== existing) {
-        categoryMap.set(category, candidate.length >= existing.length ? candidate : existing);
+      const seen = new Set();
+      const mergedArr = [];
+      for (const part of [...splitSubItems(existing), ...splitSubItems(trimmed)]) {
+        const key = part.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          mergedArr.push(part);
+        }
       }
+      const sep = existing.includes(";") || trimmed.includes(";") ? "; " : ", ";
+      const candidate = `${prefix}: ${mergedArr.join(sep)}`;
+      categoryMap.set(category, candidate.length >= existing.length ? candidate : existing);
       return;
     }
     if (trimmed.length > existing.length) categoryMap.set(category, trimmed);
@@ -3230,7 +3287,7 @@ function renderOverview(modules) {
   const uniqueRecycledGram = dedupeStrings(rawRecycledGram);
   const uniqueSkill = dedupeStrings(rawSkill);
 
-  window._cachedOverviewSections = {
+  cachedOverviewSections = {
     lang: [...uniqueLang, ...uniqueRecycledLang, ...uniquePhonics, ...uniqueHfw],
     gram: [...uniqueGram, ...uniqueRecycledGram, ...uniqueSkill],
   };
@@ -3295,7 +3352,7 @@ function renderOverview(modules) {
           <div class="space-y-3">
             ${listHTML(uniqueLang, "No language extracted.")}
             ${targetSubsectionHTML("Recycled Vocabulary", uniqueRecycledLang, "bg-orange/15 text-orange-ink border-orange/40")}
-            ${targetSubsectionHTML("Phonics", uniquePhonics, "bg-purple/15 text-purple border-purple/40")}
+            ${targetSubsectionHTML("Phonics", uniquePhonics, "bg-blue/15 text-blue-ink border-blue/40")}
             ${targetSubsectionHTML("High-Frequency Words", uniqueHfw, "bg-blue/15 text-blue-ink border-blue/40")}
           </div>
         </div>
@@ -3311,7 +3368,7 @@ function renderOverview(modules) {
           </div>
           <div class="space-y-3">
             ${listHTML(uniqueGram, "No grammar extracted.")}
-            ${targetSubsectionHTML("Recycled Grammar", uniqueRecycledGram, "bg-yellow/20 text-orange-ink border-yellow/60")}
+            ${targetSubsectionHTML("Recycled Grammar", uniqueRecycledGram, "bg-orange/10 text-orange-ink border-orange/35")}
             ${targetSubsectionHTML("Target Skills", uniqueSkill, "bg-green/15 text-green-ink border-green/40")}
           </div>
         </div>
@@ -3391,18 +3448,16 @@ function renderOverview(modules) {
     </div>`;
 
   container.innerHTML = html;
-  if (window.lucide) lucide.createIcons();
+  refreshIcons(container);
 }
 
 function copySectionList(kind) {
-  const items = (window._cachedOverviewSections && window._cachedOverviewSections[kind]) || [];
+  const items = cachedOverviewSections[kind] || [];
   if (!items.length) {
     showToast("Nothing to copy yet", "warn");
     return;
   }
-  navigator.clipboard?.writeText(items.join("\n")).then(() => {
-    showToast(kind === "lang" ? "Target language copied!" : "Grammar & skills copied!");
-  });
+  copyText(items.join("\n"), kind === "lang" ? "Target language copied!" : "Grammar & skills copied!");
 }
 
 function toggleWill(i) {
@@ -3443,9 +3498,7 @@ function copyCard(index) {
   lines.push(`\nPresentations: ${formatPresText(d.presentations)}`);
   lines.push(`Pages: ${d.pages.length ? formatNumRanges(d.pages) : "None"}`);
 
-  navigator.clipboard?.writeText(lines.join("\n")).then(() => {
-    showToast("Module summary copied!");
-  });
+  copyText(lines.join("\n"), "Module summary copied!");
 }
 
 function copyOverview(format = "text") {
@@ -3477,9 +3530,7 @@ function copyOverview(format = "text") {
     });
   }
 
-  navigator.clipboard?.writeText(lines.join("\n")).then(() => {
-    showToast(format === "md" ? "Formatted overview copied!" : "Full overview copied!");
-  });
+  copyText(lines.join("\n"), format === "md" ? "Formatted overview copied!" : "Full overview copied!");
 }
 
 function scrollToModule(index) {
@@ -3542,52 +3593,14 @@ function renderModuleNav(modules) {
         ${allPagesRange ? `<span class="page-chip">pp. ${escapeHtml(allPagesRange)}</span>` : ""}
       </div>
     </div>`;
-  if (window.lucide) lucide.createIcons();
-}
-
-// ── UI Helpers ────────────────────────────────────────────────────────────────
-async function showConfirmModal(title, desc, confirmText, icon) {
-  return new Promise((res) => {
-    const modal = document.getElementById("confirm-modal");
-    if (!modal) return res(false);
-
-    document.getElementById("confirm-title").innerText = title;
-    document.getElementById("confirm-desc").innerText = desc;
-    document.getElementById("confirm-do").innerText = confirmText;
-
-    const iconEl = document.getElementById("confirm-icon");
-    if (iconEl) iconEl.setAttribute("data-lucide", icon);
-    if (window.lucide) lucide.createIcons();
-
-    modal.classList.remove("hidden");
-
-    const cleanup = (val) => {
-      modal.classList.add("hidden");
-      const oldDo = document.getElementById("confirm-do");
-      const newDo = oldDo.cloneNode(true);
-      oldDo.parentNode.replaceChild(newDo, oldDo);
-
-      const oldCancel = document.getElementById("confirm-cancel");
-      const newCancel = oldCancel.cloneNode(true);
-      oldCancel.parentNode.replaceChild(newCancel, oldCancel);
-
-      res(val);
-    };
-
-    document.getElementById("confirm-do").addEventListener("click", () => cleanup(true));
-    document.getElementById("confirm-cancel").addEventListener("click", () => cleanup(false));
-  });
+  refreshIcons(nav);
 }
 
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     parseLessonDocument,
-    parseExtractedText,
-    serializeCloudResult,
-    deserializeCloudResult,
     deserializeModuleRow,
     hydrateCloudLessonRow,
-    buildCloudPayloadRows,
     tokenizeRefs,
     buildRefsState,
     extractAllFields,
