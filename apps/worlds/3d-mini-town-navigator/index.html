@@ -2,7 +2,7 @@
 <html lang="en" class="kk-app">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>3D Town — Free Interactive 2D &amp; 3D World | KlassKit</title>
   <meta name="description" content="Explore Sunnybrook Town 3D—a cel-shaded coastal town with 30 unique landmarks, live traffic, a commuter train, harbour, beach, port, airport. Free on KlassKit.">
   <link rel="canonical" href="https://klasskit.fun/apps/worlds/3d-mini-town-navigator/index.html">
@@ -102,6 +102,14 @@
     </div>
     <div class="pill-group">
       <button type="button" id="btn-labels" class="btn advanced-only">Labels [L]</button>
+      <button type="button" id="btn-motion" class="btn active-mint" aria-pressed="true" aria-label="Toggle live town animation" title="Toggle town animation [P]">
+        <i data-lucide="sparkles" class="w-3.5 h-3.5 stroke-[2.5]"></i>
+        <span>Animate</span>
+      </button>
+      <button type="button" id="btn-touch" class="btn" aria-pressed="false" aria-label="Toggle touch controls">
+        <i data-lucide="gamepad-2" class="w-3.5 h-3.5 stroke-[2.5]"></i>
+        <span>Touch</span>
+      </button>
       <button type="button" id="btn-sound" class="btn" aria-label="Toggle sound">
         <i data-lucide="volume-2" class="w-3.5 h-3.5 stroke-[2.5]"></i>
         <span>Sound</span>
@@ -134,7 +142,26 @@
 
   <!-- Bottom-Left Controls Hint -->
   <div id="hint-badge" class="kk-card">
-    WASD Drive · Space Hop · H Honk · R Reset · M Map
+    WASD Drive · Space Hop · H Honk · R Reset · P Animate · T Touch · M Map
+  </div>
+
+  <!-- Toggleable iPad Joystick Touch Controls -->
+  <div id="touch-controls" aria-label="Touch joystick driving controls" hidden>
+    <div class="touch-cluster touch-left">
+      <div class="touch-actions">
+        <button type="button" class="touch-btn touch-pill touch-hop" data-touch-action="hop" aria-label="Hop Buzzy">Hop</button>
+        <button type="button" class="touch-btn touch-pill touch-honk" data-touch-action="honk" aria-label="Honk horn">Honk</button>
+        <button type="button" class="touch-btn touch-pill touch-reset" data-touch-action="reset" aria-label="Reset Buzzy">Reset</button>
+      </div>
+      <div id="joy-base" class="joy-base" role="application" aria-label="Virtual driving joystick">
+        <div class="joy-ring" aria-hidden="true"></div>
+        <span class="joy-dir joy-n" aria-hidden="true">▲</span>
+        <span class="joy-dir joy-s" aria-hidden="true">▼</span>
+        <span class="joy-dir joy-w" aria-hidden="true">◀</span>
+        <span class="joy-dir joy-e" aria-hidden="true">▶</span>
+        <div id="joy-knob" class="joy-knob" aria-hidden="true"></div>
+      </div>
+    </div>
   </div>
 
   <!-- Bottom-Right Interactive 2D Minimap -->

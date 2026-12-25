@@ -1,9 +1,32 @@
 /* ==========================================================================
    SUNNYBROOK TOWN 3D (KLASSKIT)
-   Chrome mapped onto semantic 10-theme + light/dark tokens from base.css.
+   Crisp flat-vector UI: solid fills, clean Slate-Blue borders (#5A6B9C),
+   and solid offset drop shadows (zero soft blur), adapted cleanly for themes.
    ========================================================================== */
 
 :root {
+  --sb-ink: #2E3A63;
+  --sb-muted: #5A6B9C;
+  --sb-card: #FFFFFF;
+  --sb-sub: #F7F7F5;
+  --sb-line: #5A6B9C;
+  --sb-shadow: 4px 4px 0 #5A6B9C;
+  --sb-shadow-sm: 2px 2px 0 #5A6B9C;
+  --sb-sky: #4FC3F7;
+  --sb-on-sky: #FFFFFF;
+  --sb-mint: #1EB2B8;
+  --sb-on-mint: #FFFFFF;
+  --sb-accent: #F46197;
+  --sb-on-accent: #FFFFFF;
+  --sb-warm: #FFD94A;
+  --sb-on-warm: #2E3A63;
+  --grad-primary: linear-gradient(135deg, #1EB2B8 0%, #4FC3F7 100%);
+  --grad-sky: linear-gradient(135deg, #4FC3F7 0%, #9F8CF7 100%);
+  --grad-accent: linear-gradient(135deg, #F46197 0%, #FF9E7A 100%);
+  --grad-warm: linear-gradient(135deg, #FFD94A 0%, #FFA66B 100%);
+}
+
+html.dark {
   --sb-ink: var(--ink-primary);
   --sb-muted: var(--ink-muted);
   --sb-card: var(--bg-surface);
@@ -15,10 +38,8 @@
   --sb-on-sky: var(--on-blue);
   --sb-mint: var(--color-green);
   --sb-on-mint: var(--on-green);
-  --sb-accent: var(--color-orange);
-  --sb-on-accent: var(--on-orange);
-  --sb-pink: var(--color-pink);
-  --sb-on-pink: var(--on-pink);
+  --sb-accent: var(--color-pink);
+  --sb-on-accent: var(--on-pink);
 }
 
 * {
@@ -58,10 +79,14 @@ canvas {
   outline: none;
 }
 
-/* Soft-Brutalist Theme-Aware Cards & Buttons */
+#scene-wrap canvas {
+  touch-action: none;
+}
+
+/* Soft-Brutalist Flat-Vector Cards & Buttons */
 .kk-card {
   background: var(--sb-card);
-  border: 2.5px solid var(--sb-line);
+  border: 2px solid var(--sb-line);
   border-radius: 16px;
   box-shadow: var(--sb-shadow);
   color: var(--sb-ink);
@@ -73,7 +98,7 @@ canvas {
   font-size: 12px;
   color: var(--sb-ink);
   background: var(--sb-card);
-  border: 2.5px solid var(--sb-line);
+  border: 2px solid var(--sb-line);
   border-radius: 999px;
   padding: 5px 11px;
   box-shadow: var(--sb-shadow-sm);
@@ -82,6 +107,7 @@ canvas {
   align-items: center;
   gap: 5px;
   white-space: nowrap;
+  touch-action: manipulation;
   transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease, color 0.12s ease;
 }
 
@@ -98,18 +124,18 @@ canvas {
 
 .btn.active,
 .btn.btn-accent {
-  background: var(--sb-accent);
+  background: var(--grad-accent);
   color: var(--sb-on-accent);
 }
 
 .btn.active-sky {
-  background: var(--sb-sky);
+  background: var(--grad-sky);
   color: var(--sb-on-sky);
 }
 
 .btn.active-mint,
 .btn.btn-mint {
-  background: var(--sb-mint);
+  background: var(--grad-primary);
   color: var(--sb-on-mint);
 }
 
@@ -124,7 +150,7 @@ canvas {
   gap: 3px;
   padding: 3px 4px;
   background: var(--sb-card);
-  border: 2.5px solid var(--sb-line);
+  border: 2px solid var(--sb-line);
   border-radius: 999px;
   box-shadow: var(--sb-shadow-sm);
 }
@@ -163,9 +189,10 @@ canvas {
 }
 
 .mode-pill.is-active {
-  background: var(--sb-sky);
+  background: var(--grad-primary);
   color: var(--sb-on-sky);
-  border-color: var(--sb-line);
+  border-color: #FFFFFF;
+  box-shadow: 1.5px 1.5px 0 var(--sb-line);
 }
 
 .mode-quick .advanced-only {
@@ -194,8 +221,8 @@ canvas {
 
 .sb-head {
   padding: 9px 11px;
-  border-bottom: 2.5px solid var(--sb-line);
-  background: var(--sb-accent);
+  border-bottom: 2px solid var(--sb-line);
+  background: var(--grad-accent);
   color: var(--sb-on-accent);
   display: flex;
   align-items: center;
@@ -206,6 +233,17 @@ canvas {
   display: flex;
   align-items: center;
   gap: 7px;
+}
+
+.sb-brand svg {
+  padding: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  border: 2px solid #FFFFFF;
+  background: var(--sb-sky);
+  color: #FFFFFF;
+  box-shadow: 2px 2px 0 var(--sb-line);
 }
 
 .sb-title {
@@ -443,11 +481,12 @@ canvas {
   display: inline-block;
   font-family: 'Fredoka', sans-serif;
   font-size: 10.5px;
-  font-weight: 600;
-  padding: 1px 8px;
+  font-weight: 700;
+  padding: 2px 9px;
   border-radius: 999px;
-  border: 2px solid var(--sb-line);
-  color: #1e293b;
+  border: 2px solid #FFFFFF;
+  box-shadow: 1.5px 1.5px 0 var(--sb-line);
+  color: #2E3A63;
 }
 
 .info-title {
@@ -524,10 +563,157 @@ canvas {
 
 #minimap {
   display: block;
-  border: 2.5px solid var(--sb-line);
+  border: 2px solid var(--sb-line);
   border-radius: 10px;
-  background: #87d977;
+  background: #A8E095;
   cursor: pointer;
+}
+
+/* ==========================================================================
+   TOGGLEABLE IPAD ANALOG JOYSTICK CONTROLS (Flat-Vector Style)
+   ========================================================================== */
+body.touch-on #hint-badge {
+  display: none;
+}
+
+#touch-controls {
+  position: fixed;
+  inset: 0;
+  z-index: 21;
+  pointer-events: none;
+}
+
+#touch-controls[hidden] {
+  display: none;
+}
+
+.touch-cluster {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  touch-action: none;
+}
+
+.touch-left {
+  position: fixed;
+  left: calc(16px + env(safe-area-inset-left));
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  transition: left 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.sb-open .touch-left {
+  left: calc(286px + env(safe-area-inset-left));
+}
+
+.touch-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.touch-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  color: var(--sb-ink);
+  background: var(--sb-card);
+  border: 2px solid var(--sb-line);
+  border-radius: 12px;
+  box-shadow: var(--sb-shadow-sm);
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.06s ease, box-shadow 0.06s ease;
+}
+
+.touch-pill {
+  min-height: 38px;
+  padding: 0 11px;
+  font-size: 12px;
+}
+
+.touch-hop {
+  background: var(--grad-warm);
+  color: var(--sb-on-warm);
+}
+
+.touch-honk {
+  background: var(--grad-accent);
+  color: var(--sb-on-accent);
+}
+
+.touch-btn.is-pressed,
+.touch-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 var(--sb-line);
+}
+
+/* Circular Flat-Vector Virtual Joystick */
+.joy-base {
+  position: relative;
+  width: 126px;
+  height: 126px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--sb-card) 92%, transparent);
+  border: 2.5px solid var(--sb-line);
+  box-shadow: var(--sb-shadow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: grab;
+}
+
+.joy-base.is-active {
+  cursor: grabbing;
+}
+
+.joy-ring {
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  background: var(--sb-sub);
+  border: 2px dashed color-mix(in srgb, var(--sb-line) 42%, transparent);
+  pointer-events: none;
+}
+
+.joy-dir {
+  position: absolute;
+  font-size: 10px;
+  line-height: 1;
+  color: color-mix(in srgb, var(--sb-line) 60%, transparent);
+  pointer-events: none;
+}
+
+.joy-n { top: 6px; left: 50%; transform: translateX(-50%); }
+.joy-s { bottom: 6px; left: 50%; transform: translateX(-50%); }
+.joy-w { left: 7px; top: 50%; transform: translateY(-50%); }
+.joy-e { right: 7px; top: 50%; transform: translateY(-50%); }
+
+.joy-knob {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: var(--grad-primary);
+  border: 2.5px solid var(--sb-line);
+  box-shadow: inset 0 0 0 3px #FFFFFF, 2px 2px 0 var(--sb-line);
+  pointer-events: none;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.12s ease;
+}
+
+.joy-base.is-active .joy-knob {
+  transition: none;
+  background: var(--grad-sky);
+  box-shadow: inset 0 0 0 3px #FFFFFF, 1px 1px 0 var(--sb-line);
 }
 
 /* Floating 3D Building Labels (GPU-composited via transform: translate3d) */
@@ -624,9 +810,20 @@ canvas {
 @media (max-width: 1180px) {
   #top-right {
     max-width: calc(100vw - 24px);
-    top: 52px;
+    top: 58px;
   }
   #directions-pill {
-    top: 98px;
+    top: 104px;
+  }
+}
+
+@media (max-width: 900px) {
+  .joy-base {
+    width: 114px;
+    height: 114px;
+  }
+  .joy-knob {
+    width: 48px;
+    height: 48px;
   }
 }
