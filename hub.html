@@ -527,7 +527,7 @@
         <div id="landing-view" class="section-view" style="display:none;">
           <div class="lp-wrap">
 
-            <!-- ===== HERO ===== -->
+            <!-- ===== HERO LAUNCHPAD ===== -->
             <section class="lp-hero">
               <div class="hero-gradient-bg"></div>
               <div class="hero-dot-overlay"></div>
@@ -538,59 +538,141 @@
               </div>
               <div class="lp-hero-inner">
                 <div class="lp-hero-copy">
-                  <span class="lp-eyebrow">
-                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                    The activity hub for English teachers
-                  </span>
+                  <div class="lp-hero-badges">
+                    <span class="lp-eyebrow">
+                      <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                      Classroom Launchpad
+                    </span>
+                    <span class="lp-live-pill">
+                      <span class="lp-live-dot" aria-hidden="true"></span>
+                      <span data-stat="activities">93</span> ready to teach
+                    </span>
+                  </div>
                   <h2 class="lp-hero-title">
                     Teach brilliant lessons,<br>
                     <span class="lp-hero-title-accent">minus the prep.</span>
                   </h2>
                   <p class="lp-hero-sub">
-                    <span data-stat="activities">71</span> interactive tools, printables and games — vocabulary, grammar, spelling, speaking,
-                    reading and creative writing — in one projector-ready workspace.
+                    Games, printables, tools, 3D worlds and studios — all in one projector-ready workspace with split-screen tabs.
                   </p>
                   <div class="lp-hero-actions">
-                    <button data-action="showLibrary" class="lp-btn lp-btn--primary">
+                    <button type="button" data-action="showLibrary" class="lp-btn lp-btn--primary">
                       <i data-lucide="layout-grid" class="w-5 h-5"></i>
-                      <span>Browse the Library</span>
+                      <span>Browse Library</span>
                       <i data-lucide="arrow-right" class="w-4 h-4 lp-btn-arrow"></i>
                     </button>
-                    <button onclick="MySpace.show()" class="lp-btn lp-btn--ghost pro-only-btn hidden">
+                    <button type="button" data-action="continueGame" class="lp-btn lp-btn--accent continue-btn hidden">
+                      <i data-lucide="play" class="w-4 h-4"></i>
+                      <span class="continue-label">Continue</span>
+                    </button>
+                    <button type="button" data-action="surpriseMe" class="lp-btn lp-btn--ghost">
+                      <i data-lucide="dices" class="w-5 h-5 text-pink-ink"></i>
+                      <span>Surprise Me</span>
+                    </button>
+                    <button type="button" onclick="MySpace.show()" class="lp-btn lp-btn--ghost pro-only-btn hidden">
                       <i data-lucide="user-round" class="w-5 h-5 text-orange-ink"></i>
-                      <span>Open My Space</span>
+                      <span>My Space</span>
                     </button>
                   </div>
                   <p id="daily-tip" class="lp-tip-chip daily-tip-text">
-                    <i data-lucide="lightbulb" class="w-4 h-4"></i> Tip: press <kbd class="landing-kbd">/</kbd> to search the library instantly.
+                    <i data-lucide="lightbulb" class="w-4 h-4 shrink-0"></i> Tip: press <kbd class="landing-kbd">/</kbd> to search the library instantly.
                   </p>
                 </div>
-                <div class="lp-hero-visual" aria-hidden="true">
-                  <img src="./media/classtally_preview.webp" alt="Class Tally preview" class="lp-hero-shot lp-hero-shot--1">
-                  <img src="./media/presentation_preview.webp" alt="Presentation preview" class="lp-hero-shot lp-hero-shot--2">
+
+                <!-- Interactive Preview Deck -->
+                <div class="lp-hero-visual">
+                  <button type="button" class="lp-hero-shot lp-hero-shot--1" data-action="openGame" data-param="classtally" aria-label="Launch Class Tally">
+                    <img src="./media/classtally_preview.webp" alt="Class Tally preview">
+                    <span class="lp-hero-shot-tag"><i data-lucide="play" class="w-3 h-3"></i> Class Tally</span>
+                  </button>
+                  <button type="button" class="lp-hero-shot lp-hero-shot--2" data-action="openGame" data-param="presentations" aria-label="Launch Slides">
+                    <img src="./media/presentation_preview.webp" alt="Slides preview">
+                    <span class="lp-hero-shot-tag"><i data-lucide="play" class="w-3 h-3"></i> Slides</span>
+                  </button>
                 </div>
               </div>
-              <div class="lp-hero-stats">
-                <div class="lp-stat">
-                  <div class="lp-stat-icon bg-pink/15 text-pink-ink"><i data-lucide="layout-grid" class="w-4 h-4"></i></div>
-                  <div><span class="lp-stat-num" data-stat="activities">71</span><span class="lp-stat-label">Activities</span></div>
-                </div>
-                <div class="lp-stat">
-                  <div class="lp-stat-icon bg-orange/15 text-orange-ink"><i data-lucide="printer" class="w-4 h-4"></i></div>
-                  <div><span class="lp-stat-num" data-stat="printables">18</span><span class="lp-stat-label">Printables</span></div>
-                </div>
-                <div class="lp-stat">
-                  <div class="lp-stat-icon bg-blue/15 text-blue-ink"><i data-lucide="wrench" class="w-4 h-4"></i></div>
-                  <div><span class="lp-stat-num" data-stat="tools">17</span><span class="lp-stat-label">Tools</span></div>
-                </div>
-                <div class="lp-stat">
+
+              <!-- Clickable Category Stat Bar -->
+              <div class="lp-hero-stats" role="navigation" aria-label="Activity categories">
+                <button type="button" class="lp-stat" data-action="filterGames" data-param="game">
                   <div class="lp-stat-icon bg-green/15 text-green-ink"><i data-lucide="gamepad-2" class="w-4 h-4"></i></div>
-                  <div><span class="lp-stat-num" data-stat="games">33</span><span class="lp-stat-label">Games</span></div>
-                </div>
+                  <div class="lp-stat-meta"><span class="lp-stat-num" data-stat="games">36</span><span class="lp-stat-label">Games</span></div>
+                </button>
+                <button type="button" class="lp-stat" data-action="filterGames" data-param="printable">
+                  <div class="lp-stat-icon bg-orange/15 text-orange-ink"><i data-lucide="printer" class="w-4 h-4"></i></div>
+                  <div class="lp-stat-meta"><span class="lp-stat-num" data-stat="printables">26</span><span class="lp-stat-label">Printables</span></div>
+                </button>
+                <button type="button" class="lp-stat" data-action="filterGames" data-param="tool">
+                  <div class="lp-stat-icon bg-blue/15 text-blue-ink"><i data-lucide="wrench" class="w-4 h-4"></i></div>
+                  <div class="lp-stat-meta"><span class="lp-stat-num" data-stat="tools">22</span><span class="lp-stat-label">Tools</span></div>
+                </button>
+                <button type="button" class="lp-stat" data-action="filterGames" data-param="world">
+                  <div class="lp-stat-icon bg-pink/15 text-pink-ink"><i data-lucide="globe" class="w-4 h-4"></i></div>
+                  <div class="lp-stat-meta"><span class="lp-stat-num" data-stat="worlds">5</span><span class="lp-stat-label">Worlds</span></div>
+                </button>
+                <button type="button" class="lp-stat" data-action="filterGames" data-param="workshop">
+                  <div class="lp-stat-icon bg-orange/15 text-orange-ink"><i data-lucide="hammer" class="w-4 h-4"></i></div>
+                  <div class="lp-stat-meta"><span class="lp-stat-num" data-stat="workshop">4</span><span class="lp-stat-label">Workshop</span></div>
+                </button>
               </div>
             </section>
 
-            <!-- ===== MY SPACE ===== -->
+            <!-- ===== JUMP BACK IN (Dynamic Pinned & Recent Shelf) ===== -->
+            <section id="landing-quick-shelf" class="lp-quick-shelf hidden" aria-label="Jump back in">
+              <div class="lp-section-head lp-section-head--compact">
+                <div>
+                  <span class="lp-eyebrow-sm text-blue-ink"><i data-lucide="history" class="w-3.5 h-3.5"></i> Jump Back In</span>
+                  <h2 class="lp-section-title">Your pinned &amp; recent picks</h2>
+                </div>
+                <button type="button" data-action="showLibrary" class="lp-link-btn">
+                  All Activities <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <div id="landing-quick-shelf-grid" class="lp-shelf-grid"></div>
+            </section>
+
+            <!-- ===== TEACH BY LESSON STAGE ===== -->
+            <section class="lp-stages-section" aria-label="Quick start by lesson stage">
+              <div class="lp-stages">
+                <button type="button" class="lp-stage-chip" data-action="openGame" data-param="spinwheel">
+                  <span class="lp-stage-icon bg-pink/15 text-pink-ink"><i data-lucide="flame" class="w-4 h-4"></i></span>
+                  <span class="lp-stage-text">
+                    <strong>Warm-Up</strong>
+                    <small>Spin Wheel</small>
+                  </span>
+                </button>
+                <button type="button" class="lp-stage-chip" data-action="searchSkill" data-param="vocabulary">
+                  <span class="lp-stage-icon bg-blue/15 text-blue-ink"><i data-lucide="book-open" class="w-4 h-4"></i></span>
+                  <span class="lp-stage-text">
+                    <strong>Vocabulary</strong>
+                    <small>Drill &amp; match</small>
+                  </span>
+                </button>
+                <button type="button" class="lp-stage-chip" data-action="searchSkill" data-param="speaking">
+                  <span class="lp-stage-icon bg-green/15 text-green-ink"><i data-lucide="mic" class="w-4 h-4"></i></span>
+                  <span class="lp-stage-text">
+                    <strong>Speaking</strong>
+                    <small>Prompts &amp; talk</small>
+                  </span>
+                </button>
+                <button type="button" class="lp-stage-chip" data-action="filterGames" data-param="printable">
+                  <span class="lp-stage-icon bg-orange/15 text-orange-ink"><i data-lucide="printer" class="w-4 h-4"></i></span>
+                  <span class="lp-stage-text">
+                    <strong>Handout</strong>
+                    <small>Print A4 sheets</small>
+                  </span>
+                </button>
+                <button type="button" class="lp-stage-chip" data-action="openGame" data-param="quizblock">
+                  <span class="lp-stage-icon bg-pink/15 text-pink-ink"><i data-lucide="trophy" class="w-4 h-4"></i></span>
+                  <span class="lp-stage-text">
+                    <strong>Wrap-Up</strong>
+                    <small>Quiz Block</small>
+                  </span>
+                </button>
+              </div>
+            </section>
+
+            <!-- ===== MY SPACE (PRO) ===== -->
             <section id="landing-myspace-section" class="pro-only-card hidden">
               <div class="lp-section-head">
                 <div>
@@ -620,14 +702,14 @@
                       <div class="lp-app-icon bg-orange/15 text-orange-ink"><i data-lucide="clipboard-check" class="w-4 h-4" aria-hidden="true"></i></div>
                       <div class="lp-app-text">
                         <span class="lp-app-name">Admin</span>
-                        <span class="lp-app-desc">Units & progress</span>
+                        <span class="lp-app-desc">Units &amp; progress</span>
                       </div>
                     </div>
                     <div class="lp-app" role="button" tabindex="0" data-game-id="tasks" onclick="GameModal.open('tasks')">
                       <div class="lp-app-icon bg-pink/15 text-pink-ink"><i data-lucide="check-square" class="w-4 h-4" aria-hidden="true"></i></div>
                       <div class="lp-app-text">
                         <span class="lp-app-name">Tasks</span>
-                        <span class="lp-app-desc">To-dos & reminders</span>
+                        <span class="lp-app-desc">To-dos &amp; reminders</span>
                       </div>
                     </div>
                     <div class="lp-app pro-only-card hidden" data-pro="true" role="button" tabindex="0" data-game-id="my-class" onclick="GameModal.open('my-class')">
@@ -663,25 +745,25 @@
               </div>
             </section>
 
-            <!-- ===== LIBRARY ===== -->
+            <!-- ===== LIBRARY COLLECTIONS ===== -->
             <section>
               <div class="lp-section-head">
                 <div>
                   <span class="lp-eyebrow-sm text-pink-ink"><i data-lucide="library" class="w-3.5 h-3.5"></i> Library</span>
                   <h2 class="lp-section-title">Everything your classroom needs</h2>
-                  <p class="lp-section-sub">Four collections — pick one and launch in a single click.</p>
+                  <p class="lp-section-sub">Five curated collections — pick one and launch in a single click.</p>
                 </div>
                 <button data-action="showLibrary" class="lp-link-btn">
-                  View all <span data-stat="activities">71</span> <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                  View all <span data-stat="activities">93</span> <i data-lucide="arrow-right" class="w-4 h-4"></i>
                 </button>
               </div>
-              <div class="lp-grid lp-grid--2">
 
+              <div class="lp-grid lp-grid--2">
                 <!-- Printables -->
                 <article class="lp-card lp-media-card" data-action="filterGames" data-param="printable" role="button" tabindex="0">
                   <div class="lp-media-head">
                     <img src="./media/word_search_preview.webp" alt="Printables Preview" loading="lazy">
-                    <span class="lp-media-tag bg-orange"><span data-stat="printables">18</span> Printables</span>
+                    <span class="lp-media-tag bg-orange"><span data-stat="printables">26</span> Printables</span>
                     <div class="lp-media-overlay">
                       <h3>Printables</h3>
                     </div>
@@ -695,11 +777,8 @@
                       <span class="landing-example-tag">Word Search</span>
                       <span class="landing-example-tag">Worksheet Maker</span>
                       <span class="landing-example-tag">Domino Maker</span>
-                      <span class="landing-example-tag">Puzzle Maker</span>
-                      <span class="landing-example-tag">Word Snake <span class="new-badge ml-1 px-1.5 py-0.5 bg-green text-[8px] font-black text-on-green rounded shadow-sm">NEW</span></span>
-                      <span class="landing-example-tag">Info Gap <span class="new-badge ml-1 px-1.5 py-0.5 bg-green text-[8px] font-black text-on-green rounded shadow-sm">NEW</span></span>
-                      <span class="landing-example-tag">Running Dictation <span class="new-badge ml-1 px-1.5 py-0.5 bg-green text-[8px] font-black text-on-green rounded shadow-sm">NEW</span></span>
-                      <span class="landing-example-tag">Survey Maker <span class="new-badge ml-1 px-1.5 py-0.5 bg-green text-[8px] font-black text-on-green rounded shadow-sm">NEW</span></span>
+                      <span class="landing-example-tag">Info Gap</span>
+                      <span class="landing-example-tag">Running Dictation</span>
                     </div>
                     <span class="lp-media-foot text-orange-ink">Browse printables <i data-lucide="arrow-right" class="w-4 h-4"></i></span>
                   </div>
@@ -709,7 +788,7 @@
                 <article class="lp-card lp-media-card" data-action="filterGames" data-param="tool" role="button" tabindex="0">
                   <div class="lp-media-head">
                     <img src="./media/whiteboard_preview.webp" alt="Teaching Tools Preview" loading="lazy">
-                    <span class="lp-media-tag bg-blue"><span data-stat="tools">17</span> Tools</span>
+                    <span class="lp-media-tag bg-blue"><span data-stat="tools">22</span> Tools</span>
                     <div class="lp-media-overlay">
                       <h3>Teaching Tools</h3>
                     </div>
@@ -734,7 +813,7 @@
                 <article class="lp-card lp-media-card" data-action="filterGames" data-param="game" role="button" tabindex="0">
                   <div class="lp-media-head">
                     <img src="./media/quiz_preview.webp" alt="Classroom Games Preview" loading="lazy">
-                    <span class="lp-media-tag bg-green"><span data-stat="games">33</span> Games</span>
+                    <span class="lp-media-tag bg-green"><span data-stat="games">36</span> Games</span>
                     <div class="lp-media-overlay">
                       <h3>Classroom Games</h3>
                     </div>
@@ -748,7 +827,7 @@
                       <span class="landing-example-tag">Memory</span>
                       <span class="landing-example-tag">Four in a Row</span>
                       <span class="landing-example-tag">Hangman</span>
-                      <span class="landing-example-tag">Mystery Tiles <span class="new-badge ml-1 px-1.5 py-0.5 bg-green text-[8px] font-black text-on-green rounded shadow-sm">NEW</span></span>
+                      <span class="landing-example-tag">Mystery Tiles</span>
                     </div>
                     <span class="lp-media-foot text-green-ink">Browse games <i data-lucide="arrow-right" class="w-4 h-4"></i></span>
                   </div>
@@ -793,6 +872,69 @@
                   </div>
                 </article>
               </div>
+
+              <!-- Secondary Studio Row: Worlds & Workshop -->
+              <div class="lp-grid lp-grid--2 lp-sub-collections">
+                <article class="lp-card lp-mini-collection" data-action="filterGames" data-param="world" role="button" tabindex="0">
+                  <div class="lp-mini-collection-head">
+                    <div class="lp-card-head-icon bg-pink"><i data-lucide="globe" class="w-4 h-4"></i></div>
+                    <div>
+                      <div class="lp-mini-title-row">
+                        <h3>Interactive Worlds</h3>
+                        <span class="lp-card-badge"><span data-stat="worlds">5</span> Worlds</span>
+                      </div>
+                      <p>3D scenes &amp; map builders for directions, prepositions, and spatial vocabulary.</p>
+                    </div>
+                  </div>
+                  <div class="lp-mini-icons">
+                    <span class="lp-mini-chip" data-action="openGame" data-param="3d-mini-town-navigator" role="button" tabindex="0">
+                      <img src="./media/app-icons/3d-mini-town-navigator.webp" alt="" loading="lazy">
+                      3D Town
+                    </span>
+                    <span class="lp-mini-chip" data-action="openGame" data-param="3d-preposition-house" role="button" tabindex="0">
+                      <img src="./media/app-icons/3d-preposition-house.webp" alt="" loading="lazy">
+                      3D House
+                    </span>
+                    <span class="lp-mini-chip" data-action="openGame" data-param="town-map-maker" role="button" tabindex="0">
+                      <img src="./media/app-icons/town-map-maker.webp" alt="" loading="lazy">
+                      Town Map
+                    </span>
+                    <span class="lp-mini-chip" data-action="openGame" data-param="room-forge" role="button" tabindex="0">
+                      <img src="./media/app-icons/room-forge.webp" alt="" loading="lazy">
+                      Room Maker
+                    </span>
+                  </div>
+                  <span class="lp-media-foot text-pink-ink">Explore worlds <i data-lucide="arrow-right" class="w-4 h-4"></i></span>
+                </article>
+
+                <article class="lp-card lp-mini-collection" data-action="filterGames" data-param="workshop" role="button" tabindex="0">
+                  <div class="lp-mini-collection-head">
+                    <div class="lp-card-head-icon bg-orange"><i data-lucide="hammer" class="w-4 h-4"></i></div>
+                    <div>
+                      <div class="lp-mini-title-row">
+                        <h3>Content Workshop</h3>
+                        <span class="lp-card-badge"><span data-stat="workshop">4</span> Studios</span>
+                      </div>
+                      <p>Prep, clean, and convert text, images, and PDFs into classroom-ready materials.</p>
+                    </div>
+                  </div>
+                  <div class="lp-mini-icons">
+                    <span class="lp-mini-chip" data-action="openGame" data-param="text-workshop" role="button" tabindex="0">
+                      <img src="./media/app-icons/text-workshop.webp" alt="" loading="lazy">
+                      Text Studio
+                    </span>
+                    <span class="lp-mini-chip" data-action="openGame" data-param="image-workshop" role="button" tabindex="0">
+                      <img src="./media/app-icons/image-workshop.webp" alt="" loading="lazy">
+                      Image Studio
+                    </span>
+                    <span class="lp-mini-chip" data-action="openGame" data-param="pdf-studio" role="button" tabindex="0">
+                      <img src="./media/app-icons/pdf-studio.webp" alt="" loading="lazy">
+                      PDF Studio
+                    </span>
+                  </div>
+                  <span class="lp-media-foot text-orange-ink">Open workshop <i data-lucide="arrow-right" class="w-4 h-4"></i></span>
+                </article>
+              </div>
             </section>
 
             <!-- ===== SKILLS ===== -->
@@ -806,87 +948,54 @@
               </div>
               <div class="lp-skills">
                 <button type="button" class="lp-skill" data-action="searchSkill" data-param="vocabulary" data-skill-query="vocabulary">
-                  <div class="lp-skill-icon"><i data-lucide="book-open" class="w-4 h-4 text-pink-ink"></i></div>
+                  <div class="lp-skill-icon bg-pink/15"><i data-lucide="book-open" class="w-4 h-4 text-pink-ink"></i></div>
                   <span class="lp-skill-name">Vocabulary</span>
                   <span class="lp-skill-count" data-skill-count>35 apps</span>
                 </button>
                 <button type="button" class="lp-skill" data-action="searchSkill" data-param="spelling" data-skill-query="spelling">
-                  <div class="lp-skill-icon"><i data-lucide="spell-check" class="w-4 h-4 text-orange-ink"></i></div>
+                  <div class="lp-skill-icon bg-orange/15"><i data-lucide="spell-check" class="w-4 h-4 text-orange-ink"></i></div>
                   <span class="lp-skill-name">Spelling</span>
                   <span class="lp-skill-count" data-skill-count>8 apps</span>
                 </button>
                 <button type="button" class="lp-skill" data-action="searchSkill" data-param="grammar" data-skill-query="grammar">
-                  <div class="lp-skill-icon"><i data-lucide="align-left" class="w-4 h-4 text-blue-ink"></i></div>
+                  <div class="lp-skill-icon bg-blue/15"><i data-lucide="align-left" class="w-4 h-4 text-blue-ink"></i></div>
                   <span class="lp-skill-name">Grammar</span>
                   <span class="lp-skill-count" data-skill-count>11 apps</span>
                 </button>
                 <button type="button" class="lp-skill" data-action="searchSkill" data-param="speaking" data-skill-query="speaking">
-                  <div class="lp-skill-icon"><i data-lucide="mic" class="w-4 h-4 text-green-ink"></i></div>
+                  <div class="lp-skill-icon bg-green/15"><i data-lucide="mic" class="w-4 h-4 text-green-ink"></i></div>
                   <span class="lp-skill-name">Speaking</span>
                   <span class="lp-skill-count" data-skill-count>9 apps</span>
                 </button>
                 <button type="button" class="lp-skill" data-action="searchSkill" data-param="reading" data-skill-query="reading">
-                  <div class="lp-skill-icon"><i data-lucide="glasses" class="w-4 h-4 text-pink-ink"></i></div>
+                  <div class="lp-skill-icon bg-pink/15"><i data-lucide="glasses" class="w-4 h-4 text-pink-ink"></i></div>
                   <span class="lp-skill-name">Reading</span>
                   <span class="lp-skill-count" data-skill-count>11 apps</span>
                 </button>
                 <button type="button" class="lp-skill" data-action="searchSkill" data-param="writing" data-skill-query="writing">
-                  <div class="lp-skill-icon"><i data-lucide="brush" class="w-4 h-4 text-orange-ink"></i></div>
+                  <div class="lp-skill-icon bg-orange/15"><i data-lucide="brush" class="w-4 h-4 text-orange-ink"></i></div>
                   <span class="lp-skill-name">Creative Writing</span>
                   <span class="lp-skill-count" data-skill-count>3 apps</span>
                 </button>
                 <button type="button" class="lp-skill" data-action="searchSkill" data-param="memory" data-skill-query="memory">
-                  <div class="lp-skill-icon"><i data-lucide="brain-circuit" class="w-4 h-4 text-blue-ink"></i></div>
-                  <span class="lp-skill-name">Memory & Logic</span>
+                  <div class="lp-skill-icon bg-blue/15"><i data-lucide="brain-circuit" class="w-4 h-4 text-blue-ink"></i></div>
+                  <span class="lp-skill-name">Memory &amp; Logic</span>
                   <span class="lp-skill-count" data-skill-count>5 apps</span>
                 </button>
                 <button type="button" class="lp-skill" data-action="searchSkill" data-param="team" data-skill-query="team">
-                  <div class="lp-skill-icon"><i data-lucide="users" class="w-4 h-4 text-green-ink"></i></div>
+                  <div class="lp-skill-icon bg-green/15"><i data-lucide="users" class="w-4 h-4 text-green-ink"></i></div>
                   <span class="lp-skill-name">Team Building</span>
                   <span class="lp-skill-count" data-skill-count>4 apps</span>
                 </button>
               </div>
             </section>
 
-            <!-- ===== HOW IT WORKS ===== -->
-            <section>
-              <div class="lp-section-head">
-                <div>
-                  <span class="lp-eyebrow-sm text-blue-ink"><i data-lucide="route" class="w-3.5 h-3.5"></i> Workflow</span>
-                  <h2 class="lp-section-title">Up and running in minutes</h2>
-                  <p class="lp-section-sub">No installs, no sign-up walls — open an activity and teach.</p>
-                </div>
-              </div>
-              <div class="lp-steps">
-                <div class="lp-step">
-                  <div class="lp-step-num">1</div>
-                  <span class="lp-step-title">Browse</span>
-                  <span class="lp-step-desc">Filter by Tools, Printables, or Games, or press <kbd class="landing-kbd">/</kbd> to search.</span>
-                </div>
-                <div class="lp-step">
-                  <div class="lp-step-num">2</div>
-                  <span class="lp-step-title">Launch</span>
-                  <span class="lp-step-desc">Open any activity and load your own vocabulary.</span>
-                </div>
-                <div class="lp-step">
-                  <div class="lp-step-num">3</div>
-                  <span class="lp-step-title">Teach</span>
-                  <span class="lp-step-desc">Run tabs side by side, split screen, or focus mode.</span>
-                </div>
-                <div class="lp-step">
-                  <div class="lp-step-num">4</div>
-                  <span class="lp-step-title">Track</span>
-                  <span class="lp-step-desc">Pin favourites and let progress save automatically.</span>
-                </div>
-              </div>
-            </section>
-
-            <!-- ===== FEATURES + SHORTCUTS ===== -->
+            <!-- ===== SUPERPOWERS + SHORTCUTS ===== -->
             <section class="lp-grid lp-grid--2">
               <article class="lp-card">
                 <div class="lp-card-head">
                   <div class="lp-card-head-icon hub-cta-btn">
-                    <i data-lucide="settings" class="w-4 h-4"></i>
+                    <i data-lucide="zap" class="w-4 h-4"></i>
                   </div>
                   <h3>Built-in superpowers</h3>
                   <span class="lp-card-badge">KlassKit</span>
@@ -894,17 +1003,17 @@
                 <div class="lp-card-body">
                   <div class="lp-features">
                     <div class="lp-feature">
-                      <div class="lp-feature-icon bg-pink/15 text-pink-ink"><i data-lucide="moon" class="w-4 h-4"></i></div>
+                      <div class="lp-feature-icon bg-pink/15 text-pink-ink"><i data-lucide="columns-2" class="w-4 h-4"></i></div>
                       <div>
-                        <div class="lp-feature-title">Dark Mode</div>
-                        <div class="lp-feature-desc">Projector-friendly theme.</div>
+                        <div class="lp-feature-title">Split Screen</div>
+                        <div class="lp-feature-desc">Two apps side by side.</div>
                       </div>
                     </div>
                     <div class="lp-feature">
-                      <div class="lp-feature-icon bg-blue/15 text-blue-ink"><i data-lucide="image" class="w-4 h-4"></i></div>
+                      <div class="lp-feature-icon bg-blue/15 text-blue-ink"><i data-lucide="palette" class="w-4 h-4"></i></div>
                       <div>
-                        <div class="lp-feature-title">Picture Library</div>
-                        <div class="lp-feature-desc">Cloud-synced pictures.</div>
+                        <div class="lp-feature-title">10 Color Themes</div>
+                        <div class="lp-feature-desc">Plus Blackboard mode.</div>
                       </div>
                     </div>
                     <div class="lp-feature">
@@ -915,10 +1024,10 @@
                       </div>
                     </div>
                     <div class="lp-feature">
-                      <div class="lp-feature-icon bg-orange/15 text-orange-ink"><i data-lucide="bell-ring" class="w-4 h-4"></i></div>
+                      <div class="lp-feature-icon bg-orange/15 text-orange-ink"><i data-lucide="timer" class="w-4 h-4"></i></div>
                       <div>
-                        <div class="lp-feature-title">Smart Alerts</div>
-                        <div class="lp-feature-desc">Feature updates & tips.</div>
+                        <div class="lp-feature-title">Global Timer</div>
+                        <div class="lp-feature-desc">Follows every tab.</div>
                       </div>
                     </div>
                   </div>
@@ -931,7 +1040,7 @@
                     <i data-lucide="keyboard" class="w-4 h-4"></i>
                   </div>
                   <h3>Keyboard shortcuts</h3>
-                  <span class="lp-card-badge">Quick Tips</span>
+                  <button type="button" data-action="toggleShortcuts" class="lp-card-badge lp-card-badge--btn">All keys</button>
                 </div>
                 <div class="lp-card-body">
                   <div class="lp-shortcuts">
@@ -987,12 +1096,18 @@
             <section class="lp-cta">
               <div class="hero-dot-overlay"></div>
               <h2 class="lp-cta-title">Ready to bring your classroom to life?</h2>
-              <p class="lp-cta-sub">Every activity is free to launch — no setup, no downloads.</p>
-              <button data-action="showLibrary" class="lp-btn lp-btn--primary lp-btn--lg">
-                <i data-lucide="layout-grid" class="w-5 h-5"></i>
-                <span>Explore All <span data-stat="activities">71</span> Activities</span>
-                <i data-lucide="arrow-right" class="w-4 h-4 lp-btn-arrow"></i>
-              </button>
+              <p class="lp-cta-sub">Every activity launches right in your browser — no installs, no fuss.</p>
+              <div class="lp-cta-actions">
+                <button type="button" data-action="showLibrary" class="lp-btn lp-btn--primary lp-btn--lg">
+                  <i data-lucide="layout-grid" class="w-5 h-5"></i>
+                  <span>Explore All <span data-stat="activities">93</span> Activities</span>
+                  <i data-lucide="arrow-right" class="w-4 h-4 lp-btn-arrow"></i>
+                </button>
+                <button type="button" data-action="surpriseMe" class="lp-btn lp-btn--ghost lp-btn--lg">
+                  <i data-lucide="dices" class="w-5 h-5 text-pink-ink"></i>
+                  <span>Pick Random</span>
+                </button>
+              </div>
             </section>
 
           </div>

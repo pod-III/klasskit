@@ -388,18 +388,21 @@ const Hero = {
 
     if (recentIds.length === 0) {
       btns.forEach(btn => btn.classList.add('hidden'));
+      this.renderQuickShelf();
       return;
     }
 
     const lastGame = State.getGameById(recentIds[0]);
     if (!lastGame) {
       btns.forEach(btn => btn.classList.add('hidden'));
+      this.renderQuickShelf();
       return;
     }
 
     // Privilege check: don't show continue for restricted apps
     if ((lastGame.pro && !State.isPro()) || (lastGame.adminOnly && !State.isAdmin())) {
       btns.forEach(btn => btn.classList.add('hidden'));
+      this.renderQuickShelf();
       return;
     }
 
@@ -409,6 +412,77 @@ const Hero = {
       const label = btn.querySelector('.continue-label');
       if (label) label.textContent = `Continue: ${lastGame.title}`;
     });
+
+    this.renderQuickShelf();
+  },
+
+  renderQuickShelf() {
+    const shelf = document.getElementById('landing-quick-shelf');
+    const grid = document.getElementById('landing-quick-shelf-grid');
+    if (!shelf || !grid) return;
+
+    const isAllowed = (game) => {
+      if (!game || game.active === false) return false;
+      if (game.pro && !State.isPro()) return false;
+      if (game.adminOnly && !State.isAdmin()) return false;
+      return true;
+    };
+
+    const pinnedIds = (typeof PinnedGames !== 'undefined' ? PinnedGames.get() : []);
+    const recentIds = (typeof RecentGames !== 'undefined' ? RecentGames.get() : []);
+    const pinnedSet = new Set(pinnedIds);
+
+    const seen = new Set();
+    const items = [];
+    for (const id of [...pinnedIds, ...recentIds]) {
+      if (seen.has(id)) continue;
+      const game = State.getGameById(id);
+      if (!isAllowed(game)) continue;
+      seen.add(id);
+      items.push({ game, isPinned: pinnedSet.has(id) });
+      if (items.length >= 8) break;
+    }
+
+    if (items.length === 0) {
+      shelf.classList.add('hidden');
+      grid.innerHTML = '';
+      return;
+    }
+
+    const validSlots = new Set(['pink', 'orange', 'green', 'blue']);
+    const categoryLabels = {
+      tool: 'Tool',
+      printable: 'Printable',
+      game: 'Game',
+      workshop: 'Workshop',
+      world: 'World',
+      myspace: 'My Space'
+    };
+
+    grid.innerHTML = items.map(({ game, isPinned }) => {
+      const baseColor = String(game.color || 'text-blue').replace('text-', '').split('-')[0];
+      const slot = validSlots.has(baseColor) ? baseColor : 'blue';
+      const safeId = Utils.escapeHtml(game.id);
+      const safeTitle = Utils.escapeHtml(game.title);
+      const catLabel = Utils.escapeHtml(categoryLabels[game.category] || 'Activity');
+      const iconMarkup = Utils.renderAppIcon(
+        game,
+        game.iconImage ? 'w-7 h-7 object-contain' : `w-5 h-5 text-${slot}-ink`
+      );
+      return `
+        <button type="button" class="lp-shelf-tile" data-action="openGame" data-param="${safeId}" aria-label="Launch ${safeTitle}">
+          <span class="lp-shelf-icon bg-${slot}/15 text-${slot}-ink">${iconMarkup}</span>
+          <span class="lp-shelf-body">
+            <span class="lp-shelf-title">${safeTitle}</span>
+            <span class="lp-shelf-meta">${catLabel}${isPinned ? ' &middot; Pinned' : ' &middot; Recent'}</span>
+          </span>
+          ${isPinned ? '<span class="lp-shelf-pin" aria-hidden="true"><i data-lucide="pin" class="w-3.5 h-3.5"></i></span>' : ''}
+        </button>
+      `;
+    }).join('');
+
+    shelf.classList.remove('hidden');
+    Utils.refreshIcons(shelf);
   },
 
   surpriseMe(category = null) {
@@ -1727,6 +1801,7 @@ const PinnedGames = {
     this._set = new Set(pinned);
     Storage.set(CONFIG.storageKeys.pinned, pinned);
     this.render();
+    if (typeof Hero !== 'undefined' && Hero.renderQuickShelf) Hero.renderQuickShelf();
     ViewManager.renderAllGrids(); // Refresh library grids to update pin icons
     AudioEngine.click();
     return !isPinned;
