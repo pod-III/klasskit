@@ -1,3 +1,12 @@
+function refreshIcons(root) {
+    if (typeof lucide === 'undefined' || !lucide.createIcons) return;
+    if (root) {
+        lucide.createIcons({ root });
+    } else {
+        lucide.createIcons();
+    }
+}
+
 function showToast(message, type = 'success') {
     const container = document.getElementById('toast-container');
     if (!container) return;
@@ -6,7 +15,7 @@ function showToast(message, type = 'success') {
     const icon = type === 'success' ? 'check-circle' : type === 'warning' ? 'alert-circle' : 'x-circle';
     toast.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4"></i><span>${message}</span>`;
     container.appendChild(toast);
-    lucide.createIcons();
+    refreshIcons(toast);
     setTimeout(() => {
         toast.style.animation = 'toast-out 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards';
         setTimeout(() => toast.remove(), 400);
@@ -30,12 +39,62 @@ const ClassTallyApp = (function () {
     function normalizeStudentsList(list) {
         return (Array.isArray(list) ? list : []).map(s => ({
             ...s,
-            cardColor: s?.cardColor || '#3B82F6',
+            cardColor: s?.cardColor || '#1EB2B8',
             avatar: s?.avatar || '😀',
             goodLogs: Array.isArray(s?.goodLogs) ? s.goodLogs : [],
             badLogs: Array.isArray(s?.badLogs) ? s.badLogs : [],
             isAbsent: Boolean(s?.isAbsent)
         }));
+    }
+
+    const PIV_GRADIENT_MAP = {
+        '#1EB2B8': 'linear-gradient(155deg, #1EB2B8 0%, #4FC3F7 100%)',
+        '#4FC3F7': 'linear-gradient(155deg, #4FC3F7 0%, #9B72F2 100%)',
+        '#F46197': 'linear-gradient(155deg, #F46197 0%, #FFD166 100%)',
+        '#FF8E53': 'linear-gradient(155deg, #FF8E53 0%, #F46197 100%)',
+        '#FFD166': 'linear-gradient(155deg, #FFD166 0%, #FF8E53 100%)',
+        '#38D9C0': 'linear-gradient(155deg, #38D9C0 0%, #1EB2B8 100%)',
+        '#9B72F2': 'linear-gradient(155deg, #9B72F2 0%, #F46197 100%)',
+        '#6E8EFB': 'linear-gradient(155deg, #6E8EFB 0%, #4FC3F7 100%)',
+        '#FF6B8B': 'linear-gradient(155deg, #FF6B8B 0%, #FFA36C 100%)',
+        '#5A6B9C': 'linear-gradient(155deg, #5A6B9C 0%, #4FC3F7 100%)',
+        '#26C6DA': 'linear-gradient(155deg, #26C6DA 0%, #80DEEA 100%)',
+        '#7ED957': 'linear-gradient(155deg, #7ED957 0%, #38D9C0 100%)',
+        // Legacy saved palette mappings
+        '#3B82F6': 'linear-gradient(155deg, #4FC3F7 0%, #6E8EFB 100%)',
+        '#0EA5E9': 'linear-gradient(155deg, #4FC3F7 0%, #1EB2B8 100%)',
+        '#06B6D4': 'linear-gradient(155deg, #26C6DA 0%, #4FC3F7 100%)',
+        '#14B8A6': 'linear-gradient(155deg, #1EB2B8 0%, #38D9C0 100%)',
+        '#22C55E': 'linear-gradient(155deg, #38D9C0 0%, #7ED957 100%)',
+        '#84CC16': 'linear-gradient(155deg, #7ED957 0%, #FFD166 100%)',
+        '#EAB308': 'linear-gradient(155deg, #FFD166 0%, #FF8E53 100%)',
+        '#F97316': 'linear-gradient(155deg, #FF8E53 0%, #F46197 100%)',
+        '#EF4444': 'linear-gradient(155deg, #FF6B8B 0%, #FF8E53 100%)',
+        '#FDA4AF': 'linear-gradient(155deg, #FF8EB0 0%, #FFD166 100%)',
+        '#EC4899': 'linear-gradient(155deg, #F46197 0%, #FF8E53 100%)',
+        '#D946EF': 'linear-gradient(155deg, #D972F2 0%, #F46197 100%)',
+        '#A855F7': 'linear-gradient(155deg, #9B72F2 0%, #F46197 100%)',
+        '#8B5CF6': 'linear-gradient(155deg, #9B72F2 0%, #4FC3F7 100%)',
+        '#64748B': 'linear-gradient(155deg, #5A6B9C 0%, #8FA0CC 100%)',
+        '#0F172A': 'linear-gradient(155deg, #3A4975 0%, #5A6B9C 100%)',
+        '#FFFFFF': 'linear-gradient(155deg, #E8F4FA 0%, #FDECF3 100%)'
+    };
+
+    function getCardGradient(hex) {
+        if (!hex) return PIV_GRADIENT_MAP['#1EB2B8'];
+        const key = String(hex).toUpperCase();
+        return PIV_GRADIENT_MAP[key] || `linear-gradient(155deg, ${hex} 0%, #4FC3F7 100%)`;
+    }
+
+    function renderStickerChips(s) {
+        const goodCount = s.goodLogs.length;
+        const badCount = s.badLogs.length;
+        if (goodCount === 0 && badCount === 0) {
+            return '<span class="text-[11px] font-bold self-center w-full text-center mt-2 uppercase tracking-wider opacity-45" style="color: var(--piv-ink-muted);">No stickers yet</span>';
+        }
+        const goodHtml = s.goodLogs.map(e => `<span onclick="event.stopPropagation(); ClassTallyApp.Student.removeLastPoint(${s.id},'good')" class="tally-item select-none cursor-pointer">${e}</span>`).join('');
+        const badHtml = s.badLogs.map(e => `<span onclick="event.stopPropagation(); ClassTallyApp.Student.removeLastPoint(${s.id},'bad')" class="tally-item select-none grayscale opacity-80 hover:opacity-100 cursor-pointer">${e}</span>`).join('');
+        return goodHtml + badHtml;
     }
 
     function readLegacyClassTallyIDB() {
@@ -117,9 +176,9 @@ const ClassTallyApp = (function () {
         isBadDropdownOpen: false,
         currentGood: '⭐️',
         currentBad: '⚠️',
-        currentStrokeColor: '#0f172a',
+        currentStrokeColor: '#2B3759',
         currentStrokeWidth: 14,
-        currentCardColor: '#3B82F6',
+        currentCardColor: '#1EB2B8',
         currentAvatar: '😀',
         timerSeconds: 0,
         isPicking: false,
@@ -135,23 +194,18 @@ const ClassTallyApp = (function () {
         pickedQueue: [],
 
         CARD_COLORS: [
-            { name: 'Blue', hex: '#3B82F6', bg: 'bg-blue-500' },
-            { name: 'Sky', hex: '#0EA5E9', bg: 'bg-sky-500' },
-            { name: 'Cyan', hex: '#06B6D4', bg: 'bg-cyan-500' },
-            { name: 'Teal', hex: '#14B8A6', bg: 'bg-teal-500' },
-            { name: 'Green', hex: '#22C55E', bg: 'bg-green-500' },
-            { name: 'Lime', hex: '#84CC16', bg: 'bg-lime-500' },
-            { name: 'Yellow', hex: '#EAB308', bg: 'bg-yellow-500' },
-            { name: 'Orange', hex: '#F97316', bg: 'bg-orange-500' },
-            { name: 'Red', hex: '#EF4444', bg: 'bg-red-500' },
-            { name: 'Rose', hex: '#FDA4AF', bg: 'bg-rose-300' },
-            { name: 'Pink', hex: '#EC4899', bg: 'bg-pink-500' },
-            { name: 'Fuchsia', hex: '#D946EF', bg: 'bg-fuchsia-500' },
-            { name: 'Purple', hex: '#A855F7', bg: 'bg-purple-500' },
-            { name: 'Violet', hex: '#8B5CF6', bg: 'bg-violet-500' },
-            { name: 'Slate', hex: '#64748B', bg: 'bg-slate-500' },
-            { name: 'Black', hex: '#0F172A', bg: 'bg-slate-900' },
-            { name: 'White', hex: '#FFFFFF', bg: 'bg-white' },
+            { name: 'Bright Teal', hex: '#1EB2B8', bg: 'bg-[#1EB2B8]' },
+            { name: 'Sky Blue', hex: '#4FC3F7', bg: 'bg-[#4FC3F7]' },
+            { name: 'Candy Pink', hex: '#F46197', bg: 'bg-[#F46197]' },
+            { name: 'Sunny Yellow', hex: '#FFD166', bg: 'bg-[#FFD166]' },
+            { name: 'Peach Orange', hex: '#FF8E53', bg: 'bg-[#FF8E53]' },
+            { name: 'Mint Pop', hex: '#38D9C0', bg: 'bg-[#38D9C0]' },
+            { name: 'Berry Purple', hex: '#9B72F2', bg: 'bg-[#9B72F2]' },
+            { name: 'Periwinkle', hex: '#6E8EFB', bg: 'bg-[#6E8EFB]' },
+            { name: 'Coral', hex: '#FF6B8B', bg: 'bg-[#FF6B8B]' },
+            { name: 'Aqua', hex: '#26C6DA', bg: 'bg-[#26C6DA]' },
+            { name: 'Lime Pop', hex: '#7ED957', bg: 'bg-[#7ED957]' },
+            { name: 'Slate Blue', hex: '#5A6B9C', bg: 'bg-[#5A6B9C]' },
         ],
 
         AVATARS: [
@@ -218,30 +272,34 @@ const ClassTallyApp = (function () {
 
         render: (teams) => {
             const container = document.getElementById('team-results');
-            const colors = ['border-blue-500', 'border-pink-500', 'border-green-500', 'border-orange-500', 'border-purple-500'];
-            const bgColors = ['bg-blue-50', 'bg-pink-50', 'bg-green-50', 'bg-orange-50', 'bg-purple-50'];
-            const textColors = ['text-blue-600', 'text-pink-600', 'text-green-600', 'text-orange-600', 'text-purple-600'];
+            const gradients = [
+                'linear-gradient(135deg, #1EB2B8 0%, #4FC3F7 100%)',
+                'linear-gradient(135deg, #F46197 0%, #FFD166 100%)',
+                'linear-gradient(135deg, #4FC3F7 0%, #9B72F2 100%)',
+                'linear-gradient(135deg, #FF8E53 0%, #F46197 100%)',
+                'linear-gradient(135deg, #38D9C0 0%, #7ED957 100%)'
+            ];
 
             container.innerHTML = teams.map((team, i) => {
-                const idx = i % colors.length;
+                const idx = i % gradients.length;
                 const membersHtml = team.map(s => `
-                    <div class="flex items-center gap-3 p-3 bg-white rounded-xl border border-slate-100 shadow-sm mb-2 transform transition-transform hover:scale-[1.01]">
+                    <div class="flex items-center gap-3 p-3 piv-log-tray mb-2 transform transition-transform hover:scale-[1.02]">
                         <span class="text-2xl filter drop-shadow-sm">${s.avatar || '😀'}</span>
-                        ${s.signatureData ? `<img src="${s.signatureData}" class="h-6 w-auto opacity-90" />` : `<span class="font-bold text-slate-700 truncate">${s.name}</span>`}
+                        ${s.signatureData ? `<img src="${s.signatureData}" class="h-6 w-auto opacity-90" />` : `<span class="font-bold truncate" style="color: var(--piv-ink);">${s.name}</span>`}
                     </div>
                 `).join('');
 
                 return `
-                    <div class="rounded-[2rem] border-t-[8px] ${colors[idx]} ${bgColors[idx]} p-6 shadow-sm animate-pop-in hover:shadow-lg transition-shadow bg-white" style="animation-delay: ${i * 0.1}s; animation-fill-mode: both;">
-                        <h4 class="font-black text-xl mb-5 ${textColors[idx]} flex justify-between items-center">
-                            Team ${i + 1}
-                            <span class="text-xs bg-white px-3 py-1 rounded-full font-bold shadow-sm text-slate-400 border border-slate-100 ring-1 ring-slate-50">${team.length}</span>
-                        </h4>
-                        <div>${membersHtml}</div>
+                    <div class="piv-team-card animate-pop-in" style="animation-delay: ${i * 0.08}s; animation-fill-mode: both;">
+                        <div class="px-6 py-4 flex justify-between items-center text-white" style="background: ${gradients[idx]};">
+                            <h4 class="font-black text-xl tracking-tight">Team ${i + 1}</h4>
+                            <span class="text-xs bg-white px-3 py-1 rounded-full font-black" style="color: var(--piv-ink); box-shadow: 2px 2px 0 rgba(90,107,156,0.35);">${team.length}</span>
+                        </div>
+                        <div class="p-5">${membersHtml}</div>
                     </div>
                 `;
             }).join('');
-            lucide.createIcons();
+            refreshIcons(container);
         }
     };
 
@@ -445,7 +503,7 @@ const ClassTallyApp = (function () {
                     UI.updateAutoFitUI();
                     UI.updateShowAbsentUI();
                     const soundBtn = document.getElementById('btn-sound');
-                    if (soundBtn) soundBtn.innerHTML = State.soundEnabled ? '<i data-lucide="volume-2" class="w-5 h-5"></i>' : '<i data-lucide="volume-x" class="w-5 h-5 text-red-400"></i>';
+                    if (soundBtn) soundBtn.innerHTML = State.soundEnabled ? '<i data-lucide="volume-2" class="w-4 h-4"></i>' : '<i data-lucide="volume-x" class="w-4 h-4 text-[#F46197]"></i>';
                     UI.render();
                     if (State.isAutoFit) UI.calculateAutoFitScale();
                     else UI.setCardSize(State.cardSize);
@@ -968,7 +1026,7 @@ const ClassTallyApp = (function () {
     const UI = {
         initCardColorPicker: () => {
             document.getElementById('card-color-picker').innerHTML = State.CARD_COLORS.map(c =>
-                `<button onclick="ClassTallyApp.UI.setCardColor('${c.hex}')" id="color-btn-${c.hex.substring(1)}" class="w-10 h-10 rounded-full ${c.bg} hover:scale-110 transition-transform shadow-sm ring-offset-2"></button>`
+                `<button onclick="ClassTallyApp.UI.setCardColor('${c.hex}')" id="color-btn-${c.hex.substring(1)}" title="${c.name}" class="w-10 h-10 rounded-xl hover:scale-110 transition-transform" style="background: ${getCardGradient(c.hex)}; border: 3px solid #FFFFFF; box-shadow: 2.5px 2.5px 0 rgba(90,107,156,0.35);"></button>`
             ).join('');
             UI.updateCardColorPicker();
         },
@@ -977,8 +1035,13 @@ const ClassTallyApp = (function () {
             State.CARD_COLORS.forEach(c => {
                 const btn = document.getElementById(`color-btn-${c.hex.substring(1)}`);
                 if (btn) {
-                    if (c.hex === State.currentCardColor) { btn.classList.add('ring-4', 'ring-slate-300'); }
-                    else { btn.classList.remove('ring-4', 'ring-slate-300'); }
+                    if (c.hex === State.currentCardColor) {
+                        btn.style.transform = 'scale(1.18)';
+                        btn.style.boxShadow = '3.5px 3.5px 0 #5A6B9C';
+                    } else {
+                        btn.style.transform = '';
+                        btn.style.boxShadow = '2.5px 2.5px 0 rgba(90,107,156,0.35)';
+                    }
                 }
             });
         },
@@ -1093,28 +1156,31 @@ const ClassTallyApp = (function () {
         },
         handleModalAction: (y) => { UI.hideModal(); if (modalCallback) { modalCallback(y); modalCallback = null; } },
 
-        // CARD RESIZING
-        setCardSize: (val) => {
-            State.cardSize = val;
-            document.documentElement.style.setProperty('--card-scale', val);
-            Persistence.save();
-        },
-
         toggleGoodDropdown: (e) => {
             e.stopPropagation();
             const dropdown = document.getElementById('dropdown-good');
             dropdown.classList.toggle('hidden');
-            document.getElementById('dropdown-bad').classList.add('hidden');
+            document.getElementById('dropdown-bad')?.classList.add('hidden');
+            document.getElementById('dropdown-more')?.classList.add('hidden');
         },
         toggleBadDropdown: (e) => {
             e.stopPropagation();
             const dropdown = document.getElementById('dropdown-bad');
             dropdown.classList.toggle('hidden');
-            document.getElementById('dropdown-good').classList.add('hidden');
+            document.getElementById('dropdown-good')?.classList.add('hidden');
+            document.getElementById('dropdown-more')?.classList.add('hidden');
+        },
+        toggleMoreMenu: (e) => {
+            e.stopPropagation();
+            const dropdown = document.getElementById('dropdown-more');
+            if (dropdown) dropdown.classList.toggle('hidden');
+            document.getElementById('dropdown-good')?.classList.add('hidden');
+            document.getElementById('dropdown-bad')?.classList.add('hidden');
         },
         closeAllDropdowns: () => {
-            document.getElementById('dropdown-good').classList.add('hidden');
-            document.getElementById('dropdown-bad').classList.add('hidden');
+            document.getElementById('dropdown-good')?.classList.add('hidden');
+            document.getElementById('dropdown-bad')?.classList.add('hidden');
+            document.getElementById('dropdown-more')?.classList.add('hidden');
         },
 
         initEmojiPickers: () => {
@@ -1123,7 +1189,7 @@ const ClassTallyApp = (function () {
 
             const gen = (arr, t) => arr.map(e => {
                 const isSelected = (t === 'good' && e === State.currentGood) || (t === 'bad' && e === State.currentBad);
-                const selectedClass = isSelected ? 'emoji-grid-selected ring-2 ring-brand-blue/30' : 'hover:bg-slate-50 hover:scale-125';
+                const selectedClass = isSelected ? 'emoji-grid-selected ring-2 ring-[#1EB2B8]/40' : 'hover:bg-[#4FC3F7]/15 hover:scale-125';
                 return `<button onclick="ClassTallyApp.UI.setEmoji('${t}','${e}')" class="w-9 h-9 text-xl transition-all rounded-lg ${selectedClass}">${e}</button>`;
             }).join('');
 
@@ -1139,13 +1205,16 @@ const ClassTallyApp = (function () {
         },
         toggleSound: () => {
             State.soundEnabled = !State.soundEnabled;
-            document.getElementById('btn-sound').innerHTML = State.soundEnabled ? '<i data-lucide="volume-2" class="w-5 h-5"></i>' : '<i data-lucide="volume-x" class="w-5 h-5 text-red-400"></i>';
-            lucide.createIcons(); Persistence.save();
+            const btn = document.getElementById('btn-sound');
+            if (btn) {
+                btn.innerHTML = State.soundEnabled ? '<i data-lucide="volume-2" class="w-4 h-4"></i>' : '<i data-lucide="volume-x" class="w-4 h-4 text-[#F46197]"></i>';
+                refreshIcons(btn);
+            }
+            Persistence.save();
         },
         toggleTheme: () => {
             const isDark = document.documentElement.classList.toggle('dark');
             localStorage.setItem('theme_class-tally', isDark ? 'dark' : 'light');
-            lucide.createIcons();
         },
         initTheme: () => {
             const saved = localStorage.getItem('theme_class-tally') || 'light';
@@ -1157,7 +1226,7 @@ const ClassTallyApp = (function () {
             if (!modal) return;
             modal.classList.remove('hidden');
             setTimeout(() => modal.classList.remove('opacity-0'), 10);
-            lucide.createIcons();
+            refreshIcons(modal);
         },
         hideBulkImportModal: () => {
             const modal = document.getElementById('bulk-import-modal');
@@ -1174,28 +1243,20 @@ const ClassTallyApp = (function () {
         toggleSettings: () => { document.getElementById('toolbar').classList.toggle('hidden'); document.getElementById('toolbar').classList.toggle('flex'); },
         toggleShowAbsent: () => {
             State.showAbsent = !State.showAbsent;
-            const btn = document.getElementById('btn-show-absent');
-            if (btn) {
-                btn.classList.toggle('text-brand-orange', State.showAbsent);
-                btn.classList.toggle('text-slate-400', !State.showAbsent);
-                btn.innerHTML = State.showAbsent
-                    ? '<i data-lucide="eye-off" class="w-5 h-5"></i>'
-                    : '<i data-lucide="eye" class="w-5 h-5"></i>';
-            }
+            UI.updateShowAbsentUI();
             Persistence.save();
             UI.render();
-            lucide.createIcons();
         },
         updateShowAbsentUI: () => {
             const btn = document.getElementById('btn-show-absent');
             if (btn) {
-                btn.classList.toggle('text-brand-orange', State.showAbsent);
-                btn.classList.toggle('text-slate-400', !State.showAbsent);
-                btn.innerHTML = State.showAbsent 
-                    ? '<i data-lucide="eye-off" class="w-5 h-5"></i>' 
-                    : '<i data-lucide="eye" class="w-5 h-5"></i>';
+                btn.classList.toggle('text-[#F46197]', State.showAbsent);
+                btn.classList.toggle('text-[var(--piv-ink-muted)]', !State.showAbsent);
+                btn.innerHTML = State.showAbsent
+                    ? '<i data-lucide="eye-off" class="w-4 h-4"></i>'
+                    : '<i data-lucide="eye" class="w-4 h-4"></i>';
+                refreshIcons(btn);
             }
-            lucide.createIcons();
         },
         setViewMode: (m) => {
             State.viewMode = m;
@@ -1208,11 +1269,11 @@ const ClassTallyApp = (function () {
                 const btn = document.getElementById(`view-${m}`);
                 if (btn) {
                     if (State.viewMode === m) {
-                        btn.classList.add('bg-brand-blue', 'text-white', 'border-brand-blue');
-                        btn.classList.remove('text-slate-400');
+                        btn.classList.add('piv-toggle-active');
+                        btn.classList.remove('text-[var(--piv-ink-muted)]');
                     } else {
-                        btn.classList.remove('bg-brand-blue', 'text-white', 'border-brand-blue');
-                        btn.classList.add('text-slate-400');
+                        btn.classList.remove('piv-toggle-active');
+                        btn.classList.add('text-[var(--piv-ink-muted)]');
                     }
                 }
             });
@@ -1232,13 +1293,13 @@ const ClassTallyApp = (function () {
                     const label = rankingBtn.querySelector('.ranking-label');
                     
                     if (State.isLiveRanking) {
-                        rankingBtn.classList.add('border-brand-blue', 'ring-2', 'ring-brand-blue/10');
-                        if (icon) icon.classList.replace('text-slate-400', 'text-brand-blue');
-                        if (label) label.classList.replace('text-slate-500', 'text-brand-blue');
+                        rankingBtn.classList.add('piv-toggle-active');
+                        if (icon) icon.classList.remove('text-[var(--piv-ink-muted)]');
+                        if (label) label.classList.remove('text-[var(--piv-ink-muted)]');
                     } else {
-                        rankingBtn.classList.remove('border-brand-blue', 'ring-2', 'ring-brand-blue/10');
-                        if (icon) icon.classList.replace('text-brand-blue', 'text-slate-400');
-                        if (label) label.classList.replace('text-brand-blue', 'text-slate-500');
+                        rankingBtn.classList.remove('piv-toggle-active');
+                        if (icon) icon.classList.add('text-[var(--piv-ink-muted)]');
+                        if (label) label.classList.add('text-[var(--piv-ink-muted)]');
                     }
                 } else {
                     rankingBtn.classList.add('hidden');
@@ -1274,11 +1335,51 @@ const ClassTallyApp = (function () {
             const btn = document.getElementById('btn-autofit');
             if (!btn) return;
             if (State.isAutoFit) {
-                btn.classList.add('bg-brand-blue', 'text-white', 'border-brand-blue');
-                btn.classList.remove('text-slate-500', 'border-slate-100');
+                btn.classList.add('piv-toggle-active');
+                btn.classList.remove('text-[var(--piv-ink-muted)]');
             } else {
-                btn.classList.remove('bg-brand-blue', 'text-white', 'border-brand-blue');
-                btn.classList.add('text-slate-500', 'border-slate-100');
+                btn.classList.remove('piv-toggle-active');
+                btn.classList.add('text-[var(--piv-ink-muted)]');
+            }
+        },
+
+        updateClassSummary: () => {
+            const bar = document.getElementById('class-summary-bar');
+            if (!bar) return;
+            const active = State.students.filter(s => !s.isAbsent || State.showAbsent);
+            if (active.length === 0) {
+                bar.classList.add('hidden');
+                bar.classList.remove('flex');
+                return;
+            }
+            bar.classList.remove('hidden');
+            bar.classList.add('flex');
+
+            const totalGood = active.reduce((sum, s) => sum + s.goodLogs.length, 0);
+            const totalBad = active.reduce((sum, s) => sum + s.badLogs.length, 0);
+
+            const countEl = document.getElementById('summary-student-count');
+            const goodEl = document.getElementById('summary-good-total');
+            const badEl = document.getElementById('summary-bad-total');
+            const goodIcon = document.getElementById('summary-good-icon');
+            const badIcon = document.getElementById('summary-bad-icon');
+            const leaderChip = document.getElementById('summary-leader-chip');
+            const leaderName = document.getElementById('summary-leader-name');
+
+            if (countEl) countEl.textContent = active.length;
+            if (goodEl) goodEl.textContent = totalGood;
+            if (badEl) badEl.textContent = totalBad;
+            if (goodIcon) goodIcon.textContent = State.currentGood;
+            if (badIcon) badIcon.textContent = State.currentBad;
+
+            if (leaderChip && leaderName) {
+                const top = [...active].sort((a, b) => b.goodLogs.length - a.goodLogs.length)[0];
+                if (top && top.goodLogs.length > 0) {
+                    leaderChip.classList.remove('hidden');
+                    leaderName.textContent = `${top.avatar || '😀'} ${top.name}`;
+                } else {
+                    leaderChip.classList.add('hidden');
+                }
             }
         },
 
@@ -1297,20 +1398,23 @@ const ClassTallyApp = (function () {
             const appBody = document.getElementById('app-body');
             if (!appBody) return;
 
-            // Base dimensions
-            const cardBaseWidth = 360;
-            const cardBaseHeight = 320; // Increased from 256 for "longer" cards
-            const gapBase = 24; 
-            const padding = 48; // generous padding for safe containment
+            const summaryBar = document.getElementById('class-summary-bar');
+            const summaryOffset = (summaryBar && !summaryBar.classList.contains('hidden')) ? (summaryBar.offsetHeight + 14) : 0;
+            const isCompactScreen = window.innerWidth <= 1400 || window.innerHeight <= 800;
+
+            // Base dimensions for vertical isometric plaque cards
+            const cardBaseWidth = 310;
+            const cardBaseHeight = 336;
+            const gapBase = isCompactScreen ? 20 : 28;
+            const padding = isCompactScreen ? 32 : 52;
 
             const availableWidth = appBody.clientWidth - padding;
-            const availableHeight = appBody.clientHeight - padding;
+            const availableHeight = Math.max(200, appBody.clientHeight - padding - summaryOffset);
             const count = State.students.length;
 
-            let bestScale = 0.3;
+            let bestScale = 0.35;
             let bestCols = 1;
 
-            // Try different column counts (from 1 to count) to find the best fit
             for (let cols = 1; cols <= count; cols++) {
                 const rows = Math.ceil(count / cols);
                 const totalWidthNeeded = (cols * cardBaseWidth) + ((cols - 1) * gapBase);
@@ -1318,8 +1422,6 @@ const ClassTallyApp = (function () {
 
                 const scaleW = availableWidth / totalWidthNeeded;
                 const scaleH = availableHeight / totalHeightNeeded;
-
-                // We want to fit within BOTH width and height
                 const scale = Math.min(scaleW, scaleH);
 
                 if (scale > bestScale) {
@@ -1328,10 +1430,8 @@ const ClassTallyApp = (function () {
                 }
             }
 
-            // Constrain scale to reasonable limits
-            bestScale = Math.min(Math.max(bestScale, 0.3), 1.2);
+            bestScale = Math.min(Math.max(bestScale, 0.35), 1.15);
 
-            // Explicitly set the number of columns to prevent auto-fill overflow
             document.documentElement.style.setProperty('--grid-cols', bestCols);
             UI.setCardSize(bestScale);
         },
@@ -1348,17 +1448,26 @@ const ClassTallyApp = (function () {
             const logContainer = cardEl.querySelector(`.tally-log-container`);
             const goodCounter = cardEl.querySelector(`.good-count`);
             const badCounter = cardEl.querySelector(`.bad-count`);
+            const posFill = cardEl.querySelector(`.piv-pos-fill`);
+            const negFill = cardEl.querySelector(`.piv-neg-fill`);
+            const ratioLabel = cardEl.querySelector(`.piv-ratio-label`);
+
+            const goodCount = s.goodLogs.length;
+            const badCount = s.badLogs.length;
+            const total = goodCount + badCount;
+            const posPct = total > 0 ? Math.round((goodCount / total) * 100) : 0;
+            const negPct = total > 0 ? (100 - posPct) : 0;
 
             if (logContainer) {
-                logContainer.innerHTML = `
-                    ${s.goodLogs.map((e, i) => `<span onclick="event.stopPropagation(); ClassTallyApp.Student.removeLastPoint(${s.id},'good')" class="tally-item text-xl select-none hover:opacity-50 drop-shadow-sm cursor-pointer">${e}</span>`).join('')}
-                    ${s.badLogs.map(e => `<span onclick="event.stopPropagation(); ClassTallyApp.Student.removeLastPoint(${s.id},'bad')" class="tally-item text-lg grayscale opacity-80 hover:opacity-100 drop-shadow-sm cursor-pointer">${e}</span>`).join('')}
-                    ${s.goodLogs.length === 0 && s.badLogs.length === 0 ? '<span class="text-xs text-slate-300 font-bold self-center w-full text-center mt-2 uppercase tracking-wide opacity-50">Empty</span>' : ''}
-                `;
+                logContainer.innerHTML = renderStickerChips(s);
                 logContainer.scrollTop = logContainer.scrollHeight;
             }
-            if (goodCounter) goodCounter.textContent = s.goodLogs.length;
-            if (badCounter) badCounter.textContent = s.badLogs.length;
+            if (goodCounter) goodCounter.textContent = goodCount;
+            if (badCounter) badCounter.textContent = badCount;
+            if (posFill) posFill.style.width = `${posPct}%`;
+            if (negFill) negFill.style.width = `${negPct}%`;
+            if (ratioLabel) ratioLabel.textContent = total > 0 ? `${posPct}%` : '—';
+            UI.updateClassSummary();
         },
 
         render: (options = {}) => {
@@ -1393,163 +1502,224 @@ const ClassTallyApp = (function () {
             if (visibleStudents.length === 0) {
                 document.getElementById('empty-state').style.display = 'flex';
                 container.innerHTML = '';
+                UI.updateClassSummary();
                 return;
             }
             document.getElementById('empty-state').style.display = 'none';
+            UI.updateClassSummary();
+
+            const pickedSet = new Set(State.pickedQueue);
 
             container.innerHTML = visibleStudents.map((s, index) => {
                 const goodCount = s.goodLogs.length;
                 const badCount = s.badLogs.length;
+                const totalCount = goodCount + badCount;
+                const posPct = totalCount > 0 ? Math.round((goodCount / totalCount) * 100) : 0;
+                const negPct = totalCount > 0 ? (100 - posPct) : 0;
 
-                // Common classes/styles
-                const pickedClass = State.pickedQueue.includes(s.id) ? 'ring-4 ring-brand-blue/30 scale-[0.98]' : '';
-                const absentClass = s.isAbsent ? 'opacity-40 grayscale blur-[1px]' : '';
+                const pickedClass = pickedSet.has(s.id) ? 'ring-4 ring-[#4FC3F7]/40 scale-[0.98]' : '';
+                const absentClass = s.isAbsent ? 'opacity-45 grayscale blur-[0.5px]' : '';
                 const animationClass = animate ? 'animate-pop-in' : '';
-                const animationStyle = animate ? `animation-delay: ${index * 0.05}s; animation-fill-mode: both;` : '';
-                
-                // RANK BADGE
+                const animationStyle = animate ? `animation-delay: ${index * 0.04}s; animation-fill-mode: both;` : '';
+
+                const cardGradient = getCardGradient(s.cardColor);
+
+                // RANK BADGE (Grid View)
                 const rankBadge = (State.showRankings && index < 3) ? `
-                    <div class="absolute -top-2 -left-2 z-30 w-10 h-10 flex items-center justify-center pointer-events-none drop-shadow-lg animate-pop-in">
-                         <span class="text-2xl">${index === 0 ? '🥇' : index === 1 ? '🥈' : '🥉'}</span>
+                    <div class="w-9 h-9 piv-rank-badge flex items-center justify-center pointer-events-none shrink-0">
+                         <span class="text-lg filter drop-shadow-sm">${index === 0 ? '🥇' : index === 1 ? '🥈' : '🥉'}</span>
                     </div>
                 ` : '';
 
                 if (State.viewMode === 'list') {
+                    const rankContent = (State.showRankings || State.isLiveRanking) && index < 3
+                        ? `<span class="text-xl">${index === 0 ? '🥇' : index === 1 ? '🥈' : '🥉'}</span>`
+                        : `<span class="text-sm font-black">#${index + 1}</span>`;
+                    const rankBg = index === 0 ? 'var(--piv-grad-accent)'
+                        : index === 1 ? 'var(--piv-grad-sky-purple)'
+                        : index === 2 ? 'var(--piv-grad-candy)'
+                        : cardGradient;
+
                     return `
-                    <div id="card-${s.id}" 
-                        class="bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 rounded-[1.5rem] p-4 px-6 flex items-center gap-6 transition-all hover:border-brand-blue group relative overflow-hidden min-h-[96px] ${pickedClass} ${absentClass} ${animationClass}" style="${animationStyle}">
-                        <!-- Color Accent -->
-                        <div class="absolute left-0 top-0 bottom-0 w-2.5" style="background-color: ${s.cardColor}"></div>
-                        
-                        <!-- Avatar -->
-                        <div class="w-14 h-14 rounded-2xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-3xl shrink-0 border border-black/5 shadow-inner" style="background-color: ${s.cardColor}15">
-                            ${s.avatar || '😀'}
+                    <div id="card-${s.id}"
+                        class="piv-list-card p-3.5 px-5 flex items-center gap-4 group ${pickedClass} ${absentClass} ${animationClass}" style="${animationStyle}">
+                        <!-- Left Gradient Ribbon -->
+                        <div class="absolute left-0 top-0 bottom-0 w-3" style="background: ${cardGradient};"></div>
+
+                        <!-- Rank Tile -->
+                        <div class="piv-list-rank-tile ml-1" style="background: ${rankBg};">
+                            ${rankContent}
                         </div>
 
-                        <!-- Name & Logs -->
-                        <div class="flex-1 min-w-0 flex flex-col justify-center">
-                            <div class="flex items-center gap-4 flex-wrap">
-                                <h3 class="text-4xl font-black text-slate-800 dark:text-white shrink-0 leading-tight">${s.name}</h3>
-                                
-                                <div class="flex-1"></div>
+                        <!-- Avatar Tile -->
+                        <div class="w-14 h-14 piv-avatar-frame flex items-center justify-center text-3xl shrink-0" style="background: ${cardGradient};">
+                            <span class="filter drop-shadow-sm">${s.avatar || '😀'}</span>
+                        </div>
 
-                                <!-- Logs Display (RTL) -->
-                                <div class="tally-log-container flex flex-row-reverse flex-wrap items-center justify-start gap-2 pr-4">
-                                    ${s.badLogs.slice(0, 10).map(e => `<span onclick="event.stopPropagation(); ClassTallyApp.Student.removeLastPoint(${s.id},'bad')" class="tally-item select-none cursor-pointer hover:opacity-50 grayscale opacity-80 hover:opacity-100 text-9xl leading-none">${e}</span>`).join('')}
-                                    ${s.goodLogs.slice(0, 25).map(e => `<span onclick="event.stopPropagation(); ClassTallyApp.Student.removeLastPoint(${s.id},'good')" class="tally-item select-none cursor-pointer hover:opacity-50 text-9xl leading-none">${e}</span>`).join('')}
-                                    ${goodCount + badCount > 35 ? '<span class="text-sm text-slate-400 font-black mr-2">...</span>' : ''}
+                        <!-- Name, Progress & Logs -->
+                        <div class="flex-1 min-w-0 flex flex-col justify-center gap-1.5">
+                            <div class="flex items-center gap-3 flex-wrap">
+                                ${s.signatureData
+                                    ? `<img src="${s.signatureData}" class="h-9 object-contain" alt="Signature" />`
+                                    : `<h3 class="text-2xl sm:text-3xl font-black shrink-0 leading-none cursor-text hover:text-[#1EB2B8] transition-colors" style="color: var(--piv-ink);" onclick="ClassTallyApp.Student.editStudent(${s.id})">${s.name}</h3>`
+                                }
+                                <div class="flex items-center gap-2">
+                                    <span class="piv-score-badge piv-score-good">${State.currentGood}<span class="good-count">${goodCount}</span></span>
+                                    <span class="piv-score-badge piv-score-bad">${State.currentBad}<span class="bad-count">${badCount}</span></span>
                                 </div>
+                                <div class="flex-1 min-w-[60px]"></div>
+                                <!-- Logs Display (RTL) -->
+                                <div class="tally-log-container flex flex-row-reverse flex-wrap items-center justify-start gap-1.5 pr-2">
+                                    ${s.badLogs.slice(0, 8).map(e => `<span onclick="event.stopPropagation(); ClassTallyApp.Student.removeLastPoint(${s.id},'bad')" class="tally-item select-none cursor-pointer grayscale opacity-80 hover:opacity-100">${e}</span>`).join('')}
+                                    ${s.goodLogs.slice(0, 18).map(e => `<span onclick="event.stopPropagation(); ClassTallyApp.Student.removeLastPoint(${s.id},'good')" class="tally-item select-none cursor-pointer">${e}</span>`).join('')}
+                                    ${totalCount > 26 ? '<span class="text-xs font-black mr-1" style="color: var(--piv-ink-muted);">…</span>' : ''}
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2 max-w-xs">
+                                <div class="piv-progress-track">
+                                    <div class="piv-pos-fill" style="width: ${posPct}%;"></div>
+                                    <div class="piv-neg-fill" style="width: ${negPct}%;"></div>
+                                </div>
+                                <span class="piv-ratio-label text-[10px] font-black tabular-nums shrink-0" style="color: var(--piv-ink-muted);">${totalCount > 0 ? `${posPct}%` : '—'}</span>
                             </div>
                         </div>
 
-                        <!-- Counters & Actions -->
-                        <div class="flex items-center gap-5">
-                             <div class="hidden sm:flex flex-col items-end gap-0.5 px-4 border-r border-slate-100 dark:border-slate-800">
-                                <span class="text-xs font-black text-brand-green uppercase tracking-tighter">${State.currentGood} ${goodCount}</span>
-                                <span class="text-xs font-black text-brand-pink uppercase tracking-tighter">${State.currentBad} ${badCount}</span>
-                             </div>
+                        <!-- Actions -->
+                        <div class="flex items-center gap-2.5 shrink-0">
+                            <button onclick="ClassTallyApp.Student.addPoint(${s.id}, 'good')"
+                                data-tooltip="Add ${State.currentGood}"
+                                class="w-12 h-12 piv-action-good flex items-center justify-center text-xl">
+                                <span class="piv-btn-emoji-chip text-lg">${State.currentGood}</span>
+                            </button>
+                            <button onclick="ClassTallyApp.Student.addPoint(${s.id}, 'bad')"
+                                data-tooltip="Add ${State.currentBad}"
+                                class="w-12 h-12 piv-action-bad flex items-center justify-center text-xl">
+                                <span class="piv-btn-emoji-chip text-lg">${State.currentBad}</span>
+                            </button>
 
-                             <div class="flex items-center gap-2">
-                                <button onclick="ClassTallyApp.Student.addPoint(${s.id}, 'good')" 
-                                    data-tooltip="Add ${State.currentGood}"
-                                    class="w-12 h-12 rounded-2xl border-2 border-brand-green/20 text-brand-green hover:bg-brand-green hover:text-white transition-all flex items-center justify-center font-bold btn-chunky shadow-sm hover:shadow-brand-green/20 text-xl">${State.currentGood}</button>
-                                <button onclick="ClassTallyApp.Student.addPoint(${s.id}, 'bad')" 
-                                    data-tooltip="Add ${State.currentBad}"
-                                    class="w-12 h-12 rounded-2xl border-2 border-brand-pink/20 text-brand-pink hover:bg-brand-pink hover:text-white transition-all flex items-center justify-center font-bold btn-chunky shadow-sm hover:shadow-brand-pink/20 text-xl">${State.currentBad}</button>
-                             </div>
-
-                             <div class="flex items-center gap-0.5 ml-1">
-                                <button onclick="ClassTallyApp.Student.toggleAbsent(${s.id})" 
+                            <div class="flex items-center gap-0.5 ml-1">
+                                <button onclick="ClassTallyApp.Student.toggleAbsent(${s.id})"
                                     data-tooltip="${s.isAbsent ? 'Show Student' : 'Hide Student'}"
-                                    class="p-1.5 text-slate-300 hover:text-brand-orange transition-colors"><i data-lucide="${s.isAbsent ? 'eye' : 'eye-off'}" class="w-4 h-4"></i></button>
-                                <button onclick="ClassTallyApp.Student.editStudent(${s.id})" 
+                                    class="piv-card-action-btn hover:text-[#FF8E53] hover:bg-[#FF8E53]/10"><i data-lucide="${s.isAbsent ? 'eye' : 'eye-off'}" class="w-4 h-4"></i></button>
+                                <button onclick="ClassTallyApp.Student.editStudent(${s.id})"
                                     data-tooltip="Edit Student"
-                                    class="p-1.5 text-slate-300 hover:text-brand-blue transition-colors"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                                <button onclick="ClassTallyApp.Student.remove(${s.id})" 
+                                    class="piv-card-action-btn hover:text-[#1EB2B8] hover:bg-[#1EB2B8]/10"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                                <button onclick="ClassTallyApp.Student.remove(${s.id})"
                                     data-tooltip="Delete Student"
-                                    class="p-1.5 text-slate-300 hover:text-red-400 transition-colors"><i data-lucide="x" class="w-4 h-4"></i></button>
-                             </div>
+                                    class="piv-card-action-btn hover:text-[#F46197] hover:bg-[#F46197]/10"><i data-lucide="x" class="w-4 h-4"></i></button>
+                            </div>
                         </div>
                     </div>`;
                 }
 
-                // Default: Grid (Normal) View
+                // Default: REIMAGINED Grid View — Vertical Isometric Collectible Plaque
                 return `
-                <div id="card-${s.id}" 
-                    class="app-panel rounded-[2rem] flex flex-row relative overflow-hidden bg-white hover:border-slate-200 group transition-all duration-300 ${pickedClass} ${absentClass} ${animationClass}" style="${animationStyle}">
-                    ${rankBadge}
-                    
-                    <div class="w-32 sm:w-40 flex-none relative flex flex-col items-center justify-center p-2 transition-colors duration-300 border-r border-black/5" style="background-color: ${s.cardColor}; background-image: radial-gradient(circle, rgba(255,255,255,0.15) 2px, transparent 2.5px); background-size: 14px 14px;">
-                        <div class="absolute inset-0 bg-gradient-to-b from-black/0 to-black/10"></div>
-                        
-                        <div class="w-24 h-24 rounded-full bg-white p-1.5 shadow-xl ring-4 ring-white/20 relative z-10 mb-4 transform group-hover:scale-105 transition-transform duration-300">
-                             <div class="w-full h-full rounded-full bg-slate-50 flex items-center justify-center text-5xl select-none overflow-hidden">
-                                <span class="filter drop-shadow-sm group-hover:scale-110 transition-transform duration-500 block">${s.avatar || '😀'}</span>
-                            </div>
+                <div id="card-${s.id}"
+                    class="app-panel group ${pickedClass} ${absentClass} ${animationClass}" style="${animationStyle}">
+
+                    <!-- Top Vibrant Gradient Canopy with Lineless Isometric Shapes -->
+                    <div class="piv-card-canopy" style="background: ${cardGradient};">
+                        <svg class="piv-canopy-geo" viewBox="0 0 320 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                            <!-- Soft translucent isometric diamond block -->
+                            <polygon points="248,6 292,30 248,54 204,30" fill="#FFFFFF" fill-opacity="0.18"/>
+                            <polygon points="204,30 248,54 248,86 204,62" fill="#FFFFFF" fill-opacity="0.10"/>
+                            <polygon points="248,54 292,30 292,62 248,86" fill="#2B3759" fill-opacity="0.10"/>
+                            <!-- Soft overlapping circles -->
+                            <circle cx="48" cy="22" r="28" fill="#FFFFFF" fill-opacity="0.14"/>
+                            <circle cx="132" cy="78" r="22" fill="#FFFFFF" fill-opacity="0.12"/>
+                            <rect x="148" y="14" width="38" height="14" rx="7" fill="#FFFFFF" fill-opacity="0.22"/>
+                        </svg>
+
+                        <!-- Left: Rank Badge -->
+                        <div class="relative z-20 flex items-center gap-1.5">
+                            ${rankBadge}
                         </div>
 
-                        <!-- Numeric Counters -->
-                        <div class="flex gap-2 relative z-10">
-                            <div class="bg-white/90 backdrop-blur-sm px-2 py-0.5 rounded-full text-xs font-black text-brand-green flex items-center gap-1 shadow-sm">
-                                <span>${State.currentGood}</span><span class="good-count">${s.goodLogs.length}</span>
-                            </div>
-                            <div class="bg-white/90 backdrop-blur-sm px-2 py-0.5 rounded-full text-xs font-black text-brand-pink flex items-center gap-1 shadow-sm">
-                                <span>${State.currentBad}</span><span class="bad-count">${s.badLogs.length}</span>
-                            </div>
+                        <!-- Right: Quick Actions Frosted Pill -->
+                        <div class="piv-card-actions">
+                            <button onclick="ClassTallyApp.Student.toggleAbsent(${s.id})"
+                                data-tooltip="${s.isAbsent ? 'Mark Present' : 'Mark Absent'}"
+                                class="piv-card-action-btn ${s.isAbsent ? 'text-[#FF8E53]' : ''} hover:text-[#FF8E53] hover:bg-[#FF8E53]/15">
+                                <i data-lucide="${s.isAbsent ? 'eye' : 'eye-off'}" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button onclick="ClassTallyApp.Student.editStudent(${s.id})"
+                                data-tooltip="Edit Name"
+                                class="piv-card-action-btn hover:text-[#1EB2B8] hover:bg-[#1EB2B8]/15">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button onclick="ClassTallyApp.Student.emptyScore(${s.id})"
+                                data-tooltip="Reset Score"
+                                class="piv-card-action-btn hover:text-[#FF8E53] hover:bg-[#FF8E53]/15">
+                                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button onclick="ClassTallyApp.Student.remove(${s.id})"
+                                data-tooltip="Delete Student"
+                                class="piv-card-action-btn hover:text-[#F46197] hover:bg-[#F46197]/15">
+                                <i data-lucide="x" class="w-4 h-4"></i>
+                            </button>
                         </div>
+
+                        <!-- Bottom curved deck lip -->
+                        <div class="piv-canopy-wave"></div>
                     </div>
 
-                    <div class="flex-1 flex flex-col p-4 min-w-0 justify-between relative bg-gradient-to-br from-white to-slate-50">
-                        <div class="flex justify-between items-start mb-2 pl-1 pt-1">
-                            <div class="flex-1 min-w-0 pr-2">
-                                ${s.signatureData ?
-                        `<img src="${s.signatureData}" class="h-16 object-contain -ml-2" alt="Signature" />` :
-                        `<h3 class="text-3xl font-black text-slate-800 truncate tracking-tight leading-none cursor-text hover:text-brand-blue transition-colors" title="Click to edit name" onclick="ClassTallyApp.Student.editStudent(${s.id})">${s.name}</h3>`
-                    }
+                    <!-- Card Deck Body -->
+                    <div class="flex-1 flex flex-col px-4 pb-3.5 min-h-0 relative z-10" style="background: var(--piv-surface);">
+
+                        <!-- Overlapping Avatar Pedestal + Score Pills Row -->
+                        <div class="flex items-end justify-between gap-2 mb-2.5">
+                            <div class="piv-avatar-pedestal">
+                                <div class="piv-avatar-pedestal-inner" style="background: linear-gradient(160deg, #FFFFFF 0%, #F1F5FA 100%);">
+                                    <span class="text-4xl select-none filter drop-shadow-sm">${s.avatar || '😀'}</span>
+                                </div>
+                                <div class="piv-avatar-floor"></div>
                             </div>
-                            <div class="flex gap-1 -mt-2 -mr-2">
-                                <button onclick="ClassTallyApp.Student.toggleAbsent(${s.id})" 
-                                    data-tooltip="${s.isAbsent ? 'Mark Present' : 'Mark Absent'}"
-                                    class="${s.isAbsent ? 'text-brand-orange' : 'text-slate-300'} hover:text-brand-orange p-2 rounded-xl hover:bg-orange-50 transition-colors">
-                                    <i data-lucide="${s.isAbsent ? 'eye' : 'eye-off'}" class="w-4 h-4"></i>
-                                </button>
-                                <button onclick="ClassTallyApp.Student.editStudent(${s.id})" 
-                                    data-tooltip="Edit Name"
-                                    class="text-slate-300 hover:text-brand-blue p-2 rounded-xl hover:bg-blue-50 transition-colors">
-                                    <i data-lucide="pencil" class="w-4 h-4"></i>
-                                </button>
-                                <button onclick="ClassTallyApp.Student.emptyScore(${s.id})" 
-                                    data-tooltip="Reset Score"
-                                    class="text-slate-300 hover:text-brand-orange p-2 rounded-xl hover:bg-orange-50 transition-colors">
-                                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-                                </button>
-                                <button onclick="ClassTallyApp.Student.remove(${s.id})" 
-                                    data-tooltip="Delete Student"
-                                    class="text-slate-300 hover:text-red-400 p-2 rounded-xl hover:bg-red-50 transition-colors">
-                                    <i data-lucide="x" class="w-5 h-5"></i>
-                                </button>
+
+                            <!-- Score Signage Chips -->
+                            <div class="flex items-center gap-1.5 mb-1">
+                                <div class="piv-score-badge piv-score-good">
+                                    <span>${State.currentGood}</span><span class="good-count">${goodCount}</span>
+                                </div>
+                                <div class="piv-score-badge piv-score-bad">
+                                    <span>${State.currentBad}</span><span class="bad-count">${badCount}</span>
+                                </div>
                             </div>
                         </div>
 
-                        <div class="flex-grow bg-white rounded-xl border border-slate-100 p-2.5 mb-4 relative group/logs overflow-hidden shadow-inner">
-                             <div class="custom-scrollbar tally-log-container flex flex-wrap content-start gap-1.5 h-full overflow-y-auto w-full">
-                                ${s.goodLogs.map((e, i) => `<span onclick="event.stopPropagation(); ClassTallyApp.Student.removeLastPoint(${s.id},'good')" class="tally-item text-xl select-none hover:opacity-50 drop-shadow-sm cursor-pointer">${e}</span>`).join('')}
-                                ${s.badLogs.map(e => `<span onclick="event.stopPropagation(); ClassTallyApp.Student.removeLastPoint(${s.id},'bad')" class="tally-item text-lg grayscale opacity-80 hover:opacity-100 drop-shadow-sm cursor-pointer">${e}</span>`).join('')}
-                                ${s.goodLogs.length === 0 && s.badLogs.length === 0 ? '<span class="text-xs text-slate-300 font-bold self-center w-full text-center mt-2 uppercase tracking-wide opacity-50">Empty</span>' : ''}
+                        <!-- Name + Positivity Progress Capsule -->
+                        <div class="mb-2.5 px-0.5">
+                            <div class="flex items-baseline justify-between gap-2 mb-1">
+                                ${s.signatureData
+                                    ? `<img src="${s.signatureData}" class="h-10 object-contain -ml-1" alt="Signature" />`
+                                    : `<h3 class="text-[1.45rem] font-black truncate tracking-tight leading-tight cursor-text hover:text-[#1EB2B8] transition-colors" style="color: var(--piv-ink);" title="Click to edit name" onclick="ClassTallyApp.Student.editStudent(${s.id})">${s.name}</h3>`
+                                }
+                                <span class="piv-ratio-label text-[11px] font-black tabular-nums shrink-0" style="color: var(--piv-ink-muted);">${totalCount > 0 ? `${posPct}%` : '—'}</span>
                             </div>
-                             <div class="tap-hint absolute bottom-1 right-2 text-[8px] text-slate-300 font-bold uppercase tracking-widest pointer-events-none opacity-0 group-hover/logs:opacity-100 transition-opacity bg-white px-1 rounded">Click items to remove</div>
+                            <div class="piv-progress-track">
+                                <div class="piv-pos-fill" style="width: ${posPct}%;"></div>
+                                <div class="piv-neg-fill" style="width: ${negPct}%;"></div>
+                            </div>
                         </div>
 
-                        <div class="flex gap-3 h-14">
-                             <button onclick="ClassTallyApp.Student.addPoint(${s.id}, 'good')" 
-                                class="flex-1 bg-white hover:bg-brand-green hover:text-white text-brand-green border border-slate-100 hover:border-brand-green rounded-2xl flex items-center justify-center gap-2 transition-all active:scale-95 font-bold shadow-sm hover:shadow-lg hover:-translate-y-1 group/btn">
-                                <span class="text-2xl filter drop-shadow-sm group-hover/btn:scale-110 transition-transform">${State.currentGood}</span>
-                                <span class="hidden xl:inline text-sm uppercase tracking-wide">Good</span>
+                        <!-- Recessed Sticker Board Tray -->
+                        <div class="flex-1 min-h-0 piv-log-tray p-2 mb-3 relative group/logs overflow-hidden">
+                            <div class="custom-scrollbar tally-log-container flex flex-wrap content-start gap-1.5 h-full overflow-y-auto w-full">
+                                ${renderStickerChips(s)}
+                            </div>
+                            <div class="tap-hint absolute bottom-1 right-1.5 text-[8px] font-bold uppercase tracking-widest pointer-events-none opacity-0 group-hover/logs:opacity-100 transition-opacity px-1.5 py-0.5 rounded-md" style="background: var(--piv-surface); color: var(--piv-ink-muted);">Tap to remove</div>
+                        </div>
+
+                        <!-- Chunky Candy-Bright Signage Action Buttons -->
+                        <div class="flex gap-2.5 h-12 shrink-0">
+                            <button onclick="ClassTallyApp.Student.addPoint(${s.id}, 'good')"
+                                class="flex-1 piv-action-good flex items-center justify-center gap-2 font-black text-sm uppercase tracking-wide">
+                                <span class="piv-btn-emoji-chip text-base">${State.currentGood}</span>
+                                <span>Good</span>
                             </button>
-                            <button onclick="ClassTallyApp.Student.addPoint(${s.id}, 'bad')" 
-                                class="flex-1 bg-white hover:bg-brand-pink hover:text-white text-brand-pink border border-slate-100 hover:border-brand-pink rounded-2xl flex items-center justify-center gap-2 transition-all active:scale-95 font-bold shadow-sm hover:shadow-lg hover:-translate-y-1 group/btn">
-                                <span class="text-2xl filter drop-shadow-sm group-hover/btn:scale-110 transition-transform">${State.currentBad}</span>
-                                <span class="hidden xl:inline text-sm uppercase tracking-wide">Bad</span>
+                            <button onclick="ClassTallyApp.Student.addPoint(${s.id}, 'bad')"
+                                class="flex-1 piv-action-bad flex items-center justify-center gap-2 font-black text-sm uppercase tracking-wide">
+                                <span class="piv-btn-emoji-chip text-base">${State.currentBad}</span>
+                                <span>Bad</span>
                             </button>
                         </div>
                     </div>
@@ -1589,7 +1759,7 @@ const ClassTallyApp = (function () {
                 UI.setCardSize(1);
             }
             
-            lucide.createIcons();
+            refreshIcons(container);
         }
     };
 
@@ -1607,7 +1777,7 @@ const ClassTallyApp = (function () {
                 <div class="flex justify-center gap-1.5 sm:gap-2 w-full ${i === 1 ? 'px-2 sm:px-4' : i === 2 ? 'px-4 sm:px-8' : ''}">
                     ${row.map(k => `
                         <button onclick="ClassTallyApp.Keyboard.press('${k}')" style="flex: ${k === '⌫' ? '1.5' : '1'};" 
-                            class="h-[3.25rem] sm:h-14 bg-white dark:bg-slate-800 border-2 border-b-[4px] sm:border-b-[5px] border-slate-200 dark:border-slate-900 rounded-xl font-bold text-lg text-slate-700 dark:text-slate-200 shadow-sm active:translate-y-1 active:border-b-2 active:mt-1 transition-all flex items-center justify-center hover:bg-slate-50 dark:hover:bg-slate-700">
+                            class="piv-keycap h-[3.25rem] sm:h-14 font-bold text-lg flex items-center justify-center">
                             ${k === '⌫' ? '<i data-lucide="delete" class="w-5 h-5 pointer-events-none"></i>' : k}
                         </button>
                     `).join('')}
@@ -1617,8 +1787,8 @@ const ClassTallyApp = (function () {
             // Add a space bar row
             kb.innerHTML += `
                 <div class="flex justify-center w-full mt-1">
-                    <button onclick="ClassTallyApp.Keyboard.press(' ')" style="flex: 1;" 
-                        class="h-[3.25rem] sm:h-14 bg-white dark:bg-slate-800 border-2 border-b-[4px] sm:border-b-[5px] border-slate-200 dark:border-slate-900 rounded-xl font-bold text-sm text-slate-500 shadow-sm active:translate-y-1 active:border-b-2 active:mt-1 transition-all flex items-center justify-center hover:bg-slate-50 dark:hover:bg-slate-700 uppercase tracking-widest">
+                    <button onclick="ClassTallyApp.Keyboard.press(' ')" style="flex: 1; color: var(--piv-ink-muted);" 
+                        class="piv-keycap h-[3.25rem] sm:h-14 font-bold text-sm flex items-center justify-center uppercase tracking-widest">
                         SPACE
                     </button>
                 </div>
@@ -1721,22 +1891,43 @@ const ClassTallyApp = (function () {
                 UI.setCardSize(State.cardSize);
             }
 
-            // Resize observer for Auto-Fit
+            // Coalesce ResizeObserver callbacks with requestAnimationFrame to prevent layout thrashing
+            let resizeRaf = 0;
             const resizeObserver = new ResizeObserver(() => {
-                if (State.isAutoFit) UI.calculateAutoFitScale();
+                if (!State.isAutoFit || resizeRaf) return;
+                resizeRaf = requestAnimationFrame(() => {
+                    resizeRaf = 0;
+                    UI.calculateAutoFitScale();
+                });
             });
             resizeObserver.observe(document.getElementById('app-body'));
 
             document.addEventListener('click', UI.closeAllDropdowns);
-            document.getElementById('btn-sound').innerHTML = State.soundEnabled ? '<i data-lucide="volume-2" class="w-5 h-5"></i>' : '<i data-lucide="volume-x" class="w-5 h-5 text-red-400"></i>';
-            lucide.createIcons();
+            const btnSound = document.getElementById('btn-sound');
+            if (btnSound) {
+                btnSound.innerHTML = State.soundEnabled ? '<i data-lucide="volume-2" class="w-4 h-4"></i>' : '<i data-lucide="volume-x" class="w-4 h-4 text-[#F46197]"></i>';
+            }
+            refreshIcons();
             UI.updateShowAbsentUI();
         },
         Student, Teams, UI, Timer, CanvasDraw, Keyboard, Tooltip
     };
 })();
 
-window.onload = async function () {
-    await requireAuth()
-    await ClassTallyApp.init()
+function hideLoadingScreen() {
+    const loader = document.getElementById('piv-loading-screen');
+    if (!loader || loader.classList.contains('piv-loading-hidden')) return;
+    loader.classList.add('piv-loading-hidden');
+    setTimeout(() => loader.remove(), 400);
 }
+
+window.onload = async function () {
+    try {
+        await requireAuth();
+        await ClassTallyApp.init();
+    } catch (err) {
+        console.error('[ClassTally] Init error:', err);
+    } finally {
+        hideLoadingScreen();
+    }
+};
