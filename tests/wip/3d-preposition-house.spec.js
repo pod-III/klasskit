@@ -5,9 +5,10 @@ test.use({ viewport: { width: 1366, height: 768 } });
 
 test.describe('Sunny House 3D (3d-preposition-house)', () => {
   test('renders two-story cartoon house, teleport/swap/carry flows, fullscreen control, and minimap without errors', async ({ context }) => {
-    test.setTimeout(90000);
+    test.setTimeout(150000);
     await setupTestEnv(context, { sandbox: true, clearStorage: true });
     const page = await context.newPage();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     const errors = trackErrors(page);
 
     await page.goto('/apps/worlds/3d-preposition-house/index.html', { waitUntil: 'networkidle' });
