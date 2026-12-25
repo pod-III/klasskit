@@ -69,7 +69,9 @@ const DESCRIPTION_OVERRIDES = {
   'card-maker':
     'Flashcard generator; smaller grids move overflow cards to additional pages, and replacing cards or removing pictures requires confirmation. Removing pictures from a workspace leaves saved-set images intact.',
   'roar-snore':
-    'Classroom Sound Monitor, Quiet Beast, Roar Battle & Bouncy Lab',
+    'Classroom Sound Monitor (2D): Quiet Beast, Roar Battle, Voice Gauge & Bouncy Lab',
+  'roar-snore-3d':
+    '3D Classroom Sound Monitor with 6 guardian beasts, bell, timer & star rewards',
   'dnd-hub':
     'Fantasy RPG toolkit with character roster, arcane tabletop VTT (`dnd-map`), and dungeon printer'
 };

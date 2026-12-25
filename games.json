@@ -2,7 +2,7 @@
   "version": "1.9.40",
   "lastUpdated": "2026-12-21",
   "metadata": {
-    "totalGames": 98,
+    "totalGames": 99,
     "categories": [
       "printable",
       "tool",
@@ -2126,12 +2126,12 @@
     },
     {
       "id": "roar-snore",
-      "title": "Voice Meter",
+      "title": "Voice Meter 2D",
       "category": "tool",
       "path": "./apps/tools/roar-snore/index.html",
       "icon": "volume-2",
       "color": "text-blue",
-      "description": "Classroom Sound Monitor & Quiet Meter",
+      "description": "Classroom Sound Monitor & Quiet Meter (2D)",
       "tags": [
         "teacher",
         "classroom-management",
@@ -2153,6 +2153,37 @@
         ]
       },
       "iconImage": "./media/app-icons/roar-snore.webp"
+    },
+    {
+      "id": "roar-snore-3d",
+      "title": "Voice Meter 3D",
+      "category": "tool",
+      "path": "./apps/tools/roar-snore-3d/index.html",
+      "icon": "flame",
+      "color": "text-blue",
+      "description": "3D Classroom Sound Monitor with 6 Guardian Beasts",
+      "tags": [
+        "teacher",
+        "classroom-management",
+        "listening",
+        "interactive",
+        "3d",
+        "tool"
+      ],
+      "difficulty": "easy",
+      "ageRange": "3-18",
+      "featured": false,
+      "active": true,
+      "pro": false,
+      "new": true,
+      "guide": {
+        "short": "A 3D classroom noise monitor starring 6 chunky-toon guardian beasts in their own atmospheric habitats: Ember the Dragon, Leo the Lion, Kira the Tiger, Luna the Moon Owl, Pip the Star Fox, and Ollie the Kraken. Includes mic calibration, demo slider, decoupled attention bell, class timer, star streak rewards, and fullscreen projection.",
+        "steps": [
+          "Click Start Mic (or Demo to test without a microphone) and drag the sound meter bar to set your classroom noise limit.",
+          "Switch between all 6 guardian beasts (keys 1–6) and drag on the 3D habitat to look around; double-click or click Reset View to recenter.",
+          "Press F for beast-only fullscreen, B for the Attention Bell, or S to open Tools for mic calibration, bell styles, class timer, and star rewards."
+        ]
+      }
     },
     {
       "id": "fc-play",

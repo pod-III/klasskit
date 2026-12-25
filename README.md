@@ -18,7 +18,7 @@ KlassKit is a curated, **no-build ecosystem of 97 active interactive tools, prin
 - [🛡️ Operating Modes: Sandbox vs. Cloud & Storage Isolation](#️-operating-modes-sandbox-vs-cloud--storage-isolation)
 - [🎨 Design System: Soft Brutalism & 10-Theme Engine](#-design-system-soft-brutalism--10-theme-engine)
 - [🏗️ System Architecture & Core Subsystems](#️-system-architecture--core-subsystems)
-- [🧩 The KlassKit Library (98 Active Modules)](#-the-klasskit-library)
+- [🧩 The KlassKit Library (99 Active Modules)](#-the-klasskit-library)
 - [🛡️ Admin Panel](#️-admin-panel)
 - [📁 Repository Structure](#-repository-structure)
 - [🤖 Developer Reference](./docs/DEVELOPMENT.md)
@@ -201,7 +201,7 @@ Following [`ref/broadcast_channel_pattern.md`](./ref/broadcast_channel_pattern.m
 
 ## 🧩 The KlassKit Library
 
-The catalog in `games.json` organizes **98 active modules** into five core zones, plus **3 Work in Progress** modules:
+The catalog in `games.json` organizes **99 active modules** into five core zones, plus **3 Work in Progress** modules:
 
 <!-- BEGIN GENERATED LIBRARY: npm run docs:build -->
 
@@ -240,7 +240,7 @@ The catalog in `games.json` organizes **98 active modules** into five core zones
 | **Fix-Em Worksheet** | `fixem-printable` · [`apps/printables/fixem/`](./apps/printables/fixem/index.html) | Printable Grammar Error-Hunt Sheet Maker |
 | **Secret Code Worksheet** | `secret-code-printable` · [`apps/printables/secret-code/`](./apps/printables/secret-code/index.html) | Printable Secret Code Decoder Worksheet |
 
-### 🧰 Teaching Tools (22)
+### 🧰 Teaching Tools (23)
 
 *Essential utilities for real-time classroom management, sound monitoring, and live instruction.*
 
@@ -251,7 +251,7 @@ The catalog in `games.json` organizes **98 active modules** into five core zones
 | **Clock** `?player` | `clockcalendar` · [`apps/tools/clockcalendar/`](./apps/tools/clockcalendar/index.html) | Projector Classroom Clock & Timer Widget |
 | **Notes** | `lessonnotes` · [`apps/tools/lessonnotes/`](./apps/tools/lessonnotes/index.html) | Auto-Saving Digital Lesson Plan Notebook |
 | **Poster Studio** `?player` | `poster-studio` · [`apps/tools/poster-studio/`](./apps/tools/poster-studio/index.html) | Classroom Poster & Anchor Chart Maker |
-| **Voice Meter** | `roar-snore` · [`apps/tools/roar-snore/`](./apps/tools/roar-snore/index.html) | Classroom Sound Monitor, Quiet Beast, Roar Battle & Bouncy Lab |
+| **Voice Meter 2D** | `roar-snore` · [`apps/tools/roar-snore/`](./apps/tools/roar-snore/index.html) | Classroom Sound Monitor (2D): Quiet Beast, Roar Battle, Voice Gauge & Bouncy Lab |
 | **Scoreboard** `?player` | `scoreboard` · [`apps/tools/scoreboard/`](./apps/tools/scoreboard/index.html) | High-Visibility Classroom Team Scoreboard |
 | **Scrambler** | `scrambler` · [`apps/tools/scrambler/`](./apps/tools/scrambler/index.html) | Word & Sentence Scramble Display Tool |
 | **Slides** `?player` | `presentations` · [`apps/tools/presentations/`](./apps/tools/presentations/index.html) | Quick Text-to-Slide Classroom Presenter |
@@ -268,6 +268,7 @@ The catalog in `games.json` organizes **98 active modules** into five core zones
 | **Classroom Studio** | `classroom-studio` · [`apps/tools/classroom-studio/`](./apps/tools/classroom-studio/index.html) | Multi-Slide, Flashcard & Poster Studio |
 | **Happy House** | `happy-house` · [`apps/tools/happy-house/`](./apps/tools/happy-house/index.html) | Living Cutaway Dollhouse Classroom World |
 | **Media Deck** | `media-deck` · [`apps/tools/media-deck/`](./apps/tools/media-deck/index.html) | Instant Multi-Media Classroom Slide Deck |
+| **Voice Meter 3D** | `roar-snore-3d` · [`apps/tools/roar-snore-3d/`](./apps/tools/roar-snore-3d/index.html) | 3D Classroom Sound Monitor with 6 guardian beasts, bell, timer & star rewards |
 
 ### 🎮 Classroom Games (36)
 
@@ -408,7 +409,7 @@ klasskit/
 │   ├── analytics.js              # Cookieless Cloudflare Web Analytics loader
 │   └── hub/                      # Hub modules (core, ui, views, workspace, timer, app)
 │
-├── apps/                         # Self-contained activity modules (98 active)
+├── apps/                         # Self-contained activity modules (99 active)
 │   ├── printables/               # A4 printable generators & word puzzle makers (26)
 │   ├── tools/                    # Live teaching tools & classroom utilities (22)
 │   ├── games/                    # Interactive classroom games (36)

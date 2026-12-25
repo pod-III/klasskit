@@ -84,7 +84,9 @@ const GENERAL_CATEGORY_LABELS = {
 
 const APP_META_OVERRIDES = {
   'roar-snore':
-    'Interactive classroom sound monitor with animated Quiet Beast, Roar Battle boss mode, Studio Voice Gauge, and Bouncy Lab physics. Free ESL tool on KlassKit.',
+    'Legacy 2D classroom sound monitor with animated Quiet Beast, Roar Battle boss mode, Studio Voice Gauge, and Bouncy Lab physics. Free ESL tool on KlassKit.',
+  'roar-snore-3d':
+    '3D classroom noise monitor starring 6 animated guardian beasts (Ember, Leo, Kira, Luna, Pip, and Ollie) in custom 3D habitats. Includes mic calibration, demo slider, decoupled attention bell, class timer, star rewards, and fullscreen stage. Free on KlassKit.',
   'wordlist':
     'Generate projector-ready ESL vocabulary, phonics, number, or custom lists with random picker, memory hide, shuffled multi-groups, and A4 printouts. Free on KlassKit.',
   'classroom-studio':

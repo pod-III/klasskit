@@ -10,8 +10,8 @@ test.describe('Voice Meter (Classroom Sound Monitor)', () => {
     await page.goto('/apps/tools/roar-snore/index.html', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => Boolean(window.RoarSnore));
 
-    await expect(page).toHaveTitle(/Voice Meter/);
-    await expect(page.locator('header h1')).toHaveText('Voice Meter');
+    await expect(page).toHaveTitle(/Voice Meter 2D/);
+    await expect(page.locator('header h1')).toHaveText('Voice Meter 2D');
 
     // Open Tools setup drawer
     await page.click('#btnOpenDrawer');

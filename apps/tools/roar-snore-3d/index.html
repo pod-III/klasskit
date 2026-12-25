@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en" class="kk-app">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voice Meter 3D — Free English Teaching Tool | KlassKit</title>
+  <meta name="description" content="3D classroom noise monitor starring 6 animated guardian beasts (Ember, Leo, Kira, Luna, Pip, and Ollie) in custom 3D habitats. Includes mic calibration, demo slider, decoupled attention bell, class timer, star rewards, and fullscreen stage. Free on KlassKit.">
+  <link rel="canonical" href="https://klasskit.fun/apps/tools/roar-snore-3d/index.html">
+  <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
+  <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+
+  <!-- Passive Hub Theme & Dark Mode Sync -->
+  <script src="../../../js/theme-init.js"></script>
+
+  <!-- Core Typography: Fredoka + Nunito + JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- KlassKit Shared & App Stylesheets -->
+  <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
+  <link rel="stylesheet" href="../../../css/base.css" />
+  <link rel="stylesheet" href="../../../css/components.css" />
+  <link rel="stylesheet" href="./style.css" />
+
+  <!-- Vendored Three.js (r170) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/js/vendor/three/three.module.min.js"
+      }
+    }
+  </script>
+
+  <!-- Auth, Icons, Reused Web Audio Module, Controller & Analytics -->
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+  <script defer src="/supabase.js"></script>
+  <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+  <script defer src="../roar-snore/js/audio.js"></script>
+  <script type="module" src="./script.js"></script>
+  <script defer src="/js/analytics.js"></script>
+</head>
+<body class="opacity-0 transition-opacity duration-200 flex flex-col min-h-screen md:h-screen">
+
+  <!-- Subtle Floating Background Icons -->
+  <i data-lucide="music" class="bg-float-icon w-28 h-28 top-[10%] left-[4%]" stroke-width="1.5" aria-hidden="true"></i>
+  <i data-lucide="volume-2" class="bg-float-icon w-32 h-32 bottom-[14%] right-[3%]" stroke-width="1.5" aria-hidden="true"></i>
+
+  <!-- Fullscreen Floating Corner Controls -->
+  <div id="fullscreenControls" class="fullscreen-controls is-hidden" role="toolbar" aria-label="Fullscreen Stage Controls">
+    <button id="btnFsMic" type="button" class="btn-chunky kk-solid-green px-3 py-1.5 text-xs" title="Start or Stop Microphone (Space)">
+      <span id="fsMicDot" class="live-dot"></span>
+      <span id="fsMicLabel">Mic</span>
+    </button>
+    <button id="btnFsBell" type="button" class="btn-chunky kk-solid-blue px-3 py-1.5 text-xs" title="Ring Classroom Attention Bell (B)">
+      <i data-lucide="bell" class="w-3.5 h-3.5"></i>
+      <span>Bell</span>
+    </button>
+    <button id="btnFsExit" type="button" class="btn-chunky px-3 py-1.5 text-xs" title="Exit Fullscreen (ESC / F)">
+      <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i>
+      <span>Exit</span>
+      <span class="kbd-hint">ESC</span>
+    </button>
+  </div>
+
+  <!-- =======================================================================
+       TOP HEADER BAR
+       ======================================================================= -->
+  <header class="glass-topbar sticky top-0 z-40 px-3 sm:px-5 py-2 flex-none">
+    <div class="max-w-[1380px] mx-auto w-full flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Left: KlassKit Dynamic K Logo + App Title + 2D|3D Switcher -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 kk-logo-tile p-1 flex items-center justify-center shrink-0" title="KlassKit">
+          <svg class="kk-logo-svg" viewBox="0 0 100 100" role="img" aria-label="KlassKit Logo">
+            <g transform="translate(2.8 2.8)" fill="var(--logo-shadow)" stroke="var(--logo-shadow)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+              <rect x="9" y="4.5" width="26" height="89.5" rx="4.2"/>
+              <path d="M52.3 41.7 L83 72.4 L89.04 94 L67.44 87.96 L36.74 57.26 Z"/>
+              <path d="M24 52.94 L69.22 7.72 A11 11 0 0 1 84.78 23.28 L24 84.06 Z"/>
+            </g>
+            <g stroke-linejoin="round" stroke-linecap="round">
+              <path d="M52.3 41.7 L83 72.4 L67.44 87.96 L36.74 57.26 Z" fill="var(--logo-pencil-lower)" stroke="var(--logo-stroke)" stroke-width="3"/>
+              <path d="M53.73 57.27 L74.23 77.77 L76.71 75.29 L56.21 54.79 Z" fill="var(--logo-stripe)"/>
+              <path d="M83 72.4 L89.04 94 L67.44 87.96 Z" fill="var(--logo-wood)"/>
+              <path d="M86.75 85.79 L89.04 94 L80.84 91.7 Z" fill="var(--logo-tip, var(--logo-stroke))"/>
+              <path d="M83 72.4 L89.04 94 L67.44 87.96 Z" fill="none" stroke="var(--logo-stroke)" stroke-width="3"/>
+              <path d="M24 52.94 L65.83 11.12 L81.38 26.67 L24 84.06 Z" fill="var(--logo-pencil)" stroke="var(--logo-stroke)" stroke-width="3"/>
+              <path d="M35.07 51.07 L68.82 17.32 L71.3 19.79 L37.55 53.54 Z" fill="var(--logo-stripe)"/>
+              <path d="M65.83 11.12 L69.22 7.72 A11 11 0 0 1 84.78 23.28 L81.38 26.67 Z" fill="var(--logo-eraser)" stroke="var(--logo-stroke)" stroke-width="3"/>
+              <rect x="9" y="4.5" width="26" height="89.5" rx="4.2" fill="var(--logo-ruler)" stroke="var(--logo-stroke)" stroke-width="3"/>
+              <path d="M9 13 H19.2 M9 22.05 H14.8 M9 31.1 H19.2 M9 40.15 H14.8 M9 49.2 H19.2 M9 58.25 H14.8 M9 67.3 H19.2 M9 76.35 H14.8 M9 85.4 H19.2" stroke="var(--logo-stroke)" stroke-width="3" fill="none"/>
+            </g>
+          </svg>
+        </div>
+
+        <div class="w-9 h-9 rounded-xl kk-solid-pink border-2 border-line shadow-[2px_3px_0px_var(--shadow-color)] flex items-center justify-center shrink-0 -rotate-2">
+          <i data-lucide="flame" class="w-5 h-5"></i>
+        </div>
+
+        <div class="min-w-0">
+          <h1 class="font-heading text-lg sm:text-xl font-bold uppercase tracking-tight leading-none truncate">
+            Voice Meter 3D
+          </h1>
+          <p class="text-[11px] font-extrabold uppercase tracking-widest opacity-70 truncate mt-0.5">
+            3D Classroom Sound Monitor
+          </p>
+        </div>
+
+        <!-- Compact 2D | 3D Version Switcher -->
+        <nav class="version-pill ml-1" aria-label="Switch Voice Meter version">
+          <a href="../roar-snore/index.html" class="version-option" title="Switch to legacy Voice Meter 2D">2D</a>
+          <span class="version-option active" aria-current="page">3D</span>
+        </nav>
+      </div>
+
+      <!-- Right: Timer, Stars, Fullscreen, Tools, Help -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="btnTimerPill" type="button" class="header-pill timer-pill" title="Click to Start/Pause Class Timer">
+          <i data-lucide="timer" class="w-4 h-4"></i>
+          <span id="headerTimerText" class="font-mono">03:00</span>
+        </button>
+
+        <div class="header-pill star-pill" title="Class Star Reward Goal">
+          <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+          <span id="headerStarText" class="font-mono">0 / 10</span>
+          <button id="btnAddStarQuick" type="button" class="star-plus-btn" title="Add 1 Class Star" aria-label="Add 1 Class Star">+</button>
+        </div>
+
+        <button id="btnFullscreen" type="button" class="btn-chunky w-9 h-9 p-0" title="Beast-Only Fullscreen (F)" aria-label="Toggle beast fullscreen">
+          <span id="fullscreenIconSlot" class="inline-flex items-center justify-center">
+            <i data-lucide="maximize-2" class="w-4 h-4"></i>
+          </span>
+        </button>
+
+        <button id="btnOpenDrawer" type="button" class="btn-chunky kk-solid-orange px-3 h-9 text-xs" title="Settings &amp; Classroom Tools (S)">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Tools</span>
+        </button>
+
+        <button id="btnOpenHelp" type="button" class="btn-chunky w-9 h-9 p-0" title="Help &amp; Shortcuts" aria-label="Help and keyboard shortcuts">
+          <i data-lucide="circle-help" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =======================================================================
+       WORKSPACE: 3D STAGE + BOTTOM CONTROL DOCK
+       ======================================================================= -->
+  <div class="app-workspace">
+
+    <!-- MAIN 3D STAGE -->
+    <main id="stageFrame" class="stage-panel stage-bg-dragon">
+      <div class="stage-dots" aria-hidden="true"></div>
+
+      <!-- Three.js WebGL Mount -->
+      <div id="threeMount" class="three-mount"></div>
+
+      <!-- WebGL Fallback Banner -->
+      <div id="webglFallback" class="webgl-fallback is-hidden" role="alert">
+        <div class="kk-modal-card p-6 text-center max-w-md">
+          <div class="kk-modal-emblem kk-solid-danger">
+            <i data-lucide="triangle-alert" class="w-7 h-7"></i>
+          </div>
+          <h2 class="font-heading text-xl font-bold uppercase mb-2">3D View Unavailable</h2>
+          <p id="webglFallbackMsg" class="text-sm opacity-80 mb-5">
+            WebGL could not start on this device. You can switch to Voice Meter 2D anytime.
+          </p>
+          <a href="../roar-snore/index.html" class="btn-chunky kk-solid-blue px-4 py-2.5 text-sm">
+            Open Voice Meter 2D
+          </a>
+        </div>
+      </div>
+
+      <!-- 2D Overlay FX Canvas (Confetti, Star Burst/Break, Sweat, Bell Rings) -->
+      <canvas id="fxCanvas" aria-hidden="true"></canvas>
+
+      <!-- Dedicated Attention Bell VFX Layer -->
+      <div id="bellVfxOverlay" class="bell-vfx-overlay is-hidden" aria-hidden="true"></div>
+
+      <!-- Stage Top Overlay Bar (Hidden in Fullscreen) -->
+      <div class="stage-top-bar">
+        <!-- Left: 6 Guardian Beast Switcher -->
+        <div id="beastSwitcher" class="sub-switcher" role="group" aria-label="Choose Guardian Beast">
+          <button id="subDragon" type="button" class="sub-pill active" data-beast="dragon" title="Ember the Dragon — Starlit Cavern (1)">
+            <i data-lucide="flame" class="w-3.5 h-3.5"></i>
+            <span>Ember</span>
+          </button>
+          <button id="subLion" type="button" class="sub-pill" data-beast="lion" title="Leo the Lion — Twilight Savanna (2)">
+            <i data-lucide="crown" class="w-3.5 h-3.5"></i>
+            <span>Leo</span>
+          </button>
+          <button id="subTiger" type="button" class="sub-pill" data-beast="tiger" title="Kira the Tiger — Bamboo Shrine (3)">
+            <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+            <span>Kira</span>
+          </button>
+          <button id="subOwl" type="button" class="sub-pill" data-beast="owl" title="Luna the Moon Owl — Moonlit Hollow (4)">
+            <i data-lucide="feather" class="w-3.5 h-3.5"></i>
+            <span>Luna</span>
+          </button>
+          <button id="subFox" type="button" class="sub-pill" data-beast="fox" title="Pip the Star Fox — Sakura Clearing (5)">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span>Pip</span>
+          </button>
+          <button id="subKraken" type="button" class="sub-pill" data-beast="kraken" title="Ollie the Kraken — Coral Lagoon (6)">
+            <i data-lucide="waves" class="w-3.5 h-3.5"></i>
+            <span>Ollie</span>
+          </button>
+        </div>
+
+        <!-- Center: Dynamic Status Banner -->
+        <div id="statusBanner" class="status-banner" role="status" aria-live="polite">
+          ZZZ... DEEP SLEEP
+        </div>
+
+        <!-- Right: Reset View + Traffic Light Preset Pill -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="btnResetView" type="button" class="view-reset-btn" title="Recenter 3D view (or double-click canvas)">
+            <i data-lucide="compass" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Reset View</span>
+          </button>
+
+          <button id="trafficPill" type="button" class="traffic-pill" title="Click to cycle Voice Level Preset">
+            <span class="tl-dots">
+              <span id="tlGreen" class="tl-dot green"></span>
+              <span id="tlYellow" class="tl-dot yellow on"></span>
+              <span id="tlRed" class="tl-dot red"></span>
+            </span>
+            <span id="trafficLabel">Group (60)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Subtle Drag Hint -->
+      <div class="stage-orbit-hint" aria-hidden="true">
+        <i data-lucide="move-horizontal" class="w-3.5 h-3.5"></i>
+        <span>Drag to look around · Double-click to recenter</span>
+      </div>
+
+      <!-- High-Visibility Stage Star HUD -->
+      <div id="stageStarHud" class="stage-star-hud" aria-live="polite">
+        <div class="stage-star-top">
+          <div class="stage-star-main">
+            <span class="stage-star-badge-icon">
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            </span>
+            <span id="stageStarCount" class="stage-star-count">0 / 10</span>
+            <span id="stageStarRuleBadge" class="star-rule-pill">Strict</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span id="stageStarEventTag" class="star-event-tag kind-earn is-hidden">+1 ★</span>
+            <button id="btnStageStarAdd" type="button" class="star-plus-btn" title="Award 1 Class Star" aria-label="Award 1 Class Star">+</button>
+          </div>
+        </div>
+        <div id="stageStarIcons" class="stage-star-icons" aria-hidden="true"></div>
+        <div class="star-streak-row">
+          <span id="stageStarNextText" class="font-mono">Start Mic</span>
+          <span id="stageStarIntervalPill" class="font-mono opacity-75">15s / ★</span>
+        </div>
+        <div class="star-streak-track">
+          <div id="stageStarProgressFill" class="star-streak-fill"></div>
+        </div>
+      </div>
+
+      <!-- Fullscreen Live Sound Meter -->
+      <div id="fullscreenMeter" class="fullscreen-meter" aria-label="Live sound level">
+        <div class="meter-header">
+          <span>Live Sound Level</span>
+          <span id="fullscreenMeterReadout" class="font-mono">0 / 100</span>
+        </div>
+        <div id="fullscreenMeterTrack" class="meter-track" title="Click or drag to move Noise Limit">
+          <div id="fullscreenMeterFill" class="meter-fill"></div>
+          <div id="fullscreenThresholdHandle" class="threshold-handle" data-label="LIMIT 60" style="left: 60%;"></div>
+        </div>
+      </div>
+
+      <!-- Comic Stamps -->
+      <div id="stampShhh" class="comic-stamp stamp-shhh is-hidden">
+        <i data-lucide="volume-x" class="w-6 h-6"></i>
+        <span>SHHH!</span>
+      </div>
+      <div id="stampRoar" class="comic-stamp stamp-roar is-hidden">
+        <i data-lucide="zap" class="w-6 h-6"></i>
+        <span>ROAR!</span>
+      </div>
+
+      <!-- Stage Overlay: Beast Woken Up -->
+      <div id="overlayAwake" class="stage-overlay stage-overlay-awake is-hidden">
+        <div class="kk-modal-card awake-alert-card">
+          <div class="kk-modal-emblem kk-solid-danger awake-alert-icon">
+            <i data-lucide="triangle-alert" class="w-7 h-7"></i>
+          </div>
+          <h3 class="font-heading text-2xl font-bold uppercase awake-alert-title">Too Loud!</h3>
+          <p id="awakeMessage" class="font-bold text-base awake-alert-message">You woke Ember the Dragon!</p>
+          <p class="text-xs awake-alert-hint">Quiet down or click below to calm the beast back to sleep.</p>
+          <button id="btnPutBackToSleep" type="button" class="btn-chunky kk-solid-green awake-alert-action">
+            <i data-lucide="moon" class="w-4 h-4"></i>
+            <span>Put Back to Sleep</span>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- =====================================================================
+         BOTTOM CONTROL DOCK (Hidden in Fullscreen)
+         ===================================================================== -->
+    <footer class="glass-surface control-dock">
+      <button id="btnMic" type="button" class="btn-chunky kk-solid-green mic-btn-main">
+        <span id="micDot" class="live-dot"></span>
+        <span id="micLabel">START MIC</span>
+        <span class="kbd-hint">Space</span>
+      </button>
+
+      <div class="meter-section">
+        <div class="meter-header">
+          <div class="flex items-center gap-2">
+            <span id="meterTitle">Live Sound Level</span>
+            <span id="sfxGuardBadge" class="sfx-guard-tag is-hidden">SFX GUARD</span>
+          </div>
+          <span class="font-mono" id="meterReadout">0 / 100</span>
+        </div>
+        <div id="meterTrack" class="meter-track" title="Click or drag to move Noise Limit">
+          <div id="meterFill" class="meter-fill"></div>
+          <div id="thresholdHandle" class="threshold-handle" data-label="LIMIT 60" style="left: 60%;"></div>
+        </div>
+      </div>
+
+      <div class="mode-progress-box">
+        <div class="meter-header">
+          <span>Wake-Up Danger</span>
+          <span class="font-mono" id="quietStreakReadout">Start Mic</span>
+        </div>
+        <div class="mini-bar-track">
+          <div id="wakeUpFill" class="mini-bar-fill wake-fill"></div>
+        </div>
+      </div>
+
+      <!-- Inline Demo / Test Controls -->
+      <div id="testBar" class="test-bar is-hidden">
+        <span class="font-mono text-[11px] font-bold">DEMO</span>
+        <input id="sliderTestVol" type="range" min="0" max="100" value="0" aria-label="Demo volume slider" style="width: 82px;" />
+        <button id="btnHoldShout" type="button" class="btn-chunky kk-solid-danger px-2.5 py-1.5 text-xs">
+          Hold to Shout
+        </button>
+      </div>
+
+      <!-- Quick Teacher Buttons -->
+      <div class="dock-actions">
+        <button id="btnDockBell" type="button" class="btn-chunky kk-solid-blue px-3 py-2 text-xs" title="Ring Classroom Attention Bell (B)">
+          <i data-lucide="bell" class="w-3.5 h-3.5"></i>
+          <span>Bell</span>
+        </button>
+        <button id="btnTestMode" type="button" class="btn-chunky px-3 py-2 text-xs" title="Test without a microphone">
+          <i data-lucide="flask-conical" class="w-3.5 h-3.5"></i>
+          <span>Demo</span>
+        </button>
+        <button id="btnDockReset" type="button" class="btn-chunky px-3 py-2 text-xs" title="Calm Ember down / Reset round (R)">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span>Calm</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- =======================================================================
+       SLIDE-OVER TOOLS & CALIBRATION DRAWER
+       ======================================================================= -->
+  <div id="drawerBackdrop" class="drawer-backdrop is-hidden">
+    <aside class="side-drawer" aria-label="Classroom Tools and Settings">
+      <div class="drawer-header">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 kk-logo-tile p-1 flex items-center justify-center shrink-0">
+            <svg class="kk-logo-svg" viewBox="0 0 100 100" aria-hidden="true">
+              <g transform="translate(2.8 2.8)" fill="var(--logo-shadow)" stroke="var(--logo-shadow)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+                <rect x="9" y="4.5" width="26" height="89.5" rx="4.2"/>
+                <path d="M52.3 41.7 L83 72.4 L89.04 94 L67.44 87.96 L36.74 57.26 Z"/>
+                <path d="M24 52.94 L69.22 7.72 A11 11 0 0 1 84.78 23.28 L24 84.06 Z"/>
+              </g>
+              <g stroke-linejoin="round" stroke-linecap="round">
+                <path d="M52.3 41.7 L83 72.4 L67.44 87.96 L36.74 57.26 Z" fill="var(--logo-pencil-lower)" stroke="var(--logo-stroke)" stroke-width="3"/>
+                <path d="M83 72.4 L89.04 94 L67.44 87.96 Z" fill="var(--logo-wood)"/>
+                <path d="M86.75 85.79 L89.04 94 L80.84 91.7 Z" fill="var(--logo-tip, var(--logo-stroke))"/>
+                <path d="M83 72.4 L89.04 94 L67.44 87.96 Z" fill="none" stroke="var(--logo-stroke)" stroke-width="3"/>
+                <path d="M24 52.94 L65.83 11.12 L81.38 26.67 L24 84.06 Z" fill="var(--logo-pencil)" stroke="var(--logo-stroke)" stroke-width="3"/>
+                <path d="M65.83 11.12 L69.22 7.72 A11 11 0 0 1 84.78 23.28 L81.38 26.67 Z" fill="var(--logo-eraser)" stroke="var(--logo-stroke)" stroke-width="3"/>
+                <rect x="9" y="4.5" width="26" height="89.5" rx="4.2" fill="var(--logo-ruler)" stroke="var(--logo-stroke)" stroke-width="3"/>
+              </g>
+            </svg>
+          </div>
+          <span class="font-heading text-lg font-bold uppercase tracking-tight">KlassKit Tools</span>
+        </div>
+        <button id="btnCloseDrawer" type="button" class="btn-chunky px-3 py-1.5 text-xs">Close</button>
+      </div>
+
+      <div class="drawer-body custom-scrollbar">
+        <!-- 1. Attention Bell (Sound & VFX Separated) -->
+        <section class="drawer-section">
+          <div class="drawer-title">
+            <span class="inline-flex items-center gap-1.5">
+              <i data-lucide="bell-ring" class="w-4 h-4"></i>
+              <span>Attention Bell (Sound &amp; Visual)</span>
+            </span>
+            <span class="kbd-hint">B</span>
+          </div>
+
+          <div class="bell-subcard">
+            <div class="bell-subcard-header">
+              <span>A. Bell Sound</span>
+              <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+            </div>
+            <label class="nb-switch">
+              <input type="checkbox" id="chkBellSound" checked />
+              <span>Enable Attention Bell Sound</span>
+            </label>
+            <label for="selectBellTone" class="text-[11px] font-extrabold uppercase tracking-wider opacity-75">Bell Tone</label>
+            <select id="selectBellTone" class="nb-select w-full">
+              <option value="classic">Classic Desk Bell</option>
+              <option value="double">Double Attention Ding</option>
+              <option value="chime">Warm Classroom Chime</option>
+            </select>
+            <div class="flex justify-between text-xs font-extrabold">
+              <span>Bell Volume</span>
+              <span id="lblBellVol" class="font-mono">90%</span>
+            </div>
+            <input id="sliderBellVol" type="range" min="10" max="100" value="90" />
+          </div>
+
+          <div class="bell-subcard">
+            <div class="bell-subcard-header">
+              <span>B. Bell Screen Effect</span>
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            </div>
+            <label class="nb-switch">
+              <input type="checkbox" id="chkBellVfx" checked />
+              <span>Enable Bell Visual Effect</span>
+            </label>
+            <label for="selectBellVfxStyle" class="text-[11px] font-extrabold uppercase tracking-wider opacity-75">Bell Visual Style</label>
+            <select id="selectBellVfxStyle" class="nb-select w-full">
+              <option value="ripple-banner">Golden Rings + Ringing Bell</option>
+              <option value="screen-pulse">Full-Stage Attention Glow</option>
+              <option value="minimal-badge">Subtle Top Bell Pill</option>
+            </select>
+          </div>
+
+          <div class="flex gap-2">
+            <button id="btnTestBellNow" type="button" class="btn-chunky kk-solid-blue flex-1 py-2 text-xs">
+              <i data-lucide="bell" class="w-3.5 h-3.5"></i>
+              <span>Ring Bell (B)</span>
+            </button>
+            <button id="btnTestBellVfxOnly" type="button" class="btn-chunky kk-solid-orange flex-1 py-2 text-xs">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              <span>Preview Visual</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 2. Voice Level Presets -->
+        <section class="drawer-section">
+          <div class="drawer-title"><span>Voice Level Presets</span></div>
+          <div class="preset-grid">
+            <button type="button" class="btn-chunky py-2 text-xs" data-preset="silent"><span class="tl-dot green on"></span> Silent (22)</button>
+            <button type="button" class="btn-chunky py-2 text-xs" data-preset="whisper"><span class="tl-dot green on"></span> Whisper (40)</button>
+            <button type="button" class="btn-chunky py-2 text-xs" data-preset="group"><span class="tl-dot yellow on"></span> Group (60)</button>
+            <button type="button" class="btn-chunky py-2 text-xs" data-preset="active"><span class="tl-dot red on"></span> Active (78)</button>
+          </div>
+        </section>
+
+        <!-- 3. Audio & Mic Calibration -->
+        <section class="drawer-section">
+          <div class="drawer-title"><span>Audio &amp; Mic Calibration</span></div>
+
+          <label for="micDeviceSelect" class="text-xs font-extrabold uppercase tracking-wider opacity-75">Microphone Input</label>
+          <select id="micDeviceSelect" class="nb-select w-full">
+            <option value="">Default Microphone</option>
+          </select>
+
+          <div class="flex justify-between text-xs font-extrabold">
+            <span>Mic Gain</span>
+            <span id="lblGainVal" class="font-mono">1.2x</span>
+          </div>
+          <input id="sliderGain" type="range" min="50" max="300" value="120" />
+
+          <div class="flex justify-between text-xs font-extrabold">
+            <span>Noise Limit</span>
+            <span id="lblThreshVal" class="font-mono">60</span>
+          </div>
+          <input id="sliderThresh" type="range" min="10" max="95" value="60" />
+
+          <div class="flex justify-between text-xs font-extrabold">
+            <span>Smoothing</span>
+            <span id="lblSmoothVal" class="font-mono">Medium</span>
+          </div>
+          <input id="sliderSmooth" type="range" min="1" max="3" value="2" />
+
+          <label class="nb-switch">
+            <input type="checkbox" id="chkAutoCalm" checked />
+            <span>Auto-Calm Beast (after 3.5s quiet)</span>
+          </label>
+
+          <label class="nb-switch">
+            <input type="checkbox" id="chkSfx" checked />
+            <span>Beast &amp; Feedback Sound Effects</span>
+          </label>
+
+          <div class="flex justify-between text-xs font-extrabold">
+            <span>Beast SFX Volume</span>
+            <span id="lblSfxVol" class="font-mono">80%</span>
+          </div>
+          <input id="sliderSfxVol" type="range" min="10" max="100" value="80" />
+
+          <label for="selectAlertSound" class="text-xs font-extrabold uppercase tracking-wider opacity-75">Wake-Up Alert Sound</label>
+          <select id="selectAlertSound" class="nb-select w-full">
+            <option value="roar">Beast Roar</option>
+            <option value="shhh">Soft "Shhh"</option>
+            <option value="chime">Gentle Chime</option>
+            <option value="none">Visual Only</option>
+          </select>
+        </section>
+
+        <!-- 4. Classroom Timer -->
+        <section class="drawer-section">
+          <div class="drawer-title">
+            <span>Classroom Timer</span>
+            <span id="drawerTimerReadout" class="font-mono">03:00</span>
+          </div>
+          <div class="flex gap-1.5 flex-wrap">
+            <button type="button" class="btn-chunky px-2.5 py-1.5 text-xs" data-timerpreset="60">1m</button>
+            <button type="button" class="btn-chunky px-2.5 py-1.5 text-xs" data-timerpreset="120">2m</button>
+            <button type="button" class="btn-chunky px-2.5 py-1.5 text-xs" data-timerpreset="180">3m</button>
+            <button type="button" class="btn-chunky px-2.5 py-1.5 text-xs" data-timerpreset="300">5m</button>
+            <button type="button" class="btn-chunky px-2.5 py-1.5 text-xs" data-timerpreset="600">10m</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="inputTimerMin" class="nb-input" type="number" min="0" max="99" value="3" aria-label="Minutes" />
+            <span class="font-mono font-bold">:</span>
+            <input id="inputTimerSec" class="nb-input" type="number" min="0" max="59" value="0" aria-label="Seconds" />
+            <button id="btnApplyCustomTimer" type="button" class="btn-chunky kk-solid-blue px-3 py-1.5 text-xs">Set</button>
+          </div>
+          <div class="flex gap-2">
+            <button id="btnTimerModeToggle" type="button" class="btn-chunky flex-1 py-2 text-xs">Mode: Countdown</button>
+            <button id="btnTimerStartPause" type="button" class="btn-chunky kk-solid-green px-3 py-2 text-xs">Start/Pause</button>
+            <button id="btnTimerReset" type="button" class="btn-chunky px-3 py-2 text-xs" title="Reset Timer" aria-label="Reset Timer">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <label class="nb-switch">
+            <input type="checkbox" id="chkTimerCelebrate" checked />
+            <span>Pause Mic &amp; Celebrate on Finish</span>
+          </label>
+        </section>
+
+        <!-- 5. Class Star Reward Goal & Streak Rules -->
+        <section class="drawer-section">
+          <div class="drawer-title">
+            <span>Class Star Goal &amp; Rules</span>
+            <span id="drawerStarReadout" class="font-mono">0 / 10</span>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-xs font-extrabold uppercase mr-1">Goal:</span>
+            <button type="button" class="btn-chunky px-2.5 py-1 text-xs" data-stargoal="5">5</button>
+            <button type="button" class="btn-chunky px-2.5 py-1 text-xs" data-stargoal="10">10</button>
+            <button type="button" class="btn-chunky px-2.5 py-1 text-xs" data-stargoal="15">15</button>
+            <button type="button" class="btn-chunky px-2.5 py-1 text-xs" data-stargoal="20">20</button>
+          </div>
+
+          <div class="bell-subcard">
+            <div class="bell-subcard-header">
+              <span>Quiet Time per Star</span>
+              <span id="drawerStarIntervalReadout" class="font-mono">15s</span>
+            </div>
+            <div class="flex gap-1.5 flex-wrap">
+              <button type="button" class="btn-chunky px-2 py-1 text-xs" data-starsec="15">15s</button>
+              <button type="button" class="btn-chunky px-2 py-1 text-xs" data-starsec="30">30s</button>
+              <button type="button" class="btn-chunky px-2 py-1 text-xs" data-starsec="60">1m</button>
+              <button type="button" class="btn-chunky px-2 py-1 text-xs" data-starsec="120">2m</button>
+              <button type="button" class="btn-chunky px-2 py-1 text-xs" data-starsec="180">3m</button>
+              <button type="button" class="btn-chunky px-2 py-1 text-xs" data-starsec="300">5m</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="inputStarSec" class="nb-input" type="number" min="5" max="600" value="15" aria-label="Custom seconds to earn 1 star" />
+              <span class="text-xs font-bold opacity-75">sec</span>
+              <button id="btnApplyStarSec" type="button" class="btn-chunky kk-solid-blue px-3 py-1.5 text-xs">Set</button>
+            </div>
+
+            <label for="selectStarBreakMode" class="text-[11px] font-extrabold uppercase tracking-wider opacity-75 pt-1">If Class Gets Too Loud</label>
+            <select id="selectStarBreakMode" class="nb-select w-full">
+              <option value="pause">Keep Progress (Pause on Noise)</option>
+              <option value="reset-streak">Reset Streak to 0 on Noise</option>
+              <option value="lose-star">Break Streak &amp; Lose 1 Star</option>
+            </select>
+
+            <label class="nb-switch pt-1">
+              <input type="checkbox" id="chkShowStageStars" checked />
+              <span>Show Large Star Bar on Stage &amp; Fullscreen</span>
+            </label>
+          </div>
+
+          <div class="flex gap-2">
+            <button id="btnDrawerStarAdd" type="button" class="btn-chunky kk-solid-orange flex-1 py-2 text-xs">+1 Star</button>
+            <button id="btnDrawerStarSub" type="button" class="btn-chunky px-3 py-2 text-xs">-1</button>
+            <button id="btnDrawerStarReset" type="button" class="btn-chunky kk-solid-danger px-3 py-2 text-xs">Reset</button>
+          </div>
+        </section>
+
+        <!-- 6. Teacher Soundboard -->
+        <section class="drawer-section">
+          <div class="drawer-title"><span>Teacher Soundboard</span></div>
+          <div class="preset-grid">
+            <button type="button" class="btn-chunky kk-solid-orange py-2 text-xs" data-cue="shhh">Soft Shhh</button>
+            <button type="button" class="btn-chunky kk-solid-green py-2 text-xs" data-cue="applause">Applause</button>
+            <button type="button" class="btn-chunky kk-solid-pink py-2 text-xs col-span-2" data-cue="levelup">Level Up Fanfare</button>
+          </div>
+        </section>
+      </div>
+    </aside>
+  </div>
+
+  <!-- =======================================================================
+       KLASSKIT MODALS
+       ======================================================================= -->
+  <div id="modalHelp" class="modal-backdrop is-hidden">
+    <div class="kk-modal-card">
+      <div class="p-5 pb-4 border-b-[3px] border-line flex items-center justify-between gap-3 bg-surface-muted">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl kk-solid-blue border-2 border-line shadow-[2px_3px_0px_var(--shadow-color)] flex items-center justify-center">
+            <i data-lucide="circle-help" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-heading text-lg font-bold uppercase leading-tight">Shortcuts &amp; Guide</h3>
+            <p class="text-xs opacity-70">Instant projector controls</p>
+          </div>
+        </div>
+        <button id="btnCloseHelp" type="button" class="btn-chunky px-3 py-1.5 text-xs">Close</button>
+      </div>
+      <div class="p-5 space-y-1">
+        <div class="shortcut-row"><span>Start / Stop Microphone</span><span class="kbd-hint">Space</span></div>
+        <div class="shortcut-row"><span>Switch Guardian Beast (Ember → Ollie)</span><span class="kbd-hint">1 – 6</span></div>
+        <div class="shortcut-row"><span>Rotate 3D Camera</span><span class="kbd-hint">Drag</span></div>
+        <div class="shortcut-row"><span>Recenter 3D Camera</span><span class="kbd-hint">Double-click</span></div>
+        <div class="shortcut-row"><span>Beast-Only Fullscreen Stage</span><span class="kbd-hint">F</span></div>
+        <div class="shortcut-row"><span>Ring Classroom Attention Bell</span><span class="kbd-hint">B</span></div>
+        <div class="shortcut-row"><span>Calm Beast Down / Reset</span><span class="kbd-hint">R</span></div>
+        <div class="shortcut-row"><span>Open / Close Tools Drawer</span><span class="kbd-hint">S</span></div>
+        <p class="text-xs opacity-75 pt-3">
+          Tip: Click or drag directly on the bottom sound meter to move the Noise Limit in 1 second! Use the 2D / 3D toggle in the header anytime to switch versions.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalResetStars" class="modal-backdrop is-hidden">
+    <div class="kk-modal-card p-6 text-center max-w-sm">
+      <div class="kk-modal-emblem kk-solid-pink">
+        <i data-lucide="triangle-alert" class="w-7 h-7"></i>
+      </div>
+      <h3 class="font-heading text-xl font-bold uppercase mb-2">Reset Class Stars?</h3>
+      <p class="text-sm opacity-80 mb-5">Are you sure you want to reset the class star counter back to 0?</p>
+      <div class="flex gap-3">
+        <button id="btnConfirmResetStars" type="button" class="btn-chunky kk-solid-pink flex-1 py-2.5 text-sm">Yes, Reset</button>
+        <button id="btnCancelResetStars" type="button" class="btn-chunky flex-1 py-2.5 text-sm">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalReward" class="modal-backdrop is-hidden">
+    <div class="kk-modal-card p-6 text-center max-w-sm">
+      <div class="kk-modal-emblem kk-solid-green">
+        <i data-lucide="star" class="w-7 h-7"></i>
+      </div>
+      <h3 class="font-heading text-xl font-bold uppercase mb-2">Class Reward Unlocked!</h3>
+      <p id="rewardText" class="text-sm font-bold mb-5">Amazing job, class! You reached your star goal!</p>
+      <button id="btnCloseReward" type="button" class="btn-chunky kk-solid-orange w-full py-3 text-sm">
+        Awesome! Keep Going
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+</body>
+</html>
