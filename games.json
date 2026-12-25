@@ -2183,7 +2183,8 @@
           "Switch between all 6 guardian beasts (keys 1–6) and drag on the 3D habitat to look around; double-click or click Reset View to recenter.",
           "Press F for beast-only fullscreen, B for the Attention Bell, or S to open Tools for mic calibration, bell styles, class timer, and star rewards."
         ]
-      }
+      },
+      "iconImage": "./media/app-icons/roar-snore-3d.webp"
     },
     {
       "id": "fc-play",
