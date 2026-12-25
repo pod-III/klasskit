@@ -79,6 +79,21 @@
     --cta-banner-bg: linear-gradient(135deg, rgb(var(--color-blue-rgb) / 0.08) 0%, rgb(var(--color-green-rgb) / 0.14) 100%);
     --surface-glass: rgb(var(--surface-card-rgb) / 0.72);
     --backdrop-bg: rgb(var(--oled-rgb) / 0.55);
+    --backdrop-strong-bg: rgb(var(--oled-rgb) / 0.72);
+    --color-danger-rgb: 220 38 38;
+    --on-danger-rgb: 255 255 255;
+    --danger-ink-rgb: 185 28 28;
+    --color-success-rgb: 22 163 74;
+    --on-success-rgb: 255 255 255;
+    --success-ink-rgb: 21 128 61;
+    --color-warning-rgb: 250 204 21;
+    --color-danger: rgb(var(--color-danger-rgb));
+    --on-danger: rgb(var(--on-danger-rgb));
+    --danger-ink: rgb(var(--danger-ink-rgb));
+    --color-success: rgb(var(--color-success-rgb));
+    --on-success: rgb(var(--on-success-rgb));
+    --success-ink: rgb(var(--success-ink-rgb));
+    --warn-bg: rgb(var(--color-warning-rgb) / 0.34);
     --scrollbar-margin: rgb(var(--color-blue-rgb) / 0.14);
     --scrollbar-thumb: var(--surface-card);
     --scrollbar-hover: var(--cta-bg);
@@ -181,6 +196,14 @@
     --color-orange-rgb: 217 155 56;
     --color-green-rgb: 240 180 58;
     --color-blue-rgb: 92 134 218;
+    --color-danger-rgb: 248 113 113;
+    --on-danger-rgb: 17 24 39;
+    --danger-ink-rgb: 252 165 165;
+    --color-success-rgb: 74 222 128;
+    --on-success-rgb: 15 23 42;
+    --success-ink-rgb: 134 239 172;
+    --warn-bg: rgb(var(--color-warning-rgb) / 0.24);
+    --backdrop-strong-bg: rgb(var(--oled-rgb) / 0.78);
 
     --on-pink-rgb: 18 24 38;
     --on-orange-rgb: 18 24 38;
