@@ -1701,7 +1701,7 @@
 
             if (config.cloudAdapter && typeof config.cloudAdapter.saveSet === 'function') {
                 try {
-                    const cloudId = await config.cloudAdapter.saveSet(clone, null);
+                    const cloudId = await config.cloudAdapter.saveSet(clone, null, { isDuplicate: true });
                     if (cloudId !== undefined && cloudId !== null) clone.id = cloudId;
                 } catch (err) {
                     console.warn(`[KlassKitSets:${appId}] Duplicate sync failed:`, err);
