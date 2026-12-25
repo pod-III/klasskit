@@ -815,7 +815,9 @@ function setSpineWidth(mm, shouldSave = true) {
 function setFontSize(size, shouldSave = true) {
     state.fontSize = parseFloat(size) || 1.35;
     FONT_SIZE_OPTIONS.forEach((s) => {
-        document.getElementById(`font-${s}`)?.classList.toggle("active", Math.abs(s - state.fontSize) < 0.05);
+        const active = Math.abs(s - state.fontSize) < 0.05;
+        document.getElementById(`font-${s}`)?.classList.toggle("active", active);
+        document.getElementById(`quickFont-${s}`)?.classList.toggle("active", active);
     });
     document.querySelectorAll(".grass-rows").forEach((rowsEl) => {
         const isDense = rowsEl.classList.contains("is-dense");
@@ -1467,20 +1469,31 @@ function setUiMode(mode, shouldPersist = true) {
         if (quickMode) quickMode.value = state.puzzleMode;
     }
 
-    document.getElementById("btn-qc-quick")?.classList.toggle("active", nextMode === "quick");
-    document.getElementById("btn-qc-custom")?.classList.toggle("active", nextMode === "custom");
+    const isQuick = nextMode === "quick";
+    document.body.dataset.mode = nextMode;
+    const btnQuick = document.getElementById("btn-qc-quick");
+    const btnCustom = document.getElementById("btn-qc-custom");
+    if (btnQuick) {
+        btnQuick.classList.toggle("active", isQuick);
+        btnQuick.setAttribute("aria-selected", String(isQuick));
+    }
+    if (btnCustom) {
+        btnCustom.classList.toggle("active", !isQuick);
+        btnCustom.setAttribute("aria-selected", String(!isQuick));
+    }
 
     const sidebar = document.getElementById("pg-sidebar");
     const quickPanel = document.getElementById("pg-quick-panel");
-    if (sidebar) sidebar.classList.toggle("hidden", nextMode !== "custom");
-    if (quickPanel) quickPanel.classList.toggle("hidden", nextMode !== "quick");
+    if (sidebar) sidebar.classList.toggle("hidden", isQuick);
+    if (quickPanel) quickPanel.classList.toggle("hidden", !isQuick);
 
     if (shouldPersist) {
         try { localStorage.setItem("kk_qc_mode_paper-grass", nextMode); } catch (e) {}
     }
     updateSentenceCountPill();
     applyPreviewZoom();
-    refreshIcons(nextMode === "custom" ? sidebar : quickPanel);
+    refreshIcons(isQuick ? quickPanel : sidebar);
+    refreshIcons(document.getElementById("ws-qc-pill"));
 }
 
 function quickBuildPaperGrass() {

@@ -18,30 +18,26 @@ body {
     outline-offset: 2px;
 }
 
-/* --- GLASSMORPHIC SOFT-BRUTALISM COMPONENTS --- */
+/* --- SOFT BRUTALISM COMPONENTS --- */
 .glass-panel {
     background: var(--bg-secondary);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
 }
 
 .game-console {
     background: var(--bg-secondary);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 2px solid var(--border-secondary);
+    border: 3px solid var(--border-primary);
     border-radius: 1.5rem;
     box-shadow: var(--shadow-hard-md);
     display: flex;
     overflow: hidden;
-    transition: all 0.3s ease;
+    transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
 :where(.btn-chunky) {
-    transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    transition: transform 0.14s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.14s ease, filter 0.14s ease;
     transform: translateY(0);
     position: relative;
-    border: 1px solid var(--border-secondary);
+    border: 2px solid var(--border-primary);
     box-shadow: var(--shadow-hard-sm);
 }
 
@@ -60,7 +56,7 @@ body {
 
 .btn-chunky:active:not(:disabled) {
     transform: translate(2px, 2px);
-    box-shadow: var(--shadow-hard-sm) !important;
+    box-shadow: none !important;
 }
 
 /* --- SEGMENTED RADIO PILLS (ABC / abc) --- */
@@ -83,29 +79,29 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 0.42rem 0.35rem;
-    font-family: 'Nunito', sans-serif;
-    font-size: 11px;
-    font-weight: 800;
-    color: var(--text-secondary);
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-secondary);
-    border-radius: 0.75rem;
-    box-shadow: 2px 2px 0 var(--shadow-color);
+    padding: 0.34rem 0.55rem;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 0.69rem;
+    font-weight: 700;
+    color: var(--ink-muted);
+    background: transparent;
+    border: 2px solid transparent;
+    border-radius: 0.55rem;
     transition: all 0.15s ease;
     user-select: none;
+    line-height: 1.1;
 }
 
-.dark .ws-seg span {
-    border-color: var(--border-primary);
+.ws-seg:hover span {
+    color: var(--ink-primary);
+    background: color-mix(in srgb, var(--bg-surface) 70%, transparent);
 }
 
 .ws-seg input:checked + span {
-    background: var(--accent-blue);
+    background: var(--color-blue);
     color: var(--on-blue);
-    border-color: var(--accent-blue);
-    transform: translateY(1px);
-    box-shadow: 1px 1px 0 var(--shadow-color);
+    border-color: var(--border-ink);
+    box-shadow: 2px 2px 0 var(--shadow-color);
 }
 
 /* --- WORD SEARCH / WORD SNAKE 3-LAYER BOARD & SVG LASSO SYSTEM --- */
@@ -263,9 +259,8 @@ body {
 .difficulty-toggle.active {
     background: var(--accent-blue) !important;
     color: var(--on-blue) !important;
-    border-color: var(--accent-blue) !important;
-    box-shadow: var(--shadow-hard-sm);
-    transform: translateY(1px);
+    border-color: var(--border-primary) !important;
+    box-shadow: 2px 2px 0 var(--shadow-color);
 }
 
 .difficulty-toggle.active i,
@@ -1541,29 +1536,120 @@ textarea {
     }
 /* ===== end KK-SHEET-SCREEN-GEN ===== */
 
+/* --- REUSABLE SOFT BRUTALISM CONTROL PRIMITIVES --- */
+.ws-mini-label {
+    display: block;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-muted);
+    margin-bottom: 0.25rem;
+}
+
+.ws-seg-group {
+    gap: 0.2rem;
+    padding: 0.2rem;
+    border-radius: 0.75rem;
+    background: var(--bg-tertiary);
+    border: 2px solid var(--border-ink);
+}
+
+.ws-qp-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    padding: 0.45rem 0.4rem;
+    border-radius: 0.75rem;
+    border: 2px solid var(--border-ink);
+    background: var(--bg-surface);
+    color: var(--ink-primary);
+    font-family: 'Fredoka', sans-serif;
+    font-size: 0.68rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 2px 2px 0 var(--shadow-color);
+    transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+}
+.ws-qp-action-btn:hover {
+    background: var(--bg-tertiary);
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 var(--shadow-color);
+}
+.ws-qp-action-btn:active {
+    transform: translate(2px, 2px);
+    box-shadow: none;
+}
+
+.ws-pill-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    padding: 0.34rem 0.4rem;
+    border-radius: 0.55rem;
+    border: 2px solid transparent;
+    background: transparent;
+    color: var(--ink-muted);
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: 0.69rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    line-height: 1.1;
+}
+.ws-pill-btn:hover:not(.active) {
+    color: var(--ink-primary);
+    background: color-mix(in srgb, var(--bg-surface) 70%, transparent);
+}
+.ws-pill-btn.active {
+    background: var(--color-blue);
+    color: var(--on-blue);
+    border-color: var(--border-ink);
+    box-shadow: 2px 2px 0 var(--shadow-color);
+}
+.ws-pill-btn[data-ws-qlayout="key"].active {
+    background: var(--color-orange);
+    color: var(--on-orange);
+    border-color: var(--border-ink);
+}
+
+.ws-presets-summary::-webkit-details-marker {
+    display: none;
+}
+details[open] > .ws-presets-summary .ws-presets-chevron {
+    transform: rotate(180deg);
+}
+
 .ws-tab {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.4rem;
-    padding: 0.45rem 0.75rem;
-    border-radius: 0.75rem;
-    border: 2px solid var(--border-secondary);
-    background: color-mix(in srgb, var(--bg-surface) 75%, transparent);
+    padding: 0.42rem 0.65rem;
+    border-radius: 0.55rem;
+    border: 2px solid transparent;
+    background: transparent;
     color: var(--ink-muted);
     font-family: 'Fredoka', sans-serif;
     font-weight: 700;
     font-size: 0.72rem;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.04em;
     cursor: pointer;
     transition: all 0.15s ease;
+}
+.ws-tab:hover:not(.active) {
+    color: var(--ink-primary);
+    background: color-mix(in srgb, var(--bg-surface) 70%, transparent);
 }
 .ws-tab.active {
     background: var(--color-blue);
     color: var(--on-blue);
     border-color: var(--border-ink);
-    box-shadow: 2px 2px 0 color-mix(in srgb, var(--ink-primary) 18%, transparent);
+    box-shadow: 2px 2px 0 var(--shadow-color);
 }
 
 /* ==========================================================================
@@ -1644,9 +1730,7 @@ textarea {
     padding: 0.35rem 0.5rem;
     max-width: calc(100% - 1.5rem);
     overflow-x: auto;
-    background: rgb(var(--surface-card-rgb) / 0.94);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    background: var(--bg-secondary);
     border: 2px solid var(--border-primary);
     border-radius: 1rem;
     box-shadow: 4px 4px 0 var(--shadow-color);
@@ -1658,7 +1742,7 @@ textarea {
     padding: 0.15rem;
     background: var(--bg-tertiary);
     border-radius: 0.7rem;
-    border: 1px solid var(--border-secondary);
+    border: 2px solid var(--border-primary);
 }
 .ws-dock-btn {
     display: inline-flex;
@@ -1695,8 +1779,8 @@ textarea {
 .ws-dock-select {
     padding: 0.35rem 0.5rem;
     border-radius: 0.65rem;
-    border: 1px solid var(--border-secondary);
-    background: var(--bg-secondary);
+    border: 2px solid var(--border-primary);
+    background: var(--bg-canvas);
     color: var(--text-primary);
     font-family: 'Nunito', sans-serif;
     font-weight: 800;

@@ -29,6 +29,7 @@
     <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
     <link rel="stylesheet" href="../../../css/base.css" />
     <link rel="stylesheet" href="../../../css/components.css" />
+    <link rel="stylesheet" href="../../../css/klasskit-print.css" />
 
     <style>
         :root {
@@ -49,10 +50,10 @@
         }
 
         :where(.btn-chunky) {
-            transition: all 0.1s cubic-bezier(0.4, 0, 0.2, 1);
+            transition: all 0.1s ease;
             transform: translateY(0);
-            border: 3px solid var(--line);
-            box-shadow: 0 4px 0 var(--shadow);
+            border: 3px solid var(--border-ink);
+            box-shadow: var(--shadow-hard-md);
         }
 
         .btn-chunky {
@@ -64,14 +65,117 @@
 
         .btn-chunky:hover:not(:disabled) {
             transform: translateY(-2px);
-            box-shadow: 0 6px 0 var(--shadow);
-            filter: brightness(1.04);
+            box-shadow: var(--shadow-lg);
         }
 
         .btn-chunky:active:not(:disabled) {
-            transform: translateY(4px);
-            box-shadow: 0 0 0 var(--shadow) !important;
+            transform: translate(4px, 4px);
+            box-shadow: none !important;
         }
+
+        .btn-chunky.active {
+            background-color: var(--ink-primary);
+            color: var(--bg-canvas);
+            transform: translate(4px, 4px);
+            box-shadow: none;
+        }
+
+        .section-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--ink-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 0.5rem;
+            display: block;
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        .input-chunky {
+            width: 100%;
+            border: 3px solid var(--border-ink);
+            border-radius: 0.75rem;
+            padding: 0.55rem 0.85rem;
+            font-weight: 700;
+            background-color: var(--bg-surface);
+            color: var(--ink-primary);
+            outline: none;
+            box-shadow: var(--shadow-hard-sm);
+            transition: box-shadow 0.15s ease;
+        }
+        .input-chunky:focus { box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-blue) 30%, transparent); }
+
+        /* Dual-mode sidebars (Card Maker pattern) */
+        .quick-sidebar,
+        .sidebar {
+            width: 320px;
+            background: var(--bg-secondary);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-right: 4px solid var(--border-primary);
+        }
+        @media (min-width: 1440px) {
+            .quick-sidebar,
+            .sidebar {
+                width: 350px;
+            }
+        }
+        body #ws-quick-panel.quick-sidebar { display: none; }
+        body[data-mode="quick"] #ws-quick-panel.quick-sidebar { display: flex !important; }
+        body[data-mode="quick"] #sidebar { display: none !important; }
+        body[data-mode="custom"] #ws-quick-panel.quick-sidebar { display: none !important; }
+        body[data-mode="custom"] #sidebar { display: flex !important; }
+
+        @media (max-width: 767px) {
+            body[data-mode="quick"] #ws-quick-panel.quick-sidebar {
+                display: none !important;
+            }
+            body[data-mode="quick"].mobile-drawer-open #ws-quick-panel.quick-sidebar {
+                display: flex !important;
+                position: fixed;
+                inset: 0 auto 0 0;
+                z-index: 45;
+            }
+        }
+
+        /* Toggle Switch (Card Maker parity) */
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            background: var(--bg-tertiary);
+            padding: 0.65rem 0.85rem;
+            border: 2px solid var(--border-ink);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+        .toggle-container:hover { background: var(--bg-surface); }
+        .toggle-switch {
+            width: 44px;
+            height: 24px;
+            background: var(--border-secondary);
+            border-radius: 12px;
+            position: relative;
+            transition: background 0.2s;
+            border: 2px solid var(--border-ink);
+            flex-shrink: 0;
+        }
+        .toggle-switch::after {
+            content: "";
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            background: var(--bg-surface);
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 2px solid var(--border-ink);
+        }
+        .toggle-container input:checked + .toggle-switch { background: var(--color-green); }
+        .toggle-container input:checked + .toggle-switch::after { transform: translateX(20px); }
 
         .btn-chunky:focus-visible,
         input:focus-visible,
@@ -118,20 +222,22 @@
             background: rgb(var(--border-primary-rgb, 148 163 184) / 0.32);
         }
 
-        /* Desk workspace subtle dot pattern */
+        /* Desk workspace subtle graph-paper grid (Card Maker parity) */
         .desk-workspace {
-            background-image: radial-gradient(var(--dots) 1.5px, transparent 1.5px);
-            background-size: 22px 22px;
+            background-color: var(--bg-canvas);
+            background-image:
+                linear-gradient(var(--grid-color) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+            background-size: var(--grid-size) var(--grid-size);
         }
 
-        /* Paper drop shadow */
+        /* Paper drop shadow (always crisp white printable paper) */
         .a4-paper-sheet {
-            border: 3px solid var(--border-primary);
-            box-shadow: 8px 8px 0 rgb(var(--border-primary-rgb, 30 41 59) / 0.2);
+            background: #ffffff;
+            color: #1e293b;
+            border: 4px solid #1e293b;
+            box-shadow: 12px 12px 0px rgba(30, 41, 59, 0.15);
             transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), width 0.2s ease, height 0.2s ease;
-        }
-        .dark .a4-paper-sheet {
-            box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.55);
         }
 
         /* ==========================================================================
@@ -210,7 +316,7 @@
     <style id="print-page-style">@page { size: A4 portrait; margin: 0mm !important; }</style>
 </head>
 
-<body class="opacity-0 transition-opacity duration-200 bg-canvas text-ink h-screen w-screen flex flex-col md:flex-row">
+<body data-mode="quick" class="opacity-0 transition-opacity duration-200 bg-canvas text-ink h-screen w-screen flex flex-col md:flex-row">
 
     <!-- Toast Notification Banner -->
     <div id="toast" class="no-print fixed bottom-6 right-6 z-[600] transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none bg-card text-ink border-3 border-line px-4 py-3 rounded-2xl shadow-hard flex items-center gap-2.5 text-xs font-extrabold uppercase tracking-wider">
@@ -237,45 +343,167 @@
             <button type="button" onclick="toggleMobileSidebar()" class="px-2.5 py-2 rounded-xl bg-surface-muted text-ink border-2 border-line flex items-center gap-1 text-xs font-bold shadow-hard-sm">
                 <i data-lucide="sliders-horizontal" class="w-4 h-4"></i> Setup
             </button>
-            <button type="button" onclick="printPaper()" class="px-2.5 py-2 rounded-xl bg-blue text-on-blue border-2 border-line flex items-center gap-1 text-xs font-heading font-bold shadow-hard-sm">
+            <button type="button" onclick="printPaper()" class="px-2.5 py-2 rounded-xl bg-green text-on-green border-2 border-line flex items-center gap-1 text-xs font-heading font-bold shadow-hard-sm">
                 <i data-lucide="printer" class="w-4 h-4"></i> Print
             </button>
         </div>
     </div>
 
-    <!-- LEFT SIDEBAR: Customization Controls -->
-    <aside id="sidebar" class="no-print fixed md:static inset-y-0 left-0 z-40 w-80 lg:w-96 bg-card border-r-4 border-line flex flex-col h-full transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out shadow-xl md:shadow-none shrink-0">
-
-        <!-- Sidebar Brand Header -->
-        <div class="px-5 py-4 border-b-4 border-line bg-blue/10 flex items-center justify-between shrink-0">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-blue text-on-blue border-2 border-line flex items-center justify-center shadow-hard-sm shrink-0">
-                    <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
-                </div>
-                <div>
-                    <h1 class="font-heading font-bold text-ink text-xl uppercase leading-none tracking-tight">Note Maker</h1>
-                    <p id="sidebar-dim-label" class="text-[10px] text-ink-muted font-bold uppercase tracking-widest mt-1">210 × 297 mm Precision Vector</p>
+    <!-- QUICK MODE SIDEBAR (matches Card Maker) -->
+    <aside id="ws-quick-panel" class="quick-sidebar no-print flex-col h-full p-4 sm:p-5 shrink-0 overflow-y-auto custom-scrollbar">
+        <div class="mb-3 border-b-2 border-line-muted pb-3 flex items-center justify-between gap-2 shrink-0">
+            <div>
+                <h1 class="text-2xl font-heading text-ink tracking-tight leading-none">
+                    NOTE<span class="text-blue-ink">MAKER</span>
+                </h1>
+                <div class="flex items-center gap-2 mt-1.5">
+                    <span class="px-2 py-0.5 rounded bg-ink text-card text-[10px] font-bold uppercase tracking-widest">Quick</span>
+                    <span id="quick-sheet-badge" class="text-[10px] text-ink-muted font-bold uppercase tracking-widest">Lined · Portrait</span>
                 </div>
             </div>
-            <div class="flex items-center gap-1.5">
-                <button id="theme-btn" type="button" onclick="toggleTheme()" aria-pressed="false" aria-label="Toggle dark mode" title="Toggle Dark Mode"
-                    class="p-2 bg-card text-ink border-2 border-line rounded-lg shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">
-                    <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
-                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-orange-ink"></i>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button id="quick-theme-btn" type="button" onclick="toggleTheme()" aria-label="Toggle dark mode" title="Toggle Dark Mode"
+                    class="bg-card text-ink p-2 rounded-full border-2 border-line shadow-hard-sm hover:-translate-y-0.5 transition-all group focus:outline-none">
+                    <i data-lucide="moon" class="w-4 h-4 dark:hidden group-hover:rotate-12 transition-transform"></i>
+                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-orange-ink group-hover:rotate-90 transition-transform"></i>
                 </button>
-                <button type="button" onclick="toggleMobileSidebar()" class="md:hidden p-2 rounded-lg text-pink-ink bg-pink/15 border-2 border-line">
+                <button type="button" onclick="toggleMobileSidebar()" class="md:hidden p-2 rounded-full text-pink-ink bg-card border-2 border-line shadow-hard-sm" aria-label="Close panel">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="space-y-3.5 flex-1 overflow-y-auto pr-1 custom-scrollbar">
+            <!-- Quick Template Row -->
+            <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="section-label mb-0">Quick Templates</span>
+                    <button type="button" onclick="resetSheet()" class="text-[10px] font-bold uppercase tracking-wider text-blue-ink hover:underline">New Sheet</button>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button type="button" onclick="applyPreset('college')" class="btn-chunky bg-card py-2 px-2 rounded-xl text-[10px] text-ink">College Ruled</button>
+                    <button type="button" onclick="applyPreset('cornell')" class="btn-chunky bg-card py-2 px-2 rounded-xl text-[10px] text-ink">Cornell Study</button>
+                    <button type="button" onclick="applyPreset('dotgrid')" class="btn-chunky bg-card py-2 px-2 rounded-xl text-[10px] text-ink">Bullet Dots</button>
+                    <button type="button" onclick="applyPreset('handwriting')" class="btn-chunky bg-card py-2 px-2 rounded-xl text-[10px] text-ink">Primary 3-Line</button>
+                </div>
+            </div>
+
+            <!-- Paper Style -->
+            <div class="border-t-2 border-line-muted pt-3 space-y-2">
+                <span class="section-label mb-0">Paper Style</span>
+                <div class="grid grid-cols-3 gap-1.5">
+                    <button type="button" data-q-style="lined" onclick="setPaperStyle('lined')" class="btn-chunky bg-card py-1.5 rounded-lg text-[10px] text-ink">Lined</button>
+                    <button type="button" data-q-style="cornell" onclick="setPaperStyle('cornell')" class="btn-chunky bg-card py-1.5 rounded-lg text-[10px] text-ink">Cornell</button>
+                    <button type="button" data-q-style="dots" onclick="setPaperStyle('dots')" class="btn-chunky bg-card py-1.5 rounded-lg text-[10px] text-ink">Dots</button>
+                    <button type="button" data-q-style="grid" onclick="setPaperStyle('grid')" class="btn-chunky bg-card py-1.5 rounded-lg text-[10px] text-ink">Grid</button>
+                    <button type="button" data-q-style="handwriting" onclick="setPaperStyle('handwriting')" class="btn-chunky bg-card py-1.5 rounded-lg text-[10px] text-ink">3-Line</button>
+                    <button type="button" data-q-style="music" onclick="setPaperStyle('music')" class="btn-chunky bg-card py-1.5 rounded-lg text-[10px] text-ink">Music</button>
+                </div>
+                <button type="button" data-q-style="blank" onclick="setPaperStyle('blank')" class="btn-chunky w-full bg-card py-1.5 rounded-lg text-[10px] text-ink">Blank Sheet</button>
+            </div>
+
+            <!-- Orientation & Spacing -->
+            <div class="border-t-2 border-line-muted pt-3 space-y-2.5">
+                <div>
+                    <span class="section-label mb-1">Orientation</span>
+                    <div class="flex gap-1.5">
+                        <button type="button" data-q-orient="portrait" onclick="setOrientation('portrait')" class="btn-chunky flex-1 bg-card py-1.5 rounded-xl text-[11px] text-ink">Portrait</button>
+                        <button type="button" data-q-orient="landscape" onclick="setOrientation('landscape')" class="btn-chunky flex-1 bg-card py-1.5 rounded-xl text-[11px] text-ink">Landscape</button>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="section-label mb-0">Line / Grid Spacing</span>
+                        <span id="quick-spacing-val" class="text-[10px] font-heading font-bold text-blue-ink">7.0 mm</span>
+                    </div>
+                    <div class="grid grid-cols-4 gap-1.5">
+                        <button type="button" data-q-spacing="5" onclick="updateState('spacing', 5)" class="btn-chunky bg-card py-1.5 rounded-lg text-[10px] text-ink">SM</button>
+                        <button type="button" data-q-spacing="7" onclick="updateState('spacing', 7)" class="btn-chunky bg-card py-1.5 rounded-lg text-[10px] text-ink">MD</button>
+                        <button type="button" data-q-spacing="9" onclick="updateState('spacing', 9)" class="btn-chunky bg-card py-1.5 rounded-lg text-[10px] text-ink">LG</button>
+                        <button type="button" data-q-spacing="12" onclick="updateState('spacing', 12)" class="btn-chunky bg-card py-1.5 rounded-lg text-[10px] text-ink">XL</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Paper Tint & Header Block -->
+            <div class="border-t-2 border-line-muted pt-3 space-y-2.5">
+                <div>
+                    <span class="section-label mb-1">Paper Tint</span>
+                    <div class="grid grid-cols-4 gap-1.5">
+                        <button type="button" onclick="updateState('paperColor', '#ffffff')" data-paper="#ffffff" class="paper-swatch flex flex-col items-center gap-1 p-1.5 rounded-xl border-2 border-line-muted hover:border-blue transition-all">
+                            <span class="w-5 h-5 rounded-full border-2 border-line" style="background-color: #ffffff;"></span>
+                            <span class="text-[9px] font-bold text-ink-muted">White</span>
+                        </button>
+                        <button type="button" onclick="updateState('paperColor', '#fdfbf7')" data-paper="#fdfbf7" class="paper-swatch flex flex-col items-center gap-1 p-1.5 rounded-xl border-2 border-line-muted hover:border-blue transition-all">
+                            <span class="w-5 h-5 rounded-full border-2 border-line" style="background-color: #fdfbf7;"></span>
+                            <span class="text-[9px] font-bold text-ink-muted">Soft</span>
+                        </button>
+                        <button type="button" onclick="updateState('paperColor', '#faf4e6')" data-paper="#faf4e6" class="paper-swatch flex flex-col items-center gap-1 p-1.5 rounded-xl border-2 border-line-muted hover:border-blue transition-all">
+                            <span class="w-5 h-5 rounded-full border-2 border-line" style="background-color: #faf4e6;"></span>
+                            <span class="text-[9px] font-bold text-ink-muted">Cream</span>
+                        </button>
+                        <button type="button" onclick="updateState('paperColor', '#f4ebd9')" data-paper="#f4ebd9" class="paper-swatch flex flex-col items-center gap-1 p-1.5 rounded-xl border-2 border-line-muted hover:border-blue transition-all">
+                            <span class="w-5 h-5 rounded-full border-2 border-line" style="background-color: #f4ebd9;"></span>
+                            <span class="text-[9px] font-bold text-ink-muted">Warm</span>
+                        </button>
+                    </div>
+                </div>
+                <label class="toggle-container">
+                    <span class="text-xs font-bold text-ink">Header Block (Title / Date)</span>
+                    <input type="checkbox" id="quick-showHeader" checked onchange="updateState('showHeader', this.checked)" class="sr-only" />
+                    <div class="toggle-switch"></div>
+                </label>
+            </div>
+        </div>
+
+        <div class="mt-3 pt-3 border-t-2 border-line space-y-2 shrink-0">
+            <div class="grid grid-cols-[1fr_auto] gap-2">
+                <button type="button" onclick="printPaper()" class="btn-chunky w-full bg-green text-on-green py-2.5 rounded-xl text-sm flex items-center justify-center gap-2">
+                    <i data-lucide="printer" class="w-4 h-4"></i> PRINT
+                </button>
+                <button type="button" onclick="exportPNG()" title="Save Print-Ready Image (PNG)" class="btn-chunky bg-orange text-on-orange px-3.5 py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5">
+                    <i data-lucide="image" class="w-4 h-4"></i> PNG
+                </button>
+            </div>
+            <button type="button" onclick="setMode('custom')" class="btn-chunky w-full bg-card text-ink py-2 rounded-xl text-xs flex items-center justify-center gap-1.5">
+                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> Customize Margins, Lines &amp; Labels
+            </button>
+        </div>
+    </aside>
+
+    <!-- LEFT SIDEBAR: Customization Controls -->
+    <aside id="sidebar" class="sidebar no-print fixed md:static inset-y-0 left-0 z-40 flex flex-col h-full transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out shadow-xl md:shadow-none shrink-0 p-4 sm:p-5">
+
+        <!-- Sidebar Brand Header (matches Card Maker) -->
+        <div class="mb-4 border-b-2 border-line-muted pb-4 flex items-center justify-between gap-2 shrink-0">
+            <div>
+                <h1 class="text-3xl font-heading text-ink tracking-tight leading-none">
+                    NOTE<span class="text-blue-ink">MAKER</span>
+                </h1>
+                <div class="flex items-center gap-2 mt-2">
+                    <span class="px-2 py-0.5 rounded bg-ink text-card text-[10px] font-bold uppercase tracking-widest">KlassKit</span>
+                    <span id="sidebar-dim-label" class="text-[10px] text-ink-muted font-bold uppercase tracking-widest">A4 Printable Paper</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button id="theme-btn" type="button" onclick="toggleTheme()" aria-pressed="false" aria-label="Toggle dark mode" title="Toggle Dark Mode"
+                    class="bg-card text-ink p-2 rounded-full border-2 border-line shadow-hard-sm hover:-translate-y-0.5 transition-all group focus:outline-none">
+                    <i data-lucide="moon" class="w-4 h-4 dark:hidden group-hover:rotate-12 transition-transform"></i>
+                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-orange-ink group-hover:rotate-90 transition-transform"></i>
+                </button>
+                <button type="button" onclick="toggleMobileSidebar()" class="md:hidden p-2 rounded-full text-pink-ink bg-card border-2 border-line shadow-hard-sm" aria-label="Close panel">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
         </div>
 
         <!-- Scrollable Controls Container -->
-        <div class="flex-1 overflow-y-auto custom-scrollbar px-5 py-4 space-y-6">
+        <div class="flex-1 overflow-y-auto custom-scrollbar pr-1.5 space-y-5">
 
-            <!-- Quick Presets & New Sheet -->
+            <!-- Quick Templates & New Sheet -->
             <div>
                 <div class="flex items-center justify-between mb-2.5">
-                    <label class="block text-[11px] font-extrabold uppercase tracking-widest text-ink-muted">Quick Presets</label>
+                    <label class="section-label mb-0">Quick Templates</label>
                     <button type="button" onclick="resetSheet()" class="text-[11px] text-blue-ink hover:underline font-extrabold flex items-center gap-1" title="Start a fresh blank default sheet">
                         <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
                         <span>New Sheet</span>
@@ -364,10 +592,11 @@
 
                 <!-- Lined Style: Vertical Margin Line -->
                 <div id="control-lined-margin" class="space-y-2.5 pt-2 border-t border-line-muted">
-                    <div class="flex items-center justify-between">
-                        <label for="input-showMarginLine" class="text-xs font-bold text-ink">Vertical Margin Line</label>
-                        <input type="checkbox" id="input-showMarginLine" checked onchange="updateState('showMarginLine', this.checked)" class="w-4 h-4 accent-blue cursor-pointer" />
-                    </div>
+                    <label class="toggle-container">
+                        <span class="text-xs font-bold text-ink">Vertical Margin Line</span>
+                        <input type="checkbox" id="input-showMarginLine" checked onchange="updateState('showMarginLine', this.checked)" class="sr-only" />
+                        <div class="toggle-switch"></div>
+                    </label>
                     <div id="margin-line-pos-group">
                         <div class="flex justify-between items-center mb-1">
                             <span class="text-[11px] font-semibold text-ink-muted">Margin Line Offset (from left)</span>
@@ -414,10 +643,11 @@
 
                 <!-- Square Grid Style: Major/Minor Lines -->
                 <div id="control-grid" class="hidden space-y-2 pt-2 border-t border-line-muted">
-                    <div class="flex items-center justify-between">
-                        <label for="input-majorGrid" class="text-xs font-bold text-ink">Major Grid Lines (Every 5th)</label>
-                        <input type="checkbox" id="input-majorGrid" checked onchange="updateState('majorGrid', this.checked)" class="w-4 h-4 accent-blue cursor-pointer" />
-                    </div>
+                    <label class="toggle-container">
+                        <span class="text-xs font-bold text-ink">Major Grid Lines (Every 5th)</span>
+                        <input type="checkbox" id="input-majorGrid" checked onchange="updateState('majorGrid', this.checked)" class="sr-only" />
+                        <div class="toggle-switch"></div>
+                    </label>
                 </div>
 
                 <!-- Handwriting Practice: Row Gap -->
@@ -518,13 +748,14 @@
             <div class="space-y-3 pb-4">
                 <label class="block text-[11px] font-extrabold uppercase tracking-widest text-ink-muted">4. Header &amp; Footer</label>
 
-                <div class="flex items-center justify-between bg-surface-muted px-3 py-2.5 rounded-xl border-2 border-line">
+                <label class="toggle-container">
                     <div class="flex items-center gap-2">
                         <i data-lucide="heading" class="w-4 h-4 text-ink-muted"></i>
-                        <label for="input-showHeader" class="text-xs font-bold text-ink cursor-pointer">Header Block (Title / Date)</label>
+                        <span class="text-xs font-bold text-ink">Header Block (Title / Date)</span>
                     </div>
-                    <input type="checkbox" id="input-showHeader" checked onchange="updateState('showHeader', this.checked)" class="w-4 h-4 accent-blue cursor-pointer" />
-                </div>
+                    <input type="checkbox" id="input-showHeader" checked onchange="updateState('showHeader', this.checked)" class="sr-only" />
+                    <div class="toggle-switch"></div>
+                </label>
 
                 <!-- Optional Custom Header Labels -->
                 <div id="header-fields-box" class="grid grid-cols-2 gap-2 pl-2 border-l-4 border-blue/40">
@@ -538,59 +769,72 @@
                     </div>
                 </div>
 
-                <div class="flex items-center justify-between bg-surface-muted px-3 py-2.5 rounded-xl border-2 border-line gap-2">
-                    <div class="flex items-center gap-2 min-w-0">
+                <div class="toggle-container gap-2">
+                    <label for="input-showPageNumber" class="flex items-center gap-2 min-w-0 cursor-pointer flex-1">
                         <i data-lucide="hash" class="w-4 h-4 text-ink-muted shrink-0"></i>
-                        <label for="input-showPageNumber" class="text-xs font-bold text-ink truncate cursor-pointer">Page Footer</label>
-                    </div>
-                    <div class="flex items-center gap-2 shrink-0">
-                        <input type="text" id="input-pageNumberText" value="" placeholder="Page ____ of ____" oninput="updateState('pageNumberText', this.value)" class="w-24 text-[11px] font-semibold text-right bg-card text-ink border border-line-muted rounded px-1.5 py-0.5 focus:outline-none focus:border-blue" />
-                        <input type="checkbox" id="input-showPageNumber" onchange="updateState('showPageNumber', this.checked)" class="w-4 h-4 accent-blue cursor-pointer" />
-                    </div>
+                        <span class="text-xs font-bold text-ink truncate">Page Footer</span>
+                    </label>
+                    <input type="text" id="input-pageNumberText" value="" placeholder="Page ____ of ____" oninput="updateState('pageNumberText', this.value)" class="w-24 text-[11px] font-semibold text-right bg-card text-ink border border-line-muted rounded px-1.5 py-0.5 focus:outline-none focus:border-blue" />
+                    <label class="cursor-pointer inline-flex items-center shrink-0">
+                        <input type="checkbox" id="input-showPageNumber" onchange="updateState('showPageNumber', this.checked)" class="sr-only" />
+                        <div class="toggle-switch"></div>
+                    </label>
                 </div>
             </div>
 
         </div>
 
-        <!-- Sticky Export Action Footer -->
-        <div class="p-4 border-t-4 border-line bg-surface-muted space-y-2.5 shrink-0">
-            <button type="button" onclick="printPaper()" class="w-full btn-chunky py-2.5 px-4 bg-blue text-on-blue rounded-xl text-sm flex items-center justify-center gap-2">
-                <i data-lucide="printer" class="w-4 h-4"></i>
-                <span>Print / Save as A4 PDF</span>
-            </button>
+        <!-- Sticky Export Action Footer (Card Maker parity) -->
+        <div class="mt-4 pt-4 border-t-2 border-line space-y-2 shrink-0">
             <div class="grid grid-cols-2 gap-2">
-                <button type="button" onclick="exportPNG()" class="btn-chunky py-2 px-3 bg-card text-ink rounded-xl text-xs flex items-center justify-center gap-1.5">
-                    <i data-lucide="image" class="w-3.5 h-3.5 text-pink-ink"></i>
-                    <span>Print-Ready Image (PNG)</span>
+                <button type="button" onclick="printPaper()" class="btn-chunky py-3 px-3 bg-green text-on-green rounded-xl text-sm flex items-center justify-center gap-1.5" title="Print / Save as A4 PDF">
+                    <i data-lucide="printer" class="w-4 h-4"></i>
+                    <span>PRINT</span>
                 </button>
-                <button type="button" onclick="exportSVG()" class="btn-chunky py-2 px-3 bg-card text-ink rounded-xl text-xs flex items-center justify-center gap-1.5">
-                    <i data-lucide="file-code-2" class="w-3.5 h-3.5 text-orange-ink"></i>
-                    <span>Scalable Image (SVG)</span>
+                <button type="button" onclick="exportPNG()" class="btn-chunky py-3 px-3 bg-orange text-on-orange rounded-xl text-sm flex items-center justify-center gap-1.5" title="Save Print-Ready Image (PNG)">
+                    <i data-lucide="image" class="w-4 h-4"></i>
+                    <span>SAVE PNG</span>
                 </button>
             </div>
+            <button type="button" onclick="exportSVG()" class="btn-chunky w-full py-2 px-3 bg-card text-ink rounded-xl text-xs flex items-center justify-center gap-1.5" title="Save Scalable Image (SVG)">
+                <i data-lucide="file-code-2" class="w-3.5 h-3.5 text-orange-ink"></i>
+                <span>Save SVG</span>
+            </button>
         </div>
     </aside>
 
     <!-- RIGHT WORKSPACE: Live A4 Preview Canvas -->
     <main id="workspace-container" class="flex-1 relative flex flex-col h-full desk-workspace bg-canvas overflow-hidden">
 
-        <!-- Floating Top Zoom & Info Toolbar -->
-        <div class="no-print absolute top-4 left-1/2 -translate-x-1/2 z-20 bg-card/90 backdrop-blur-md border-2 border-line shadow-hard-sm rounded-full px-3 py-1.5 flex items-center gap-1 sm:gap-2">
-            <span class="hidden sm:inline-flex items-center gap-1.5 text-xs font-extrabold text-ink-muted pl-2 pr-2 border-r border-line-muted">
-                <span class="w-2 h-2 rounded-full bg-green"></span>
-                <span id="toolbar-dim-label">A4 (210 × 297 mm)</span>
-            </span>
-            <button type="button" onclick="setZoom('fit')" id="zoom-fit" class="zoom-btn px-2.5 py-1 rounded-full text-xs font-bold transition-colors bg-blue text-on-blue">Fit</button>
-            <button type="button" onclick="setZoom(0.5)" id="zoom-0.5" class="zoom-btn px-2.5 py-1 rounded-full text-xs font-bold text-ink-muted hover:bg-surface-muted transition-colors">50%</button>
-            <button type="button" onclick="setZoom(0.75)" id="zoom-0.75" class="zoom-btn px-2.5 py-1 rounded-full text-xs font-bold text-ink-muted hover:bg-surface-muted transition-colors">75%</button>
-            <button type="button" onclick="setZoom(1.0)" id="zoom-1" class="zoom-btn px-2.5 py-1 rounded-full text-xs font-bold text-ink-muted hover:bg-surface-muted transition-colors">100%</button>
+        <!-- Floating Top-Center Quick / Custom Mode Pill (matches Card Maker) -->
+        <div id="ws-qc-pill" class="no-print" role="tablist" aria-label="Editor mode">
+            <button type="button" id="qc-btn-quick" class="ws-qc-btn active" role="tab" aria-selected="true" onclick="setMode('quick')">
+                <i data-lucide="zap"></i> Quick
+            </button>
+            <button type="button" id="qc-btn-custom" class="ws-qc-btn" role="tab" aria-selected="false" onclick="setMode('custom')">
+                <i data-lucide="sliders-horizontal"></i> Custom
+            </button>
+        </div>
+
+        <!-- Subtle Sheet Dimension Badge (Top-Left) -->
+        <div class="no-print hidden sm:flex absolute top-3 left-3 z-20 items-center gap-1.5 bg-card/90 backdrop-blur-md border-2 border-line shadow-hard-sm rounded-xl px-2.5 py-1.5 text-[11px] font-extrabold text-ink-muted">
+            <span class="w-2 h-2 rounded-full bg-green"></span>
+            <span id="toolbar-dim-label">A4 (210 × 297 mm)</span>
+        </div>
+
+        <!-- Floating Bottom-Right Zoom Bar (matches Card Maker) -->
+        <div id="zoom-bar" class="no-print absolute bottom-4 right-4 z-[60] flex items-center gap-1 bg-card/90 backdrop-blur-md border-[3px] border-ink rounded-2xl p-1 shadow-hard">
+            <button type="button" onclick="setZoom(0.5)" id="zoom-0.5" class="zoom-btn px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-ink-muted hover:bg-surface-muted transition-colors">50%</button>
+            <button type="button" onclick="setZoom(0.75)" id="zoom-0.75" class="zoom-btn px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-ink-muted hover:bg-surface-muted transition-colors">75%</button>
+            <button type="button" onclick="setZoom(1.0)" id="zoom-1" class="zoom-btn px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-ink-muted hover:bg-surface-muted transition-colors">100%</button>
+            <button type="button" onclick="setZoom('fit')" id="zoom-fit" class="zoom-btn px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold bg-blue text-on-blue transition-colors" title="Fit page to screen">FIT</button>
         </div>
 
         <!-- Scrollable Center Stage for A4 Sheet -->
         <div id="paper-stage" class="flex-1 overflow-auto flex items-center justify-center p-6 sm:p-12 pt-16 sm:pt-16">
             <div id="paper-zoom-wrapper" class="flex items-center justify-center transition-all duration-200">
                 <!-- Exact A4 Aspect Ratio Container (210:297) -->
-                <div id="a4-sheet" class="a4-paper-sheet bg-white relative overflow-hidden rounded-[4px]">
+                <div id="a4-sheet" class="a4-paper-sheet relative overflow-hidden rounded-[4px]">
                     <!-- Vector SVG Canvas mapped directly to 210mm x 297mm coordinate space -->
                     <svg id="a4-svg" viewBox="0 0 210 297" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"></svg>
                 </div>
@@ -871,7 +1115,7 @@
             }
             if (dom['a4-svg']) dom['a4-svg'].setAttribute('viewBox', `0 0 ${W} ${H}`);
             if (dom['mobile-dim-label']) dom['mobile-dim-label'].textContent = dimText;
-            if (dom['sidebar-dim-label']) dom['sidebar-dim-label'].textContent = `${dimText} Precision Vector`;
+            if (dom['sidebar-dim-label']) dom['sidebar-dim-label'].textContent = `${dimText} Printable Paper`;
             if (dom['toolbar-dim-label']) dom['toolbar-dim-label'].textContent = `A4 (${dimText})`;
         }
 
@@ -918,9 +1162,56 @@
             showToast('Started a fresh blank sheet!');
         }
 
+        const NM_MODE_KEY = 'kk_note-maker_mode';
+        let currentMode = localStorage.getItem(NM_MODE_KEY) === 'custom' ? 'custom' : 'quick';
+
+        function setMode(mode, shouldSave = true) {
+            currentMode = mode === 'custom' ? 'custom' : 'quick';
+            const isQuick = currentMode === 'quick';
+            document.body.dataset.mode = currentMode;
+            const btnQuick = document.getElementById('qc-btn-quick');
+            const btnCustom = document.getElementById('qc-btn-custom');
+            if (btnQuick) {
+                btnQuick.classList.toggle('active', isQuick);
+                btnQuick.setAttribute('aria-selected', String(isQuick));
+            }
+            if (btnCustom) {
+                btnCustom.classList.toggle('active', !isQuick);
+                btnCustom.setAttribute('aria-selected', String(!isQuick));
+            }
+            if (shouldSave) {
+                try { localStorage.setItem(NM_MODE_KEY, currentMode); } catch (e) {}
+            }
+            syncQuickPanelUI();
+            requestAnimationFrame(() => applyZoomDimensions());
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function syncQuickPanelUI() {
+            const styleNames = { lined: 'Lined', cornell: 'Cornell', dots: 'Dots', grid: 'Grid', handwriting: '3-Line', music: 'Music', blank: 'Blank' };
+            const orientName = state.orientation === 'landscape' ? 'Landscape' : 'Portrait';
+            const badge = document.getElementById('quick-sheet-badge');
+            if (badge) badge.textContent = `${styleNames[state.style] || state.style} · ${orientName}`;
+            document.querySelectorAll('[data-q-style]').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.qStyle === state.style);
+            });
+            document.querySelectorAll('[data-q-orient]').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.qOrient === state.orientation);
+            });
+            const spacingLabel = document.getElementById('quick-spacing-val');
+            if (spacingLabel) spacingLabel.textContent = `${state.spacing.toFixed(1)} mm`;
+            document.querySelectorAll('[data-q-spacing]').forEach(btn => {
+                btn.classList.toggle('active', Math.abs(parseFloat(btn.dataset.qSpacing) - state.spacing) < 0.1);
+            });
+            const qHeader = document.getElementById('quick-showHeader');
+            if (qHeader) qHeader.checked = state.showHeader;
+        }
+
         function toggleTheme() {
             const isDark = document.documentElement.classList.toggle('dark');
             if (dom['theme-btn']) dom['theme-btn'].setAttribute('aria-pressed', String(isDark));
+            const qt = document.getElementById('quick-theme-btn');
+            if (qt) qt.setAttribute('aria-pressed', String(isDark));
             try {
                 localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
                 localStorage.setItem('klasskit-theme', isDark ? 'dark' : 'light');
@@ -934,12 +1225,14 @@
                     ? 'orientation-btn flex items-center justify-center gap-2 p-2 rounded-xl border-2 text-xs font-extrabold transition-all bg-blue text-on-blue border-line shadow-hard-sm'
                     : 'orientation-btn flex items-center justify-center gap-2 p-2 rounded-xl border-2 text-xs font-bold transition-all bg-surface-muted text-ink border-line-muted hover:border-blue';
             }
+            syncQuickPanelUI();
         }
 
         function syncControlsUI(changedKey) {
             // Fast-path updates when a single slider/text control changes
             if (changedKey === 'spacing') {
                 dom['spacing-val'].textContent = `${state.spacing.toFixed(1)} mm`;
+                syncQuickPanelUI();
                 return;
             }
             if (changedKey === 'marginLinePos') {
@@ -1055,6 +1348,7 @@
 
             dom['input-showPageNumber'].checked = state.showPageNumber;
             dom['input-pageNumberText'].value = state.pageNumberText;
+            syncQuickPanelUI();
         }
 
         // =========================================================================
@@ -1349,8 +1643,8 @@
             for (const btn of dom.zoomButtons) {
                 const isActive = btn.id === `zoom-${mode}`;
                 btn.className = isActive
-                    ? 'zoom-btn px-2.5 py-1 rounded-full text-xs font-bold transition-colors bg-blue text-on-blue'
-                    : 'zoom-btn px-2.5 py-1 rounded-full text-xs font-bold text-ink-muted hover:bg-surface-muted transition-colors';
+                    ? 'zoom-btn px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold bg-blue text-on-blue transition-colors'
+                    : 'zoom-btn px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-ink-muted hover:bg-surface-muted transition-colors';
             }
 
             applyZoomDimensions();
@@ -1382,7 +1676,11 @@
         }
 
         function toggleMobileSidebar() {
-            if (dom['sidebar']) dom['sidebar'].classList.toggle('-translate-x-full');
+            if (currentMode === 'quick') {
+                document.body.classList.toggle('mobile-drawer-open');
+            } else if (dom['sidebar']) {
+                dom['sidebar'].classList.toggle('-translate-x-full');
+            }
         }
 
         // =========================================================================
@@ -1497,6 +1795,7 @@
             applyOrientationChrome();
             syncControlsUI();
             renderA4Paper();
+            setMode(currentMode, false);
             setZoom(state.zoomMode || 'fit', { skipPersist: true });
             if (typeof lucide !== 'undefined') lucide.createIcons();
         });

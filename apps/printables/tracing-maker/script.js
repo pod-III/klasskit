@@ -275,6 +275,7 @@
         lines: PRESETS.cvc.lines.slice(),
         activePage: 0,
         zoom: 1,
+        zoomMode: (function () { try { return localStorage.getItem('tracing_zoom') || 'fit'; } catch (e) { return 'fit'; } })(),
         penActive: false,
         penTool: 'pen',
         penColor: '#ff4785',
@@ -1422,6 +1423,18 @@
         dom.pageNextBtn.disabled = state.activePage >= total - 1;
     }
 
+    function applyZoomBarUI() {
+        const mode = state.zoomMode || 'fit';
+        const scale = mode === 'fit' ? 1 : (parseFloat(mode) || 1);
+        state.zoom = scale;
+        if (dom.sheetStage) dom.sheetStage.style.transform = `scale(${scale})`;
+        if (dom.zoomBtns) {
+            dom.zoomBtns.forEach((b) => {
+                b.classList.toggle('is-active', b.dataset.zoom === mode);
+            });
+        }
+    }
+
     function renderSheet({ skipPersist = false } = {}) {
         stopDemo(true);
         state.lines = parseLines(dom.traceInput.value);
@@ -1435,8 +1448,7 @@
         applyPageOrient();
         sizePaperFrame();
         dom.svgPreview.innerHTML = buildWorksheetSVG(state.activePage);
-        dom.sheetStage.style.transform = `scale(${state.zoom})`;
-        dom.zoomReset.textContent = `${Math.round(state.zoom * 100)}%`;
+        applyZoomBarUI();
 
         if (!skipPersist) schedulePersist();
     }
@@ -2274,9 +2286,7 @@
             downloadSvgBtn: byId('download-svg-btn'),
             downloadPngBtn: byId('download-png-btn'),
             printBtn: byId('print-btn'),
-            zoomOut: byId('zoom-out'),
-            zoomReset: byId('zoom-reset'),
-            zoomIn: byId('zoom-in'),
+            zoomBtns: Array.from(document.querySelectorAll('#zoom-bar [data-zoom]')),
             penToolbar: byId('pen-toolbar'),
             penToolsGroup: byId('pen-tools-group'),
             penColors: byId('pen-colors'),
@@ -2523,23 +2533,16 @@
         dom.downloadPngBtn.addEventListener('click', downloadPNG);
         dom.sidebarPngBtn.addEventListener('click', downloadPNG);
 
-        // Demo & Zoom
+        // Demo & Zoom (Card Maker 50% | 75% | 100% | FIT)
         dom.demoBtn.addEventListener('click', toggleDemo);
         dom.sidebarDemoBtn.addEventListener('click', toggleDemo);
-        dom.zoomIn.addEventListener('click', () => {
-            state.zoom = Math.min(1.5, +(state.zoom + 0.1).toFixed(2));
-            dom.sheetStage.style.transform = `scale(${state.zoom})`;
-            dom.zoomReset.textContent = `${Math.round(state.zoom * 100)}%`;
-        });
-        dom.zoomOut.addEventListener('click', () => {
-            state.zoom = Math.max(0.6, +(state.zoom - 0.1).toFixed(2));
-            dom.sheetStage.style.transform = `scale(${state.zoom})`;
-            dom.zoomReset.textContent = `${Math.round(state.zoom * 100)}%`;
-        });
-        dom.zoomReset.addEventListener('click', () => {
-            state.zoom = 1;
-            dom.sheetStage.style.transform = 'scale(1)';
-            dom.zoomReset.textContent = '100%';
+        dom.zoomBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const mode = btn.dataset.zoom;
+                state.zoomMode = mode;
+                try { localStorage.setItem('tracing_zoom', mode); } catch (e) {}
+                applyZoomBarUI();
+            });
         });
 
         // Smartboard Pen Controls (delegated)

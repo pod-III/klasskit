@@ -45,7 +45,7 @@ select:focus-visible {
 @media (min-width: 768px) {
   .sidebar,
   .sidebar-right {
-    width: 296px;
+    width: 320px;
     border-bottom: none;
     height: 100vh;
     position: sticky;
@@ -72,7 +72,7 @@ select:focus-visible {
 
 @media (min-width: 1440px) {
   .sidebar,
-  .sidebar-right { width: 320px; }
+  .sidebar-right { width: 350px; }
 }
 
 /* Workspace Background (Graph Paper) */

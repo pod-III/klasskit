@@ -3935,6 +3935,70 @@
             setTimeout(() => window.__kkWorksheetView?.fit?.(), 60);
         });
 
+        // Quick Sheet Controls ↔ Custom Studio bidirectional sync
+        const syncClQuickControls = () => {
+            const gSize = document.querySelector('input[name="grid-size"]:checked')?.value || '6x5';
+            document.querySelectorAll('[data-cl-qsize]').forEach((b) => {
+                const on = b.getAttribute('data-cl-qsize') === gSize;
+                b.classList.toggle('active', on);
+                b.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
+            const sStyle = document.querySelector('input[name="slide-style"]:checked')?.value || 'snakes';
+            document.querySelectorAll('[data-cl-qstyle]').forEach((b) => {
+                const on = b.getAttribute('data-cl-qstyle') === sStyle;
+                b.classList.toggle('active', on);
+                b.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
+            const qArrows = document.getElementById('q-path-arrows');
+            const cArrows = document.getElementById('toggle-path-arrows');
+            if (qArrows && cArrows) qArrows.checked = cArrows.checked;
+            const qBonus = document.getElementById('q-bonus-tiles');
+            const cBonus = document.getElementById('toggle-bonus-tiles');
+            if (qBonus && cBonus) qBonus.checked = cBonus.checked;
+        };
+        document.querySelectorAll('[data-cl-qsize]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const val = btn.getAttribute('data-cl-qsize');
+                const radio = document.querySelector(`input[name="grid-size"][value="${val}"]`);
+                if (radio) {
+                    radio.checked = true;
+                    radio.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+                syncClQuickControls();
+                setTimeout(() => window.__kkWorksheetView?.fit?.(), 60);
+            });
+        });
+        document.querySelectorAll('[data-cl-qstyle]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const val = btn.getAttribute('data-cl-qstyle');
+                const radio = document.querySelector(`input[name="slide-style"][value="${val}"]`);
+                if (radio) {
+                    radio.checked = true;
+                    radio.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+                syncClQuickControls();
+                setTimeout(() => window.__kkWorksheetView?.fit?.(), 60);
+            });
+        });
+        document.getElementById('q-path-arrows')?.addEventListener('change', (e) => {
+            const target = document.getElementById('toggle-path-arrows');
+            if (target) {
+                target.checked = e.target.checked;
+                target.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+        });
+        document.getElementById('q-bonus-tiles')?.addEventListener('change', (e) => {
+            const target = document.getElementById('toggle-bonus-tiles');
+            if (target) {
+                target.checked = e.target.checked;
+                target.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+        });
+        document.querySelectorAll('input[name="grid-size"], input[name="slide-style"], #toggle-path-arrows, #toggle-bonus-tiles').forEach((inp) => {
+            inp.addEventListener('change', syncClQuickControls);
+        });
+        syncClQuickControls();
+
         // Konva board: refit on viewport resize & re-render once webfonts settle
         if (konvaBoard) {
             const boardEl = document.getElementById('svg-wrapper');

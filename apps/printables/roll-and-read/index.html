@@ -75,31 +75,27 @@
             body { padding-bottom: 0 !important; }
         }
 
-        /* --- GLASSMORPHIC SOFT-BRUTALISM COMPONENTS --- */
+        /* --- SOFT BRUTALISM COMPONENTS (NO GLASS BLUR) --- */
         .glass-panel {
             background: var(--bg-secondary);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
         }
 
         .game-console {
-            background: rgba(255, 255, 255, 0.72);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 2px solid var(--border-secondary);
+            background: var(--bg-secondary);
+            border: 3px solid var(--border-primary);
             border-radius: 1.5rem;
-            box-shadow: 6px 6px 0px var(--shadow-color);
+            box-shadow: var(--shadow-hard-md);
             display: flex;
             overflow: hidden;
-            transition: all 0.3s ease;
+            transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
         }
 
         :where(.btn-chunky) {
-            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transition: transform 0.14s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.14s ease, filter 0.14s ease;
             transform: translateY(0);
             position: relative;
-            border: 1px solid var(--border-secondary);
-            box-shadow: 4px 4px 0 var(--shadow-color);
+            border: 2px solid var(--border-primary);
+            box-shadow: var(--shadow-hard-sm);
         }
 
         .btn-chunky {
@@ -111,13 +107,13 @@
 
         .btn-chunky:hover:not(:disabled) {
             transform: translate(-2px, -2px);
-            box-shadow: 6px 6px 0 var(--shadow-color);
+            box-shadow: var(--shadow-hard-md);
             filter: brightness(105%);
         }
 
         .btn-chunky:active:not(:disabled) {
             transform: translate(2px, 2px);
-            box-shadow: 2px 2px 0 var(--shadow-color) !important;
+            box-shadow: none !important;
         }
 
         .btn-chunky:disabled {
@@ -125,7 +121,100 @@
             cursor: not-allowed;
         }
 
-        /* --- SEGMENTED TOGGLE CARDS --- */
+        /* --- CROSSWORD-STYLE CONTROL PRIMITIVES --- */
+        .rr-mini-label {
+            display: block;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--ink-muted);
+            margin-bottom: 0.25rem;
+        }
+
+        .rr-seg-group {
+            gap: 0.2rem;
+            padding: 0.2rem;
+            border-radius: 0.75rem;
+            background: var(--bg-tertiary);
+            border: 2px solid var(--border-ink);
+        }
+
+        .rr-qp-action-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.3rem;
+            padding: 0.45rem 0.4rem;
+            border-radius: 0.75rem;
+            border: 2px solid var(--border-ink);
+            background: var(--bg-surface);
+            color: var(--ink-primary);
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.68rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 2px 2px 0 var(--shadow-color);
+            transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+        }
+        .rr-qp-action-btn:hover {
+            background: var(--bg-tertiary);
+            transform: translate(-1px, -1px);
+            box-shadow: 3px 3px 0 var(--shadow-color);
+        }
+        .rr-qp-action-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: none;
+        }
+
+        .rr-toggle-chip {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.45rem 0.6rem;
+            border-radius: 0.75rem;
+            border: 2px solid var(--border-ink);
+            background: var(--bg-tertiary);
+            color: var(--ink-primary);
+            font-size: 0.7rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+        }
+        .rr-toggle-chip:hover {
+            background: var(--bg-primary);
+        }
+
+        .rr-pill-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.25rem;
+            padding: 0.34rem 0.4rem;
+            border-radius: 0.55rem;
+            border: 2px solid transparent;
+            background: transparent;
+            color: var(--ink-muted);
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            font-size: 0.69rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            line-height: 1.1;
+        }
+        .rr-pill-btn:hover:not(.active) {
+            color: var(--ink-primary);
+            background: color-mix(in srgb, var(--bg-surface) 70%, transparent);
+        }
+        .rr-pill-btn.active {
+            background: var(--color-blue);
+            color: var(--on-blue);
+            border-color: var(--border-ink);
+            box-shadow: 2px 2px 0 var(--shadow-color);
+        }
+
+        /* --- SEGMENTED RADIO PILLS (INSIDE .rr-seg-group) --- */
         .seg { position: relative; display: block; }
         .seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 
@@ -134,37 +223,38 @@
             align-items: center;
             justify-content: center;
             gap: 0.3rem;
-            padding: 0.48rem 0.35rem;
-            font-family: 'Nunito', sans-serif;
-            font-size: 10px;
-            font-weight: 800;
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
+            padding: 0.38rem 0.35rem;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
             user-select: none;
-            color: var(--text-secondary);
-            background: var(--bg-secondary);
-            border: 1px solid var(--border-secondary);
-            border-radius: 0.75rem;
-            box-shadow: 2px 2px 0 var(--shadow-color);
+            color: var(--ink-muted);
+            background: transparent;
+            border: 2px solid transparent;
+            border-radius: 0.55rem;
             transition: all 0.15s ease;
         }
 
         .seg:hover input:not(:checked) + span {
-            transform: translateY(-1px);
-            color: var(--ink);
+            color: var(--ink-primary);
+            background: color-mix(in srgb, var(--bg-surface) 70%, transparent);
         }
 
         .seg input:checked + span {
-            background: var(--accent-blue);
+            background: var(--color-blue);
             color: var(--on-blue);
-            border-color: var(--accent-blue);
-            box-shadow: 1px 1px 0 var(--shadow-color);
-            transform: translateY(1px);
+            border-color: var(--border-ink);
+            box-shadow: 2px 2px 0 var(--shadow-color);
         }
 
         .seg input:focus-visible + span {
             outline: 3px solid var(--color-blue);
             outline-offset: 2px;
+        }
+
+        details[open] .rr-presets-chevron {
+            transform: rotate(180deg);
         }
 
         /* --- WORD PILLS --- */
@@ -219,24 +309,28 @@
             align-items: center;
             justify-content: center;
             gap: 0.4rem;
-            padding: 0.45rem 0.75rem;
-            border-radius: 0.75rem;
-            border: 2px solid var(--border-secondary);
-            background: rgba(255, 255, 255, 0.75);
-            color: var(--muted);
+            padding: 0.42rem 0.65rem;
+            border-radius: 0.55rem;
+            border: 2px solid transparent;
+            background: transparent;
+            color: var(--ink-muted);
             font-family: 'Fredoka', sans-serif;
             font-weight: 700;
             font-size: 0.72rem;
             text-transform: uppercase;
-            letter-spacing: 0.05em;
+            letter-spacing: 0.04em;
             cursor: pointer;
             transition: all 0.15s ease;
+        }
+        .rr-tab:hover:not(.active) {
+            color: var(--ink-primary);
+            background: color-mix(in srgb, var(--bg-surface) 70%, transparent);
         }
         .rr-tab.active {
             background: var(--color-blue);
             color: var(--on-blue);
             border-color: var(--border-ink);
-            box-shadow: 2px 2px 0 rgba(15, 23, 42, 0.18);
+            box-shadow: 2px 2px 0 var(--shadow-color);
         }
 
         /* Panel Toggles */
@@ -602,130 +696,204 @@
             <div class="kk-qp-wrap">
                 <div class="kk-qp-head">
                     <div class="kk-qp-head-row">
-                        <h2 class="kk-qp-title">Roll &amp; Read</h2>
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-8 h-8 rounded-xl bg-blue text-on-blue border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0">
+                                <i data-lucide="dices" class="w-4 h-4"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <h2 class="kk-qp-title leading-none">Roll &amp; Read</h2>
+                                <span class="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-ink text-card text-[9px] font-heading font-bold uppercase tracking-widest">Quick Setup</span>
+                            </div>
+                        </div>
                         <button type="button" id="ws-quick-collapse-btn" class="kk-qp-collapse-btn" title="Hide Quick Dock">
                             <i data-lucide="panel-left-close" class="w-4 h-4"></i>
                         </button>
                     </div>
-                    <p class="kk-qp-hint">Paste words or phrases, then build your dice board!</p>
                 </div>
+
+                <!-- Action Strip -->
+                <div class="grid grid-cols-3 gap-1.5 shrink-0">
+                    <button type="button" id="ws-quick-new-btn" class="rr-qp-action-btn" title="Start a new blank set">
+                        <i data-lucide="file-plus-2" class="w-3.5 h-3.5 text-green-ink"></i><span>New Set</span>
+                    </button>
+                    <button type="button" id="ws-quick-example-btn" class="rr-qp-action-btn" title="Load an example set">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-ink"></i><span>Example</span>
+                    </button>
+                    <button type="button" id="ws-quick-library-btn" class="rr-qp-action-btn" title="Open Saved Sets Library">
+                        <i data-lucide="folder-heart" class="w-3.5 h-3.5 text-blue-ink"></i><span>Library</span>
+                    </button>
+                </div>
+
                 <div class="kk-qp-card">
                     <div class="kk-qp-bar">
-                        <div class="kk-qp-actions">
-                            <button type="button" id="ws-quick-new-btn" class="kk-qp-action-btn" title="Start a new blank set">
-                                <i data-lucide="plus" class="w-3.5 h-3.5 text-green-ink"></i><span>New Set</span>
-                            </button>
-                            <button type="button" id="ws-quick-library-btn" class="kk-qp-action-btn" title="Open Saved Sets Library">
-                                <i data-lucide="folder-open" class="w-3.5 h-3.5 text-blue-ink"></i><span>Sets Library</span>
-                            </button>
-                            <button type="button" id="ws-quick-example-btn" class="kk-qp-action-btn" title="Load an example set">
-                                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-ink"></i><span>Example</span>
-                            </button>
-                        </div>
+                        <label for="ws-quick-input" class="rr-mini-label mb-0">Words / Phrases</label>
+                        <span id="ws-quick-count" class="kk-qp-count">0 items</span>
                     </div>
                     <div id="ws-quick-body">
-                        <div class="kk-qp-field kk-qp-field-grow">
-                            <label for="ws-quick-input" class="kk-qp-label">Words / Phrases <span id="ws-quick-count" class="kk-qp-count">0 items</span></label>
-                            <textarea id="ws-quick-input" spellcheck="false" rows="8" class="kk-qp-input custom-scrollbar mt-1" placeholder="cat, bat, hat, mat, sat, rat&#10;dog, log, fog, frog"></textarea>
-                        </div>
+                        <textarea id="ws-quick-input" spellcheck="false" rows="6" class="kk-qp-input custom-scrollbar mt-1.5" placeholder="cat, bat, hat, mat, sat, rat&#10;dog, log, fog, frog"></textarea>
                     </div>
                 </div>
-                <button type="button" id="ws-quick-build-btn" class="btn-chunky kk-qp-cta" title="Build (Ctrl+Enter)">
-                    <i data-lucide="sparkles" class="w-5 h-5"></i> <span>Build Board</span>
-                </button>
+
+                <!-- Quick Sheet Controls Card -->
+                <div class="bg-card border-2 border-line rounded-2xl p-3 space-y-2.5 shadow-hard-sm shrink-0">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <span class="rr-mini-label">Page</span>
+                            <div class="rr-seg-group grid grid-cols-2" role="group" aria-label="Page orientation">
+                                <button type="button" data-rr-qorient="portrait" class="rr-pill-btn active" aria-pressed="true" title="Portrait A4">
+                                    <i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i><span>Port</span>
+                                </button>
+                                <button type="button" data-rr-qorient="landscape" class="rr-pill-btn" aria-pressed="false" title="Landscape A4">
+                                    <i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i><span>Land</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div>
+                            <span class="rr-mini-label">Rows</span>
+                            <div class="rr-seg-group grid grid-cols-3" role="group" aria-label="Grid rows">
+                                <button type="button" data-rr-qrows="4" class="rr-pill-btn" aria-pressed="false" title="4 rows">4</button>
+                                <button type="button" data-rr-qrows="5" class="rr-pill-btn" aria-pressed="false" title="5 rows">5</button>
+                                <button type="button" data-rr-qrows="6" class="rr-pill-btn active" aria-pressed="true" title="6 rows">6</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <span class="rr-mini-label">Dice Mode</span>
+                        <div class="rr-seg-group grid grid-cols-2" role="group" aria-label="Dice mode">
+                            <button type="button" data-rr-qdice="1die" class="rr-pill-btn" aria-pressed="false">1 Die (Stack)</button>
+                            <button type="button" data-rr-qdice="2dice" class="rr-pill-btn active" aria-pressed="true">2 Dice (Coord)</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <label class="rr-toggle-chip">
+                            <input type="checkbox" id="q-include-paper-die" class="w-3.5 h-3.5 accent-blue cursor-pointer shrink-0">
+                            <span>Paper Die</span>
+                        </label>
+                        <label class="rr-toggle-chip">
+                            <input type="checkbox" id="q-pic-only" class="w-3.5 h-3.5 accent-green cursor-pointer shrink-0">
+                            <span>Pic Only</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-[1fr_auto] gap-2 shrink-0">
+                    <button type="button" id="ws-quick-build-btn" class="btn-chunky kk-qp-cta" title="Build (Ctrl+Enter)">
+                        <i data-lucide="dices" class="w-4 h-4"></i> <span>Build Grid</span>
+                    </button>
+                    <button type="button" id="ws-quick-print-btn" class="btn-chunky bg-card text-ink px-3 py-2.5 rounded-xl text-xs flex items-center justify-center gap-1" title="Print worksheet">
+                        <i data-lucide="printer" class="w-4 h-4 text-blue-ink"></i>
+                    </button>
+                </div>
             </div>
         </aside>
 
         <!-- SIDEBAR: SETUP (Left) -->
         <aside id="sidebar"
-            class="w-full md:w-[380px] lg:w-[400px] glass-panel border-b-[1px] md:border-b-0 md:border-r-[1px] border-line flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[50%] md:h-full relative shrink-0">
+            class="w-full md:w-[380px] lg:w-[400px] bg-card border-b-3 md:border-b-0 md:border-r-3 border-line flex flex-col z-50 transition-all duration-300 h-[50%] md:h-full relative shrink-0">
 
             <!-- Header -->
-            <div class="p-4 border-b-[1px] border-line bg-surface-muted/50 flex justify-between items-center transition-colors">
-                <div>
-                    <h1 class="text-2xl font-heading text-ink tracking-wide leading-none transition-colors">
-                        Roll &amp; Read
-                    </h1>
-                    <p class="text-[10px] text-ink-muted font-bold uppercase tracking-widest mt-1">KlassKit</p>
+            <div class="px-4 py-3 border-b-2 border-line bg-surface-muted flex justify-between items-center gap-2 shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-9 h-9 rounded-xl bg-blue text-on-blue border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0">
+                        <i data-lucide="dices" class="w-5 h-5"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <h1 class="text-xl font-heading font-bold text-ink tracking-wide leading-none truncate">
+                            Roll &amp; Read
+                        </h1>
+                        <p class="text-[10px] text-ink-muted font-extrabold uppercase tracking-widest mt-1">Custom Studio</p>
+                    </div>
                 </div>
                 <button id="mobile-close-panel" type="button" onclick="toggleControlPanel(true)" aria-label="Hide setup panel"
-                    class="md:hidden p-2 bg-pink/20 text-pink border-2 border-ink  rounded-lg shadow-hard-sm active:translate-y-1 active:shadow-none transition-all">
-                    <i data-lucide="x" class="w-5 h-5"></i>
+                    class="md:hidden p-2 bg-pink/20 text-pink-ink border-2 border-line rounded-xl shadow-hard-sm active:translate-y-1 active:shadow-none transition-all">
+                    <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
 
             <!-- Library + Primary Action Row -->
-            <div class="px-4 pt-3 pb-2 space-y-2.5 shrink-0">
+            <div class="px-4 pt-3 pb-2 space-y-2 bg-card shrink-0">
                 <div id="sets-library-slot" class="shrink-0"></div>
                 <div class="grid grid-cols-2 gap-2">
                     <button id="btn-open-player" type="button" title="Open Broadcast"
-                        class="btn-chunky bg-blue text-on-blue py-2 rounded-xl text-xs font-black tracking-wide flex items-center justify-center gap-1.5 hover:brightness-105">
+                        class="btn-chunky bg-blue text-on-blue py-2 rounded-xl text-xs font-heading font-bold tracking-wide flex items-center justify-center gap-1.5">
                         <i data-lucide="cast" class="w-4 h-4"></i> BROADCAST
                     </button>
                     <button id="generate-btn" type="button"
-                        class="btn-chunky bg-green text-ink py-2 rounded-xl text-xs font-black tracking-wide flex items-center justify-center gap-1.5 hover:brightness-105">
+                        class="btn-chunky bg-green text-on-green py-2 rounded-xl text-xs font-heading font-bold tracking-wide flex items-center justify-center gap-1.5">
                         <i data-lucide="dices" class="w-4 h-4"></i> BUILD GRID
                     </button>
                 </div>
             </div>
 
             <!-- 2-Tab Studio Switcher -->
-            <div class="px-4 pb-2 border-b-[1px] border-line grid grid-cols-2 gap-1.5 shrink-0" role="tablist" aria-label="Roll & Read Studio Sections">
-                <button type="button" data-rr-tab="content" role="tab" aria-selected="true" class="rr-tab active">
-                    <i data-lucide="list-checks" class="w-3.5 h-3.5"></i>
-                    <span>Items &amp; Presets</span>
-                </button>
-                <button type="button" data-rr-tab="options" role="tab" aria-selected="false" class="rr-tab">
-                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
-                    <span>Grid &amp; Sheet</span>
-                </button>
+            <div class="px-4 pb-3 border-b-2 border-line bg-card shrink-0">
+                <div class="rr-seg-group grid grid-cols-2" role="tablist" aria-label="Roll & Read Studio Sections">
+                    <button type="button" data-rr-tab="content" role="tab" aria-selected="true" class="rr-tab active">
+                        <i data-lucide="list-checks" class="w-3.5 h-3.5"></i>
+                        <span>Items &amp; Sets</span>
+                    </button>
+                    <button type="button" data-rr-tab="options" role="tab" aria-selected="false" class="rr-tab">
+                        <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                        <span>Grid &amp; Sheet</span>
+                    </button>
+                </div>
             </div>
 
             <!-- Scrollable Content -->
-            <div class="flex-1 p-4 overflow-y-auto custom-scrollbar space-y-4 bg-transparent">
+            <div class="flex-1 p-3.5 overflow-y-auto custom-scrollbar space-y-3.5 bg-canvas/40">
 
-                <!-- TAB 1: ITEMS & PRESETS -->
-                <section id="rr-panel-content" class="space-y-4">
-                    <!-- Vocabulary / Prompts Input -->
-                    <div class="space-y-2 flex flex-col">
-                        <div class="flex flex-wrap items-center justify-between gap-1.5">
-                            <div class="flex items-center gap-2">
-                                <label for="words-input" class="text-xs font-bold text-ink-muted uppercase tracking-widest">Items</label>
-                                <span id="item-count-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-card/80 border border-line">12 items</span>
+                <!-- TAB 1: ITEMS & SETS -->
+                <section id="rr-panel-content" class="space-y-3.5">
+                    <!-- Vocabulary / Prompts Input Card -->
+                    <div class="bg-card border-2 border-line rounded-2xl overflow-hidden shadow-hard-sm">
+                        <div class="px-3 py-2 bg-surface-muted border-b-2 border-line flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="w-6 h-6 rounded-lg bg-blue text-on-blue border-2 border-line flex items-center justify-center shrink-0">
+                                    <i data-lucide="list" class="w-3.5 h-3.5"></i>
+                                </span>
+                                <label for="words-input" class="text-[11px] font-heading font-bold text-ink uppercase tracking-wider truncate">Word &amp; Prompt List</label>
                             </div>
-                            <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
-                                <button type="button" id="tidy-btn" title="Trim spaces and remove duplicate lines"
-                                    class="text-[10px] bg-card hover:bg-surface-muted text-ink-muted px-2 py-0.5 rounded border border-line font-bold transition-colors flex items-center gap-1">
-                                    <i data-lucide="sparkles" class="w-3 h-3"></i> Tidy
-                                </button>
-                                <button type="button" id="shuffle-btn" title="Shuffle grid cells"
-                                    class="text-[10px] bg-card hover:bg-surface-muted text-ink-muted px-2 py-0.5 rounded border border-line font-bold transition-colors">
-                                    Shuffle
-                                </button>
-                                <button type="button" id="clear-words-btn"
-                                    class="text-[10px] bg-card hover:bg-pink/10 text-pink px-2 py-0.5 rounded border border-line font-bold transition-colors">
-                                    Clear
-                                </button>
-                                <button type="button" id="fun-btn"
-                                    class="btn-chunky bg-pink text-ink px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1"
-                                    title="Auto-fill the grid with random funny prompts">
-                                    <i data-lucide="dices" class="w-3.5 h-3.5"></i> FUN
-                                </button>
-                                <button type="button" id="grid-edit-btn"
-                                    class="text-[10px] bg-card hover:bg-surface-muted text-ink-muted px-2 py-0.5 rounded border border-line font-bold transition-colors"
-                                    title="Edit each prompt in a grid">
-                                    Grid
-                                </button>
-                                <button type="button" id="bulk-import-btn"
-                                    class="btn-chunky bg-orange text-ink px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1"
-                                    title="Copy AI template or paste words or speaking prompts">
-                                    <i data-lucide="file-up" class="w-3.5 h-3.5"></i> PASTE LIST
-                                </button>
-                            </div>
+                            <span id="item-count-badge" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue/10 text-blue-ink border border-blue/25 shrink-0">12 items</span>
                         </div>
-                        <textarea id="words-input" spellcheck="false"
-                            class="w-full h-36 p-3 bg-card/60 text-ink font-mono text-xs border-[1px] border-line rounded-xl focus:border-blue focus:ring-1 focus:ring-blue outline-none resize-none shadow-inner transition-colors"
-                            placeholder="cat&#10;bat&#10;hat&#10;mat&#10;rat&#10;sat&#10;map&#10;tap&#10;cap&#10;nap&#10;pan&#10;van">cat
+                        <div class="p-3 space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-1.5">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <button type="button" id="tidy-btn" title="Trim spaces and remove duplicate lines"
+                                        class="px-2 py-1 bg-card border-2 border-line rounded-lg text-[10px] font-heading font-bold uppercase text-ink shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1">
+                                        <i data-lucide="sparkles" class="w-3 h-3 text-blue-ink"></i> No Repeats
+                                    </button>
+                                    <button type="button" id="shuffle-btn" title="Shuffle grid cells"
+                                        class="px-2 py-1 bg-card border-2 border-line rounded-lg text-[10px] font-heading font-bold uppercase text-ink shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">
+                                        Shuffle
+                                    </button>
+                                    <button type="button" id="grid-edit-btn"
+                                        class="px-2 py-1 bg-card border-2 border-line rounded-lg text-[10px] font-heading font-bold uppercase text-ink shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all"
+                                        title="Edit each prompt in a grid">
+                                        Grid
+                                    </button>
+                                    <button type="button" id="clear-words-btn"
+                                        class="px-2 py-1 bg-card border-2 border-line rounded-lg text-[10px] font-heading font-bold uppercase text-pink-ink shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">
+                                        Clear
+                                    </button>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" id="fun-btn"
+                                        class="px-2 py-1 bg-pink text-on-pink border-2 border-line rounded-lg text-[10px] font-heading font-bold uppercase shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1"
+                                        title="Auto-fill the grid with random funny prompts">
+                                        <i data-lucide="dices" class="w-3 h-3"></i> FUN
+                                    </button>
+                                    <button type="button" id="bulk-import-btn"
+                                        class="px-2.5 py-1 bg-orange text-on-orange border-2 border-line rounded-lg text-[10px] font-heading font-bold uppercase tracking-wider shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1"
+                                        title="Copy AI template or paste words or speaking prompts">
+                                        <i data-lucide="file-up" class="w-3 h-3"></i> Paste List
+                                    </button>
+                                </div>
+                            </div>
+                            <textarea id="words-input" spellcheck="false"
+                                class="w-full h-36 p-3 bg-canvas text-ink font-mono text-xs border-2 border-line-muted rounded-xl focus:border-blue focus:ring-0 outline-none resize-none transition-colors"
+                                placeholder="cat&#10;bat&#10;hat&#10;mat&#10;rat&#10;sat&#10;map&#10;tap&#10;cap&#10;nap&#10;pan&#10;van">cat
 bat
 hat
 mat
@@ -738,52 +906,60 @@ nap
 pan
 van</textarea>
 
-                        <!-- Per-Item Grid Editor (toggle with Grid button) -->
-                        <div id="items-grid-editor" class="hidden border border-line rounded-xl bg-card/50 p-2">
-                            <div class="flex items-center justify-between px-1 pb-1.5">
-                                <span class="text-[10px] font-bold text-ink-muted uppercase tracking-widest">Edit Each Prompt</span>
-                                <span class="text-[10px] font-extrabold text-ink-muted">one box per item</span>
+                            <!-- Per-Item Grid Editor (toggle with Grid button) -->
+                            <div id="items-grid-editor" class="hidden border-2 border-line-muted rounded-xl bg-canvas p-2">
+                                <div class="flex items-center justify-between px-1 pb-1.5">
+                                    <span class="rr-mini-label mb-0">Edit Each Prompt</span>
+                                    <span class="text-[10px] font-extrabold text-ink-muted">one box per item</span>
+                                </div>
+                                <div id="items-grid-inputs" class="grid grid-cols-6 gap-1"></div>
                             </div>
-                            <div id="items-grid-inputs" class="grid grid-cols-6 gap-1"></div>
                         </div>
+                    </div>
 
-                        <!-- Optional Cell Images Panel (KlassKitMediaInput) -->
-                        <div class="border border-line rounded-xl bg-card/50 overflow-hidden">
-                            <button type="button" id="toggle-rr-images-btn"
-                                class="w-full px-3 py-2 flex items-center justify-between text-xs font-bold text-ink-muted hover:bg-surface-muted/70 transition-colors">
-                                <span class="flex items-center gap-1.5">
-                                    <i data-lucide="image" class="w-3.5 h-3.5 text-blue"></i>
-                                    <span>Cell Images</span>
-                                    <span id="rr-images-count" class="px-1.5 py-0.5 rounded-full bg-blue/15 text-blue text-[10px] font-extrabold">0</span>
+                    <!-- Optional Cell Images Card (KlassKitMediaInput) -->
+                    <div class="border-2 border-line rounded-2xl bg-card overflow-hidden shadow-hard-sm">
+                        <button type="button" id="toggle-rr-images-btn"
+                            class="w-full px-3 py-2.5 bg-surface-muted flex items-center justify-between text-xs font-heading font-bold text-ink uppercase tracking-wider hover:brightness-95 transition-all">
+                            <span class="flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-lg bg-pink/20 text-pink-ink border border-pink/30 flex items-center justify-center">
+                                    <i data-lucide="image" class="w-3.5 h-3.5"></i>
                                 </span>
-                                <i data-lucide="chevron-down" id="rr-images-chevron" class="w-3.5 h-3.5 transition-transform"></i>
-                            </button>
-                            <div id="rr-images-panel" class="hidden border-t border-line-muted/60 p-2 space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar">
-                                <div id="rr-images-list" class="space-y-1.5"></div>
-                            </div>
+                                <span>Cell Images</span>
+                                <span id="rr-images-count" class="font-mono px-1.5 py-0.5 rounded-md bg-blue/10 text-blue-ink border border-blue/25 text-[10px] font-bold">0</span>
+                            </span>
+                            <i data-lucide="chevron-down" id="rr-images-chevron" class="w-4 h-4 text-ink-muted transition-transform"></i>
+                        </button>
+                        <div id="rr-images-panel" class="hidden border-t-2 border-line p-2.5 space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar">
+                            <div id="rr-images-list" class="space-y-1.5"></div>
                         </div>
                     </div>
 
                     <!-- Inline message -->
                     <p id="status" role="status" aria-live="polite"
-                        class="hidden px-3 py-2 rounded-xl text-xs font-bold bg-pink/15 text-pink border border-pink/40"></p>
+                        class="hidden px-3 py-2 rounded-xl text-xs font-extrabold bg-pink/20 text-ink border-2 border-pink shadow-hard-sm"></p>
 
-                    <!-- Starter Presets (Quick + CEFR) -->
-                    <details class="pt-3 border-t-2 border-dashed border-line" open>
-                        <summary class="cursor-pointer list-none flex items-center justify-between text-xs font-bold text-ink-muted uppercase tracking-widest select-none">
-                            <span>Starter Presets</span>
-                            <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                    <!-- Ready-Made Sets (Quick + CEFR) -->
+                    <details class="border-2 border-line rounded-2xl bg-card overflow-hidden shadow-hard-sm" open>
+                        <summary class="cursor-pointer list-none px-3 py-2.5 bg-surface-muted flex items-center justify-between text-xs font-heading font-bold text-ink uppercase tracking-wider select-none">
+                            <span class="flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-lg bg-orange/20 text-orange-ink border border-orange/30 flex items-center justify-center">
+                                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                </span>
+                                <span>Ready-Made Sets</span>
+                            </span>
+                            <i data-lucide="chevron-down" class="rr-presets-chevron w-4 h-4 text-ink-muted transition-transform"></i>
                         </summary>
-                        <div class="mt-2.5 space-y-2.5">
-                            <div class="flex gap-1.5 flex-wrap">
+                        <div class="p-3 border-t-2 border-line space-y-2.5">
+                            <div class="grid grid-cols-2 gap-1.5">
                                 <button type="button" data-preset="phonics"
-                                    class="preset-btn px-2.5 py-1 bg-card/80 border border-line rounded-full text-[11px] font-bold text-ink shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Short 'a' CVC</button>
+                                    class="preset-btn px-2.5 py-2 bg-canvas border-2 border-line rounded-xl text-[11px] font-heading font-bold text-ink shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all truncate">Short 'a' CVC</button>
                                 <button type="button" data-preset="sightwords"
-                                    class="preset-btn px-2.5 py-1 bg-card/80 border border-line rounded-full text-[11px] font-bold text-ink shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Sight Words</button>
+                                    class="preset-btn px-2.5 py-2 bg-canvas border-2 border-line rounded-xl text-[11px] font-heading font-bold text-ink shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all truncate">Sight Words</button>
                                 <button type="button" data-preset="verbs"
-                                    class="preset-btn px-2.5 py-1 bg-card/80 border border-line rounded-full text-[11px] font-bold text-ink shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Past Verbs</button>
+                                    class="preset-btn px-2.5 py-2 bg-canvas border-2 border-line rounded-xl text-[11px] font-heading font-bold text-ink shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all truncate">Past Verbs</button>
                                 <button type="button" data-preset="speaking"
-                                    class="preset-btn px-2.5 py-1 bg-card/80 border border-line rounded-full text-[11px] font-bold text-ink shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Roll &amp; Speak</button>
+                                    class="preset-btn px-2.5 py-2 bg-canvas border-2 border-line rounded-xl text-[11px] font-heading font-bold text-ink shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all truncate">Roll &amp; Speak</button>
                             </div>
                             <div id="rr-presets-slot"></div>
                         </div>
@@ -791,82 +967,110 @@ van</textarea>
                 </section>
 
                 <!-- TAB 2: GRID & SHEET -->
-                <section id="rr-panel-options" class="hidden space-y-4">
-                    <!-- Dice & Grid Mode -->
-                    <div class="space-y-2.5">
-                        <div class="flex justify-between items-center">
-                            <label class="text-xs font-bold text-ink-muted uppercase tracking-widest">Dice Mode</label>
-                            <span id="grid-size-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-blue/15 text-blue">6 × 6 (36 cells)</span>
-                        </div>
-                        <div class="grid grid-cols-2 gap-1.5">
-                            <label class="seg" title="Roll 1 die (1–6) and read/color the bottom-most open square in that column">
-                                <input type="radio" name="dice-mode" value="1die">
-                                <span><i data-lucide="dices" class="w-3.5 h-3.5"></i> 1 Die (Col 1–6)</span>
-                            </label>
-                            <label class="seg" title="Roll 2 dice for exact (Column, Row) coordinate hunting">
-                                <input type="radio" name="dice-mode" value="2dice" checked>
-                                <span><i data-lucide="grid-3x3" class="w-3.5 h-3.5"></i> 2 Dice (Coord)</span>
-                            </label>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                            <div class="grid grid-cols-3 gap-1.5">
-                                <label class="seg" title="4 rows × 6 columns (24 cells — quick warm-up)">
-                                    <input type="radio" name="row-count" value="4">
-                                    <span>4 Rows</span>
-                                </label>
-                                <label class="seg" title="5 rows × 6 columns (30 cells)">
-                                    <input type="radio" name="row-count" value="5">
-                                    <span>5 Rows</span>
-                                </label>
-                                <label class="seg" title="6 rows × 6 columns (36 cells — classic)">
-                                    <input type="radio" name="row-count" value="6" checked>
-                                    <span>6 Rows</span>
-                                </label>
+                <section id="rr-panel-options" class="hidden space-y-3.5">
+                    <!-- Dice & Grid Mode Card -->
+                    <div class="bg-card border-2 border-line rounded-2xl overflow-hidden shadow-hard-sm">
+                        <div class="px-3 py-2 bg-surface-muted border-b-2 border-line flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-lg bg-orange text-on-orange border-2 border-line flex items-center justify-center shrink-0">
+                                    <i data-lucide="dices" class="w-3.5 h-3.5"></i>
+                                </span>
+                                <span class="text-[11px] font-heading font-bold text-ink uppercase tracking-wider">Dice &amp; Grid</span>
                             </div>
-                            <div class="grid grid-cols-3 gap-1.5">
-                                <label class="seg" title="First player to mark 3 squares in a row wins"><input type="radio" name="goal-count" value="3"><span>3 Row</span></label>
-                                <label class="seg" title="First player to mark 4 squares in a row wins"><input type="radio" name="goal-count" value="4" checked><span>4 Row</span></label>
-                                <label class="seg" title="First player to mark 5 squares in a row wins"><input type="radio" name="goal-count" value="5"><span>5 Row</span></label>
+                            <span id="grid-size-badge" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue/10 text-blue-ink border border-blue/25">6 × 6 (36 cells)</span>
+                        </div>
+                        <div class="p-3 space-y-3">
+                            <div>
+                                <span class="rr-mini-label">Dice Mode</span>
+                                <div class="rr-seg-group grid grid-cols-2">
+                                    <label class="seg" title="Roll 1 die (1–6) and read/color the bottom-most open square in that column">
+                                        <input type="radio" name="dice-mode" value="1die">
+                                        <span><i data-lucide="dices" class="w-3.5 h-3.5"></i> 1 Die (Col 1–6)</span>
+                                    </label>
+                                    <label class="seg" title="Roll 2 dice for exact (Column, Row) coordinate hunting">
+                                        <input type="radio" name="dice-mode" value="2dice" checked>
+                                        <span><i data-lucide="grid-3x3" class="w-3.5 h-3.5"></i> 2 Dice (Coord)</span>
+                                    </label>
+                                </div>
+                            </div>
+                            <div>
+                                <span class="rr-mini-label">Grid Rows</span>
+                                <div class="rr-seg-group grid grid-cols-3">
+                                    <label class="seg" title="4 rows × 6 columns (24 cells — quick warm-up)">
+                                        <input type="radio" name="row-count" value="4">
+                                        <span>4 Rows</span>
+                                    </label>
+                                    <label class="seg" title="5 rows × 6 columns (30 cells)">
+                                        <input type="radio" name="row-count" value="5">
+                                        <span>5 Rows</span>
+                                    </label>
+                                    <label class="seg" title="6 rows × 6 columns (36 cells — classic)">
+                                        <input type="radio" name="row-count" value="6" checked>
+                                        <span>6 Rows</span>
+                                    </label>
+                                </div>
+                            </div>
+                            <div>
+                                <span class="rr-mini-label">Win Goal</span>
+                                <div class="rr-seg-group grid grid-cols-3">
+                                    <label class="seg" title="First player to mark 3 squares in a row wins"><input type="radio" name="goal-count" value="3"><span>3 in a Row</span></label>
+                                    <label class="seg" title="First player to mark 4 squares in a row wins"><input type="radio" name="goal-count" value="4" checked><span>4 in a Row</span></label>
+                                    <label class="seg" title="First player to mark 5 squares in a row wins"><input type="radio" name="goal-count" value="5"><span>5 in a Row</span></label>
+                                </div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Display & Typography Options -->
-                    <div class="space-y-2.5 pt-3 border-t-2 border-dashed border-line">
-                        <label class="text-xs font-bold text-ink-muted uppercase tracking-widest block">Cell Content &amp; Options</label>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <div class="grid grid-cols-3 gap-1.5">
-                                <label class="seg"><input type="radio" name="letter-case" value="preserve" checked><span>As Typed</span></label>
-                                <label class="seg"><input type="radio" name="letter-case" value="lower"><span>abc</span></label>
-                                <label class="seg"><input type="radio" name="letter-case" value="upper"><span>ABC</span></label>
-                            </div>
-                            <div class="grid grid-cols-2 gap-1.5">
-                                <label class="seg" title="Show both image and text when an image is attached">
-                                    <input type="radio" name="image-mode" value="both" checked>
-                                    <span>Img + Text</span>
-                                </label>
-                                <label class="seg" title="Show picture only inside cells that have an image attached">
-                                    <input type="radio" name="image-mode" value="image-only">
-                                    <span>Picture Only</span>
-                                </label>
-                            </div>
+                    <!-- Display & Typography Options Card -->
+                    <div class="bg-card border-2 border-line rounded-2xl overflow-hidden shadow-hard-sm">
+                        <div class="px-3 py-2 bg-surface-muted border-b-2 border-line flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-green text-on-green border-2 border-line flex items-center justify-center shrink-0">
+                                <i data-lucide="type" class="w-3.5 h-3.5"></i>
+                            </span>
+                            <span class="text-[11px] font-heading font-bold text-ink uppercase tracking-wider">Cell Style &amp; Options</span>
                         </div>
-
-                        <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-ink-muted">
-                            <input type="checkbox" id="include-paper-die" class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
-                            <span>Include cut-out paper die net on handout</span>
-                        </label>
+                        <div class="p-3 space-y-3">
+                            <div>
+                                <span class="rr-mini-label">Letter Case</span>
+                                <div class="rr-seg-group grid grid-cols-3">
+                                    <label class="seg"><input type="radio" name="letter-case" value="preserve" checked><span>As Typed</span></label>
+                                    <label class="seg"><input type="radio" name="letter-case" value="lower"><span>abc</span></label>
+                                    <label class="seg"><input type="radio" name="letter-case" value="upper"><span>ABC</span></label>
+                                </div>
+                            </div>
+                            <div>
+                                <span class="rr-mini-label">Picture Display</span>
+                                <div class="rr-seg-group grid grid-cols-2">
+                                    <label class="seg" title="Show both image and text when an image is attached">
+                                        <input type="radio" name="image-mode" value="both" checked>
+                                        <span>Img + Text</span>
+                                    </label>
+                                    <label class="seg" title="Show picture only inside cells that have an image attached">
+                                        <input type="radio" name="image-mode" value="image-only">
+                                        <span>Picture Only</span>
+                                    </label>
+                                </div>
+                            </div>
+                            <label class="rr-toggle-chip py-2.5 px-3">
+                                <input type="checkbox" id="include-paper-die" class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
+                                <span>Include cut-out paper die net on handout</span>
+                            </label>
+                        </div>
                     </div>
 
-                    <!-- Handout Header -->
-                    <div class="space-y-2 pt-3 border-t-2 border-dashed border-line">
-                        <label for="custom-title" class="text-xs font-bold text-ink-muted uppercase tracking-widest block">Handout Header</label>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <!-- Worksheet Header Card -->
+                    <div class="bg-card border-2 border-line rounded-2xl overflow-hidden shadow-hard-sm">
+                        <div class="px-3 py-2 bg-surface-muted border-b-2 border-line flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-blue text-on-blue border-2 border-line flex items-center justify-center shrink-0">
+                                <i data-lucide="heading" class="w-3.5 h-3.5"></i>
+                            </span>
+                            <span class="text-[11px] font-heading font-bold text-ink uppercase tracking-wider">Worksheet Header</span>
+                        </div>
+                        <div class="p-3 grid grid-cols-1 gap-2">
                             <input id="custom-title" type="text" value="Roll & Read" placeholder="Worksheet Title"
-                                class="w-full px-3 py-2 bg-card/60 border border-line rounded-lg text-ink font-bold text-xs focus:outline-none focus:border-blue" />
+                                class="w-full p-2.5 bg-canvas border-2 border-line-muted rounded-xl text-ink font-bold text-xs focus:outline-none focus:border-blue" />
                             <input id="custom-subtitle" type="text" value="Roll a die, read the lowest open word in that column, and color it." placeholder="Student instructions..."
-                                class="w-full px-3 py-2 bg-card/60 border border-line rounded-lg text-ink font-semibold text-xs focus:outline-none focus:border-blue" />
+                                class="w-full p-2.5 bg-canvas border-2 border-line-muted rounded-xl text-ink font-semibold text-xs focus:outline-none focus:border-blue" />
                         </div>
                     </div>
                 </section>
@@ -874,17 +1078,15 @@ van</textarea>
             </div>
 
             <!-- Footer Actions -->
-            <div class="p-3 border-t-[1px] border-line bg-surface-muted/50 space-y-2 transition-colors">
-                <div class="grid grid-cols-2 gap-1.5">
+            <div class="p-3 border-t-2 border-line bg-surface-muted space-y-2 shrink-0">
+                <div class="rr-seg-group grid grid-cols-2">
                     <label class="seg"><input type="radio" name="page-orient" value="portrait" checked><span><i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i> Portrait</span></label>
                     <label class="seg"><input type="radio" name="page-orient" value="landscape"><span><i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i> Landscape</span></label>
                 </div>
-                <div class="flex gap-2">
-                    <button id="print-btn" type="button" disabled
-                        class="w-full btn-chunky bg-card text-ink py-2 rounded-lg text-xs border-[1px] border-line flex items-center justify-center gap-1.5 hover:brightness-95" title="Print A4 Student Handout">
-                        <i data-lucide="printer" class="w-4 h-4"></i> PRINT A4 HANDOUT
-                    </button>
-                </div>
+                <button id="print-btn" type="button" disabled
+                    class="w-full btn-chunky bg-green text-on-green py-2.5 rounded-xl text-xs border-2 border-line flex items-center justify-center gap-1.5" title="Print A4 Student Handout">
+                    <i data-lucide="printer" class="w-4 h-4"></i> PRINT A4 HANDOUT
+                </button>
             </div>
         </aside>
 
@@ -894,40 +1096,40 @@ van</textarea>
             <!-- Floating Controls (Settings, Theme, Sound, Clear, Help) -->
             <div class="absolute top-3 left-3 z-20 no-print flex gap-2">
                 <button id="toggle-sidebar-btn" type="button" onclick="toggleControlPanel(false)"
-                    class="p-2 bg-card border-2 border-ink  rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-ink hover:text-ink "
+                    class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-ink"
                     title="Toggle Setup Panel" aria-label="Toggle setup panel">
                     <i data-lucide="settings" class="w-5 h-5"></i>
                 </button>
                 <button id="theme-btn" type="button" aria-pressed="false" aria-label="Toggle dark mode" title="Toggle Dark Mode"
-                    class="p-2 bg-card border-2 border-ink  rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-ink hover:text-ink ">
+                    class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-ink">
                     <i data-lucide="moon" class="w-5 h-5 block dark:hidden"></i>
-                    <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
+                    <i data-lucide="sun" class="w-5 h-5 hidden dark:block text-orange-ink"></i>
                 </button>
                 <button id="sound-toggle" type="button" aria-pressed="true" aria-label="Toggle Sound" title="Toggle Sound"
-                    class="p-2 bg-card border-2 border-ink  rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-ink hover:text-ink ">
+                    class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-ink">
                     <i data-lucide="volume-2" class="w-5 h-5" id="sound-icon-on"></i>
                     <i data-lucide="volume-x" class="w-5 h-5 hidden" id="sound-icon-off"></i>
                 </button>
                 <button id="reset-board-btn" type="button"
-                    class="p-2 bg-card border-2 border-ink  rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-pink hover:text-ink "
+                    class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-pink-ink"
                     title="Clear Colored Squares on Board" aria-label="Clear Colored Squares">
                     <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
                 </button>
                 <button id="help-btn" type="button"
-                    class="p-2 bg-card border-2 border-ink  rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-blue hover:text-ink "
+                    class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-blue-ink"
                     title="How to Use Roll & Read" aria-label="How to Use">
                     <i data-lucide="help-circle" class="w-5 h-5"></i>
                 </button>
                 <button id="toggle-right-btn" type="button" onclick="toggleRightPanel(false)" aria-label="Toggle Dice Panel" title="Toggle Dice Panel"
-                    class="hidden lg:flex p-2 bg-card border-2 border-ink  rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-pink hover:text-ink ">
+                    class="hidden lg:flex p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-pink-ink">
                     <i data-lucide="list" class="w-5 h-5"></i>
                 </button>
                 <button type="button" id="ws-game-settings-btn" title="Open Custom Settings &amp; Control Panel"
-                    class="px-3 py-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue text-ink text-xs font-heading font-bold uppercase tracking-wider inline-flex items-center gap-1.5 transition-all">
+                    class="px-2.5 py-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue text-ink text-xs font-heading font-bold uppercase tracking-wider inline-flex items-center gap-1.5 transition-all">
                     <i data-lucide="sliders-horizontal" class="w-4 h-4 text-blue-ink"></i><span class="hidden sm:inline">Settings</span>
                 </button>
                 <button type="button" id="ws-inline-edit-btn" aria-pressed="false" title="Edit Directly on Board"
-                    class="px-3 py-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue text-ink text-xs font-heading font-bold uppercase tracking-wider inline-flex items-center gap-1.5 transition-all">
+                    class="px-2.5 py-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue text-ink text-xs font-heading font-bold uppercase tracking-wider inline-flex items-center gap-1.5 transition-all">
                     <i data-lucide="pen-line" class="w-4 h-4 text-orange-ink"></i><span class="hidden sm:inline">Edit Board</span>
                 </button>
             </div>
@@ -948,11 +1150,11 @@ van</textarea>
                 <!-- Zoom Controls -->
                 <div class="absolute bottom-3 right-3 z-20 flex gap-2 no-print">
                     <button id="zoom-out" type="button" title="Zoom Out" aria-label="Zoom Out"
-                        class="p-2 bg-card border-2 border-ink  rounded-xl shadow-hard-sm hover:bg-surface-muted active:translate-y-1 active:shadow-none text-ink transition-all">
+                        class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] hover:bg-surface-muted active:translate-y-0.5 active:shadow-none text-ink transition-all">
                         <i data-lucide="minus" class="w-4 h-4"></i>
                     </button>
                     <button id="zoom-in" type="button" title="Zoom In" aria-label="Zoom In"
-                        class="p-2 bg-card border-2 border-ink  rounded-xl shadow-hard-sm hover:bg-surface-muted active:translate-y-1 active:shadow-none text-ink transition-all">
+                        class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] hover:bg-surface-muted active:translate-y-0.5 active:shadow-none text-ink transition-all">
                         <i data-lucide="plus" class="w-4 h-4"></i>
                     </button>
                 </div>
@@ -960,8 +1162,8 @@ van</textarea>
 
             <!-- SMARTBOARD DICE & ITEMS PANEL (Right Side) -->
             <div id="play-controls"
-                class="right-panel-hidden w-full lg:w-96 h-1/3 lg:h-full glass-panel border-t-[1px] lg:border-t-0 lg:border-l-[1px] border-line flex flex-col z-40 shadow-xl shrink-0 transition-all">
-                <div class="p-3 bg-pink/90  border-b-[1px] border-line text-on-pink font-heading text-lg tracking-wide flex items-center justify-between gap-2 overflow-hidden transition-colors">
+                class="right-panel-hidden w-full lg:w-96 h-1/3 lg:h-full bg-card border-t-3 lg:border-t-0 lg:border-l-3 border-line flex flex-col z-40 shrink-0 transition-all">
+                <div class="p-3 bg-pink border-b-2 border-line text-on-pink font-heading font-bold text-lg tracking-wide flex items-center justify-between gap-2 overflow-hidden transition-colors">
                     <div class="flex items-center gap-2">
                         <i data-lucide="dices" class="w-5 h-5"></i> DICE &amp; ITEMS
                     </div>
@@ -971,16 +1173,16 @@ van</textarea>
                 </div>
 
                 <!-- Virtual Dice Roller Box (Smartboard Play) -->
-                <div id="virtual-dice-panel" class="p-3 bg-surface-muted/75 border-b border-line-muted space-y-2 shrink-0">
+                <div id="virtual-dice-panel" class="p-3 bg-surface-muted border-b-2 border-line space-y-2 shrink-0">
                     <div class="flex items-center justify-center gap-3">
-                        <div id="die-1-box" class="w-12 h-12 rounded-2xl bg-card border-2 border-ink  shadow-hard-sm flex items-center justify-center">
+                        <div id="die-1-box" class="w-12 h-12 rounded-2xl bg-card border-2 border-line shadow-hard-sm flex items-center justify-center">
                             <span class="font-heading text-2xl text-ink">?</span>
                         </div>
-                        <div id="die-2-box" class="hidden w-12 h-12 rounded-2xl bg-card border-2 border-ink  shadow-hard-sm flex items-center justify-center">
+                        <div id="die-2-box" class="hidden w-12 h-12 rounded-2xl bg-card border-2 border-line shadow-hard-sm flex items-center justify-center">
                             <span class="font-heading text-2xl text-ink">?</span>
                         </div>
                         <button id="roll-dice-btn" type="button"
-                            class="flex-1 btn-chunky bg-orange text-ink py-2.5 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-1.5">
+                            class="flex-1 btn-chunky bg-orange text-on-orange py-2.5 px-3 rounded-xl text-xs font-heading font-bold flex items-center justify-center gap-1.5">
                             <i data-lucide="dices" class="w-4 h-4"></i> ROLL DICE
                         </button>
                     </div>
@@ -1023,11 +1225,11 @@ van</textarea>
 
     <!-- HOW TO USE / HELP MODAL -->
     <div id="helpModal" class="hidden fixed inset-0 bg-ink/60 backdrop-blur-md z-[500] items-center justify-center p-4 no-print">
-        <div class="bg-card w-full max-w-lg rounded-[2rem] border-4 border-ink  shadow-hard-lg animate-pop-in overflow-hidden">
-            <div class="p-5 border-b-4 border-ink  bg-orange/15 flex items-center justify-between gap-3">
+        <div class="bg-card w-full max-w-lg rounded-3xl border-3 border-line shadow-hard-md animate-pop-in overflow-hidden">
+            <div class="p-4 border-b-2 border-line bg-surface-muted flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-2xl bg-orange flex items-center justify-center border-3 border-ink shadow-hard-sm shrink-0">
-                        <i data-lucide="lightbulb" class="w-6 h-6 text-ink"></i>
+                    <div class="w-10 h-10 rounded-xl bg-orange flex items-center justify-center border-2 border-line shadow-hard-sm shrink-0">
+                        <i data-lucide="lightbulb" class="w-5 h-5 text-on-orange"></i>
                     </div>
                     <div>
                         <h3 class="text-xl font-heading font-bold text-ink uppercase leading-tight">How to Use Roll &amp; Read</h3>
@@ -1039,26 +1241,26 @@ van</textarea>
                 </button>
             </div>
             <div class="p-6 space-y-4 text-sm font-semibold text-ink-muted max-h-[70vh] overflow-y-auto custom-scrollbar">
-                <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-ink ">
+                <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-line">
                     <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
-                        <i data-lucide="dices" class="w-4 h-4 text-blue"></i> 1. 1-Die Stack vs. 2-Dice Coordinate
+                        <i data-lucide="dices" class="w-4 h-4 text-blue-ink"></i> 1. 1-Die Stack vs. 2-Dice Coordinate
                     </h4>
                     <p class="text-xs leading-relaxed">In <b>1 Die (Col 1–6)</b>, students roll one die, read or speak the lowest open square in that column, and color it. In <b>2 Dice (Coord)</b>, students roll two dice—one for the top column and one for the left row—to hunt exact squares. Set the <b>Win Goal</b> (3, 4, or 5 in a row) and it prints on the handout legend.</p>
                 </div>
-                <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-ink ">
+                <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-line">
                     <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
-                        <i data-lucide="image" class="w-4 h-4 text-pink"></i> 2. Picture Clues &amp; Cut-Out Paper Die
+                        <i data-lucide="image" class="w-4 h-4 text-pink-ink"></i> 2. Picture Clues &amp; Cut-Out Paper Die
                     </h4>
                     <p class="text-xs leading-relaxed">Open <b>Cell Images</b> to attach pictures (toggle <b>Picture Only</b> for A0 phonics/vocabulary), and tick <b>Include cut-out paper die net</b> if students need a foldable die printed right on the page.</p>
                 </div>
-                <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-ink ">
+                <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-line">
                     <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
-                        <i data-lucide="monitor-play" class="w-4 h-4 text-green"></i> 3. Live Smartboard &amp; Broadcast
+                        <i data-lucide="monitor-play" class="w-4 h-4 text-green-ink"></i> 3. Live Smartboard &amp; Broadcast
                     </h4>
                     <p class="text-xs leading-relaxed">Click <b>ROLL DICE</b> to highlight the target column or coordinate on both your board and <b>BROADCAST</b>, then click any square to cycle team colors (Blue → Pink → Green → Clear).</p>
                 </div>
                 <div class="flex justify-end pt-1">
-                    <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-ink">Got It!</button>
+                    <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-on-green">Got It!</button>
                 </div>
             </div>
         </div>
@@ -1099,7 +1301,7 @@ van</textarea>
 
     <!-- Student Toolbar -->
     <div id="player-toolbar"
-        class="no-print hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 bg-card/95 border-2 border-ink  rounded-2xl shadow-hard backdrop-blur-sm">
+        class="no-print hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 bg-card border-2 border-line rounded-2xl shadow-hard-sm">
         <span class="font-bold text-xs uppercase tracking-widest text-ink-muted">Broadcast</span>
         <div class="w-px h-5 bg-line"></div>
         <span id="student-roll-display" class="font-mono text-sm font-bold text-ink">Ready to roll!</span>
@@ -1678,12 +1880,12 @@ van</textarea>
                 if (!container) return;
                 const toast = document.createElement('div');
                 const colors = {
-                    success: 'bg-green text-ink',
+                    success: 'bg-green text-on-green',
                     error: 'bg-pink text-on-pink',
                     info: 'bg-ink text-card',
-                    warning: 'bg-orange text-ink',
+                    warning: 'bg-orange text-on-orange',
                 };
-                toast.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-2xl border-2 border-ink  shadow-hard font-heading text-xs uppercase tracking-wide flex items-center gap-2 pointer-events-auto animate-pop-in`;
+                toast.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-2xl border-2 border-line shadow-hard-sm font-heading text-xs uppercase tracking-wide flex items-center gap-2 pointer-events-auto animate-pop-in`;
                 toast.textContent = message;
                 container.appendChild(toast);
                 setTimeout(() => {
@@ -2636,6 +2838,33 @@ much`,
             const pullFromSource = () => {
                 qInput.value = source.value;
                 updateCount();
+                syncQuickControlsFromCustom();
+            };
+            const syncQuickControlsFromCustom = () => {
+                const orient = document.querySelector('input[name="page-orient"]:checked')?.value || 'portrait';
+                document.querySelectorAll('[data-rr-qorient]').forEach((b) => {
+                    const on = b.getAttribute('data-rr-qorient') === orient;
+                    b.classList.toggle('active', on);
+                    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+                });
+                const rows = document.querySelector('input[name="row-count"]:checked')?.value || '6';
+                document.querySelectorAll('[data-rr-qrows]').forEach((b) => {
+                    const on = b.getAttribute('data-rr-qrows') === rows;
+                    b.classList.toggle('active', on);
+                    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+                });
+                const diceMode = document.querySelector('input[name="dice-mode"]:checked')?.value || '2dice';
+                document.querySelectorAll('[data-rr-qdice]').forEach((b) => {
+                    const on = b.getAttribute('data-rr-qdice') === diceMode;
+                    b.classList.toggle('active', on);
+                    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+                });
+                const qDie = document.getElementById('q-include-paper-die');
+                const cDie = document.getElementById('include-paper-die');
+                if (qDie && cDie) qDie.checked = cDie.checked;
+                const qPic = document.getElementById('q-pic-only');
+                const imgMode = document.querySelector('input[name="image-mode"]:checked')?.value || 'both';
+                if (qPic) qPic.checked = imgMode === 'image-only';
             };
             window.__kkSyncQuick = pullFromSource;
             const setCollapsed = (collapsed) => {
@@ -2760,6 +2989,67 @@ much`,
                 if (printBtn?.disabled) window.showToast?.('Build first before printing!', 'warning');
                 else printBtn?.click();
             });
+            document.getElementById('ws-quick-print-btn')?.addEventListener('click', () => {
+                if (printBtn?.disabled) window.showToast?.('Build first before printing!', 'warning');
+                else printBtn?.click();
+            });
+
+            // Quick Sheet Controls ↔ Custom Studio bidirectional sync
+            document.querySelectorAll('[data-rr-qorient]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const val = btn.getAttribute('data-rr-qorient');
+                    const radio = document.querySelector(`input[name="page-orient"][value="${val}"]`);
+                    if (radio) {
+                        radio.checked = true;
+                        radio.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                    syncQuickControlsFromCustom();
+                    refit();
+                });
+            });
+            document.querySelectorAll('[data-rr-qrows]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const val = btn.getAttribute('data-rr-qrows');
+                    const radio = document.querySelector(`input[name="row-count"][value="${val}"]`);
+                    if (radio) {
+                        radio.checked = true;
+                        radio.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                    syncQuickControlsFromCustom();
+                    refit();
+                });
+            });
+            document.querySelectorAll('[data-rr-qdice]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const val = btn.getAttribute('data-rr-qdice');
+                    const radio = document.querySelector(`input[name="dice-mode"][value="${val}"]`);
+                    if (radio) {
+                        radio.checked = true;
+                        radio.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                    syncQuickControlsFromCustom();
+                    refit();
+                });
+            });
+            document.getElementById('q-include-paper-die')?.addEventListener('change', (e) => {
+                const target = document.getElementById('include-paper-die');
+                if (target) {
+                    target.checked = e.target.checked;
+                    target.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            });
+            document.getElementById('q-pic-only')?.addEventListener('change', (e) => {
+                const val = e.target.checked ? 'image-only' : 'both';
+                const radio = document.querySelector(`input[name="image-mode"][value="${val}"]`);
+                if (radio) {
+                    radio.checked = true;
+                    radio.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            });
+            document.querySelectorAll('input[name="page-orient"], input[name="row-count"], input[name="dice-mode"], input[name="image-mode"], #include-paper-die').forEach((inp) => {
+                inp.addEventListener('change', syncQuickControlsFromCustom);
+            });
+            syncQuickControlsFromCustom();
             inlineEditBtn?.addEventListener('click', () => {
                 inlineEditOn = !inlineEditOn;
                 inlineEditBtn.classList.toggle('is-active', inlineEditOn);

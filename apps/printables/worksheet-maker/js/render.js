@@ -63,17 +63,17 @@
     // --- Main Rendering (Card Maker Architecture) ---
     function getQuestionCardTone(type) {
       const map = {
-        mcq: 'text-pink bg-pink/10 border-pink/30',
-        fib: 'text-orange bg-orange/10 border-orange/30',
-        sa: 'text-blue bg-blue/10 border-blue/30',
-        tf: 'text-green bg-green/10 border-green/30',
-        matching: 'text-indigo-500 bg-indigo-500/10 border-indigo-500/30',
-        essay: 'text-purple-500 bg-purple-500/10 border-purple-500/30',
-        unscramble: 'text-amber-600 bg-amber-500/10 border-amber-500/30',
-        sort: 'text-teal-600 bg-teal-500/10 border-teal-500/30',
-        drawing: 'text-rose-500 bg-rose-500/10 border-rose-500/30',
-        checklist: 'text-emerald-600 bg-emerald-500/10 border-emerald-500/30',
-        passage: 'text-sky-600 bg-sky-500/10 border-sky-500/30',
+        mcq: 'text-pink-ink bg-pink/10 border-pink/30',
+        fib: 'text-orange-ink bg-orange/10 border-orange/30',
+        sa: 'text-blue-ink bg-blue/10 border-blue/30',
+        tf: 'text-green-ink bg-green/10 border-green/30',
+        matching: 'text-blue-ink bg-blue/10 border-blue/30',
+        essay: 'text-pink-ink bg-pink/10 border-pink/30',
+        unscramble: 'text-orange-ink bg-orange/10 border-orange/30',
+        sort: 'text-green-ink bg-green/10 border-green/30',
+        drawing: 'text-pink-ink bg-pink/10 border-pink/30',
+        checklist: 'text-green-ink bg-green/10 border-green/30',
+        passage: 'text-blue-ink bg-blue/10 border-blue/30',
         section: 'text-ink bg-ink/10 border-ink/20'
       };
       return map[type] || map.sa;
@@ -111,11 +111,11 @@
           <div class="mb-4 border-b-2 border-line-muted pb-4 flex items-center justify-between gap-2 shrink-0">
             <div class="min-w-0">
               <h1 class="text-2xl sm:text-3xl font-heading text-ink  tracking-tight leading-none">
-                WORKSHEET<span class="text-blue">MAKER</span>
+                WORKSHEET<span class="text-blue-ink">MAKER</span>
               </h1>
               <div class="flex items-center gap-2 mt-2">
                 <span class="px-2 py-0.5 rounded bg-ink text-card text-[10px] font-bold uppercase tracking-widest">KlassKit</span>
-                <span class="text-[10px] text-ink-muted font-bold uppercase tracking-widest">Edition</span>
+                <span class="text-[10px] text-ink-muted font-bold uppercase tracking-widest">Studio</span>
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
@@ -155,10 +155,10 @@
                 </button>
               </div>
               <div class="grid grid-cols-2 gap-1.5">
-                <button type="button" data-action="set-answer-mode" data-ans="false" class="py-1.5 px-2 rounded-xl border-2 border-ink  text-[10px] font-heading font-bold uppercase tracking-wider flex items-center justify-center gap-1 transition-all ${!state.showAnswers ? 'bg-green text-ink shadow-hard-sm' : 'bg-card text-ink-muted'}">
+                <button type="button" data-action="set-answer-mode" data-ans="false" class="py-1.5 px-2 rounded-xl border-2 border-ink  text-[10px] font-heading font-bold uppercase tracking-wider flex items-center justify-center gap-1 transition-all ${!state.showAnswers ? 'bg-green text-on-green shadow-hard-sm' : 'bg-card text-ink-muted'}">
                   Student Sheet
                 </button>
-                <button type="button" data-action="set-answer-mode" data-ans="true" class="py-1.5 px-2 rounded-xl border-2 border-ink  text-[10px] font-heading font-bold uppercase tracking-wider flex items-center justify-center gap-1 transition-all ${state.showAnswers ? 'bg-orange text-ink shadow-hard-sm' : 'bg-card text-ink-muted'}">
+                <button type="button" data-action="set-answer-mode" data-ans="true" class="py-1.5 px-2 rounded-xl border-2 border-ink  text-[10px] font-heading font-bold uppercase tracking-wider flex items-center justify-center gap-1 transition-all ${state.showAnswers ? 'bg-orange text-on-orange shadow-hard-sm' : 'bg-card text-ink-muted'}">
                   Answer Key
                 </button>
               </div>
@@ -188,17 +188,17 @@
               </div>
             </section>
 
-            <!-- Starter Presets -->
+            <!-- Starter Packs -->
             ${getStarterPresetsSidebarHTML()}
           </div>
 
           <!-- Sticky Footer Print & View Action -->
           <div class="mt-4 pt-4 border-t-2 border-ink  shrink-0">
             <div class="grid grid-cols-2 gap-2">
-              <button type="button" data-action="print" class="btn-chunky bg-green text-ink py-3 rounded-xl text-sm flex items-center justify-center gap-1.5" title="Print A4 Worksheet">
+              <button type="button" data-action="print" class="btn-chunky bg-green text-on-green py-3 rounded-xl text-sm flex items-center justify-center gap-1.5" title="Print A4 Worksheet">
                 <i data-lucide="printer" class="w-4 h-4"></i> PRINT
               </button>
-              <button type="button" data-action="set-view-mode" data-mode="${state.viewMode === 'preview' ? 'edit' : 'preview'}" class="btn-chunky bg-orange text-ink py-3 rounded-xl text-sm flex items-center justify-center gap-1.5">
+              <button type="button" data-action="set-view-mode" data-mode="${state.viewMode === 'preview' ? 'edit' : 'preview'}" class="btn-chunky bg-orange text-on-orange py-3 rounded-xl text-sm flex items-center justify-center gap-1.5">
                 <i data-lucide="${state.viewMode === 'preview' ? 'edit-3' : 'eye'}" class="w-4 h-4"></i> ${state.viewMode === 'preview' ? 'BUILDER' : 'A4 PREVIEW'}
               </button>
             </div>
@@ -741,7 +741,7 @@
                 <button type="button" data-action="move-up" data-qid="${q.id}" ${index === 0 ? 'disabled' : ''} title="Move Up" class="p-1.5 text-ink-muted hover:text-ink hover:bg-surface-muted rounded-lg disabled:opacity-30 transition-all"><i data-lucide="chevron-up" class="w-4 h-4"></i></button>
                 <button type="button" data-action="move-down" data-qid="${q.id}" ${index === state.worksheet.questions.length - 1 ? 'disabled' : ''} title="Move Down" class="p-1.5 text-ink-muted hover:text-ink hover:bg-surface-muted rounded-lg disabled:opacity-30 transition-all"><i data-lucide="chevron-down" class="w-4 h-4"></i></button>
                 <div class="w-0.5 h-5 bg-ink/20 mx-1 rounded-full"></div>
-                <button type="button" data-action="delete-question" data-qid="${q.id}" title="Delete Module" class="p-1.5 text-ink-muted hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-all"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                <button type="button" data-action="delete-question" data-qid="${q.id}" title="Delete Module" class="p-1.5 text-ink-muted hover:text-pink-ink hover:bg-pink/10 rounded-lg transition-all"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
               </div>
             </div>
             <div class="p-4 sm:p-5">${editorHtml}</div>
@@ -753,7 +753,7 @@
         <div class="text-center py-12 px-5 text-ink-muted border-[3px] border-dashed border-ink/50  rounded-2xl bg-card/90 shadow-neo  animate-pop-in">
           <i data-lucide="file-edit" class="w-12 h-12 mx-auto mb-3 text-ink-muted"></i>
           <p class="text-xl font-bold font-heading text-ink uppercase tracking-wide">Your worksheet is empty</p>
-          <p class="text-sm mt-1.5 font-medium max-w-md mx-auto">Add a question block below, choose a Starter Preset in the left panel, or paste formatted text in Paste List.</p>
+          <p class="text-sm mt-1.5 font-medium max-w-md mx-auto">Add a question block below, choose a Starter Pack in the left panel, or paste formatted text in Paste List.</p>
           <div class="mt-5 flex flex-wrap justify-center gap-2">
             <button type="button" data-action="open-bulk-import" class="btn-chunky bg-pink text-on-pink px-5 py-2.5 rounded-xl text-xs flex items-center gap-2">
               <i data-lucide="file-up" class="w-4 h-4"></i> Paste Worksheet Text
@@ -799,7 +799,7 @@
                 <input type="checkbox" data-action="toggle-answers" ${state.showAnswers ? 'checked' : ''} class="w-4 h-4 rounded accent-orange cursor-pointer">
                 <span class="font-heading text-[11px] uppercase tracking-wider">Answer Key</span>
               </label>
-              <button type="button" data-action="print" class="btn-chunky bg-green text-ink px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1.5">
+              <button type="button" data-action="print" class="btn-chunky bg-green text-on-green px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1.5">
                 <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print
               </button>
               <button id="toggle-right-sidebar-btn" type="button" data-action="toggle-right-sidebar" title="Toggle Style Panel" class="p-2 rounded-xl border-2 border-ink bg-surface-muted text-ink hover:-translate-y-0.5 transition-transform">

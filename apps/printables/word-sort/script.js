@@ -918,20 +918,30 @@
         if ($('opt-answer-key')) $('opt-answer-key').checked = Boolean(o.showAnswerKey);
 
         document.querySelectorAll('[data-orientation]').forEach(function (b) {
-            b.classList.toggle('is-active', b.getAttribute('data-orientation') === o.orientation);
+            var active = b.getAttribute('data-orientation') === o.orientation;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
         document.querySelectorAll('[data-blank-style]').forEach(function (b) {
-            b.classList.toggle('is-active', b.getAttribute('data-blank-style') === o.blankStyle);
+            var active = b.getAttribute('data-blank-style') === o.blankStyle;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
         document.querySelectorAll('[data-text-size]').forEach(function (b) {
-            b.classList.toggle('is-active', b.getAttribute('data-text-size') === o.textSize);
+            var active = b.getAttribute('data-text-size') === o.textSize;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
         document.querySelectorAll('[data-clue-mode]').forEach(function (b) {
-            b.classList.toggle('is-active', b.getAttribute('data-clue-mode') === o.clueMode);
+            var active = b.getAttribute('data-clue-mode') === o.clueMode;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
 
         var showBank = o.clueMode === 'wordbank' || o.clueMode === 'both';
         var isLandscape = o.orientation === 'landscape';
+        if ($('q-opt-wordbank')) $('q-opt-wordbank').checked = showBank;
+        if ($('q-opt-answer-key')) $('q-opt-answer-key').checked = Boolean(o.showAnswerKey);
         if ($('ws-dock-wordbank')) {
             $('ws-dock-wordbank').classList.toggle('is-active', showBank);
             $('ws-dock-wordbank').setAttribute('aria-pressed', showBank ? 'true' : 'false');

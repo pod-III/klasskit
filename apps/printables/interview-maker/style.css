@@ -111,7 +111,7 @@ select:focus-visible {
 @media (min-width: 768px) {
     .quick-sidebar,
     .sidebar {
-        width: 344px;
+        width: 320px;
         border-bottom: none;
         border-right: 4px solid var(--border-primary);
         height: 100vh;
@@ -125,7 +125,7 @@ select:focus-visible {
 @media (min-width: 1440px) {
     .quick-sidebar,
     .sidebar {
-        width: 380px;
+        width: 350px;
     }
 }
 
@@ -153,14 +153,14 @@ body[data-mode="custom"] #sidebar {
 @media (min-width: 768px) {
     body[data-mode="quick"].panel-collapsed #ws-quick-panel.quick-sidebar,
     body[data-mode="custom"].panel-collapsed #sidebar {
-        margin-left: -344px;
+        margin-left: -320px;
     }
 }
 
 @media (min-width: 1440px) {
     body[data-mode="quick"].panel-collapsed #ws-quick-panel.quick-sidebar,
     body[data-mode="custom"].panel-collapsed #sidebar {
-        margin-left: -380px;
+        margin-left: -350px;
     }
 }
 

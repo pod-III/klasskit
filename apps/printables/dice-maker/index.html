@@ -55,9 +55,10 @@
         }
 
         /* Sidebar & Preview Area */
+        .quick-sidebar,
         .sidebar {
             width: 100%;
-            background: rgb(var(--surface-card-rgb) / 0.92);
+            background: var(--bg-secondary);
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
             border-bottom: 4px solid var(--border-primary);
@@ -67,13 +68,15 @@
         }
 
         @media (min-width: 768px) {
+            .quick-sidebar,
             .sidebar {
-                width: 340px;
+                width: 320px;
                 border-bottom: none;
                 border-right: 4px solid var(--border-primary);
                 height: 100vh;
                 position: sticky;
                 top: 0;
+                overflow-y: auto;
             }
             .sidebar.hidden-panel-desktop {
                 width: 0 !important;
@@ -87,9 +90,25 @@
         }
 
         @media (min-width: 1440px) {
+            .quick-sidebar,
             .sidebar {
-                width: 380px;
+                width: 350px;
             }
+        }
+
+        /* Quick / Custom Mode Visibility (Card Maker pattern) */
+        body #ws-quick-panel.quick-sidebar { display: none; }
+        body[data-mode="quick"] #ws-quick-panel.quick-sidebar { display: flex !important; }
+        body[data-mode="quick"] #sidebar { display: none !important; }
+        body[data-mode="custom"] #ws-quick-panel.quick-sidebar { display: none !important; }
+        body[data-mode="custom"] #sidebar { display: flex !important; }
+
+        .main-workspace #ws-qc-pill {
+            position: absolute;
+            top: 0.75rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 40;
         }
 
         @media (max-width: 767px) {
@@ -100,9 +119,9 @@
         .preview-area {
             background-color: var(--bg-canvas);
             background-image:
-                linear-gradient(rgb(var(--border-primary-rgb, 30 41 59) / 0.06) 1px, transparent 1px),
-                linear-gradient(90deg, rgb(var(--border-primary-rgb, 30 41 59) / 0.06) 1px, transparent 1px);
-            background-size: 20px 20px;
+                linear-gradient(var(--grid-color) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+            background-size: var(--grid-size) var(--grid-size);
             flex: 1;
             min-width: 0;
             min-height: 75vh;
@@ -110,7 +129,7 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            padding: 18px 24px 24px;
+            padding: 72px 24px 64px;
             overflow: auto;
             position: relative;
         }
@@ -118,7 +137,7 @@
         .section-label {
             font-size: 11px;
             font-weight: 700;
-            color: var(--text-secondary);
+            color: var(--ink-muted);
             text-transform: uppercase;
             letter-spacing: 0.1em;
             margin-bottom: 0.5rem;
@@ -131,7 +150,7 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            border: 3px solid var(--border-primary);
+            border: 3px solid var(--border-ink);
             box-shadow: var(--shadow-hard-md);
             cursor: pointer;
             user-select: none;
@@ -147,11 +166,17 @@
         }
         .btn-chunky:hover:not(:disabled) {
             transform: translateY(-2px);
-            box-shadow: 6px 6px 0px 0px var(--shadow-color);
+            box-shadow: var(--shadow-lg);
         }
         .btn-chunky:active:not(:disabled) {
             transform: translate(4px, 4px);
             box-shadow: none !important;
+        }
+        .btn-chunky.active {
+            background-color: var(--ink-primary);
+            color: var(--bg-canvas);
+            transform: translate(4px, 4px);
+            box-shadow: none;
         }
         .btn-chunky:disabled { opacity: 0.5; cursor: not-allowed; }
         .btn-chunky:focus-visible,
@@ -184,19 +209,18 @@
             font-weight: 800;
             letter-spacing: 0.04em;
             text-transform: uppercase;
-            color: #64748b;
+            color: var(--text-secondary);
             background: var(--surface);
             border: 2px solid var(--line);
             border-radius: 0.75rem;
             box-shadow: 2px 2px 0 var(--shadow);
             transition: 0.15s;
         }
-        .dark .seg span { color: #94a3b8; }
         .seg:hover input:not(:checked) + span { transform: translateY(-2px); color: var(--ink); }
         .seg:active input + span { transform: translateY(2px); box-shadow: none; }
         .seg input:checked + span {
-            background: #1ea7fd;
-            color: #ffffff;
+            background: var(--color-blue);
+            color: var(--on-blue);
             border-color: var(--line);
             box-shadow: 2px 2px 0 var(--shadow);
             transform: translateY(1px);
@@ -208,30 +232,62 @@
 
         .input-chunky {
             width: 100%;
-            border: 3px solid var(--border-primary);
+            border: 3px solid var(--border-ink);
             border-radius: 0.75rem;
             padding: 0.55rem 0.85rem;
             font-weight: 700;
-            background-color: #ffffff;
-            color: #1e293b;
+            background-color: var(--bg-surface);
+            color: var(--ink-primary);
             outline: none;
             box-shadow: var(--shadow-hard-sm);
             transition: box-shadow 0.15s ease;
         }
-        .input-chunky:focus { box-shadow: 0 0 0 4px rgba(30, 167, 253, 0.3); }
-        .dark .input-chunky {
-            background-color: #1e293b;
-            border-color: #64748b;
-            color: #ffffff;
-            box-shadow: 2px 2px 0px 0px #000000;
+        .input-chunky:focus { box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-blue) 30%, transparent); }
+
+        /* Toggle Switch (Card Maker parity) */
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            background: var(--bg-tertiary);
+            padding: 0.65rem 0.85rem;
+            border: 2px solid var(--border-ink);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
         }
+        .toggle-container:hover { background: var(--bg-surface); }
+        .toggle-switch {
+            width: 44px;
+            height: 24px;
+            background: var(--border-secondary);
+            border-radius: 12px;
+            position: relative;
+            transition: background 0.2s;
+            border: 2px solid var(--border-ink);
+            flex-shrink: 0;
+        }
+        .toggle-switch::after {
+            content: "";
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            background: var(--bg-surface);
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 2px solid var(--border-ink);
+        }
+        .toggle-container input:checked + .toggle-switch { background: var(--color-green); }
+        .toggle-container input:checked + .toggle-switch::after { transform: translateX(20px); }
 
         .custom-scrollbar::-webkit-scrollbar { width: 8px; height: 8px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: rgba(30, 41, 59, 0.05); border-radius: 4px; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-        .dark .custom-scrollbar::-webkit-scrollbar-thumb { background: #475569; }
-        .custom-scrollbar { scrollbar-color: #cbd5e1 transparent; scrollbar-width: thin; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: var(--bg-tertiary); border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: var(--border-secondary); border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: var(--ink-muted); }
+        .custom-scrollbar { scrollbar-color: var(--border-secondary) transparent; scrollbar-width: thin; }
 
         #saved-sets-controls { max-height: 0; overflow: hidden; transition: 0.25s ease-out; opacity: 0; }
         #saved-sets-controls.active { max-height: 440px; opacity: 1; margin-top: 8px; }
@@ -327,6 +383,7 @@
                 height: 210mm !important;
             }
             .no-print, body > :not(#print-area) { display: none !important; }
+            .main-workspace { display: block !important; height: auto !important; overflow: visible !important; }
             #print-area {
                 display: flex !important;
                 align-items: center !important;
@@ -354,10 +411,120 @@
   <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="opacity-0 transition-opacity duration-200 flex flex-col md:flex-row min-h-screen md:h-screen md:overflow-hidden bg-canvas text-ink">
+<body data-mode="quick" class="opacity-0 transition-opacity duration-200 flex flex-col md:flex-row min-h-screen md:h-screen md:overflow-hidden bg-canvas text-ink">
 
     <!-- Toast Container -->
     <div id="toast-container" class="no-print print:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[600] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- QUICK MODE SIDEBAR (matches Card Maker) -->
+    <aside id="ws-quick-panel" class="quick-sidebar glass-panel no-print flex flex-col p-4 sm:p-5">
+        <div class="mb-3 border-b-2 border-line-muted pb-3 flex items-center justify-between gap-2 shrink-0">
+            <div>
+                <h1 class="text-2xl font-heading text-ink tracking-tight leading-none">
+                    DICE<span class="text-blue-ink">MAKER</span>
+                </h1>
+                <div class="flex items-center gap-2 mt-1.5">
+                    <span class="px-2 py-0.5 rounded bg-ink text-card text-[10px] font-bold uppercase tracking-widest">Quick</span>
+                    <span id="quick-layout-pill" class="text-[10px] text-ink-muted font-bold uppercase tracking-widest">1 Jumbo</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button id="quick-sound-btn" type="button" title="Toggle Sound Effects" aria-label="Toggle sound effects" class="bg-card text-ink p-2 rounded-full border-2 border-line shadow-hard-sm hover:-translate-y-0.5 transition-all">
+                    <i data-lucide="volume-2" class="w-4 h-4 quick-snd-on"></i>
+                    <i data-lucide="volume-x" class="w-4 h-4 text-ink-muted hidden quick-snd-off"></i>
+                </button>
+                <button id="quick-help-btn" type="button" title="How to Cut, Fold &amp; Use" aria-label="How to use Dice Maker" class="bg-card text-ink p-2 rounded-full border-2 border-line shadow-hard-sm hover:-translate-y-0.5 transition-all">
+                    <i data-lucide="help-circle" class="w-4 h-4"></i>
+                </button>
+                <button id="quick-theme-btn" type="button" aria-label="Toggle dark mode" title="Toggle Dark Mode" class="bg-card text-ink p-2 rounded-full border-2 border-line shadow-hard-sm hover:-translate-y-0.5 transition-all group focus:outline-none">
+                    <i data-lucide="moon" class="w-4 h-4 dark:hidden group-hover:rotate-12 transition-transform"></i>
+                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-orange-ink group-hover:rotate-90 transition-transform"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="space-y-3.5 flex-1 overflow-y-auto pr-1 custom-scrollbar">
+            <!-- Quick Actions: New Set, Example, Library -->
+            <div class="grid grid-cols-3 gap-1.5">
+                <button id="quick-new-btn" type="button" class="btn-chunky bg-card py-2 px-1.5 rounded-xl text-[10px] flex flex-col items-center justify-center gap-1 text-ink" title="Start a fresh blank die">
+                    <i data-lucide="file-plus-2" class="w-3.5 h-3.5 text-blue-ink"></i> New Set
+                </button>
+                <button id="quick-example-btn" type="button" class="btn-chunky bg-card py-2 px-1.5 rounded-xl text-[10px] flex flex-col items-center justify-center gap-1 text-ink" title="Load a sample die set">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-ink"></i> Example
+                </button>
+                <button id="quick-library-btn" type="button" class="btn-chunky bg-card py-2 px-1.5 rounded-xl text-[10px] flex flex-col items-center justify-center gap-1 text-ink" title="Open your saved dice sets">
+                    <i data-lucide="folder-heart" class="w-3.5 h-3.5 text-pink-ink"></i> Library
+                </button>
+            </div>
+
+            <!-- 6 Face Quick List -->
+            <div>
+                <div class="flex items-center justify-between mb-1">
+                    <label for="quick-faces-input" class="section-label mb-0">6 Faces <span id="quick-die-label" class="text-pink-ink"></span></label>
+                    <button id="quick-clear-faces-btn" type="button" class="text-[10px] font-bold uppercase tracking-wider text-ink-muted hover:text-ink transition-colors">Clear</button>
+                </div>
+                <textarea id="quick-faces-input" rows="6" class="input-chunky font-sans font-bold text-sm leading-snug resize-none custom-scrollbar py-2" placeholder="One face per line (up to 6):&#10;👤 | WHO?&#10;❓ | WHAT?&#10;📍 | WHERE?"></textarea>
+                <p class="mt-1 text-[10px] font-semibold text-ink-muted">Use <code class="px-1 py-0.5 rounded bg-surface-muted border border-line-muted text-[10px]">Emoji | Label</code> or plain text.</p>
+            </div>
+
+            <!-- Orientation & Dice Per Page -->
+            <div class="border-t-2 border-line-muted pt-3 space-y-2.5">
+                <div>
+                    <span class="section-label mb-1">Orientation</span>
+                    <div class="flex gap-1.5">
+                        <button type="button" data-q-orient="portrait" class="btn-chunky flex-1 bg-card py-1.5 rounded-xl text-[11px] text-ink">Portrait</button>
+                        <button type="button" data-q-orient="landscape" class="btn-chunky flex-1 bg-card py-1.5 rounded-xl text-[11px] text-ink">Landscape</button>
+                    </div>
+                </div>
+                <div>
+                    <span class="section-label mb-1">Dice Per Page</span>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button type="button" data-q-layout="1" class="btn-chunky bg-card py-1.5 rounded-lg text-[10px] text-ink">1 Jumbo</button>
+                        <button type="button" data-q-layout="2" class="btn-chunky bg-card py-1.5 rounded-lg text-[10px] text-ink">2 Med</button>
+                        <button type="button" data-q-layout="4" class="btn-chunky bg-card py-1.5 rounded-lg text-[10px] text-ink">4 Mini</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Colors & Text Size -->
+            <div class="border-t-2 border-line-muted pt-3 space-y-2.5">
+                <div>
+                    <span class="section-label mb-1">Color Style</span>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button type="button" data-q-palette="vibrant" class="btn-chunky bg-card py-1.5 rounded-lg text-[10px] text-ink">Vibrant</button>
+                        <button type="button" data-q-palette="pastel" class="btn-chunky bg-card py-1.5 rounded-lg text-[10px] text-ink">Pastel</button>
+                        <button type="button" data-q-palette="bw" class="btn-chunky bg-card py-1.5 rounded-lg text-[10px] text-ink">B&amp;W</button>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="section-label mb-0">Face Text Size</span>
+                        <span id="quick-size-val" class="text-[10px] font-heading font-bold text-blue-ink">24 px</span>
+                    </div>
+                    <div class="grid grid-cols-4 gap-1.5">
+                        <button type="button" data-q-size="16" class="btn-chunky bg-card py-1.5 rounded-lg text-[10px] text-ink">SM</button>
+                        <button type="button" data-q-size="24" class="btn-chunky bg-card py-1.5 rounded-lg text-[10px] text-ink">MD</button>
+                        <button type="button" data-q-size="30" class="btn-chunky bg-card py-1.5 rounded-lg text-[10px] text-ink">LG</button>
+                        <button type="button" data-q-size="36" class="btn-chunky bg-card py-1.5 rounded-lg text-[10px] text-ink">XL</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-3 pt-3 border-t-2 border-line space-y-2 shrink-0">
+            <div class="grid grid-cols-[1fr_auto] gap-2">
+                <button id="quick-print-btn" type="button" class="btn-chunky w-full bg-green text-on-green py-2.5 rounded-xl text-sm flex items-center justify-center gap-2">
+                    <i data-lucide="printer" class="w-4 h-4"></i> PRINT
+                </button>
+                <button id="quick-svg-btn" type="button" title="Save Scalable Image" class="btn-chunky bg-orange text-on-orange px-3.5 py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5">
+                    <i data-lucide="download" class="w-4 h-4"></i> SVG
+                </button>
+            </div>
+            <button type="button" onclick="setMode('custom')" class="btn-chunky w-full bg-card text-ink py-2 rounded-xl text-xs flex items-center justify-center gap-1.5">
+                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> Customize Faces, Images &amp; 3D
+            </button>
+        </div>
+    </aside>
 
     <!-- SIDEBAR CONTROLS (matches Card Maker) -->
     <aside id="sidebar" class="sidebar glass-panel no-print flex flex-col p-4 sm:p-5">
@@ -369,8 +536,8 @@
                     DICE<span class="text-blue-ink">MAKER</span>
                 </h1>
                 <div class="flex items-center gap-2 mt-2">
-                    <span class="px-2 py-0.5 rounded bg-blue text-on-blue text-[10px] font-bold uppercase tracking-widest">KlassKit</span>
-                    <span class="text-[10px] text-ink-muted font-bold uppercase tracking-widest">Edition</span>
+                    <span class="px-2 py-0.5 rounded bg-ink text-card text-[10px] font-bold uppercase tracking-widest">KlassKit</span>
+                    <span class="text-[10px] text-ink-muted font-bold uppercase tracking-widest">Studio</span>
                 </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
@@ -422,9 +589,9 @@
                 </div>
             </section>
 
-            <!-- Quick Presets -->
+            <!-- Starter Packs -->
             <section class="border-t-2 border-line-muted pt-4">
-                <label class="section-label">Quick Presets</label>
+                <label class="section-label">Starter Packs</label>
                 <div class="flex gap-1.5 flex-wrap">
                     <button type="button" data-preset="wh" class="preset-btn px-2.5 py-1.5 bg-surface-muted border-2 border-line rounded-xl text-xs font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 transition-all">❓ WH-Questions</button>
                     <button type="button" data-preset="story" class="preset-btn px-2.5 py-1.5 bg-surface-muted border-2 border-line rounded-xl text-xs font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 transition-all">📖 Story Dice</button>
@@ -472,14 +639,16 @@
                     <input type="range" id="text-size-slider" min="14" max="38" step="1" value="24" class="w-full h-2.5 bg-surface-muted rounded-full appearance-none cursor-pointer accent-blue border-2 border-line">
                 </div>
 
-                <div class="space-y-1.5 pt-1">
-                    <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-ink-muted">
-                        <input type="checkbox" id="show-glue-labels" checked class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
-                        <span>Show "GLUE" labels &amp; cut scissors</span>
+                <div class="space-y-2 pt-1">
+                    <label class="toggle-container">
+                        <span class="text-xs font-bold text-ink">Show "GLUE" labels &amp; scissors</span>
+                        <input type="checkbox" id="show-glue-labels" checked class="sr-only">
+                        <div class="toggle-switch"></div>
                     </label>
-                    <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-ink-muted">
-                        <input type="checkbox" id="show-corner-nums" class="w-4 h-4 shrink-0 accent-orange cursor-pointer">
-                        <span>Show corner numbers (1–6) on faces</span>
+                    <label class="toggle-container">
+                        <span class="text-xs font-bold text-ink">Corner numbers (1–6) on faces</span>
+                        <input type="checkbox" id="show-corner-nums" class="sr-only">
+                        <div class="toggle-switch"></div>
                     </label>
                 </div>
 
@@ -551,38 +720,46 @@
         </div>
     </aside>
 
-    <!-- FLOATING ZOOM BAR (matches Card Maker) -->
-    <div id="zoom-bar" class="no-print fixed bottom-4 right-4 z-[60] flex items-center gap-1 bg-card/90 backdrop-blur-md border-[3px] border-line rounded-2xl p-1 shadow-hard">
-        <button id="zoom-out" type="button" title="Zoom Out" class="px-2 py-1.5 rounded-xl text-ink-muted hover:bg-surface-muted transition-colors">
-            <i data-lucide="minus" class="w-4 h-4"></i>
-        </button>
-        <button id="zoom-reset" type="button" title="Reset Zoom" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold bg-blue text-on-blue transition-colors">
-            100%
-        </button>
-        <button id="zoom-in" type="button" title="Zoom In" class="px-2 py-1.5 rounded-xl text-ink-muted hover:bg-surface-muted transition-colors">
-            <i data-lucide="plus" class="w-4 h-4"></i>
-        </button>
-    </div>
-
-    <!-- MAIN WORKSPACE (Graph Paper Canvas, matches Card Maker) -->
-    <main id="previewArea" class="preview-area transition-all duration-500 flex-1 no-print">
-        <!-- Top-Left Floating Toolbar -->
-        <div class="absolute top-4 left-4 z-20 flex items-center gap-2">
-            <button id="toggle-sidebar-btn" type="button" class="p-2 bg-card/90 backdrop-blur-md border-2 border-line rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-ink" title="Toggle Setup Sidebar">
-                <i data-lucide="panel-left" class="w-4 h-4"></i>
+    <!-- CENTER PREVIEW WORKSPACE (matches Card Maker) -->
+    <div class="main-workspace flex-1 relative flex flex-col min-w-0 md:h-screen md:overflow-hidden no-print">
+        <!-- Quick / Custom Mode Pill -->
+        <div id="ws-qc-pill" class="no-print" role="tablist" aria-label="Editor mode">
+            <button type="button" id="qc-btn-quick" class="ws-qc-btn active" role="tab" aria-selected="true" onclick="setMode('quick')">
+                <i data-lucide="zap"></i> Quick
             </button>
-            <span class="hidden sm:inline-flex items-center px-3 py-1.5 bg-card/90 backdrop-blur-md border-2 border-line rounded-xl shadow-hard-sm text-[11px] font-extrabold text-ink-muted">
-                ✂️ Solid = Cut &nbsp;|&nbsp; ┄ Dashed = Fold
-            </span>
+            <button type="button" id="qc-btn-custom" class="ws-qc-btn" role="tab" aria-selected="false" onclick="setMode('custom')">
+                <i data-lucide="sliders-horizontal"></i> Custom
+            </button>
         </div>
 
-        <!-- Live A4 Preview Frame -->
-        <div id="sheet-stage" class="relative z-10 flex items-center justify-center max-w-full max-h-full">
-            <div id="a4-paper" class="a4-paper">
-                <div id="svg-preview" class="w-full h-full"></div>
-            </div>
+        <!-- FLOATING ZOOM BAR (matches Card Maker) -->
+        <div id="zoom-bar" class="no-print absolute bottom-4 right-4 z-[60] flex items-center gap-1 bg-card/90 backdrop-blur-md border-[3px] border-ink rounded-2xl p-1 shadow-hard">
+            <button type="button" onclick="setPreviewZoom(0.5)" id="zoom-0.5" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-ink-muted hover:bg-surface-muted transition-colors">50%</button>
+            <button type="button" onclick="setPreviewZoom(0.75)" id="zoom-0.75" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-ink-muted hover:bg-surface-muted transition-colors">75%</button>
+            <button type="button" onclick="setPreviewZoom(1)" id="zoom-1" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold text-ink-muted hover:bg-surface-muted transition-colors">100%</button>
+            <button type="button" onclick="setPreviewZoom('fit')" id="zoom-fit" class="px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold bg-blue text-on-blue transition-colors" title="Fit page to screen">FIT</button>
         </div>
-    </main>
+
+        <!-- MAIN WORKSPACE (Graph Paper Canvas, matches Card Maker) -->
+        <main id="previewArea" class="preview-area transition-all duration-500 flex-1 no-print">
+            <!-- Top-Left Floating Toolbar -->
+            <div class="absolute top-3 left-3 z-20 flex items-center gap-2">
+                <button id="toggle-sidebar-btn" type="button" class="p-2 bg-card/90 backdrop-blur-md border-2 border-line rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-ink" title="Toggle Setup Sidebar">
+                    <i data-lucide="panel-left" class="w-4 h-4"></i>
+                </button>
+                <span class="hidden sm:inline-flex items-center px-3 py-1.5 bg-card/90 backdrop-blur-md border-2 border-line rounded-xl shadow-hard-sm text-[11px] font-extrabold text-ink-muted">
+                    ✂️ Solid = Cut &nbsp;|&nbsp; ┄ Dashed = Fold
+                </span>
+            </div>
+
+            <!-- Live A4 Preview Frame -->
+            <div id="sheet-stage" class="relative z-10 flex items-center justify-center max-w-full max-h-full">
+                <div id="a4-paper" class="a4-paper">
+                    <div id="svg-preview" class="w-full h-full"></div>
+                </div>
+            </div>
+        </main>
+    </div>
 
     <!-- HELP MODAL -->
     <div id="helpModal" class="hidden fixed inset-0 bg-oled/65 backdrop-blur-md z-[500] flex items-center justify-center p-4">
@@ -1543,8 +1720,8 @@
             applyPage();
             sizePaperFrame();
             document.getElementById('svg-preview').innerHTML = buildSheetSVG();
-            document.getElementById('sheet-stage').style.transform = `scale(${state.zoom})`;
-            document.getElementById('zoom-reset').textContent = `${Math.round(state.zoom * 100)}%`;
+            applyPreviewZoomUI();
+            syncQuickPanelFromState();
 
             document.querySelectorAll('#svg-preview .net-face').forEach(g => {
                 g.addEventListener('click', () => {
@@ -1697,13 +1874,128 @@
 
         function syncThemeButtonAria() {
             const isDark = document.documentElement.classList.contains('dark');
-            document.getElementById('theme-btn').setAttribute('aria-pressed', String(isDark));
+            document.getElementById('theme-btn')?.setAttribute('aria-pressed', String(isDark));
+            document.getElementById('quick-theme-btn')?.setAttribute('aria-pressed', String(isDark));
+        }
+
+        // ============================
+        // QUICK / CUSTOM DUAL-MODE & ZOOM
+        // ============================
+        const DM_MODE_KEY = 'kk_dice-maker_mode';
+        let currentMode = localStorage.getItem(DM_MODE_KEY) === 'custom' ? 'custom' : 'quick';
+        let currentZoomMode = localStorage.getItem('dice_zoom') || 'fit';
+        let quickFacesTimer = null;
+        const QUICK_EXAMPLE_KEYS = ['wh', 'story', 'grammar_pair', 'actions', 'classic'];
+        let quickExampleIdx = 1;
+
+        function setPreviewZoom(mode) {
+            currentZoomMode = String(mode);
+            try { localStorage.setItem('dice_zoom', currentZoomMode); } catch (e) {}
+            state.zoom = currentZoomMode === 'fit' ? 1 : (parseFloat(currentZoomMode) || 1);
+            applyPreviewZoomUI();
+        }
+
+        function applyPreviewZoomUI() {
+            const stage = document.getElementById('sheet-stage');
+            const scale = currentZoomMode === 'fit' ? 1 : (parseFloat(currentZoomMode) || 1);
+            if (stage) stage.style.transform = `scale(${scale})`;
+            ['0.5', '0.75', '1', 'fit'].forEach((k) => {
+                const btn = document.getElementById(`zoom-${k}`);
+                if (!btn) return;
+                const active = currentZoomMode === k;
+                btn.classList.toggle('bg-blue', active);
+                btn.classList.toggle('text-on-blue', active);
+                btn.classList.toggle('text-ink-muted', !active);
+            });
+        }
+
+        function setMode(mode, shouldSave = true) {
+            if (quickFacesTimer) {
+                clearTimeout(quickFacesTimer);
+                quickFacesTimer = null;
+                applyQuickFacesInput();
+            }
+            currentMode = mode === 'custom' ? 'custom' : 'quick';
+            const isQuick = currentMode === 'quick';
+            document.body.dataset.mode = currentMode;
+
+            const btnQuick = document.getElementById('qc-btn-quick');
+            const btnCustom = document.getElementById('qc-btn-custom');
+            if (btnQuick) {
+                btnQuick.classList.toggle('active', isQuick);
+                btnQuick.setAttribute('aria-selected', String(isQuick));
+            }
+            if (btnCustom) {
+                btnCustom.classList.toggle('active', !isQuick);
+                btnCustom.setAttribute('aria-selected', String(!isQuick));
+            }
+            if (shouldSave) {
+                try { localStorage.setItem(DM_MODE_KEY, currentMode); } catch (e) {}
+            }
+            if (isQuick) syncQuickPanelFromState();
+            else renderFacesEditor();
+            setTimeout(() => { sizePaperFrame(); applyPreviewZoomUI(); }, 40);
+            hydrateIcons(isQuick ? document.getElementById('ws-quick-panel') : document.getElementById('sidebar'));
+        }
+
+        function syncQuickPanelFromState() {
+            const pill = document.getElementById('quick-layout-pill');
+            if (pill) {
+                pill.textContent = state.layout === '1'
+                    ? '1 Jumbo'
+                    : (state.layout === '2' ? (state.pairMode === 'ab' ? 'Die A + B' : '2 Medium') : '4 Mini');
+            }
+            const dieLabel = document.getElementById('quick-die-label');
+            if (dieLabel) {
+                dieLabel.textContent = (state.layout === '2' && state.pairMode === 'ab') ? `(Die ${state.editingDie})` : '';
+            }
+            const qInput = document.getElementById('quick-faces-input');
+            if (qInput && document.activeElement !== qInput) {
+                qInput.value = getActiveFaces().map(f => [f.emoji, f.text].filter(Boolean).join(' | ')).join('\n');
+            }
+            document.querySelectorAll('[data-q-orient]').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.qOrient === state.orient);
+            });
+            document.querySelectorAll('[data-q-layout]').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.qLayout === state.layout);
+            });
+            const sizeLabel = document.getElementById('quick-size-val');
+            if (sizeLabel) sizeLabel.textContent = `${state.textSize} px`;
+            document.querySelectorAll('[data-q-size]').forEach(btn => {
+                btn.classList.toggle('active', Number(btn.dataset.qSize) === Number(state.textSize));
+            });
+            document.querySelectorAll('.quick-snd-on').forEach(el => el.classList.toggle('hidden', !state.soundOn));
+            document.querySelectorAll('.quick-snd-off').forEach(el => el.classList.toggle('hidden', state.soundOn));
+        }
+
+        function applyQuickFacesInput() {
+            const qInput = document.getElementById('quick-faces-input');
+            if (!qInput) return;
+            const lines = qInput.value.replace(/\r\n?/g, '\n').split('\n').slice(0, 6);
+            const faces = getActiveFaces();
+            for (let i = 0; i < 6; i++) {
+                const raw = (lines[i] || '').trim();
+                if (!raw) {
+                    faces[i].emoji = '';
+                    faces[i].text = '';
+                } else if (raw.includes('|')) {
+                    const parts = raw.split('|');
+                    faces[i].emoji = (parts[0] || '').trim();
+                    faces[i].text = parts.slice(1).join('|').trim();
+                } else {
+                    faces[i].emoji = '';
+                    faces[i].text = raw;
+                }
+            }
+            renderFacesEditor();
+            renderAllPreviews();
         }
 
         // ============================
         // INIT & EVENT LISTENERS
         // ============================
         document.addEventListener('DOMContentLoaded', async () => {
+            if (typeof requireAuth === 'function') await requireAuth();
             syncThemeButtonAria();
             initSoundState();
             document.body.classList.remove('opacity-0');
@@ -1719,6 +2011,7 @@
             syncABTabsUI();
             renderFacesEditor();
             renderAllPreviews({ skipPersist: true });
+            setMode(currentMode, false);
             hydrateIcons();
             diceSetsLib?.renderBar();
 
@@ -1738,17 +2031,91 @@
                 state.soundOn = !state.soundOn;
                 try { localStorage.setItem('soundMuted', String(!state.soundOn)); } catch (e) {}
                 applySoundUI();
+                syncQuickPanelFromState();
                 if (state.soundOn) playSound('pop');
+            });
+            document.getElementById('quick-sound-btn')?.addEventListener('click', () => {
+                document.getElementById('sound-btn')?.click();
             });
             document.getElementById('theme-btn').addEventListener('click', () => {
                 const isDark = document.documentElement.classList.toggle('dark');
-                document.getElementById('theme-btn').setAttribute('aria-pressed', String(isDark));
+                syncThemeButtonAria();
                 try {
                     localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
                     localStorage.setItem('klasskit-theme', isDark ? 'dark' : 'light');
                 } catch (e) {}
                 playSound('pop');
             });
+            document.getElementById('quick-theme-btn')?.addEventListener('click', () => {
+                document.getElementById('theme-btn')?.click();
+            });
+            document.getElementById('quick-help-btn')?.addEventListener('click', () => {
+                document.getElementById('helpModal')?.classList.remove('hidden');
+            });
+
+            // Quick Panel Controls (synced directly to Custom state)
+            document.getElementById('quick-new-btn')?.addEventListener('click', () => {
+                loadPreset('blank');
+                syncQuickPanelFromState();
+            });
+            document.getElementById('quick-example-btn')?.addEventListener('click', () => {
+                const key = QUICK_EXAMPLE_KEYS[quickExampleIdx % QUICK_EXAMPLE_KEYS.length];
+                quickExampleIdx++;
+                loadPreset(key);
+                syncQuickPanelFromState();
+            });
+            document.getElementById('quick-library-btn')?.addEventListener('click', () => {
+                if (diceSetsLib && typeof diceSetsLib.openLibrary === 'function') diceSetsLib.openLibrary();
+                else document.querySelector('#sets-library-slot [data-kk-bar="open-library"], #sets-library-slot [data-kk-inline-action="manage"]')?.click();
+            });
+            document.getElementById('quick-faces-input')?.addEventListener('input', () => {
+                clearTimeout(quickFacesTimer);
+                quickFacesTimer = setTimeout(applyQuickFacesInput, 180);
+            });
+            document.getElementById('quick-clear-faces-btn')?.addEventListener('click', () => {
+                document.getElementById('clear-faces-btn')?.click();
+                syncQuickPanelFromState();
+            });
+            document.querySelectorAll('[data-q-orient]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.orient = btn.dataset.qOrient;
+                    setRadioVal('page-orient', state.orient);
+                    renderAllPreviews();
+                    playSound('pop');
+                });
+            });
+            document.querySelectorAll('[data-q-layout]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.layout = btn.dataset.qLayout;
+                    if (state.layout !== '2') state.editingDie = 'A';
+                    setRadioVal('sheet-layout', state.layout);
+                    syncABTabsUI();
+                    renderFacesEditor();
+                    renderAllPreviews();
+                    playSound('pop');
+                });
+            });
+            document.querySelectorAll('[data-q-palette]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const colors = PALETTES[btn.dataset.qPalette] || PALETTES.vibrant;
+                    getActiveFaces().forEach((f, i) => { f.color = colors[i % colors.length]; });
+                    renderFacesEditor();
+                    renderAllPreviews();
+                    playSound('pop');
+                });
+            });
+            document.querySelectorAll('[data-q-size]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.textSize = Number(btn.dataset.qSize);
+                    const slider = document.getElementById('text-size-slider');
+                    if (slider) slider.value = String(state.textSize);
+                    document.getElementById('text-size-val').textContent = `${state.textSize} px`;
+                    renderAllPreviews();
+                    playSound('pop');
+                });
+            });
+            document.getElementById('quick-print-btn')?.addEventListener('click', triggerPrint);
+            document.getElementById('quick-svg-btn')?.addEventListener('click', downloadSVG);
 
             // Sidebar toggle
             const sidebar = document.getElementById('sidebar');
@@ -1909,19 +2276,7 @@
             document.getElementById('print-btn').addEventListener('click', triggerPrint);
             document.getElementById('download-svg-btn').addEventListener('click', downloadSVG);
 
-            // Zoom
-            document.getElementById('zoom-in').addEventListener('click', () => {
-                state.zoom = Math.min(1.5, +(state.zoom + 0.1).toFixed(2));
-                renderAllPreviews({ skipPersist: true });
-            });
-            document.getElementById('zoom-out').addEventListener('click', () => {
-                state.zoom = Math.max(0.6, +(state.zoom - 0.1).toFixed(2));
-                renderAllPreviews({ skipPersist: true });
-            });
-            document.getElementById('zoom-reset').addEventListener('click', () => {
-                state.zoom = 1;
-                renderAllPreviews({ skipPersist: true });
-            });
+            // Zoom handled by floating bottom-right #zoom-bar (setPreviewZoom)
 
             // 3D Cube Roll & Face Inspector
             document.getElementById('roll-3d-btn').addEventListener('click', roll3DDie);

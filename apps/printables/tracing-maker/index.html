@@ -37,7 +37,7 @@
     <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="opacity-0 transition-opacity duration-200 h-screen w-screen flex flex-col p-2 md:p-3 bg-canvas text-ink overflow-hidden">
+<body class="opacity-0 transition-opacity duration-200 h-screen w-screen flex flex-col bg-canvas text-ink overflow-hidden">
 
     <!-- MAIN CONSOLE -->
     <div id="game-console" class="game-console kk-has-qc kk-has-dock kk-qc-quick w-full h-full relative flex-col md:flex-row">
@@ -45,14 +45,21 @@
         <!-- QUICK DOCK (Side-by-side with live worksheet) -->
         <aside id="ws-quick-panel" class="no-print" aria-label="Quick Setup">
             <div class="kk-qp-wrap">
-                <div class="kk-qp-head">
+                <div class="kk-qp-head mb-1 border-b-2 border-line-muted pb-3">
                     <div class="kk-qp-head-row">
-                        <h2 class="kk-qp-title">Tracing Maker</h2>
-                        <button type="button" id="ws-quick-collapse-btn" class="kk-qp-collapse-btn" title="Hide Quick Dock" aria-label="Hide Quick Dock">
+                        <div class="min-w-0">
+                            <h2 class="text-2xl font-heading text-ink tracking-tight leading-none whitespace-nowrap">
+                                TRACING<span class="text-blue-ink">MAKER</span>
+                            </h2>
+                            <div class="flex items-center gap-2 mt-1.5">
+                                <span class="px-2 py-0.5 rounded bg-ink text-card text-[10px] font-bold uppercase tracking-widest">Quick</span>
+                                <span class="text-[10px] text-ink-muted font-bold uppercase tracking-widest">1 line / row</span>
+                            </div>
+                        </div>
+                        <button type="button" id="ws-quick-collapse-btn" class="kk-qp-collapse-btn rounded-full" title="Hide Quick Dock" aria-label="Hide Quick Dock">
                             <i data-lucide="panel-left-close" class="w-4 h-4"></i>
                         </button>
                     </div>
-                    <p class="kk-qp-hint">Type one word, letter, sentence, or student name per line.</p>
                 </div>
 
                 <div class="kk-qp-card tm-qp-card custom-scrollbar">
@@ -136,32 +143,30 @@
         <!-- CUSTOM STUDIO SIDEBAR -->
         <aside id="sidebar" class="tm-sidebar no-print flex flex-col">
 
-            <!-- Header -->
-            <div class="px-3.5 py-3 border-b-2 border-line-muted flex items-center justify-between gap-2 shrink-0 bg-card">
-                <div class="flex items-center gap-2 min-w-0">
-                    <div class="w-8 h-8 rounded-xl bg-orange text-on-orange border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0 -rotate-2">
-                        <i data-lucide="edit-3" class="w-4 h-4"></i>
-                    </div>
-                    <div class="min-w-0">
-                        <h1 class="text-base font-heading font-bold text-ink tracking-tight leading-none whitespace-nowrap">
-                            TRACING<span class="text-blue-ink">MAKER</span>
-                        </h1>
-                        <p class="text-[9.5px] text-ink-muted font-extrabold uppercase tracking-widest mt-0.5 whitespace-nowrap">Printable Studio</p>
+            <!-- Header (matches Card Maker) -->
+            <div class="px-4 py-4 border-b-2 border-line-muted flex items-center justify-between gap-2 shrink-0">
+                <div class="min-w-0">
+                    <h1 class="text-2xl font-heading text-ink tracking-tight leading-none whitespace-nowrap">
+                        TRACING<span class="text-blue-ink">MAKER</span>
+                    </h1>
+                    <div class="flex items-center gap-2 mt-1.5">
+                        <span class="px-2 py-0.5 rounded bg-ink text-card text-[10px] font-bold uppercase tracking-widest">KlassKit</span>
+                        <span class="text-[10px] text-ink-muted font-bold uppercase tracking-widest">Studio</span>
                     </div>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
-                    <button id="sound-btn" type="button" title="Toggle Sound" aria-label="Toggle Sound" aria-pressed="true" class="tm-icon-btn w-8 h-8">
+                    <button id="sound-btn" type="button" title="Toggle Sound" aria-label="Toggle Sound" aria-pressed="true" class="tm-icon-btn w-8 h-8 rounded-full">
                         <span id="sound-icon-on" class="inline-flex"><i data-lucide="volume-2" class="w-3.5 h-3.5"></i></span>
                         <span id="sound-icon-off" class="hidden inline-flex"><i data-lucide="volume-x" class="w-3.5 h-3.5 text-ink-muted"></i></span>
                     </button>
-                    <button id="help-btn" type="button" title="Tips &amp; Help" aria-label="Tips and Help" class="tm-icon-btn w-8 h-8 text-orange-ink">
+                    <button id="help-btn" type="button" title="Tips &amp; Help" aria-label="Tips and Help" class="tm-icon-btn w-8 h-8 rounded-full text-orange-ink">
                         <i data-lucide="help-circle" class="w-3.5 h-3.5"></i>
                     </button>
-                    <button id="theme-btn" type="button" aria-pressed="false" aria-label="Toggle dark mode" title="Toggle Dark Mode" class="tm-icon-btn w-8 h-8">
+                    <button id="theme-btn" type="button" aria-pressed="false" aria-label="Toggle dark mode" title="Toggle Dark Mode" class="tm-icon-btn w-8 h-8 rounded-full">
                         <i data-lucide="moon" class="w-3.5 h-3.5 dark:hidden"></i>
                         <i data-lucide="sun" class="w-3.5 h-3.5 hidden dark:block text-orange-ink"></i>
                     </button>
-                    <button id="mobile-close-panel" type="button" title="Hide Panel" aria-label="Hide Panel" class="md:hidden tm-icon-btn w-8 h-8 text-pink-ink">
+                    <button id="mobile-close-panel" type="button" title="Hide Panel" aria-label="Hide Panel" class="md:hidden tm-icon-btn w-8 h-8 rounded-full text-pink-ink">
                         <i data-lucide="x" class="w-3.5 h-3.5"></i>
                     </button>
                 </div>
@@ -671,17 +676,12 @@
                 </button>
             </div>
 
-            <!-- Floating Zoom Bar -->
-            <div id="zoom-bar" class="tm-zoom-bar no-print" aria-label="Preview zoom">
-                <button id="zoom-out" type="button" title="Zoom Out" aria-label="Zoom out" class="px-2 py-1 rounded-lg text-ink-muted hover:bg-surface-muted transition-colors">
-                    <i data-lucide="minus" class="w-3.5 h-3.5"></i>
-                </button>
-                <button id="zoom-reset" type="button" title="Reset Zoom" class="px-2 py-1 rounded-lg text-[10.5px] font-heading font-bold bg-blue text-on-blue transition-colors">
-                    100%
-                </button>
-                <button id="zoom-in" type="button" title="Zoom In" aria-label="Zoom in" class="px-2 py-1 rounded-lg text-ink-muted hover:bg-surface-muted transition-colors">
-                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                </button>
+            <!-- Floating Zoom Bar (matches Card Maker) -->
+            <div id="zoom-bar" class="tm-zoom-bar no-print" role="group" aria-label="Preview zoom">
+                <button type="button" data-zoom="0.5" class="tm-zoom-btn px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold">50%</button>
+                <button type="button" data-zoom="0.75" class="tm-zoom-btn px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold">75%</button>
+                <button type="button" data-zoom="1" class="tm-zoom-btn px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold">100%</button>
+                <button type="button" data-zoom="fit" class="tm-zoom-btn is-active px-2.5 py-1 rounded-xl text-[11px] font-heading font-bold" title="Fit page to screen">FIT</button>
             </div>
         </main>
     </div>

@@ -25,6 +25,191 @@
     <link rel="stylesheet" href="../../../css/klasskit-print.css?v=3" />
     <link rel="stylesheet" href="../../games/secret-code/style.css?v=6" />
 
+    <!-- Printable Soft Brutalism Overrides (keeps games/secret-code untouched) -->
+    <style>
+        .game-console {
+            background: var(--bg-secondary);
+        }
+        @media (min-width: 768px) {
+            .game-console {
+                border: 3px solid var(--border-primary);
+                border-radius: 1.5rem;
+                box-shadow: var(--shadow-hard-md);
+            }
+        }
+        .glass-surface {
+            background: var(--bg-secondary);
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+            border: 3px solid var(--border-primary);
+            box-shadow: var(--shadow-hard-md);
+        }
+        .sc-seg-group {
+            gap: 0.2rem;
+            padding: 0.2rem;
+            border-radius: 0.75rem;
+            background: var(--bg-tertiary);
+            border: 2px solid var(--border-ink);
+        }
+        .sc-qp-action-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.3rem;
+            padding: 0.45rem 0.4rem;
+            border-radius: 0.75rem;
+            border: 2px solid var(--border-ink);
+            background: var(--bg-surface);
+            color: var(--ink-primary);
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.68rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 2px 2px 0 var(--shadow-color);
+            transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+        }
+        .sc-qp-action-btn:hover {
+            background: var(--bg-tertiary);
+            transform: translate(-1px, -1px);
+            box-shadow: 3px 3px 0 var(--shadow-color);
+        }
+        .sc-qp-action-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: none;
+        }
+        .sc-toggle-chip {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.45rem;
+            padding: 0.42rem 0.6rem;
+            border-radius: 0.75rem;
+            border: 2px solid var(--border-ink);
+            background: var(--bg-tertiary);
+            color: var(--ink-primary);
+            font-size: 0.7rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+        }
+        .sc-toggle-chip:hover {
+            background: var(--bg-primary);
+        }
+        .sc-tab {
+            padding: 0.42rem 0.6rem;
+            border-radius: 0.55rem;
+            border: 2px solid transparent;
+            background: transparent;
+            color: var(--ink-muted);
+            font-size: 0.72rem;
+        }
+        .sc-tab:hover:not(.active) {
+            color: var(--ink-primary);
+            background: color-mix(in srgb, var(--bg-surface) 70%, transparent);
+            border-color: transparent;
+        }
+        .sc-tab.active {
+            background: var(--color-blue);
+            color: var(--on-blue);
+            border-color: var(--border-ink);
+            box-shadow: 2px 2px 0 var(--shadow-color);
+        }
+        .sc-orient-toggle {
+            border: 2px solid var(--border-ink);
+            background: var(--bg-tertiary);
+            border-radius: 0.75rem;
+            padding: 0.2rem;
+            gap: 0.2rem;
+        }
+        .sc-orient-btn {
+            border: 2px solid transparent;
+            border-radius: 0.55rem;
+            padding: 0.34rem 0.4rem;
+            font-size: 0.69rem;
+            color: var(--ink-muted);
+        }
+        .sc-orient-btn:hover:not(.is-active) {
+            color: var(--ink-primary);
+            background: color-mix(in srgb, var(--bg-surface) 70%, transparent);
+        }
+        .sc-orient-btn.is-active {
+            background: var(--color-blue);
+            color: var(--on-blue);
+            border-color: var(--border-ink);
+            box-shadow: 2px 2px 0 var(--shadow-color);
+        }
+        .sc-pill-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.34rem 0.35rem;
+            border-radius: 0.55rem;
+            border: 2px solid transparent;
+            background: transparent;
+            color: var(--ink-muted);
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            font-size: 0.69rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            line-height: 1.1;
+        }
+        .sc-pill-btn:hover:not(.active) {
+            color: var(--ink-primary);
+            background: color-mix(in srgb, var(--bg-surface) 70%, transparent);
+        }
+        .sc-pill-btn.active {
+            background: var(--color-blue);
+            color: var(--on-blue);
+            border-color: var(--border-ink);
+            box-shadow: 2px 2px 0 var(--shadow-color);
+        }
+        .sc-mini-label {
+            display: block;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--ink-muted);
+            margin-bottom: 0.25rem;
+        }
+        #stage-view-switch {
+            background: var(--bg-tertiary);
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+            border: 2px solid var(--border-ink);
+            border-radius: 0.75rem;
+            padding: 0.2rem;
+            gap: 0.2rem;
+            box-shadow: var(--shadow-hard-sm);
+        }
+        #stage-view-switch .vs-btn {
+            border-radius: 0.55rem;
+            font-size: 0.72rem;
+            padding: 0.36rem 0.75rem;
+            color: var(--ink-muted);
+        }
+        #stage-view-switch .vs-btn.is-active {
+            background: var(--color-blue);
+            color: var(--on-blue);
+            border-color: var(--border-ink);
+            box-shadow: 2px 2px 0 var(--shadow-color);
+        }
+        .kk-floating-dock {
+            background: var(--bg-secondary);
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+            border: 2px solid var(--border-primary);
+            box-shadow: var(--shadow-hard-sm);
+        }
+        .team-count-pill.is-active {
+            background: var(--color-blue);
+            color: var(--on-blue);
+            border-color: var(--border-ink);
+        }
+    </style>
+
     <!-- Deferred Runtime Scripts (shared Secret Code engine & set library) -->
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
     <script defer src="/supabase.js"></script>
@@ -51,48 +236,72 @@
                 <div class="kk-qp-head">
                     <div class="kk-qp-head-row">
                         <div class="flex items-center gap-2 min-w-0">
-                            <div class="w-8 h-8 rounded-xl bg-orange text-on-orange border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0 rotate-2">
+                            <div class="w-8 h-8 rounded-xl bg-orange text-on-orange border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0">
                                 <i data-lucide="lock-keyhole" class="w-4 h-4"></i>
                             </div>
-                            <h2 class="kk-qp-title truncate">Secret Code</h2>
+                            <div class="min-w-0">
+                                <h2 class="kk-qp-title leading-none truncate">Secret Code</h2>
+                                <span class="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-ink text-card text-[9px] font-heading font-bold uppercase tracking-widest">Printable Worksheet</span>
+                            </div>
                         </div>
                         <button type="button" id="ws-quick-collapse-btn" onclick="App.collapseQuickDock()" class="kk-qp-collapse-btn" title="Hide Quick Dock" aria-label="Hide Quick Dock">
                             <i data-lucide="panel-left-close" class="w-4 h-4"></i>
                         </button>
                     </div>
-                    <p class="kk-qp-hint">Printable Worksheet · Type one secret message per line. Add <code>| clue</code> for an optional hint.</p>
+                </div>
+
+                <!-- Action Strip (2×2 grid for 4 printable Quick actions) -->
+                <div class="grid grid-cols-2 gap-1.5 shrink-0">
+                    <button type="button" id="ws-quick-new-btn" onclick="App.startNewSet()" class="sc-qp-action-btn" title="Start a blank mission set">
+                        <i data-lucide="file-plus-2" class="w-3.5 h-3.5 text-green-ink"></i><span>New Set</span>
+                    </button>
+                    <button type="button" id="ws-quick-library-btn" onclick="App.openQuickSetsLibrary()" class="sc-qp-action-btn" title="Open Saved Sets">
+                        <i data-lucide="folder-heart" class="w-3.5 h-3.5 text-blue-ink"></i><span>My Sets</span>
+                    </button>
+                    <button type="button" id="ws-quick-example-btn" onclick="App.loadQuickExample()" class="sc-qp-action-btn" title="Load a starter pack">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-ink"></i><span>Example</span>
+                    </button>
+                    <button type="button" onclick="App.openBulkImportModal()" class="sc-qp-action-btn" title="Paste List or Copy AI Template">
+                        <i data-lucide="file-up" class="w-3.5 h-3.5 text-pink-ink"></i><span>Paste List</span>
+                    </button>
                 </div>
 
                 <div class="kk-qp-card">
-                    <div class="kk-qp-bar">
-                        <div class="kk-qp-actions sc-qp-actions-4">
-                            <button type="button" id="ws-quick-new-btn" onclick="App.startNewSet()" class="kk-qp-action-btn" title="Start a blank mission set">
-                                <i data-lucide="file-plus-2" class="w-3.5 h-3.5 text-green-ink"></i><span>New Set</span>
-                            </button>
-                            <button type="button" id="ws-quick-library-btn" onclick="App.openQuickSetsLibrary()" class="kk-qp-action-btn" title="Open Saved Sets">
-                                <i data-lucide="folder-open" class="w-3.5 h-3.5 text-blue-ink"></i><span>My Sets</span>
-                            </button>
-                            <button type="button" id="ws-quick-example-btn" onclick="App.loadQuickExample()" class="kk-qp-action-btn" title="Load a starter pack">
-                                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-ink"></i><span>Example</span>
-                            </button>
-                            <button type="button" onclick="App.openBulkImportModal()" class="kk-qp-action-btn" title="Paste List or Copy AI Template">
-                                <i data-lucide="file-up" class="w-3.5 h-3.5 text-pink-ink"></i><span>Paste List</span>
-                            </button>
+                    <div id="ws-quick-body">
+                        <label for="ws-quick-input" class="kk-qp-label shrink-0">
+                            Secret Messages
+                            <span id="ws-quick-count" class="kk-qp-count">0 missions</span>
+                        </label>
+                        <textarea id="ws-quick-input" spellcheck="false" rows="7" class="kk-qp-input custom-scrollbar mt-1.5 uppercase"
+                            placeholder="HELLO WORLD | A friendly greeting&#10;OPEN YOUR BOOK | Classroom instruction&#10;GOOD MORNING | Start of the day"></textarea>
+                    </div>
+                </div>
+
+                <!-- Quick Sheet Controls Card -->
+                <div class="bg-card border-2 border-line rounded-2xl p-3 shadow-hard-sm shrink-0 space-y-2.5">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <span class="sc-mini-label">Page</span>
+                            <div class="sc-orient-toggle" role="group" aria-label="Page orientation">
+                                <button type="button" data-sc-orient="portrait" onclick="App.setOrientation('portrait')" class="sc-orient-btn is-active" aria-pressed="true" title="Portrait A4">
+                                    <i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i><span>Port</span>
+                                </button>
+                                <button type="button" data-sc-orient="landscape" onclick="App.setOrientation('landscape')" class="sc-orient-btn" aria-pressed="false" title="Landscape A4">
+                                    <i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i><span>Land</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div>
+                            <span class="sc-mini-label">Tile Size</span>
+                            <div class="sc-seg-group grid grid-cols-3" role="group" aria-label="Worksheet tile size">
+                                <button type="button" data-sc-qsize="compact" class="sc-pill-btn" aria-pressed="false" title="Compact tiles">S</button>
+                                <button type="button" data-sc-qsize="standard" class="sc-pill-btn active" aria-pressed="true" title="Standard tiles">M</button>
+                                <button type="button" data-sc-qsize="large" class="sc-pill-btn" aria-pressed="false" title="Large tiles">L</button>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- Quick Page Orientation Toggle -->
-                    <div class="sc-orient-toggle" role="group" aria-label="Page orientation">
-                        <button type="button" data-sc-orient="portrait" onclick="App.setOrientation('portrait')" class="sc-orient-btn is-active" aria-pressed="true">
-                            <i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i><span>Portrait</span>
-                        </button>
-                        <button type="button" data-sc-orient="landscape" onclick="App.setOrientation('landscape')" class="sc-orient-btn" aria-pressed="false">
-                            <i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i><span>Landscape</span>
-                        </button>
-                    </div>
-
-                    <!-- Quick Caesar Shift Control -->
-                    <div class="kk-qp-controls flex items-center gap-2">
+                    <div class="flex items-center gap-2">
                         <div class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-surface-muted border-2 border-line text-xs font-heading font-bold text-ink flex items-center gap-1.5">
                             <i data-lucide="key-round" class="w-3.5 h-3.5 text-orange-ink shrink-0"></i>
                             <span class="truncate">Caesar Shift (A→D)</span>
@@ -110,83 +319,94 @@
                         </div>
                     </div>
 
-                    <div id="ws-quick-body">
-                        <label for="ws-quick-input" class="kk-qp-label shrink-0">
-                            Secret Messages
-                            <span id="ws-quick-count" class="kk-qp-count">0 missions</span>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <label class="sc-toggle-chip">
+                            <span>Decoder</span>
+                            <input type="checkbox" id="q-sheet-decoder" checked class="w-3.5 h-3.5 accent-blue cursor-pointer shrink-0">
                         </label>
-                        <textarea id="ws-quick-input" spellcheck="false" rows="7" class="kk-qp-input custom-scrollbar mt-1.5 uppercase"
-                            placeholder="HELLO WORLD | A friendly greeting&#10;OPEN YOUR BOOK | Classroom instruction&#10;GOOD MORNING | Start of the day"></textarea>
+                        <label class="sc-toggle-chip">
+                            <span>Clues</span>
+                            <input type="checkbox" id="q-sheet-clues" checked class="w-3.5 h-3.5 accent-green cursor-pointer shrink-0">
+                        </label>
                     </div>
                 </div>
 
-                <button type="button" id="ws-quick-build-btn" onclick="App.buildFromQuickInput()" class="btn-chunky kk-qp-cta" title="Build Worksheet (Ctrl+Enter)">
-                    <i data-lucide="file-check-2" class="w-5 h-5"></i> <span>Build Worksheet</span>
-                </button>
+                <div class="grid grid-cols-[1fr_auto] gap-2 shrink-0">
+                    <button type="button" id="ws-quick-build-btn" onclick="App.buildFromQuickInput()" class="btn-chunky kk-qp-cta" title="Build Worksheet (Ctrl+Enter)">
+                        <i data-lucide="file-check-2" class="w-4 h-4"></i> <span>Build Worksheet</span>
+                    </button>
+                    <button type="button" onclick="window.print()" class="btn-chunky bg-card text-ink px-3 py-2.5 rounded-xl text-xs flex items-center justify-center gap-1" title="Print worksheet">
+                        <i data-lucide="printer" class="w-4 h-4 text-blue-ink"></i>
+                    </button>
+                </div>
             </div>
         </aside>
 
         <!-- CUSTOM STUDIO SIDEBAR -->
-        <aside id="sidebar" class="no-print w-full md:w-[380px] lg:w-[400px] glass-panel border-b-2 md:border-b-0 md:border-r-2 border-line flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[52%] md:h-full relative shrink-0 hidden">
+        <aside id="sidebar" class="no-print w-full md:w-[380px] lg:w-[400px] bg-card border-b-3 md:border-b-0 md:border-r-3 border-line flex flex-col z-50 transition-all duration-300 h-[52%] md:h-full relative shrink-0 hidden">
 
             <!-- Sidebar Header -->
-            <div class="p-4 border-b-2 border-line bg-surface-muted flex justify-between items-center transition-colors shrink-0">
+            <div class="px-4 py-3 border-b-2 border-line bg-surface-muted flex justify-between items-center transition-colors shrink-0">
                 <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-9 h-9 rounded-xl bg-orange text-on-orange border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0 rotate-2">
-                        <i data-lucide="lock-keyhole" class="w-4 h-4"></i>
+                    <div class="w-9 h-9 rounded-xl bg-orange text-on-orange border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0">
+                        <i data-lucide="lock-keyhole" class="w-5 h-5"></i>
                     </div>
                     <div class="min-w-0">
                         <h1 class="text-xl font-heading font-bold text-ink tracking-wide leading-none truncate">
                             Secret Code
                         </h1>
-                        <p class="text-[10px] text-ink-muted font-extrabold uppercase tracking-widest mt-1">Printable Worksheet · KlassKit</p>
+                        <p class="text-[10px] text-ink-muted font-extrabold uppercase tracking-widest mt-1">Printable Worksheet</p>
                     </div>
                 </div>
                 <button type="button" onclick="App.toggleControlPanel(true)" aria-label="Hide setup panel"
-                    class="md:hidden p-2 bg-pink/20 text-pink-ink border-2 border-line rounded-lg shadow-hard-sm active:translate-y-1 active:shadow-none transition-all">
-                    <i data-lucide="x" class="w-5 h-5"></i>
+                    class="md:hidden p-2 bg-pink/20 text-pink-ink border-2 border-line rounded-xl shadow-hard-sm active:translate-y-1 active:shadow-none transition-all">
+                    <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
 
             <!-- Sets Library & Primary Actions -->
-            <div class="px-4 pt-3 pb-2 space-y-2.5 shrink-0">
+            <div class="px-4 pt-3 pb-2 space-y-2 bg-card shrink-0">
                 <div id="sets-library-slot" class="shrink-0"></div>
                 <div class="grid grid-cols-2 gap-2">
                     <button type="button" id="bulkImportBtn" onclick="App.openBulkImportModal()"
-                        class="btn-chunky bg-orange text-on-orange py-2 rounded-xl text-xs font-black tracking-wide flex items-center justify-center gap-1.5">
+                        class="btn-chunky bg-orange text-on-orange py-2 rounded-xl text-xs font-heading font-bold tracking-wide flex items-center justify-center gap-1.5">
                         <i data-lucide="file-up" class="w-4 h-4"></i> PASTE LIST
                     </button>
                     <button type="button" id="generate-btn" onclick="App.applyEditorChanges()"
-                        class="btn-chunky bg-green text-on-green py-2 rounded-xl text-xs font-black tracking-wide flex items-center justify-center gap-1.5">
+                        class="btn-chunky bg-green text-on-green py-2 rounded-xl text-xs font-heading font-bold tracking-wide flex items-center justify-center gap-1.5">
                         <i data-lucide="check" class="w-4 h-4"></i> APPLY &amp; BUILD
                     </button>
                 </div>
             </div>
 
             <!-- 2-Tab Studio Switcher -->
-            <div class="px-4 pb-2 border-b-2 border-line grid grid-cols-2 gap-1.5 shrink-0" role="tablist" aria-label="Studio Sections">
-                <button type="button" data-sc-tab="missions" onclick="App.setStudioTab('missions')" role="tab" aria-selected="true" class="sc-tab active">
-                    <i data-lucide="list-checks" class="w-3.5 h-3.5"></i>
-                    <span>Missions</span>
-                </button>
-                <button type="button" data-sc-tab="options" onclick="App.setStudioTab('options')" role="tab" aria-selected="false" class="sc-tab">
-                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
-                    <span>Cipher &amp; Sheet</span>
-                </button>
+            <div class="px-4 pb-3 border-b-2 border-line bg-card shrink-0">
+                <div class="sc-seg-group grid grid-cols-2" role="tablist" aria-label="Studio Sections">
+                    <button type="button" data-sc-tab="missions" onclick="App.setStudioTab('missions')" role="tab" aria-selected="true" class="sc-tab active">
+                        <i data-lucide="list-checks" class="w-3.5 h-3.5"></i>
+                        <span>Missions</span>
+                    </button>
+                    <button type="button" data-sc-tab="options" onclick="App.setStudioTab('options')" role="tab" aria-selected="false" class="sc-tab">
+                        <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                        <span>Cipher &amp; Sheet</span>
+                    </button>
+                </div>
             </div>
 
             <!-- Scrollable Studio Body -->
-            <div class="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-4 space-y-4">
+            <div class="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3.5 space-y-3.5 bg-canvas/40">
 
                 <!-- TAB 1: MISSIONS -->
                 <section id="sc-panel-missions" class="space-y-3">
-                    <!-- Starter Packs -->
-                    <div class="p-2.5 rounded-xl bg-surface-muted border-2 border-line-muted space-y-2">
-                        <span class="text-[10px] font-heading font-bold uppercase tracking-widest text-ink-muted flex items-center gap-1.5">
-                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-ink"></i>
-                            Starter Packs
-                        </span>
-                        <div id="starter-packs-pills" class="flex flex-wrap gap-1.5"></div>
+                    <!-- Starter Packs Card -->
+                    <div class="bg-card border-2 border-line rounded-2xl overflow-hidden shadow-hard-sm">
+                        <div class="px-3 py-2 bg-surface-muted border-b-2 border-line flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-orange/20 text-orange-ink border border-orange/30 flex items-center justify-center shrink-0">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                            </span>
+                            <span class="text-[11px] font-heading font-bold uppercase tracking-wider text-ink">Starter Packs</span>
+                        </div>
+                        <div id="starter-packs-pills" class="p-3 flex flex-wrap gap-1.5"></div>
                     </div>
 
                     <!-- Structured Mission Editor Cards -->
@@ -215,122 +435,131 @@
                 </section>
 
                 <!-- TAB 2: CIPHER & SHEET OPTIONS -->
-                <section id="sc-panel-options" class="hidden space-y-4">
+                <section id="sc-panel-options" class="hidden space-y-3.5">
                     <!-- Worksheet Print Options Card -->
-                    <div class="p-3.5 rounded-2xl bg-card border-2 border-line shadow-hard-sm space-y-3">
-                        <h3 class="font-heading text-xs font-bold uppercase tracking-widest text-blue-ink flex items-center gap-1.5">
-                            <i data-lucide="printer" class="w-4 h-4"></i> Worksheet Print Options
-                        </h3>
-                        <div class="space-y-1">
-                            <label for="sheetTitleInput" class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Worksheet Title</label>
-                            <input type="text" id="sheetTitleInput" value="" placeholder="Secret Code"
-                                oninput="App.updateSheetPref('title', this.value)"
-                                class="w-full px-3 py-2 rounded-xl bg-canvas border-2 border-line-muted text-sm font-bold text-ink focus:border-blue outline-none" />
+                    <div class="bg-card border-2 border-line rounded-2xl overflow-hidden shadow-hard-sm">
+                        <div class="px-3 py-2 bg-surface-muted border-b-2 border-line flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-blue text-on-blue border-2 border-line flex items-center justify-center shrink-0">
+                                <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                            </span>
+                            <h3 class="font-heading text-[11px] font-bold uppercase tracking-wider text-ink">Worksheet Print Options</h3>
                         </div>
-                        <div class="space-y-1">
-                            <label for="sheetSubtitleInput" class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Instructions</label>
-                            <input type="text" id="sheetSubtitleInput" value="" placeholder="Use the Decoder Key to crack each secret message and write the answer below."
-                                oninput="App.updateSheetPref('subtitle', this.value)"
-                                class="w-full px-3 py-2 rounded-xl bg-canvas border-2 border-line-muted text-xs font-bold text-ink focus:border-blue outline-none" />
-                        </div>
-                        <div class="space-y-1">
-                            <span class="text-[11px] font-bold uppercase tracking-wider text-ink-muted block">Page Orientation</span>
-                            <div class="sc-orient-toggle" role="group" aria-label="Page orientation">
-                                <button type="button" data-sc-orient="portrait" onclick="App.setOrientation('portrait')" class="sc-orient-btn is-active" aria-pressed="true">
-                                    <i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i><span>Portrait</span>
-                                </button>
-                                <button type="button" data-sc-orient="landscape" onclick="App.setOrientation('landscape')" class="sc-orient-btn" aria-pressed="false">
-                                    <i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i><span>Landscape</span>
-                                </button>
-                            </div>
-                        </div>
-                        <div class="grid grid-cols-2 gap-2">
+                        <div class="p-3 space-y-3">
                             <div class="space-y-1">
-                                <label for="sheetBlankStyle" class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Blank Style</label>
-                                <select id="sheetBlankStyle" onchange="App.updateSheetPref('blankStyle', this.value)"
-                                    class="w-full px-2.5 py-2 rounded-xl bg-canvas border-2 border-line-muted text-xs font-bold text-ink focus:border-blue outline-none">
-                                    <option value="box" selected>Write-in Box</option>
-                                    <option value="line">Underline</option>
-                                    <option value="first-letter">First Letter Hint</option>
-                                </select>
+                                <label for="sheetTitleInput" class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Worksheet Title</label>
+                                <input type="text" id="sheetTitleInput" value="" placeholder="Secret Code"
+                                    oninput="App.updateSheetPref('title', this.value)"
+                                    class="w-full px-3 py-2 rounded-xl bg-canvas border-2 border-line-muted text-sm font-bold text-ink focus:border-blue outline-none" />
                             </div>
                             <div class="space-y-1">
-                                <label for="sheetTextSize" class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Tile Size</label>
-                                <select id="sheetTextSize" onchange="App.updateSheetPref('textSize', this.value)"
-                                    class="w-full px-2.5 py-2 rounded-xl bg-canvas border-2 border-line-muted text-xs font-bold text-ink focus:border-blue outline-none">
-                                    <option value="compact">Compact</option>
-                                    <option value="standard" selected>Standard</option>
-                                    <option value="large">Large</option>
-                                </select>
+                                <label for="sheetSubtitleInput" class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Instructions</label>
+                                <input type="text" id="sheetSubtitleInput" value="" placeholder="Use the Decoder Key to crack each secret message and write the answer below."
+                                    oninput="App.updateSheetPref('subtitle', this.value)"
+                                    class="w-full px-3 py-2 rounded-xl bg-canvas border-2 border-line-muted text-xs font-bold text-ink focus:border-blue outline-none" />
                             </div>
-                        </div>
-                        <div class="space-y-2 pt-1">
-                            <label class="flex items-center justify-between text-xs font-bold text-ink cursor-pointer">
-                                <span>Show Decoder Key on Sheet</span>
-                                <input type="checkbox" id="sheetDecoderToggle" checked onchange="App.updateSheetPref('showDecoder', this.checked)" class="w-4 h-4 accent-blue rounded" />
-                            </label>
-                            <label class="flex items-center justify-between text-xs font-bold text-ink cursor-pointer">
-                                <span>Show Mission Clues</span>
-                                <input type="checkbox" id="sheetCluesToggle" checked onchange="App.updateSheetPref('showClues', this.checked)" class="w-4 h-4 accent-blue rounded" />
-                            </label>
-                            <label class="flex items-center justify-between text-xs font-bold text-ink cursor-pointer">
-                                <span>Teacher Answer Key</span>
-                                <input type="checkbox" id="sheetAnswerKeyToggle" onchange="App.updateSheetPref('answerKey', this.checked)" class="w-4 h-4 accent-orange rounded" />
-                            </label>
+                            <div class="space-y-1">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-ink-muted block">Page Orientation</span>
+                                <div class="sc-orient-toggle" role="group" aria-label="Page orientation">
+                                    <button type="button" data-sc-orient="portrait" onclick="App.setOrientation('portrait')" class="sc-orient-btn is-active" aria-pressed="true">
+                                        <i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i><span>Portrait</span>
+                                    </button>
+                                    <button type="button" data-sc-orient="landscape" onclick="App.setOrientation('landscape')" class="sc-orient-btn" aria-pressed="false">
+                                        <i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i><span>Landscape</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div class="space-y-1">
+                                    <label for="sheetBlankStyle" class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Blank Style</label>
+                                    <select id="sheetBlankStyle" onchange="App.updateSheetPref('blankStyle', this.value)"
+                                        class="w-full px-2.5 py-2 rounded-xl bg-canvas border-2 border-line-muted text-xs font-bold text-ink focus:border-blue outline-none">
+                                        <option value="box" selected>Write-in Box</option>
+                                        <option value="line">Underline</option>
+                                        <option value="first-letter">First Letter Hint</option>
+                                    </select>
+                                </div>
+                                <div class="space-y-1">
+                                    <label for="sheetTextSize" class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Tile Size</label>
+                                    <select id="sheetTextSize" onchange="App.updateSheetPref('textSize', this.value)"
+                                        class="w-full px-2.5 py-2 rounded-xl bg-canvas border-2 border-line-muted text-xs font-bold text-ink focus:border-blue outline-none">
+                                        <option value="compact">Compact</option>
+                                        <option value="standard" selected>Standard</option>
+                                        <option value="large">Large</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="space-y-1.5 pt-1">
+                                <label class="sc-toggle-chip">
+                                    <span>Show Decoder Key on Sheet</span>
+                                    <input type="checkbox" id="sheetDecoderToggle" checked onchange="App.updateSheetPref('showDecoder', this.checked)" class="w-4 h-4 accent-blue rounded cursor-pointer" />
+                                </label>
+                                <label class="sc-toggle-chip">
+                                    <span>Show Mission Clues</span>
+                                    <input type="checkbox" id="sheetCluesToggle" checked onchange="App.updateSheetPref('showClues', this.checked)" class="w-4 h-4 accent-blue rounded cursor-pointer" />
+                                </label>
+                                <label class="sc-toggle-chip">
+                                    <span>Teacher Answer Key</span>
+                                    <input type="checkbox" id="sheetAnswerKeyToggle" onchange="App.updateSheetPref('answerKey', this.checked)" class="w-4 h-4 accent-orange rounded cursor-pointer" />
+                                </label>
+                            </div>
                         </div>
                     </div>
 
                     <!-- Cipher Setup Card -->
-                    <div class="p-3.5 rounded-2xl bg-card border-2 border-line shadow-hard-sm space-y-3">
-                        <h3 class="font-heading text-xs font-bold uppercase tracking-widest text-orange-ink flex items-center gap-1.5">
-                            <i data-lucide="key-round" class="w-4 h-4"></i> Code Settings
-                        </h3>
-
-                        <div id="studioShiftBlock" class="p-3 bg-surface-muted border-2 border-line-muted rounded-xl space-y-2">
-                            <div class="flex items-center justify-between">
-                                <span class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Caesar Shift (A→D)</span>
-                                <button type="button" onclick="randomizeShift()" class="text-[11px] font-extrabold text-blue-ink hover:underline flex items-center gap-1">
-                                    <i data-lucide="shuffle" class="w-3 h-3"></i> Mix Up
-                                </button>
-                            </div>
-                            <div class="flex items-center justify-between bg-card rounded-xl border-2 border-line p-1">
-                                <button type="button" onclick="changeShift(-1)" aria-label="Decrease shift"
-                                    class="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-pink/15 text-ink">
-                                    <i data-lucide="minus" class="w-4 h-4"></i>
-                                </button>
-                                <span id="shiftValue" class="text-xl font-heading font-bold text-orange-ink">+3</span>
-                                <button type="button" onclick="changeShift(1)" aria-label="Increase shift"
-                                    class="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-green/15 text-ink">
-                                    <i data-lucide="plus" class="w-4 h-4"></i>
-                                </button>
-                            </div>
+                    <div class="bg-card border-2 border-line rounded-2xl overflow-hidden shadow-hard-sm">
+                        <div class="px-3 py-2 bg-surface-muted border-b-2 border-line flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-orange text-on-orange border-2 border-line flex items-center justify-center shrink-0">
+                                <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                            </span>
+                            <h3 class="font-heading text-[11px] font-bold uppercase tracking-wider text-ink">Code Settings</h3>
                         </div>
+                        <div class="p-3 space-y-3">
+                            <div id="studioShiftBlock" class="p-3 bg-surface-muted border-2 border-line-muted rounded-xl space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Caesar Shift (A→D)</span>
+                                    <button type="button" onclick="randomizeShift()" class="text-[11px] font-extrabold text-blue-ink hover:underline flex items-center gap-1">
+                                        <i data-lucide="shuffle" class="w-3 h-3"></i> Mix Up
+                                    </button>
+                                </div>
+                                <div class="flex items-center justify-between bg-card rounded-xl border-2 border-line p-1">
+                                    <button type="button" onclick="changeShift(-1)" aria-label="Decrease shift"
+                                        class="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-pink/15 text-ink">
+                                        <i data-lucide="minus" class="w-4 h-4"></i>
+                                    </button>
+                                    <span id="shiftValue" class="text-xl font-heading font-bold text-orange-ink">+3</span>
+                                    <button type="button" onclick="changeShift(1)" aria-label="Increase shift"
+                                        class="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-green/15 text-ink">
+                                        <i data-lucide="plus" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
 
-                        <div class="space-y-2.5 pt-1">
-                            <label class="flex items-center justify-between text-xs font-bold text-ink cursor-pointer">
-                                <span>Instant Letter Check</span>
-                                <input type="checkbox" id="optAutoCheck" checked onchange="App.updateGamePref('autoCheck', this.checked)" class="w-4 h-4 accent-green rounded" />
-                            </label>
-                            <label class="flex items-center justify-between text-xs font-bold text-ink cursor-pointer">
-                                <span>Highlight Matching Codes</span>
-                                <input type="checkbox" id="optMatchHighlight" checked onchange="App.updateGamePref('matchHighlight', this.checked)" class="w-4 h-4 accent-blue rounded" />
-                            </label>
-                            <label class="flex items-center justify-between text-xs font-bold text-ink cursor-pointer">
-                                <span>Show Team Scoreboard</span>
-                                <input type="checkbox" id="optTeamBar" onchange="App.updateGamePref('showTeams', this.checked)" class="w-4 h-4 accent-orange rounded" />
-                            </label>
-                            <div id="teamCountWrap" class="hidden flex items-center justify-between pt-1">
-                                <span class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Teams</span>
-                                <div class="flex items-center gap-1">
-                                    <button type="button" onclick="App.setTeamCount(2)" data-team-count="2" class="team-count-pill">2</button>
-                                    <button type="button" onclick="App.setTeamCount(3)" data-team-count="3" class="team-count-pill">3</button>
-                                    <button type="button" onclick="App.setTeamCount(4)" data-team-count="4" class="team-count-pill">4</button>
+                            <div class="space-y-1.5 pt-1">
+                                <label class="sc-toggle-chip">
+                                    <span>Instant Letter Check</span>
+                                    <input type="checkbox" id="optAutoCheck" checked onchange="App.updateGamePref('autoCheck', this.checked)" class="w-4 h-4 accent-green rounded cursor-pointer" />
+                                </label>
+                                <label class="sc-toggle-chip">
+                                    <span>Highlight Matching Codes</span>
+                                    <input type="checkbox" id="optMatchHighlight" checked onchange="App.updateGamePref('matchHighlight', this.checked)" class="w-4 h-4 accent-blue rounded cursor-pointer" />
+                                </label>
+                                <label class="sc-toggle-chip">
+                                    <span>Show Team Scoreboard</span>
+                                    <input type="checkbox" id="optTeamBar" onchange="App.updateGamePref('showTeams', this.checked)" class="w-4 h-4 accent-orange rounded cursor-pointer" />
+                                </label>
+                                <div id="teamCountWrap" class="hidden flex items-center justify-between pt-1">
+                                    <span class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Teams</span>
+                                    <div class="flex items-center gap-1">
+                                        <button type="button" onclick="App.setTeamCount(2)" data-team-count="2" class="team-count-pill">2</button>
+                                        <button type="button" onclick="App.setTeamCount(3)" data-team-count="3" class="team-count-pill">3</button>
+                                        <button type="button" onclick="App.setTeamCount(4)" data-team-count="4" class="team-count-pill">4</button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-line shadow-hard-sm space-y-2">
+                    <div class="bg-card border-2 border-line rounded-2xl p-3 shadow-hard-sm space-y-2">
                         <p class="text-xs font-bold text-ink-muted leading-relaxed">
                             Your saved message sets are shared with the interactive <strong>Secret Code</strong> classroom game.
                         </p>
@@ -430,7 +659,7 @@
                     </div>
 
                     <div id="emptyState" class="glass-surface max-w-lg w-full p-6 sm:p-8 text-center space-y-5 animate-pop-in">
-                        <div class="w-16 h-16 mx-auto rounded-2xl bg-orange text-on-orange border-2 border-line shadow-hard-sm flex items-center justify-center -rotate-3">
+                        <div class="w-16 h-16 mx-auto rounded-2xl bg-orange text-on-orange border-2 border-line shadow-hard-sm flex items-center justify-center">
                             <i data-lucide="lock" class="w-8 h-8"></i>
                         </div>
                         <div class="space-y-1.5">
@@ -445,8 +674,8 @@
                     <div id="puzzleContainer" class="flex flex-wrap justify-center gap-x-5 sm:gap-x-8 gap-y-6 w-full max-w-5xl transition-opacity duration-200 pb-4"></div>
 
                     <div id="answerContainer" class="hidden absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 transition-all duration-300 opacity-0 scale-90 z-30 w-[92%] max-w-2xl pointer-events-none">
-                        <div class="relative bg-orange text-on-orange border-4 border-line px-6 py-8 sm:py-10 rounded-3xl shadow-hard-lg text-center break-words rotate-1">
-                            <span class="absolute -top-4 left-1/2 -translate-x-1/2 bg-card text-ink border-2 border-line text-xs font-heading font-bold px-4 py-1 rounded-xl uppercase tracking-widest shadow-hard-xs">
+                        <div class="relative bg-orange text-on-orange border-3 border-line px-6 py-8 sm:py-10 rounded-3xl shadow-hard-md text-center break-words">
+                            <span class="absolute -top-4 left-1/2 -translate-x-1/2 bg-card text-ink border-2 border-line text-xs font-heading font-bold px-4 py-1 rounded-xl uppercase tracking-widest shadow-hard-sm">
                                 Decoded Message
                             </span>
                             <span id="revealedText" class="text-3xl sm:text-5xl font-heading font-bold tracking-widest leading-tight"></span>
@@ -581,6 +810,53 @@
         </div>
     </div>
 
+    <script>
+        window.addEventListener('load', () => {
+            const sizeSel = document.getElementById('sheetTextSize');
+            const decCheck = document.getElementById('sheetDecoderToggle');
+            const clueCheck = document.getElementById('sheetCluesToggle');
+            const qDec = document.getElementById('q-sheet-decoder');
+            const qClue = document.getElementById('q-sheet-clues');
+
+            const syncQuickPrintableControls = () => {
+                const sz = sizeSel?.value || 'standard';
+                document.querySelectorAll('[data-sc-qsize]').forEach((b) => {
+                    const on = b.getAttribute('data-sc-qsize') === sz;
+                    b.classList.toggle('active', on);
+                    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+                });
+                if (qDec && decCheck) qDec.checked = decCheck.checked;
+                if (qClue && clueCheck) qClue.checked = clueCheck.checked;
+            };
+
+            document.querySelectorAll('[data-sc-qsize]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const val = btn.getAttribute('data-sc-qsize');
+                    if (sizeSel && val) {
+                        sizeSel.value = val;
+                        sizeSel.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                    syncQuickPrintableControls();
+                });
+            });
+            qDec?.addEventListener('change', (e) => {
+                if (decCheck) {
+                    decCheck.checked = e.target.checked;
+                    decCheck.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            });
+            qClue?.addEventListener('change', (e) => {
+                if (clueCheck) {
+                    clueCheck.checked = e.target.checked;
+                    clueCheck.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            });
+            sizeSel?.addEventListener('change', syncQuickPrintableControls);
+            decCheck?.addEventListener('change', syncQuickPrintableControls);
+            clueCheck?.addEventListener('change', syncQuickPrintableControls);
+            syncQuickPrintableControls();
+        });
+    </script>
 </body>
 
 </html>

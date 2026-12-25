@@ -46,24 +46,24 @@
     background-clip: content-box;
 }
 
-/* ---------- Console Frame & Sidebar ---------- */
+/* ---------- Console Frame & Sidebar (edge-to-edge Card Maker parity) ---------- */
 .game-console {
-    background: var(--bg-secondary);
-    border: 3px solid var(--border-primary);
-    border-radius: 1.5rem;
-    box-shadow: var(--shadow-hard-md);
+    background: var(--bg-canvas);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
     display: flex;
     overflow: hidden;
-    transition: background-color 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    transition: background-color 0.25s ease;
 }
 
-/* ---------- Tactile Press Physics (Crossword Standard) ---------- */
+/* ---------- Tactile Press Physics (Card Maker Standard) ---------- */
 :where(.btn-chunky) {
-    transition: transform 0.14s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.14s ease, filter 0.14s ease;
+    transition: all 0.1s ease;
     transform: translateY(0);
     position: relative;
-    border: 2px solid var(--border-primary);
-    box-shadow: var(--shadow-hard-sm);
+    border: 3px solid var(--border-ink);
+    box-shadow: var(--shadow-hard-md);
 }
 
 .btn-chunky {
@@ -74,33 +74,54 @@
 }
 
 .btn-chunky:hover:not(:disabled) {
-    transform: translate(-2px, -2px);
-    box-shadow: var(--shadow-hard-md);
-    filter: brightness(105%);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
 }
 
 .btn-chunky:active:not(:disabled) {
-    transform: translate(2px, 2px);
+    transform: translate(4px, 4px);
     box-shadow: none !important;
+}
+
+.game-console > #ws-quick-panel {
+    background: var(--bg-secondary);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-right: 4px solid var(--border-primary);
 }
 
 @media (min-width: 768px) {
     .hidden-panel-desktop {
-        margin-left: -380px;
+        margin-left: -320px;
         border-right-width: 0 !important;
     }
     .game-console > #ws-quick-panel {
-        width: 23.5rem;
+        width: 320px;
     }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1440px) {
     .hidden-panel-desktop {
-        margin-left: -400px;
+        margin-left: -350px;
     }
     .game-console > #ws-quick-panel {
-        width: 25rem;
+        width: 350px;
     }
+}
+
+#zoom-bar .ig-dock-zoom-btn {
+    color: var(--ink-muted);
+    background: transparent;
+    border-radius: 0.75rem;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+#zoom-bar .ig-dock-zoom-btn:hover:not(.is-active) {
+    background: var(--bg-tertiary);
+}
+#zoom-bar .ig-dock-zoom-btn.is-active {
+    background: var(--color-blue);
+    color: var(--on-blue);
 }
 
 /* ---------- Studio Sub-Tabs & Option Pills ---------- */
@@ -596,18 +617,20 @@
     color: var(--on-orange);
 }
 
-/* ---------- Preview Stage ---------- */
+/* ---------- Preview Stage (Card Maker graph-paper canvas) ---------- */
 .preview-area {
-    background-color: rgb(var(--bg-tertiary-rgb) / 0.42);
-    background-image: radial-gradient(var(--grid-color) 1.25px, transparent 1.25px);
-    background-size: 16px 16px;
+    background-color: var(--bg-canvas);
+    background-image:
+        linear-gradient(var(--grid-color) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+    background-size: var(--grid-size) var(--grid-size);
     flex: 1 1 0%;
     min-height: 0;
     min-width: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 4.1rem 1rem 4.75rem;
+    padding: 4.5rem 1rem 5rem;
     overflow: auto;
     gap: 0.75rem;
 }

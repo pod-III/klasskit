@@ -34,16 +34,10 @@ h4,
 
 /* Soft Brutalist Console Shell */
 .game-console {
-    border: 4px solid var(--border-primary);
-    border-radius: 2rem;
-    box-shadow: 10px 10px 0px var(--shadow-color);
-}
-
-@media (min-width: 768px) {
-    .game-console {
-        border-width: 6px;
-        box-shadow: 14px 14px 0px var(--shadow-color);
-    }
+    background: var(--bg-secondary);
+    border: 3px solid var(--border-primary);
+    border-radius: 1.5rem;
+    box-shadow: var(--shadow-hard-md);
 }
 
 /* Chunky Tactile Buttons */
@@ -52,11 +46,11 @@ h4,
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border: 3px solid var(--line);
-    box-shadow: 0 4px 0 var(--shadow);
+    border: 2px solid var(--line);
+    box-shadow: var(--shadow-hard-sm);
     cursor: pointer;
     user-select: none;
-    transition: transform 0.12s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.12s cubic-bezier(0.4, 0, 0.2, 1), filter 0.12s ease, background-color 0.15s ease;
+    transition: transform 0.14s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.14s ease, filter 0.14s ease, background-color 0.15s ease;
     transform: translateY(0px);
 }
 
@@ -68,14 +62,14 @@ h4,
 }
 
 .btn-chunky:hover:not(:disabled) {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 0 var(--shadow);
+    transform: translate(-2px, -2px);
+    box-shadow: var(--shadow-hard-md);
     filter: brightness(1.04);
 }
 
 .btn-chunky:active:not(:disabled) {
-    transform: translateY(4px);
-    box-shadow: 0 0 0 var(--shadow) !important;
+    transform: translate(2px, 2px);
+    box-shadow: none !important;
 }
 
 .btn-chunky:disabled {
@@ -89,7 +83,110 @@ h4,
     outline-offset: 2px;
 }
 
-/* Segmented Controls */
+/* Crossword-Style Control Primitives */
+.cl-mini-label {
+    display: block;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-muted);
+    margin-bottom: 0.25rem;
+}
+
+.cl-seg-group {
+    gap: 0.2rem;
+    padding: 0.2rem;
+    border-radius: 0.75rem;
+    background: var(--bg-tertiary);
+    border: 2px solid var(--border-ink);
+}
+
+.cl-qp-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    padding: 0.45rem 0.4rem;
+    border-radius: 0.75rem;
+    border: 2px solid var(--border-ink);
+    background: var(--bg-surface);
+    color: var(--ink-primary);
+    font-family: 'Fredoka', sans-serif;
+    font-size: 0.68rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 2px 2px 0 var(--shadow-color);
+    transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+}
+
+.cl-qp-action-btn:hover {
+    background: var(--bg-tertiary);
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 var(--shadow-color);
+}
+
+.cl-qp-action-btn:active {
+    transform: translate(2px, 2px);
+    box-shadow: none;
+}
+
+.cl-toggle-chip {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: 0.75rem;
+    border: 2px solid var(--border-ink);
+    background: var(--bg-tertiary);
+    color: var(--ink-primary);
+    font-size: 0.7rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.cl-toggle-chip:hover {
+    background: var(--bg-primary);
+}
+
+.cl-pill-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    padding: 0.34rem 0.35rem;
+    border-radius: 0.55rem;
+    border: 2px solid transparent;
+    background: transparent;
+    color: var(--ink-muted);
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: 0.68rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    line-height: 1.1;
+}
+
+.cl-pill-btn:hover:not(.active):not([aria-pressed="true"]) {
+    color: var(--ink-primary);
+    background: color-mix(in srgb, var(--bg-surface) 70%, transparent);
+}
+
+.cl-pill-btn.active,
+.cl-pill-btn[aria-pressed="true"] {
+    background: var(--color-blue);
+    color: var(--on-blue);
+    border-color: var(--border-ink);
+    box-shadow: 2px 2px 0 var(--shadow-color);
+}
+
+details[open] .cl-presets-chevron {
+    transform: rotate(180deg);
+}
+
+/* Segmented Controls (inside .cl-seg-group) */
 .seg {
     position: relative;
     display: block;
@@ -109,44 +206,36 @@ h4,
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0.3rem;
-    padding: 0.48rem 0.35rem;
-    font-family: 'Nunito', sans-serif;
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    gap: 0.25rem;
+    padding: 0.38rem 0.3rem;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
     user-select: none;
-    color: var(--muted);
-    background: var(--surface);
-    border: 2px solid var(--line);
-    border-radius: 0.75rem;
-    box-shadow: 2px 2px 0 var(--shadow);
-    transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.15s ease, color 0.15s ease;
+    color: var(--ink-muted);
+    background: transparent;
+    border: 2px solid transparent;
+    border-radius: 0.55rem;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .seg span.seg-col {
     flex-direction: column;
     gap: 0.2rem;
-    padding: 0.5rem 0.25rem;
+    padding: 0.45rem 0.25rem;
 }
 
 .seg:hover input:not(:checked) + span {
-    transform: translateY(-2px);
-    color: var(--ink);
-}
-
-.seg:active input + span {
-    transform: translateY(2px);
-    box-shadow: none;
+    color: var(--ink-primary);
+    background: color-mix(in srgb, var(--bg-surface) 70%, transparent);
 }
 
 .seg input:checked + span {
     background: var(--color-blue);
-    color: var(--text-on-blue, #ffffff);
-    border-color: var(--line);
-    box-shadow: 2px 2px 0 var(--shadow);
-    transform: translateY(1px);
+    color: var(--on-blue);
+    border-color: var(--border-ink);
+    box-shadow: 2px 2px 0 var(--shadow-color);
 }
 
 .seg input:focus-visible + span {
@@ -160,29 +249,30 @@ h4,
     align-items: center;
     justify-content: center;
     gap: 0.35rem;
-    padding: 0.45rem 0.5rem;
+    padding: 0.42rem 0.5rem;
     font-family: 'Fredoka', sans-serif;
-    font-size: 11px;
+    font-size: 0.72rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    border-radius: 0.75rem;
+    border-radius: 0.55rem;
     border: 2px solid transparent;
-    color: var(--muted);
-    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+    background: transparent;
+    color: var(--ink-muted);
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
     cursor: pointer;
 }
 
 .sidebar-tab:hover:not(.active) {
-    background: rgba(30, 167, 253, 0.1);
-    color: var(--ink);
+    color: var(--ink-primary);
+    background: color-mix(in srgb, var(--bg-surface) 70%, transparent);
 }
 
 .sidebar-tab.active {
     background: var(--color-blue);
-    color: var(--text-on-blue, #ffffff);
-    border-color: var(--line);
-    box-shadow: 2px 2px 0 var(--shadow);
+    color: var(--on-blue);
+    border-color: var(--border-ink);
+    box-shadow: 2px 2px 0 var(--shadow-color);
 }
 
 /* Chunky Inputs */
@@ -678,8 +768,9 @@ input[type="text"] {
 #ws-quick-portrait[aria-pressed="true"],
 #ws-quick-landscape[aria-pressed="true"] {
     background: var(--color-blue);
-    color: var(--text-on-blue, #ffffff);
-    border-color: var(--line);
+    color: var(--on-blue);
+    border-color: var(--border-ink);
+    box-shadow: 2px 2px 0 var(--shadow-color);
 }
 
 @keyframes kk-bob {

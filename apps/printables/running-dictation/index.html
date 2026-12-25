@@ -48,7 +48,7 @@
                     RUNNING<span class="text-blue-ink">DICTATION</span>
                 </h1>
                 <div class="flex items-center gap-2 mt-1.5">
-                    <span class="px-2 py-0.5 rounded bg-blue text-on-blue text-[10px] font-bold uppercase tracking-widest">Quick</span>
+                    <span class="px-2 py-0.5 rounded bg-ink text-card text-[10px] font-bold uppercase tracking-widest">Quick</span>
                     <span id="quick-word-badge" class="text-[10px] text-ink-muted font-bold uppercase tracking-wider">0w · 0 blanks</span>
                 </div>
             </div>
@@ -64,16 +64,16 @@
         </div>
 
         <div class="space-y-3.5 flex-1 overflow-y-auto pr-1 custom-scrollbar min-h-0">
-            <!-- Quick Actions: New, My Sets (Library), Example -->
+            <!-- Quick Actions: New Set, Example, Library -->
             <div class="grid grid-cols-3 gap-1.5">
-                <button id="quick-new-btn" type="button" class="btn-chunky bg-surface-muted text-ink py-2 px-1.5 rounded-xl text-[10px] flex items-center justify-center gap-1" title="Start a blank passage">
-                    <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i> New
+                <button id="quick-new-btn" type="button" class="btn-chunky bg-card text-ink py-2 px-1.5 rounded-xl text-[10px] flex flex-col items-center justify-center gap-1" title="Start a blank passage">
+                    <i data-lucide="file-plus-2" class="w-3.5 h-3.5 text-blue-ink"></i> New Set
                 </button>
-                <button id="quick-library-btn" type="button" class="btn-chunky bg-card text-ink py-2 px-1.5 rounded-xl text-[10px] flex items-center justify-center gap-1" title="Open saved passages">
-                    <i data-lucide="folder-open" class="w-3.5 h-3.5 text-blue-ink"></i> My Sets
-                </button>
-                <button id="quick-example-btn" type="button" class="btn-chunky bg-card text-ink py-2 px-1.5 rounded-xl text-[10px] flex items-center justify-center gap-1" title="Load a sample passage">
+                <button id="quick-example-btn" type="button" class="btn-chunky bg-card text-ink py-2 px-1.5 rounded-xl text-[10px] flex flex-col items-center justify-center gap-1" title="Load a sample passage">
                     <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-ink"></i> Example
+                </button>
+                <button id="quick-library-btn" type="button" class="btn-chunky bg-card text-ink py-2 px-1.5 rounded-xl text-[10px] flex flex-col items-center justify-center gap-1" title="Open saved passages">
+                    <i data-lucide="folder-heart" class="w-3.5 h-3.5 text-pink-ink"></i> Library
                 </button>
             </div>
 
@@ -180,8 +180,8 @@
                     RUNNING<span class="text-blue-ink">DICTATION</span>
                 </h1>
                 <div class="flex items-center gap-2 mt-1.5">
-                    <span class="px-2 py-0.5 rounded bg-blue text-on-blue text-[10px] font-bold uppercase tracking-widest">KlassKit</span>
-                    <span class="text-[10px] text-ink-muted font-bold uppercase tracking-widest">Printable</span>
+                    <span class="px-2 py-0.5 rounded bg-ink text-card text-[10px] font-bold uppercase tracking-widest">KlassKit</span>
+                    <span class="text-[10px] text-ink-muted font-bold uppercase tracking-widest">Studio</span>
                 </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">

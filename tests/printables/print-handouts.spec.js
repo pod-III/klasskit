@@ -103,6 +103,7 @@ test('Note Maker preserves editable fields and its branded SVG exports', async (
   const errors = trackErrors(page);
   await setupTestEnv(page);
   await page.goto('/apps/printables/note-maker/index.html', { waitUntil: 'domcontentloaded' });
+  await page.locator('#qc-btn-custom').click();
   const svg = page.locator('#a4-svg');
   await expect(svg.locator('#note-print-header')).toContainText('NOTE PAPER');
   await expect(svg.locator('#note-print-header')).toContainText('Name:');
@@ -111,14 +112,14 @@ test('Note Maker preserves editable fields and its branded SVG exports', async (
   await expect(svg.locator('#note-print-header')).toContainText('SUBJECT & TOPIC:');
   await expect(svg.locator('#note-print-footer')).toContainText('Made with KlassKit');
 
-  await page.locator('#input-showHeader').uncheck();
+  await page.locator('label.toggle-container:has(#input-showHeader)').click();
   await expect(svg.locator('#note-print-header')).toHaveCount(0);
   await expect(svg.locator('#note-print-footer')).toBeVisible();
-  await page.locator('#input-showHeader').check();
+  await page.locator('label.toggle-container:has(#input-showHeader)').click();
   await page.locator('#input-headerLeft').fill('NAME:');
   await expect(svg.locator('#note-print-header text').filter({ hasText: /^name:$/i })).toHaveCount(1);
   await page.locator('#input-headerLeft').fill('SUBJECT & TOPIC:');
-  await page.locator('#input-showPageNumber').check();
+  await page.locator('label:has(> #input-showPageNumber)').click();
   await page.locator('#input-pageNumberText').fill('Page 1 of 3');
   await page.locator('#input-marginBottom').fill('0');
 
@@ -160,6 +161,7 @@ for (const app of [
     await setupTestEnv(page);
     await page.goto(`/apps/printables/${app.name}/index.html`, { waitUntil: 'domcontentloaded' });
     if (app.name === 'chutes-ladders') await page.click('#btn-qc-custom'); // export lives in the Custom sidebar
+    if (app.name === 'dice-maker') await page.click('#qc-btn-custom'); // export lives in the Custom sidebar
     const downloadPromise = page.waitForEvent('download');
     await page.locator(app.button).click();
     const download = await downloadPromise;

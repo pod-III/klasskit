@@ -44,29 +44,31 @@ body {
     scrollbar-width: thin;
 }
 
-/* Main Console Frame */
+/* Main Console Frame (edge-to-edge Card Maker parity) */
 .game-console {
+    background: var(--bg-canvas);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    display: flex;
+    overflow: hidden;
+    transition: background-color 0.2s ease;
+}
+
+/* Override Quick panel styling (matches Card Maker sidebar) */
+.game-console > #ws-quick-panel {
+    z-index: 30;
     background: var(--bg-secondary);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
-    border: 2px solid var(--border-secondary);
-    border-radius: 1.5rem;
-    box-shadow: var(--shadow-hard-md);
-    display: flex;
-    overflow: hidden;
-    transition: border-color 0.2s ease, background-color 0.2s ease;
-}
-
-/* Override Quick panel height for Tracing Maker's compact setup */
-.game-console > #ws-quick-panel {
-    z-index: 30;
+    border-right: 4px solid var(--border-primary);
 }
 
 /* Custom Studio Sidebar */
 .tm-sidebar {
     width: 100%;
     max-height: 48vh;
-    background: rgb(var(--surface-card-rgb) / 0.96);
+    background: var(--bg-secondary);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     border-bottom: 4px solid var(--border-primary);
@@ -76,26 +78,28 @@ body {
 }
 
 @media (min-width: 768px) {
+    .game-console > #ws-quick-panel,
     .tm-sidebar {
-        width: 380px;
+        width: 340px;
         max-height: none;
         height: 100%;
         border-bottom: none;
         border-right: 4px solid var(--border-primary);
     }
     .tm-sidebar.hidden-panel-desktop {
-        margin-left: -380px;
+        margin-left: -340px;
         opacity: 0;
         pointer-events: none;
     }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1440px) {
+    .game-console > #ws-quick-panel,
     .tm-sidebar {
-        width: 400px;
+        width: 360px;
     }
     .tm-sidebar.hidden-panel-desktop {
-        margin-left: -400px;
+        margin-left: -360px;
     }
 }
 
@@ -109,13 +113,13 @@ body {
 .kk-qc-quick #sidebar { display: none !important; }
 .kk-qc-custom #ws-quick-panel { display: none !important; }
 
-/* Preview Stage (Graph Paper Canvas) */
+/* Preview Stage (Graph Paper Canvas — Card Maker parity) */
 .tm-stage {
     background-color: var(--bg-canvas);
     background-image:
-        linear-gradient(rgb(var(--border-primary-rgb, 30 41 59) / 0.06) 1px, transparent 1px),
-        linear-gradient(90deg, rgb(var(--border-primary-rgb, 30 41 59) / 0.06) 1px, transparent 1px);
-    background-size: 20px 20px;
+        linear-gradient(var(--grid-color) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+    background-size: var(--grid-size) var(--grid-size);
     flex: 1 1 0%;
     min-width: 0;
     min-height: 0;
@@ -123,15 +127,9 @@ body {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 4.1rem 1rem 4.65rem;
+    padding: 4.1rem 1rem 6.25rem;
     overflow: hidden;
     position: relative;
-}
-
-.dark .tm-stage {
-    background-image:
-        linear-gradient(rgb(var(--text-primary-rgb, 241 245 249) / 0.05) 1px, transparent 1px),
-        linear-gradient(90deg, rgb(var(--text-primary-rgb, 241 245 249) / 0.05) 1px, transparent 1px);
 }
 
 /* Top-Left & Top-Right Floating Chrome */
@@ -273,25 +271,38 @@ body {
     white-space: nowrap;
 }
 
-/* Preview Zoom Bar (nudged slightly above guest banner on small heights) */
+/* Preview Zoom Bar (Card Maker bottom-right pill, clear of Guest Mode bar) */
 .tm-zoom-bar {
     position: absolute;
-    bottom: 2.85rem;
-    right: 0.75rem;
-    z-index: 28;
+    bottom: 2.95rem;
+    right: 0.85rem;
+    z-index: 32;
     display: flex;
     align-items: center;
     gap: 0.15rem;
-    padding: 0.2rem;
-    background: rgb(var(--surface-card-rgb) / 0.94);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    border: 2px solid var(--border-primary);
-    border-radius: 0.85rem;
-    box-shadow: 3px 3px 0 var(--shadow-color);
+    padding: 0.25rem;
+    background: rgb(var(--surface-card-rgb) / 0.9);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 3px solid var(--border-ink);
+    border-radius: 1rem;
+    box-shadow: var(--shadow-hard-sm);
+}
+.tm-zoom-btn {
+    color: var(--ink-muted);
+    background: transparent;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+.tm-zoom-btn:hover:not(.is-active) {
+    background: var(--bg-tertiary);
+}
+.tm-zoom-btn.is-active {
+    background: var(--color-blue);
+    color: var(--on-blue);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
     .tm-zoom-bar { display: none; }
 }
 
@@ -389,7 +400,7 @@ body {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border: 3px solid var(--border-primary);
+    border: 3px solid var(--border-ink);
     box-shadow: var(--shadow-hard-md);
     font-family: 'Fredoka', sans-serif;
     font-weight: 700;
@@ -397,17 +408,17 @@ body {
     letter-spacing: 0.04em;
     cursor: pointer;
     user-select: none;
-    transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+    transition: all 0.1s ease;
 }
 
 .btn-chunky:hover:not(:disabled) {
     transform: translateY(-2px);
-    box-shadow: 5px 5px 0 var(--shadow-color);
+    box-shadow: var(--shadow-lg);
 }
 
 .btn-chunky:active:not(:disabled) {
-    transform: translate(3px, 3px);
-    box-shadow: none;
+    transform: translate(4px, 4px);
+    box-shadow: none !important;
 }
 
 .btn-chunky:disabled {
@@ -577,9 +588,9 @@ textarea.kk-qp-input {
     flex-shrink: 0;
 }
 
-/* Slight bottom lift so standalone Guest Mode pill doesn't overlap Print CTA */
+/* Lift dock clear of standalone Guest Mode pill */
 #ws-sheet-dock {
-    bottom: 0.85rem;
+    bottom: 2.95rem;
     padding: 0.3rem 0.45rem;
     gap: 0.25rem;
 }

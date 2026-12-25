@@ -39,24 +39,25 @@ select:focus-visible {
 
 /* Workspace Background (Graph Paper) */
 .preview-area {
-    background-color: var(--bg-primary);
+    background-color: var(--bg-canvas);
     background-image:
-        linear-gradient(rgb(var(--border-primary-rgb, 30 41 59) / 0.06) 1px, transparent 1px),
-        linear-gradient(90deg, rgb(var(--border-primary-rgb, 30 41 59) / 0.06) 1px, transparent 1px);
-    background-size: 20px 20px;
+        linear-gradient(var(--grid-color) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+    background-size: var(--grid-size) var(--grid-size);
     flex: 1;
     display: flex;
     flex-direction: column;
-    padding: 52px 28px 92px;
+    padding: 76px 28px 64px;
     overflow-y: auto;
     overflow-x: auto;
     gap: 52px;
     min-width: 0;
 }
 
+.quick-sidebar,
 .sidebar {
     width: 100%;
-    background: rgb(var(--surface-card-rgb) / 0.9);
+    background: var(--bg-secondary);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     border-bottom: 4px solid var(--border-primary);
@@ -65,8 +66,9 @@ select:focus-visible {
 }
 
 @media (min-width: 768px) {
+    .quick-sidebar,
     .sidebar {
-        width: 340px;
+        width: 320px;
         border-bottom: none;
         border-right: 4px solid var(--border-primary);
         height: 100vh;
@@ -77,82 +79,63 @@ select:focus-visible {
 }
 
 @media (min-width: 1440px) {
+    .quick-sidebar,
     .sidebar {
-        width: 380px;
+        width: 350px;
     }
+}
+
+/* Quick / Custom Mode Visibility (Card Maker pattern) */
+body #pg-quick-panel.quick-sidebar {
+    display: none;
+}
+
+body[data-mode="quick"] #pg-quick-panel.quick-sidebar {
+    display: flex !important;
+}
+
+body[data-mode="quick"] #pg-sidebar {
+    display: none !important;
+}
+
+body[data-mode="custom"] #pg-quick-panel.quick-sidebar {
+    display: none !important;
+}
+
+body[data-mode="custom"] #pg-sidebar {
+    display: flex !important;
 }
 
 /* Glass Panel */
 .glass-panel {
-    background: rgb(var(--surface-card-rgb) / 0.88);
+    background: var(--bg-secondary);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
 }
 
-/* Quick / Custom Mode Pill */
-#ws-qc-pill {
-    position: fixed;
+/* Quick / Custom Mode Pill (anchored to center workspace) */
+.main-workspace #ws-qc-pill {
+    position: absolute;
     top: 0.75rem;
     left: 50%;
     transform: translateX(-50%);
-    z-index: 65;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    padding: 0.25rem;
-    background: rgb(var(--surface-card-rgb) / 0.94);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    border: 2px solid var(--border-primary);
-    border-radius: 1rem;
-    box-shadow: 4px 4px 0 var(--shadow-color);
+    z-index: 40;
 }
 
-.ws-qc-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.375rem 0.9rem;
-    border-radius: 0.75rem;
-    font-family: "Fredoka", sans-serif;
-    font-weight: 700;
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--text-secondary);
-    background: transparent;
-    border: 2px solid transparent;
-    cursor: pointer;
-    transition: all 0.15s ease;
-    white-space: nowrap;
-}
-
-.ws-qc-btn:hover:not(.active) {
-    color: var(--text-primary);
-    background: rgb(var(--bg-tertiary-rgb) / 0.7);
-}
-
-.ws-qc-btn.active {
-    background: var(--color-blue);
-    color: var(--on-blue);
-    border-color: var(--border-primary);
-    box-shadow: 2px 2px 0 var(--shadow-color);
-}
-
-/* Chunky Controls (semantic 10-theme tokens) */
+/* Chunky Controls (semantic 10-theme tokens — Card Maker parity) */
 .btn-chunky {
-    border: 3px solid var(--border-primary);
+    border: 3px solid var(--border-ink);
     font-family: "Fredoka", sans-serif;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.03em;
-    transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.1s ease, color 0.1s ease;
+    transition: all 0.1s ease;
     box-shadow: var(--shadow-hard-md);
 }
 
 .btn-chunky:hover:not(:disabled) {
     transform: translateY(-2px);
-    box-shadow: var(--shadow-hard-lg);
+    box-shadow: var(--shadow-lg);
 }
 
 .btn-chunky:active:not(:disabled) {
@@ -161,9 +144,9 @@ select:focus-visible {
 }
 
 .btn-chunky.active {
-    background-color: var(--color-blue);
-    color: var(--on-blue);
-    transform: translate(2px, 2px);
+    background-color: var(--ink-primary);
+    color: var(--bg-canvas);
+    transform: translate(4px, 4px);
     box-shadow: none;
 }
 
@@ -627,8 +610,17 @@ select:focus-visible {
         display: block !important;
     }
 
-    .no-print {
+    .no-print,
+    body[data-mode="quick"] #pg-quick-panel,
+    body[data-mode="custom"] #pg-quick-panel {
         display: none !important;
+    }
+
+    .main-workspace {
+        display: block !important;
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
     }
 
     .preview-area {

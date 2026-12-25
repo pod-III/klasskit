@@ -38,14 +38,38 @@
 /* --- Game Console & Sidebar Offsets --- */
 .game-console {
   background: var(--bg-secondary);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 2px solid var(--border-secondary);
+  border: 3px solid var(--border-primary);
   border-radius: 1.5rem;
   box-shadow: var(--shadow-hard-md);
   display: flex;
   overflow: hidden;
-  transition: all 0.3s ease;
+  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+:where(.btn-chunky) {
+  transition: transform 0.14s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.14s ease, filter 0.14s ease;
+  transform: translateY(0);
+  position: relative;
+  border: 2px solid var(--border-primary);
+  box-shadow: var(--shadow-hard-sm);
+}
+
+.btn-chunky {
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.btn-chunky:hover:not(:disabled) {
+  transform: translate(-2px, -2px);
+  box-shadow: var(--shadow-hard-md);
+  filter: brightness(105%);
+}
+
+.btn-chunky:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: none !important;
 }
 
 @media (min-width: 768px) {
@@ -67,42 +91,121 @@
   }
 }
 
+/* --- Soft Brutalism Control Primitives --- */
+.ws-mini-label {
+  display: block;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  margin-bottom: 0.25rem;
+}
+
+.ws-seg-group {
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border-radius: 0.75rem;
+  background: var(--bg-tertiary);
+  border: 2px solid var(--border-ink);
+}
+
+.ws-qp-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0.45rem 0.4rem;
+  border-radius: 0.75rem;
+  border: 2px solid var(--border-ink);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 var(--shadow-color);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+}
+.ws-qp-action-btn:hover {
+  background: var(--bg-tertiary);
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--shadow-color);
+}
+.ws-qp-action-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+.ws-toggle-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 0.75rem;
+  border: 2px solid var(--border-ink);
+  background: var(--bg-tertiary);
+  color: var(--ink-primary);
+  font-size: 0.7rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.ws-toggle-chip:hover {
+  background: var(--bg-primary);
+}
+
 /* --- Studio Sub-Tabs & Option Pills --- */
 .ws-studio-tab {
-  color: var(--text-secondary);
+  color: var(--ink-muted);
   background: transparent;
   border: 2px solid transparent;
+  border-radius: 0.55rem;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  transition: all 0.15s ease;
 }
 
 .ws-studio-tab:hover:not(.is-active) {
-  color: var(--text-primary);
+  color: var(--ink-primary);
+  background: color-mix(in srgb, var(--bg-surface) 70%, transparent);
 }
 
 .ws-studio-tab.is-active {
   background: var(--color-blue);
   color: var(--on-blue);
-  border-color: var(--border-primary);
-  box-shadow: var(--shadow-sm);
+  border-color: var(--border-ink);
+  box-shadow: 2px 2px 0 var(--shadow-color);
 }
 
 .ws-opt-pill {
-  background: var(--surface-card);
-  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.34rem 0.4rem;
+  border-radius: 0.55rem;
+  border: 2px solid transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 0.69rem;
+  line-height: 1.1;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+  transition: all 0.15s ease;
 }
 
 .ws-opt-pill:hover:not(.is-active) {
-  color: var(--text-primary);
-  background: var(--bg-tertiary);
+  color: var(--ink-primary);
+  background: color-mix(in srgb, var(--bg-surface) 70%, transparent);
 }
 
 .ws-opt-pill.is-active {
-  background: var(--color-orange);
-  color: var(--on-orange);
-  box-shadow: var(--shadow-hard-xs);
+  background: var(--color-blue);
+  color: var(--on-blue);
+  border-color: var(--border-ink);
+  box-shadow: 2px 2px 0 var(--shadow-color);
 }
 
 /* --- Toggle Switch --- */

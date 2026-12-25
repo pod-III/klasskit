@@ -78,31 +78,27 @@
             body { padding-bottom: 0 !important; }
         }
 
-        /* --- GLASSMORPHIC SOFT-BRUTALISM COMPONENTS --- */
+        /* --- SOFT BRUTALISM COMPONENTS (NO GLASS BLUR) --- */
         .glass-panel {
             background: var(--bg-secondary);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
         }
 
         .game-console {
-            background: rgba(255, 255, 255, 0.72);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 2px solid var(--border-secondary);
+            background: var(--bg-secondary);
+            border: 3px solid var(--border-primary);
             border-radius: 1.5rem;
-            box-shadow: 6px 6px 0px var(--shadow-color);
+            box-shadow: var(--shadow-hard-md);
             display: flex;
             overflow: hidden;
-            transition: all 0.3s ease;
+            transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
         }
 
         :where(.btn-chunky) {
-            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transition: transform 0.14s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.14s ease, filter 0.14s ease;
             transform: translateY(0);
             position: relative;
-            border: 1px solid var(--border-secondary);
-            box-shadow: 4px 4px 0 var(--shadow-color);
+            border: 2px solid var(--border-primary);
+            box-shadow: var(--shadow-hard-sm);
         }
 
         .btn-chunky {
@@ -114,13 +110,13 @@
 
         .btn-chunky:hover:not(:disabled) {
             transform: translate(-2px, -2px);
-            box-shadow: 6px 6px 0 var(--shadow-color);
+            box-shadow: var(--shadow-hard-md);
             filter: brightness(105%);
         }
 
         .btn-chunky:active:not(:disabled) {
             transform: translate(2px, 2px);
-            box-shadow: 2px 2px 0 var(--shadow-color) !important;
+            box-shadow: none !important;
         }
 
         .btn-chunky:disabled {
@@ -128,7 +124,104 @@
             cursor: not-allowed;
         }
 
-        /* --- SEGMENTED TOGGLE CARDS --- */
+        /* --- CROSSWORD-STYLE CONTROL PRIMITIVES --- */
+        .wsn-mini-label {
+            display: block;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--ink-muted);
+            margin-bottom: 0.25rem;
+        }
+
+        .wsn-seg-group {
+            gap: 0.2rem;
+            padding: 0.2rem;
+            border-radius: 0.75rem;
+            background: var(--bg-tertiary);
+            border: 2px solid var(--border-ink);
+        }
+
+        .wsn-qp-action-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.3rem;
+            padding: 0.45rem 0.4rem;
+            border-radius: 0.75rem;
+            border: 2px solid var(--border-ink);
+            background: var(--bg-surface);
+            color: var(--ink-primary);
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.68rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 2px 2px 0 var(--shadow-color);
+            transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+        }
+        .wsn-qp-action-btn:hover {
+            background: var(--bg-tertiary);
+            transform: translate(-1px, -1px);
+            box-shadow: 3px 3px 0 var(--shadow-color);
+        }
+        .wsn-qp-action-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: none;
+        }
+
+        .wsn-toggle-chip {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.45rem 0.6rem;
+            border-radius: 0.75rem;
+            border: 2px solid var(--border-ink);
+            background: var(--bg-tertiary);
+            color: var(--ink-primary);
+            font-size: 0.7rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+        }
+        .wsn-toggle-chip:hover {
+            background: var(--bg-primary);
+        }
+
+        .wsn-pill-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.25rem;
+            padding: 0.34rem 0.35rem;
+            border-radius: 0.55rem;
+            border: 2px solid transparent;
+            background: transparent;
+            color: var(--ink-muted);
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            font-size: 0.68rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            line-height: 1.1;
+        }
+        .wsn-pill-btn:hover:not(.active) {
+            color: var(--ink-primary);
+            background: color-mix(in srgb, var(--bg-surface) 70%, transparent);
+        }
+        .wsn-pill-btn.active {
+            background: var(--color-blue);
+            color: var(--on-blue);
+            border-color: var(--border-ink);
+            box-shadow: 2px 2px 0 var(--shadow-color);
+        }
+
+        details[open] .wsn-presets-chevron {
+            transform: rotate(180deg);
+        }
+
+        /* --- SEGMENTED RADIO PILLS (INSIDE .wsn-seg-group) --- */
         .seg { position: relative; display: block; }
         .seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 
@@ -136,35 +229,32 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 0.3rem;
-            padding: 0.48rem 0.35rem;
-            font-family: 'Nunito', sans-serif;
-            font-size: 10px;
-            font-weight: 800;
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
+            gap: 0.25rem;
+            padding: 0.38rem 0.3rem;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
             user-select: none;
-            color: var(--text-secondary);
-            background: var(--bg-secondary);
-            border: 1px solid var(--border-secondary);
-            border-radius: 0.75rem;
-            box-shadow: 2px 2px 0 var(--shadow-color);
+            color: var(--ink-muted);
+            background: transparent;
+            border: 2px solid transparent;
+            border-radius: 0.55rem;
             transition: all 0.15s ease;
         }
 
-        .seg span.seg-col { flex-direction: column; gap: 0.25rem; padding: 0.55rem 0.25rem; }
+        .seg span.seg-col { flex-direction: column; gap: 0.2rem; padding: 0.45rem 0.2rem; }
 
         .seg:hover input:not(:checked) + span {
-            transform: translateY(-1px);
-            color: var(--ink);
+            color: var(--ink-primary);
+            background: color-mix(in srgb, var(--bg-surface) 70%, transparent);
         }
 
         .seg input:checked + span {
-            background: var(--accent-blue);
+            background: var(--color-blue);
             color: var(--on-blue);
-            border-color: var(--accent-blue);
-            box-shadow: 1px 1px 0 var(--shadow-color);
-            transform: translateY(1px);
+            border-color: var(--border-ink);
+            box-shadow: 2px 2px 0 var(--shadow-color);
         }
 
         .seg input:focus-visible + span {
@@ -226,18 +316,22 @@
             align-items: center;
             justify-content: center;
             gap: 0.4rem;
-            padding: 0.45rem 0.75rem;
-            border-radius: 0.75rem;
-            border: 2px solid var(--border-secondary);
-            background: var(--bg-glass);
+            padding: 0.42rem 0.65rem;
+            border-radius: 0.55rem;
+            border: 2px solid transparent;
+            background: transparent;
             color: var(--ink-muted);
             font-family: 'Fredoka', sans-serif;
             font-weight: 700;
             font-size: 0.72rem;
             text-transform: uppercase;
-            letter-spacing: 0.05em;
+            letter-spacing: 0.04em;
             cursor: pointer;
             transition: all 0.15s ease;
+        }
+        .wsn-tab:hover:not(.active) {
+            color: var(--ink-primary);
+            background: color-mix(in srgb, var(--bg-surface) 70%, transparent);
         }
         .wsn-tab.active {
             background: var(--color-blue);
@@ -1050,158 +1144,238 @@
             <div class="kk-qp-wrap">
                 <div class="kk-qp-head">
                     <div class="kk-qp-head-row">
-                        <h2 class="kk-qp-title">Word Snake</h2>
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-8 h-8 rounded-xl bg-blue text-on-blue border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0">
+                                <i data-lucide="waypoints" class="w-4 h-4"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <h2 class="kk-qp-title leading-none truncate">Snake Puzzle</h2>
+                                <span class="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-ink text-card text-[9px] font-heading font-bold uppercase tracking-widest">Quick Setup</span>
+                            </div>
+                        </div>
                         <button type="button" id="ws-quick-collapse-btn" class="kk-qp-collapse-btn" title="Hide Quick Dock">
                             <i data-lucide="panel-left-close" class="w-4 h-4"></i>
                         </button>
                     </div>
-                    <p class="kk-qp-hint">Type or paste vocabulary words, then build!</p>
                 </div>
+
+                <!-- Action Strip -->
+                <div class="grid grid-cols-3 gap-1.5 shrink-0">
+                    <button type="button" id="ws-quick-new-btn" class="wsn-qp-action-btn" title="Start a new blank set">
+                        <i data-lucide="file-plus-2" class="w-3.5 h-3.5 text-green-ink"></i><span>New Set</span>
+                    </button>
+                    <button type="button" id="ws-quick-example-btn" class="wsn-qp-action-btn" title="Load an example set">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-ink"></i><span>Example</span>
+                    </button>
+                    <button type="button" id="ws-quick-library-btn" class="wsn-qp-action-btn" title="Open Saved Sets Library">
+                        <i data-lucide="folder-heart" class="w-3.5 h-3.5 text-blue-ink"></i><span>Library</span>
+                    </button>
+                </div>
+
                 <div class="kk-qp-card">
                     <div class="kk-qp-bar">
-                        <div class="kk-qp-actions">
-                            <button type="button" id="ws-quick-new-btn" class="kk-qp-action-btn" title="Start a new blank set">
-                                <i data-lucide="plus" class="w-3.5 h-3.5 text-green-ink"></i><span>New Set</span>
-                            </button>
-                            <button type="button" id="ws-quick-library-btn" class="kk-qp-action-btn" title="Open Saved Sets Library">
-                                <i data-lucide="folder-open" class="w-3.5 h-3.5 text-blue-ink"></i><span>Sets Library</span>
-                            </button>
-                            <button type="button" id="ws-quick-example-btn" class="kk-qp-action-btn" title="Load an example set">
-                                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-ink"></i><span>Example</span>
-                            </button>
-                        </div>
+                        <label for="ws-quick-input" class="wsn-mini-label mb-0">Vocabulary Words</label>
+                        <span id="ws-quick-count" class="kk-qp-count">0 items</span>
                     </div>
                     <div id="ws-quick-body">
-                        <div class="kk-qp-field kk-qp-field-grow">
-                            <label for="ws-quick-input" class="kk-qp-label">Vocabulary Words <span id="ws-quick-count" class="kk-qp-count">0 items</span></label>
-                            <textarea id="ws-quick-input" spellcheck="false" rows="8" class="kk-qp-input custom-scrollbar mt-1" placeholder="APPLE, BANANA, CHERRY, GRAPE, MELON, ORANGE"></textarea>
-                        </div>
+                        <textarea id="ws-quick-input" spellcheck="false" rows="6" class="kk-qp-input custom-scrollbar mt-1.5" placeholder="APPLE, BANANA, CHERRY, GRAPE, MELON, ORANGE"></textarea>
                     </div>
                 </div>
-                <button type="button" id="ws-quick-build-btn" class="btn-chunky kk-qp-cta" title="Build (Ctrl+Enter)">
-                    <i data-lucide="sparkles" class="w-5 h-5"></i> <span>Build Puzzle</span>
-                </button>
+
+                <!-- Quick Sheet Controls Card -->
+                <div class="bg-card border-2 border-line rounded-2xl p-3 space-y-2.5 shadow-hard-sm shrink-0">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <span class="wsn-mini-label">Page</span>
+                            <div class="wsn-seg-group grid grid-cols-2" role="group" aria-label="Page orientation">
+                                <button type="button" data-wsn-qorient="portrait" class="wsn-pill-btn active" aria-pressed="true" title="Portrait A4">
+                                    <i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i><span>Port</span>
+                                </button>
+                                <button type="button" data-wsn-qorient="landscape" class="wsn-pill-btn" aria-pressed="false" title="Landscape A4">
+                                    <i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i><span>Land</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div>
+                            <span class="wsn-mini-label">Case</span>
+                            <div class="wsn-seg-group grid grid-cols-2" role="group" aria-label="Letter case">
+                                <button type="button" data-wsn-qcase="upper" class="wsn-pill-btn active" aria-pressed="true">ABC</button>
+                                <button type="button" data-wsn-qcase="lower" class="wsn-pill-btn" aria-pressed="false">abc</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <span class="wsn-mini-label">Snake Shape</span>
+                        <div class="wsn-seg-group grid grid-cols-3" role="group" aria-label="Snake shape">
+                            <button type="button" data-wsn-qshape="circle" class="wsn-pill-btn active" aria-pressed="true">Circle</button>
+                            <button type="button" data-wsn-qshape="square" class="wsn-pill-btn" aria-pressed="false">Square</button>
+                            <button type="button" data-wsn-qshape="long" class="wsn-pill-btn" aria-pressed="false">Serpentine</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <label class="wsn-toggle-chip">
+                            <input type="checkbox" id="q-shuffle-words" checked class="w-3.5 h-3.5 accent-blue cursor-pointer shrink-0">
+                            <span>Shuffle</span>
+                        </label>
+                        <label class="wsn-toggle-chip">
+                            <input type="checkbox" id="q-no-gaps" class="w-3.5 h-3.5 accent-green cursor-pointer shrink-0">
+                            <span>No Gaps</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-[1fr_auto] gap-2 shrink-0">
+                    <button type="button" id="ws-quick-build-btn" class="btn-chunky kk-qp-cta" title="Build (Ctrl+Enter)">
+                        <i data-lucide="waypoints" class="w-4 h-4"></i> <span>Build Snake</span>
+                    </button>
+                    <button type="button" id="ws-quick-print-btn" class="btn-chunky bg-card text-ink px-3 py-2.5 rounded-xl text-xs flex items-center justify-center gap-1" title="Print worksheet">
+                        <i data-lucide="printer" class="w-4 h-4 text-blue-ink"></i>
+                    </button>
+                </div>
             </div>
         </aside>
 
         <!-- SIDEBAR: SETUP (Left) -->
         <aside id="sidebar"
-            class="w-full md:w-[380px] lg:w-[400px] glass-panel border-b-[1px] md:border-b-0 md:border-r-[1px] border-line flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[50%] md:h-full relative shrink-0">
+            class="w-full md:w-[380px] lg:w-[400px] bg-card border-b-3 md:border-b-0 md:border-r-3 border-line flex flex-col z-50 transition-all duration-300 h-[50%] md:h-full relative shrink-0">
 
             <!-- Header -->
-            <div class="p-4 border-b-[1px] border-line bg-surface-muted/50 flex justify-between items-center transition-colors">
-                <div>
-                    <h1 class="text-2xl font-heading text-ink tracking-wide leading-none transition-colors">
-                        Word Snake
-                    </h1>
-                    <p class="text-[10px] text-ink-muted font-bold uppercase tracking-widest mt-1">KlassKit</p>
+            <div class="px-4 py-3 border-b-2 border-line bg-surface-muted flex justify-between items-center gap-2 shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-9 h-9 rounded-xl bg-blue text-on-blue border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0">
+                        <i data-lucide="waypoints" class="w-5 h-5"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <h1 class="text-xl font-heading font-bold text-ink tracking-wide leading-none truncate">
+                            Snake Puzzle
+                        </h1>
+                        <p class="text-[10px] text-ink-muted font-extrabold uppercase tracking-widest mt-1">Custom Studio</p>
+                    </div>
                 </div>
                 <button id="mobile-close-panel" type="button" onclick="toggleControlPanel(true)" aria-label="Hide setup panel"
-                    class="md:hidden p-2 bg-pink/20 text-pink border-2 border-ink  rounded-lg shadow-hard-sm active:translate-y-1 active:shadow-none transition-all">
-                    <i data-lucide="x" class="w-5 h-5"></i>
+                    class="md:hidden p-2 bg-pink/20 text-pink-ink border-2 border-line rounded-xl shadow-hard-sm active:translate-y-1 active:shadow-none transition-all">
+                    <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
 
             <!-- Library + Primary Action Row -->
-            <div class="px-4 pt-3 pb-2 space-y-2.5 shrink-0">
+            <div class="px-4 pt-3 pb-2 space-y-2 bg-card shrink-0">
                 <div id="sets-library-slot" class="shrink-0"></div>
                 <div class="grid grid-cols-2 gap-2">
                     <button id="btn-open-player" type="button" title="Open Broadcast"
-                        class="btn-chunky bg-blue text-on-blue py-2 rounded-xl text-xs font-black tracking-wide flex items-center justify-center gap-1.5 hover:brightness-105">
+                        class="btn-chunky bg-blue text-on-blue py-2 rounded-xl text-xs font-heading font-bold tracking-wide flex items-center justify-center gap-1.5">
                         <i data-lucide="cast" class="w-4 h-4"></i> BROADCAST
                     </button>
                     <button id="generate-btn" type="button"
-                        class="btn-chunky bg-green text-ink py-2 rounded-xl text-xs font-black tracking-wide flex items-center justify-center gap-1.5 hover:brightness-105">
+                        class="btn-chunky bg-green text-on-green py-2 rounded-xl text-xs font-heading font-bold tracking-wide flex items-center justify-center gap-1.5">
                         <i data-lucide="waypoints" class="w-4 h-4"></i> BUILD SNAKE
                     </button>
                 </div>
             </div>
 
             <!-- 2-Tab Studio Switcher -->
-            <div class="px-4 pb-2 border-b-[1px] border-line grid grid-cols-2 gap-1.5 shrink-0" role="tablist" aria-label="Word Snake Studio Sections">
-                <button type="button" data-wsn-tab="words" role="tab" aria-selected="true" class="wsn-tab active">
-                    <i data-lucide="list-checks" class="w-3.5 h-3.5"></i>
-                    <span>Words &amp; Presets</span>
-                </button>
-                <button type="button" data-wsn-tab="sheet" role="tab" aria-selected="false" class="wsn-tab">
-                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
-                    <span>Snake &amp; Sheet</span>
-                </button>
+            <div class="px-4 pb-3 border-b-2 border-line bg-card shrink-0">
+                <div class="wsn-seg-group grid grid-cols-2" role="tablist" aria-label="Snake Puzzle Studio Sections">
+                    <button type="button" data-wsn-tab="words" role="tab" aria-selected="true" class="wsn-tab active">
+                        <i data-lucide="list-checks" class="w-3.5 h-3.5"></i>
+                        <span>Words &amp; Sets</span>
+                    </button>
+                    <button type="button" data-wsn-tab="sheet" role="tab" aria-selected="false" class="wsn-tab">
+                        <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                        <span>Snake &amp; Sheet</span>
+                    </button>
+                </div>
             </div>
 
             <!-- Scrollable Content -->
-            <div class="flex-1 p-4 overflow-y-auto custom-scrollbar space-y-4 bg-transparent">
+            <div class="flex-1 p-3.5 overflow-y-auto custom-scrollbar space-y-3.5 bg-canvas/40">
 
-                <!-- TAB 1: WORDS & PRESETS -->
-                <section id="wsn-panel-words" class="space-y-4">
-                    <!-- Vocabulary Input -->
-                    <div class="space-y-2 flex flex-col">
-                        <div class="flex flex-wrap items-center justify-between gap-1.5">
-                            <div class="flex items-center gap-2">
-                                <label for="word-input" class="text-xs font-bold text-ink-muted uppercase tracking-widest">Vocabulary</label>
-                                <span id="capacity" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-card/80 border border-line" aria-live="polite"></span>
-                            </div>
-                            <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
-                                <button type="button" id="tidy-btn" title="Uppercase, strip non-letters, and remove duplicates"
-                                    class="text-[10px] bg-card hover:bg-surface-muted text-ink-muted px-2 py-0.5 rounded border border-line font-bold transition-colors flex items-center gap-1">
-                                    <i data-lucide="sparkles" class="w-3 h-3"></i> Tidy
-                                </button>
-                                <button type="button" id="dedupe-btn" title="Remove duplicate words"
-                                    class="text-[10px] bg-card hover:bg-surface-muted text-ink-muted px-2 py-0.5 rounded border border-line font-bold transition-colors">
-                                    No Repeats
-                                </button>
-                                <button type="button" id="clear-words-btn"
-                                    class="text-[10px] bg-card hover:bg-pink/10 text-pink px-2 py-0.5 rounded border border-line font-bold transition-colors">
-                                    Clear
-                                </button>
-                                <button type="button" id="bulk-import-btn"
-                                    class="btn-chunky bg-orange text-ink px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1"
-                                    title="Copy AI template or paste word lists">
-                                    <i data-lucide="file-up" class="w-3.5 h-3.5"></i> PASTE LIST
-                                </button>
-                            </div>
-                        </div>
-                        <textarea id="word-input" spellcheck="false"
-                            class="w-full h-36 p-3.5 bg-card/60 text-ink font-mono text-sm border-[1px] border-line rounded-xl focus:border-blue focus:ring-1 focus:ring-blue outline-none resize-none shadow-inner transition-colors"
-                            placeholder="APPLE, BANANA, CHERRY, DRAGONFRUIT">APPLE, BANANA, CHERRY, DRAGONFRUIT, MANGO, ORANGE, GRAPES</textarea>
-
-                        <!-- Optional Clue Images Panel -->
-                        <div class="border border-line rounded-xl bg-card/50 overflow-hidden">
-                            <button type="button" id="toggle-wsn-images-btn"
-                                class="w-full px-3 py-2 flex items-center justify-between text-xs font-bold text-ink-muted hover:bg-surface-muted/70 transition-colors">
-                                <span class="flex items-center gap-1.5">
-                                    <i data-lucide="image" class="w-3.5 h-3.5 text-blue"></i>
-                                    <span>Clue Images</span>
-                                    <span id="wsn-images-count" class="px-1.5 py-0.5 rounded-full bg-blue/15 text-blue text-[10px] font-extrabold">0</span>
+                <!-- TAB 1: WORDS & SETS -->
+                <section id="wsn-panel-words" class="space-y-3.5">
+                    <!-- Vocabulary Input Card -->
+                    <div class="bg-card border-2 border-line rounded-2xl overflow-hidden shadow-hard-sm">
+                        <div class="px-3 py-2 bg-surface-muted border-b-2 border-line flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="w-6 h-6 rounded-lg bg-blue text-on-blue border-2 border-line flex items-center justify-center shrink-0">
+                                    <i data-lucide="list" class="w-3.5 h-3.5"></i>
                                 </span>
-                                <i data-lucide="chevron-down" id="wsn-images-chevron" class="w-3.5 h-3.5 transition-transform"></i>
-                            </button>
-                            <div id="wsn-images-panel" class="hidden border-t border-line-muted/60 p-2 space-y-1.5 max-h-44 overflow-y-auto">
-                                <div id="wsn-images-list" class="space-y-1.5"></div>
+                                <label for="word-input" class="text-[11px] font-heading font-bold text-ink uppercase tracking-wider truncate">Vocabulary</label>
                             </div>
+                            <span id="capacity" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue/10 text-blue-ink border border-blue/25 shrink-0" aria-live="polite"></span>
+                        </div>
+                        <div class="p-3 space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-1.5">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <button type="button" id="tidy-btn" title="Uppercase, strip non-letters, and remove duplicates"
+                                        class="px-2 py-1 bg-card border-2 border-line rounded-lg text-[10px] font-heading font-bold uppercase text-ink shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1">
+                                        <i data-lucide="sparkles" class="w-3 h-3 text-blue-ink"></i> Tidy
+                                    </button>
+                                    <button type="button" id="dedupe-btn" title="Remove duplicate words"
+                                        class="px-2 py-1 bg-card border-2 border-line rounded-lg text-[10px] font-heading font-bold uppercase text-ink shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">
+                                        No Repeats
+                                    </button>
+                                    <button type="button" id="clear-words-btn"
+                                        class="px-2 py-1 bg-card border-2 border-line rounded-lg text-[10px] font-heading font-bold uppercase text-pink-ink shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">
+                                        Clear
+                                    </button>
+                                </div>
+                                <button type="button" id="bulk-import-btn"
+                                    class="px-2.5 py-1 bg-orange text-on-orange border-2 border-line rounded-lg text-[10px] font-heading font-bold uppercase tracking-wider shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1"
+                                    title="Copy AI template or paste word lists">
+                                    <i data-lucide="file-up" class="w-3 h-3"></i> Paste List
+                                </button>
+                            </div>
+                            <textarea id="word-input" spellcheck="false"
+                                class="w-full h-36 p-3 bg-canvas text-ink font-mono text-sm border-2 border-line-muted rounded-xl focus:border-blue focus:ring-0 outline-none resize-none transition-colors"
+                                placeholder="APPLE, BANANA, CHERRY, DRAGONFRUIT">APPLE, BANANA, CHERRY, DRAGONFRUIT, MANGO, ORANGE, GRAPES</textarea>
+                        </div>
+                    </div>
+
+                    <!-- Optional Clue Images Card -->
+                    <div class="border-2 border-line rounded-2xl bg-card overflow-hidden shadow-hard-sm">
+                        <button type="button" id="toggle-wsn-images-btn"
+                            class="w-full px-3 py-2.5 bg-surface-muted flex items-center justify-between text-xs font-heading font-bold text-ink uppercase tracking-wider hover:brightness-95 transition-all">
+                            <span class="flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-lg bg-pink/20 text-pink-ink border border-pink/30 flex items-center justify-center">
+                                    <i data-lucide="image" class="w-3.5 h-3.5"></i>
+                                </span>
+                                <span>Clue Images</span>
+                                <span id="wsn-images-count" class="font-mono px-1.5 py-0.5 rounded-md bg-blue/10 text-blue-ink border border-blue/25 text-[10px] font-bold">0</span>
+                            </span>
+                            <i data-lucide="chevron-down" id="wsn-images-chevron" class="w-4 h-4 text-ink-muted transition-transform"></i>
+                        </button>
+                        <div id="wsn-images-panel" class="hidden border-t-2 border-line p-2.5 space-y-1.5 max-h-44 overflow-y-auto custom-scrollbar">
+                            <div id="wsn-images-list" class="space-y-1.5"></div>
                         </div>
                     </div>
 
                     <!-- Inline message -->
                     <p id="status" role="status" aria-live="polite"
-                        class="hidden px-3 py-2 rounded-xl text-xs font-bold bg-pink/15 text-pink border border-pink/40"></p>
+                        class="hidden px-3 py-2 rounded-xl text-xs font-extrabold bg-pink/20 text-ink border-2 border-pink shadow-hard-sm"></p>
 
-                    <!-- Starter Presets (Quick + CEFR) -->
-                    <details class="pt-3 border-t-2 border-dashed border-line" open>
-                        <summary class="cursor-pointer list-none flex items-center justify-between text-xs font-bold text-ink-muted uppercase tracking-widest select-none">
-                            <span>Starter Presets</span>
-                            <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                    <!-- Ready-Made Sets (Quick + CEFR) -->
+                    <details class="border-2 border-line rounded-2xl bg-card overflow-hidden shadow-hard-sm" open>
+                        <summary class="cursor-pointer list-none px-3 py-2.5 bg-surface-muted flex items-center justify-between text-xs font-heading font-bold text-ink uppercase tracking-wider select-none">
+                            <span class="flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-lg bg-orange/20 text-orange-ink border border-orange/30 flex items-center justify-center">
+                                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                </span>
+                                <span>Ready-Made Sets</span>
+                            </span>
+                            <i data-lucide="chevron-down" class="wsn-presets-chevron w-4 h-4 text-ink-muted transition-transform"></i>
                         </summary>
-                        <div class="mt-2.5 space-y-2.5">
-                            <div class="flex gap-1.5 flex-wrap">
+                        <div class="p-3 border-t-2 border-line space-y-2.5">
+                            <div class="grid grid-cols-2 gap-1.5">
                                 <button type="button" data-preset="fruits" data-title="Fruit Market"
-                                    class="preset-btn px-2.5 py-1 bg-card/80 border border-line rounded-full text-[11px] font-bold text-ink shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Fruits</button>
+                                    class="preset-btn px-2.5 py-2 bg-canvas border-2 border-line rounded-xl text-[11px] font-heading font-bold text-ink shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">Fruits</button>
                                 <button type="button" data-preset="animals" data-title="Wild Animals"
-                                    class="preset-btn px-2.5 py-1 bg-card/80 border border-line rounded-full text-[11px] font-bold text-ink shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Animals</button>
+                                    class="preset-btn px-2.5 py-2 bg-canvas border-2 border-line rounded-xl text-[11px] font-heading font-bold text-ink shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">Animals</button>
                                 <button type="button" data-preset="verbs" data-title="Action Verbs"
-                                    class="preset-btn px-2.5 py-1 bg-card/80 border border-line rounded-full text-[11px] font-bold text-ink shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Verbs</button>
+                                    class="preset-btn px-2.5 py-2 bg-canvas border-2 border-line rounded-xl text-[11px] font-heading font-bold text-ink shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">Verbs</button>
                                 <button type="button" data-preset="jobs" data-title="Jobs Around Town"
-                                    class="preset-btn px-2.5 py-1 bg-card/80 border border-line rounded-full text-[11px] font-bold text-ink shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Jobs</button>
+                                    class="preset-btn px-2.5 py-2 bg-canvas border-2 border-line rounded-xl text-[11px] font-heading font-bold text-ink shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">Jobs</button>
                             </div>
                             <div id="wsn-presets-slot"></div>
                         </div>
@@ -1209,92 +1383,117 @@
                 </section>
 
                 <!-- TAB 2: SNAKE & SHEET -->
-                <section id="wsn-panel-sheet" class="hidden space-y-4">
-                    <!-- Snake Length Control -->
-                    <div class="space-y-2">
-                        <div class="flex justify-between items-end">
-                            <label for="size-slider" class="text-xs font-bold text-ink-muted uppercase tracking-widest">Snake Length</label>
-                            <output id="size-display" for="size-slider" class="font-heading text-lg text-blue">3.5 coils</output>
-                        </div>
-                        <input type="range" id="size-slider" min="1.5" max="6" step="0.5" value="3.5"
-                            class="w-full h-2.5 bg-surface-muted rounded-full appearance-none cursor-pointer accent-blue border border-line">
-                        <div class="flex justify-between text-[10px] font-bold text-ink-muted">
-                            <span>SHORT (1.5)</span>
-                            <span>LONG (6)</span>
-                        </div>
-                    </div>
-
-                    <!-- Shape & Mechanics -->
-                    <div class="space-y-2.5 pt-3 border-t-2 border-dashed border-line">
-                        <label class="text-xs font-bold text-ink-muted uppercase tracking-widest block">Snake Shape</label>
-                        <div class="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
-                            <label class="seg" title="A round spiral">
-                                <input type="radio" name="shape" value="circle" checked>
-                                <span class="seg-col"><i data-lucide="circle" class="w-4 h-4"></i>Circle</span>
-                            </label>
-                            <label class="seg" title="A square spiral">
-                                <input type="radio" name="shape" value="square">
-                                <span class="seg-col"><i data-lucide="square" class="w-4 h-4"></i>Square</span>
-                            </label>
-                            <label class="seg" title="A wide rectangular spiral">
-                                <input type="radio" name="shape" value="rectangle">
-                                <span class="seg-col"><i data-lucide="rectangle-horizontal" class="w-4 h-4"></i>Rect</span>
-                            </label>
-                            <label class="seg" title="A long snake winding to and fro">
-                                <input type="radio" name="shape" value="long">
-                                <span class="seg-col"><i data-lucide="route" class="w-4 h-4"></i>Serpentine</span>
-                            </label>
-                            <label class="seg col-span-2 sm:col-span-1" title="A new random shape every time you click Build">
-                                <input type="radio" name="shape" value="random">
-                                <span class="seg-col"><i data-lucide="shuffle" class="w-4 h-4"></i>Random</span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <!-- Filler & Options -->
-                    <div class="space-y-2.5 pt-3 border-t-2 border-dashed border-line">
-                        <label class="text-xs font-bold text-ink-muted uppercase tracking-widest block">Difficulty &amp; Clues</label>
-                        <div class="grid grid-cols-3 gap-1.5">
-                            <label class="seg" title="Random A-Z filler letters between words">
-                                <input type="radio" name="filler-mode" value="random" checked>
-                                <span>A–Z Random</span>
-                            </label>
-                            <label class="seg" title="Uses only letters from your word list so decoys blend in!">
-                                <input type="radio" name="filler-mode" value="blend">
-                                <span>Blend</span>
-                            </label>
-                            <label class="seg" title="No filler letters—words connect directly head-to-tail!">
-                                <input type="radio" name="filler-mode" value="continuous">
-                                <span>No Gaps</span>
-                            </label>
-                        </div>
-                        <div class="grid grid-cols-2 gap-2">
-                            <div class="grid grid-cols-2 gap-1.5">
-                                <label class="seg"><input type="radio" name="letter-case" value="upper" checked><span>ABC</span></label>
-                                <label class="seg"><input type="radio" name="letter-case" value="lower"><span>abc</span></label>
+                <section id="wsn-panel-sheet" class="hidden space-y-3.5">
+                    <!-- Snake Length & Shape Card -->
+                    <div class="bg-card border-2 border-line rounded-2xl overflow-hidden shadow-hard-sm">
+                        <div class="px-3 py-2 bg-surface-muted border-b-2 border-line flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-lg bg-orange text-on-orange border-2 border-line flex items-center justify-center shrink-0">
+                                    <i data-lucide="waypoints" class="w-3.5 h-3.5"></i>
+                                </span>
+                                <span class="text-[11px] font-heading font-bold text-ink uppercase tracking-wider">Snake Shape &amp; Length</span>
                             </div>
-                            <select id="bank-mode" aria-label="Word bank mode"
-                                class="w-full px-2 py-1.5 bg-surface-muted border border-line rounded-xl text-ink font-bold text-[11px] focus:outline-none focus:border-blue cursor-pointer">
-                                <option value="full">Full Word List</option>
-                                <option value="hints">First-Letter Hints</option>
-                                <option value="pictures">Picture Clues Only</option>
-                                <option value="count">Count Only (Hard)</option>
-                            </select>
+                            <output id="size-display" for="size-slider" class="font-mono text-[11px] font-bold text-blue-ink bg-blue/10 border border-blue/25 px-1.5 py-0.5 rounded-md">3.5 coils</output>
                         </div>
-                        <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-ink-muted">
-                            <input type="checkbox" id="shuffle-words" checked class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
-                            <span>Shuffle word order inside snake</span>
-                        </label>
+                        <div class="p-3 space-y-3">
+                            <div class="space-y-1">
+                                <input type="range" id="size-slider" min="1.5" max="6" step="0.5" value="3.5"
+                                    class="w-full accent-blue cursor-pointer">
+                                <div class="flex justify-between text-[10px] font-bold text-ink-muted">
+                                    <span>SHORT (1.5)</span>
+                                    <span>LONG (6)</span>
+                                </div>
+                            </div>
+                            <div class="wsn-seg-group grid grid-cols-5">
+                                <label class="seg" title="A round spiral">
+                                    <input type="radio" name="shape" value="circle" checked>
+                                    <span class="seg-col"><i data-lucide="circle" class="w-3.5 h-3.5"></i>Circle</span>
+                                </label>
+                                <label class="seg" title="A square spiral">
+                                    <input type="radio" name="shape" value="square">
+                                    <span class="seg-col"><i data-lucide="square" class="w-3.5 h-3.5"></i>Square</span>
+                                </label>
+                                <label class="seg" title="A wide rectangular spiral">
+                                    <input type="radio" name="shape" value="rectangle">
+                                    <span class="seg-col"><i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i>Rect</span>
+                                </label>
+                                <label class="seg" title="A long snake winding to and fro">
+                                    <input type="radio" name="shape" value="long">
+                                    <span class="seg-col"><i data-lucide="route" class="w-3.5 h-3.5"></i>Snake</span>
+                                </label>
+                                <label class="seg" title="A new random shape every time you click Build">
+                                    <input type="radio" name="shape" value="random">
+                                    <span class="seg-col"><i data-lucide="shuffle" class="w-3.5 h-3.5"></i>Rand</span>
+                                </label>
+                            </div>
+                        </div>
                     </div>
 
-                    <!-- Handout Header -->
-                    <div class="space-y-2 pt-3 border-t-2 border-dashed border-line">
-                        <label for="custom-title" class="text-xs font-bold text-ink-muted uppercase tracking-widest block">Handout Header</label>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <input id="custom-title" type="text" value="Word Snake" placeholder="Worksheet Title"
-                                class="w-full px-3 py-2 bg-card/60 border border-line rounded-lg text-ink font-bold text-xs focus:outline-none focus:border-blue" />
+                    <!-- Difficulty & Clues Card -->
+                    <div class="bg-card border-2 border-line rounded-2xl overflow-hidden shadow-hard-sm">
+                        <div class="px-3 py-2 bg-surface-muted border-b-2 border-line flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-green text-on-green border-2 border-line flex items-center justify-center shrink-0">
+                                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                            </span>
+                            <span class="text-[11px] font-heading font-bold text-ink uppercase tracking-wider">Difficulty &amp; Clues</span>
+                        </div>
+                        <div class="p-3 space-y-3">
+                            <div>
+                                <span class="wsn-mini-label">Filler Letters</span>
+                                <div class="wsn-seg-group grid grid-cols-3">
+                                    <label class="seg" title="Random A-Z filler letters between words">
+                                        <input type="radio" name="filler-mode" value="random" checked>
+                                        <span>A–Z</span>
+                                    </label>
+                                    <label class="seg" title="Uses only letters from your word list so decoys blend in!">
+                                        <input type="radio" name="filler-mode" value="blend">
+                                        <span>Blend</span>
+                                    </label>
+                                    <label class="seg" title="No filler letters—words connect directly head-to-tail!">
+                                        <input type="radio" name="filler-mode" value="continuous">
+                                        <span>No Gaps</span>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 items-end">
+                                <div>
+                                    <span class="wsn-mini-label">Case</span>
+                                    <div class="wsn-seg-group grid grid-cols-2">
+                                        <label class="seg"><input type="radio" name="letter-case" value="upper" checked><span>ABC</span></label>
+                                        <label class="seg"><input type="radio" name="letter-case" value="lower"><span>abc</span></label>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label for="bank-mode" class="wsn-mini-label">Word Bank</label>
+                                    <select id="bank-mode" aria-label="Word bank mode"
+                                        class="w-full p-2 bg-canvas border-2 border-line rounded-xl text-ink font-bold text-[11px] focus:outline-none focus:border-blue cursor-pointer">
+                                        <option value="full">Full Word List</option>
+                                        <option value="hints">First-Letter Hints</option>
+                                        <option value="pictures">Picture Clues Only</option>
+                                        <option value="count">Count Only (Hard)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <label class="wsn-toggle-chip py-2.5 px-3">
+                                <input type="checkbox" id="shuffle-words" checked class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
+                                <span>Shuffle word order inside snake</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Worksheet Header Card -->
+                    <div class="bg-card border-2 border-line rounded-2xl overflow-hidden shadow-hard-sm">
+                        <div class="px-3 py-2 bg-surface-muted border-b-2 border-line flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-blue text-on-blue border-2 border-line flex items-center justify-center shrink-0">
+                                <i data-lucide="heading" class="w-3.5 h-3.5"></i>
+                            </span>
+                            <span class="text-[11px] font-heading font-bold text-ink uppercase tracking-wider">Worksheet Header</span>
+                        </div>
+                        <div class="p-3 grid grid-cols-1 gap-2">
+                            <input id="custom-title" type="text" value="Snake Puzzle" placeholder="Worksheet Title"
+                                class="w-full p-2.5 bg-canvas border-2 border-line-muted rounded-xl text-ink font-bold text-xs focus:outline-none focus:border-blue" />
                             <input id="custom-subtitle" type="text" value="Circle the hidden words along the snake from head to tail and tick them off below." placeholder="Student instructions..."
-                                class="w-full px-3 py-2 bg-card/60 border border-line rounded-lg text-ink font-semibold text-xs focus:outline-none focus:border-blue" />
+                                class="w-full p-2.5 bg-canvas border-2 border-line-muted rounded-xl text-ink font-semibold text-xs focus:outline-none focus:border-blue" />
                         </div>
                     </div>
                 </section>
@@ -1302,23 +1501,23 @@
             </div>
 
             <!-- Footer Actions -->
-            <div class="p-3 border-t-[1px] border-line bg-surface-muted/50 space-y-2 transition-colors">
-                <div class="grid grid-cols-2 gap-1.5">
+            <div class="p-3 border-t-2 border-line bg-surface-muted space-y-2 shrink-0">
+                <div class="wsn-seg-group grid grid-cols-2">
                     <label class="seg"><input type="radio" name="page-orient" value="portrait" checked><span><i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i> Portrait</span></label>
                     <label class="seg"><input type="radio" name="page-orient" value="landscape"><span><i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i> Landscape</span></label>
                 </div>
-                <div class="flex gap-2">
+                <div class="grid grid-cols-3 gap-1.5">
                     <button id="print-btn" type="button" disabled
-                        class="flex-1 btn-chunky bg-card text-ink py-2 rounded-lg text-xs border-[1px] border-line flex items-center justify-center gap-1 hover:brightness-95" title="Snake and Word Bank on 1 Page">
-                        <i data-lucide="printer" class="w-4 h-4"></i> 1-PAGE
+                        class="btn-chunky bg-green text-on-green py-2 rounded-xl text-[11px] border-2 border-line flex items-center justify-center gap-1" title="Snake and Word Bank on 1 Page">
+                        <i data-lucide="printer" class="w-3.5 h-3.5"></i> 1-PAGE
                     </button>
                     <button id="print-2page-btn" type="button" disabled
-                        class="flex-1 btn-chunky bg-card text-ink py-2 rounded-lg text-xs border-[1px] border-line flex items-center justify-center gap-1 hover:brightness-95" title="Snake and Word Bank on Separate Pages">
-                        <i data-lucide="file-text" class="w-4 h-4"></i> 2-PAGE
+                        class="btn-chunky bg-card text-ink py-2 rounded-xl text-[11px] border-2 border-line flex items-center justify-center gap-1" title="Snake and Word Bank on Separate Pages">
+                        <i data-lucide="file-text" class="w-3.5 h-3.5"></i> 2-PAGE
                     </button>
                     <button id="print-key-btn" type="button" disabled
-                        class="btn-chunky bg-orange/25 text-ink px-3 py-2 rounded-lg text-xs border-[1px] border-line flex items-center justify-center gap-1 hover:brightness-95 shrink-0" title="Print Teacher Answer Key">
-                        <i data-lucide="key-round" class="w-4 h-4"></i> KEY
+                        class="btn-chunky bg-orange text-on-orange py-2 rounded-xl text-[11px] border-2 border-line flex items-center justify-center gap-1" title="Print Teacher Answer Key">
+                        <i data-lucide="key-round" class="w-3.5 h-3.5"></i> KEY
                     </button>
                 </div>
             </div>
@@ -1330,41 +1529,41 @@
             <!-- Floating Controls (Settings, Theme, Sound, Reveal, Clear, Help) -->
             <div class="absolute top-3 left-3 z-20 no-print flex gap-2">
                 <button id="toggle-sidebar-btn" type="button" onclick="toggleControlPanel(false)"
-                    class="p-2 bg-card border-2 border-ink  rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-ink hover:text-ink "
+                    class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-ink"
                     title="Toggle Setup Panel" aria-label="Toggle setup panel">
                     <i data-lucide="settings" class="w-5 h-5"></i>
                 </button>
                 <button id="theme-btn" type="button" aria-pressed="false" aria-label="Toggle dark mode" title="Toggle Dark Mode"
-                    class="p-2 bg-card border-2 border-ink  rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-ink hover:text-ink ">
+                    class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-ink">
                     <i data-lucide="moon" class="w-5 h-5 block dark:hidden"></i>
-                    <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
+                    <i data-lucide="sun" class="w-5 h-5 hidden dark:block text-orange-ink"></i>
                 </button>
                 <button id="sound-toggle" type="button" aria-pressed="true" aria-label="Toggle Sound" title="Toggle Sound"
-                    class="p-2 bg-card border-2 border-ink  rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-ink hover:text-ink ">
+                    class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-ink">
                     <i data-lucide="volume-2" class="w-5 h-5" id="sound-icon-on"></i>
                     <i data-lucide="volume-x" class="w-5 h-5 hidden" id="sound-icon-off"></i>
                 </button>
                 <button id="answer-toggle-btn" type="button" aria-pressed="false"
-                    class="p-2 bg-card border-2 border-ink  rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-orange hover:text-ink "
+                    class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-orange-ink"
                     title="Reveal Solution" aria-label="Reveal Solution">
                     <i data-lucide="eye" class="w-5 h-5"></i>
                 </button>
                 <button id="reset-board-btn" type="button"
-                    class="p-2 bg-card border-2 border-ink  rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-pink hover:text-ink "
+                    class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-pink-ink"
                     title="Clear Picked Letters on Board" aria-label="Clear Picked Letters on Board">
                     <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
                 </button>
                 <button id="help-btn" type="button"
-                    class="p-2 bg-card border-2 border-ink  rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-blue hover:text-ink "
-                    title="How to Use Word Snake" aria-label="How to Use">
+                    class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-blue-ink"
+                    title="How to Use Snake Puzzle" aria-label="How to Use">
                     <i data-lucide="help-circle" class="w-5 h-5"></i>
                 </button>
                 <button type="button" id="ws-game-settings-btn" title="Open Custom Settings &amp; Control Panel"
-                    class="px-3 py-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue text-ink text-xs font-heading font-bold uppercase tracking-wider inline-flex items-center gap-1.5 transition-all">
+                    class="px-2.5 py-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue text-ink text-xs font-heading font-bold uppercase tracking-wider inline-flex items-center gap-1.5 transition-all">
                     <i data-lucide="sliders-horizontal" class="w-4 h-4 text-blue-ink"></i><span class="hidden sm:inline">Settings</span>
                 </button>
                 <button type="button" id="ws-inline-edit-btn" aria-pressed="false" title="Edit Directly on Board"
-                    class="px-3 py-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue text-ink text-xs font-heading font-bold uppercase tracking-wider inline-flex items-center gap-1.5 transition-all">
+                    class="px-2.5 py-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue text-ink text-xs font-heading font-bold uppercase tracking-wider inline-flex items-center gap-1.5 transition-all">
                     <i data-lucide="pen-line" class="w-4 h-4 text-orange-ink"></i><span class="hidden sm:inline">Edit Board</span>
                 </button>
             </div>
@@ -1385,11 +1584,11 @@
                 <!-- Zoom Controls -->
                 <div class="absolute bottom-3 right-3 z-20 flex gap-2 no-print">
                     <button id="zoom-out" type="button" title="Zoom Out" aria-label="Zoom Out"
-                        class="p-2 bg-card border-2 border-ink  rounded-xl shadow-hard-sm hover:bg-surface-muted active:translate-y-1 active:shadow-none text-ink transition-all">
+                        class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] hover:bg-surface-muted active:translate-y-0.5 active:shadow-none text-ink transition-all">
                         <i data-lucide="minus" class="w-4 h-4"></i>
                     </button>
                     <button id="zoom-in" type="button" title="Zoom In" aria-label="Zoom In"
-                        class="p-2 bg-card border-2 border-ink  rounded-xl shadow-hard-sm hover:bg-surface-muted active:translate-y-1 active:shadow-none text-ink transition-all">
+                        class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] hover:bg-surface-muted active:translate-y-0.5 active:shadow-none text-ink transition-all">
                         <i data-lucide="plus" class="w-4 h-4"></i>
                     </button>
                 </div>
@@ -1397,8 +1596,8 @@
 
             <!-- VOCABULARY PANEL (Right Side) -->
             <div id="play-controls"
-                class="w-full lg:w-72 h-1/3 lg:h-full glass-panel border-t-[1px] lg:border-t-0 lg:border-l-[1px] border-line flex flex-col z-10 shadow-xl lg:shadow-none shrink-0 transition-all">
-                <div class="p-3 bg-pink/90  border-b-[1px] border-line text-on-pink font-heading text-lg tracking-wide flex items-center justify-between gap-2 overflow-hidden transition-colors">
+                class="w-full lg:w-72 h-1/3 lg:h-full bg-card border-t-3 lg:border-t-0 lg:border-l-3 border-line flex flex-col z-10 shrink-0 transition-all">
+                <div class="p-3 bg-pink border-b-2 border-line text-on-pink font-heading font-bold text-lg tracking-wide flex items-center justify-between gap-2 overflow-hidden transition-colors">
                     <div class="flex items-center gap-2">
                         <i data-lucide="list" class="w-5 h-5"></i> VOCABULARY
                     </div>
@@ -1451,14 +1650,14 @@
 
     <!-- HOW TO USE / HELP MODAL -->
     <div id="helpModal" class="hidden fixed inset-0 bg-ink/60 backdrop-blur-md z-[500] items-center justify-center p-4 no-print">
-        <div class="bg-card w-full max-w-lg rounded-[2rem] border-4 border-ink  shadow-hard-lg animate-pop-in overflow-hidden">
-            <div class="p-5 border-b-4 border-ink  bg-orange/15 flex items-center justify-between gap-3">
+        <div class="bg-card w-full max-w-lg rounded-3xl border-3 border-line shadow-hard-md animate-pop-in overflow-hidden">
+            <div class="p-4 border-b-2 border-line bg-surface-muted flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-2xl bg-orange flex items-center justify-center border-3 border-ink shadow-hard-sm shrink-0">
-                        <i data-lucide="lightbulb" class="w-6 h-6 text-ink"></i>
+                    <div class="w-10 h-10 rounded-xl bg-orange flex items-center justify-center border-2 border-line shadow-hard-sm shrink-0">
+                        <i data-lucide="lightbulb" class="w-5 h-5 text-on-orange"></i>
                     </div>
                     <div>
-                        <h3 class="text-xl font-heading font-bold text-ink uppercase leading-tight">How to Use Word Snake</h3>
+                        <h3 class="text-xl font-heading font-bold text-ink uppercase leading-tight">How to Use Snake Puzzle</h3>
                         <p class="text-xs font-semibold text-ink-muted">Print Handouts &amp; Interactive Smartboard Play</p>
                     </div>
                 </div>
@@ -1467,20 +1666,20 @@
                 </button>
             </div>
             <div class="p-6 space-y-4 text-sm font-semibold text-ink-muted max-h-[70vh] overflow-y-auto custom-scrollbar">
-                <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-ink ">
+                <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-line">
                     <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
-                        <i data-lucide="printer" class="w-4 h-4 text-blue"></i> 1. Printable A4 Worksheets
+                        <i data-lucide="printer" class="w-4 h-4 text-blue-ink"></i> 1. Printable A4 Worksheets
                     </h4>
                     <p class="text-xs leading-relaxed">Enter your vocabulary words, choose a shape (Circle, Square, Rectangle, Serpentine, or Random Maze), and pick difficulty: <b>Blend</b> uses decoys purely from your word list, <b>No Gaps</b> chains words head-to-tail, and <b>1-PAGE</b>, <b>2-PAGE</b>, or <b>KEY</b> prints clean A4 handouts with pastel Answer Bands.</p>
                 </div>
-                <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-ink ">
+                <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-line">
                     <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
-                        <i data-lucide="monitor-play" class="w-4 h-4 text-green"></i> 2. Live Smartboard &amp; Broadcast
+                        <i data-lucide="monitor-play" class="w-4 h-4 text-green-ink"></i> 2. Live Smartboard &amp; Broadcast
                     </h4>
                     <p class="text-xs leading-relaxed">Click <b>BROADCAST</b> to open on your projector, or let students tap letters directly on the snake! Click any pill in the right-hand Vocabulary panel to spotlight that word on the snake.</p>
                 </div>
                 <div class="flex justify-end pt-1">
-                    <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-ink">Got It!</button>
+                    <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-on-green">Got It!</button>
                 </div>
             </div>
         </div>
@@ -1491,7 +1690,7 @@
         <div class="wsn-print-page1">
             <div class="kk-print-header">
                 <div class="kk-print-title">
-                    <h1 id="print-heading">Word Snake</h1>
+                    <h1 id="print-heading">Snake Puzzle</h1>
                     <p id="print-subheading">Circle the hidden words along the snake from head to tail and tick them off below.</p>
                     <span id="print-mode-badge" hidden class="kk-print-badge kk-badge-orange hidden">Teacher Answer Key</span>
                 </div>
@@ -1506,7 +1705,7 @@
             </div>
 
             <div class="kk-print-brand-footer kk-print-footer-p1">
-                <span id="print-footer-note-p1" class="kk-print-footer-note">Word Snake · Puzzle</span>
+                <span id="print-footer-note-p1" class="kk-print-footer-note">Snake Puzzle</span>
                 <span class="kk-print-brand-mark">
                     <span>Made with <strong>KlassKit</strong></span>
                 </span>
@@ -1516,7 +1715,7 @@
         <div class="wsn-print-bank-wrap">
             <div class="wsn-print-page2-header">
                 <div class="wsn-print-page2-left">
-                    <span class="wsn-print-page2-title">Word Snake — Word Bank</span>
+                    <span class="wsn-print-page2-title">Snake Puzzle — Word Bank</span>
                     <span class="wsn-print-page2-sub">Page 2 of 2 · Word Bank</span>
                 </div>
                 <div class="wsn-page2-name-line">
@@ -1535,7 +1734,7 @@
             </div>
 
             <div class="kk-print-brand-footer">
-                <span id="print-footer-note" class="kk-print-footer-note">Word Snake Handout</span>
+                <span id="print-footer-note" class="kk-print-footer-note">Snake Puzzle Handout</span>
                 <span class="kk-print-brand-mark">
                     <span>Made with <strong>KlassKit</strong></span>
                 </span>
@@ -2158,7 +2357,7 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
                     accentColor: 'blue',
                     unitLabel: 'set',
                     unitLabelPlural: 'sets',
-                    untitledLabel: 'Untitled Word Snake',
+                    untitledLabel: 'Untitled Snake Puzzle',
                     mountBar: '#sets-library-slot',
                     storageKey: STORAGE_KEY,
                     libraryKey: SETS_KEY,
@@ -2184,7 +2383,7 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
                         setRadio('letter-case', 'upper');
                         el.bankMode.value = 'full';
                         el.shuffleWords.checked = true;
-                        el.customTitle.value = 'Word Snake';
+                        el.customTitle.value = 'Snake Puzzle';
                         el.customSubtitle.value = 'Circle the hidden words along the snake from head to tail and tick them off below.';
                         setRadio('page-orient', 'portrait');
                         applyPage();
@@ -2400,7 +2599,7 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
             function preparePrintVersion(asKey = false) {
                 applyPage();
                 const isSeparate = el.printArea.classList.contains('print-separate-pages');
-                const baseTitle = el.customTitle.value.trim() || 'Word Snake';
+                const baseTitle = el.customTitle.value.trim() || 'Snake Puzzle';
                 const baseSub = el.customSubtitle.value.trim() || 'Circle the hidden words along the snake from head to tail.';
                 const bankMode = el.bankMode.value;
                 const letterCase = choice('letter-case', 'upper');
@@ -2497,7 +2696,7 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
                 const fillerText = fillerLabels[choice('filler-mode', 'random')] || 'A–Z Filler';
                 const noteText = sorted.length
                     ? `${shapeText} · ${sorted.length} Word${sorted.length === 1 ? '' : 's'} · ${fillerText}`
-                    : 'Word Snake Handout';
+                    : 'Snake Puzzle Handout';
                 if (el.printFooterNoteP1) el.printFooterNoteP1.textContent = isSeparate ? `${noteText} · Page 1 of 2` : noteText;
                 if (el.printFooterNote) el.printFooterNote.textContent = isSeparate ? `${noteText} · Page 2 of 2` : noteText;
             }
@@ -2871,7 +3070,7 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
                     { label: 'Comments', syntax: '// or # Week 4 Vocab', color: 'orange', desc: 'Lines starting with // or single # are ignored.' }
                 ],
                 tips: [
-                    '<strong>Recommended Count:</strong> <b>6–15 words</b> fit cleanly along a standard classroom Word Snake.',
+                    '<strong>Recommended Count:</strong> <b>6–15 words</b> fit cleanly along a standard classroom Snake Puzzle.',
                     '<strong>Comments:</strong> Lines starting with <code>//</code> or single <code>#</code> are ignored.'
                 ],
                 placeholder: '## Safari Animals\n? Circle the hidden words along the snake.\nELEPHANT\nGIRAFFE | Tall spotted animal\nPENGUIN, KANGAROO, DOLPHIN',
@@ -2965,7 +3164,7 @@ CRAYON`,
                     updateCapacity();
                     generate(false);
                     persistState();
-                    showToast(`Imported ${incoming.length} words into Word Snake`, 'success');
+                    showToast(`Imported ${incoming.length} words into Snake Puzzle`, 'success');
                     return true;
                 }
             }) : null;
@@ -3018,7 +3217,7 @@ CRAYON`,
 
                 if (IS_PLAYER_WINDOW) {
                     document.documentElement.classList.add('player-mode');
-                    document.title = 'Broadcast | Word Snake';
+                    document.title = 'Broadcast | Snake Puzzle';
                     el.sidebar?.style.setProperty('display', 'none');
                     $('btn-open-player')?.style.setProperty('display', 'none');
                     el.answerToggle?.style.setProperty('display', 'none');
@@ -3063,7 +3262,7 @@ CRAYON`,
                     if (window.KlassKitStudentView) {
                         window.KlassKitStudentView.broadcast({
                             appId: 'word-snake',
-                            appTitle: 'Word Snake',
+                            appTitle: 'Snake Puzzle',
                             url: location.href
                         });
                         return;
@@ -3112,6 +3311,33 @@ CRAYON`,
             const pullFromSource = () => {
                 qInput.value = source.value;
                 updateCount();
+                syncQuickControlsFromCustom();
+            };
+            const syncQuickControlsFromCustom = () => {
+                const orient = document.querySelector('input[name="page-orient"]:checked')?.value || 'portrait';
+                document.querySelectorAll('[data-wsn-qorient]').forEach((b) => {
+                    const on = b.getAttribute('data-wsn-qorient') === orient;
+                    b.classList.toggle('active', on);
+                    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+                });
+                const lCase = document.querySelector('input[name="letter-case"]:checked')?.value || 'upper';
+                document.querySelectorAll('[data-wsn-qcase]').forEach((b) => {
+                    const on = b.getAttribute('data-wsn-qcase') === lCase;
+                    b.classList.toggle('active', on);
+                    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+                });
+                const shape = document.querySelector('input[name="shape"]:checked')?.value || 'circle';
+                document.querySelectorAll('[data-wsn-qshape]').forEach((b) => {
+                    const on = b.getAttribute('data-wsn-qshape') === shape;
+                    b.classList.toggle('active', on);
+                    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+                });
+                const qShuf = document.getElementById('q-shuffle-words');
+                const cShuf = document.getElementById('shuffle-words');
+                if (qShuf && cShuf) qShuf.checked = cShuf.checked;
+                const qNoGaps = document.getElementById('q-no-gaps');
+                const filler = document.querySelector('input[name="filler-mode"]:checked')?.value || 'random';
+                if (qNoGaps) qNoGaps.checked = filler === 'continuous';
             };
             window.__kkSyncQuick = pullFromSource;
             const setCollapsed = (collapsed) => {
@@ -3238,8 +3464,66 @@ CRAYON`,
             });
             document.getElementById('ws-game-settings-btn')?.addEventListener('click', openCustomSettings);
             document.getElementById('ws-dock-print')?.addEventListener('click', proxy(printBtn));
+            document.getElementById('ws-quick-print-btn')?.addEventListener('click', proxy(printBtn));
             document.getElementById('ws-dock-2page')?.addEventListener('click', proxy(print2Btn));
             document.getElementById('ws-dock-key')?.addEventListener('click', proxy(keyBtn));
+
+            // Quick Sheet Controls ↔ Custom Studio bidirectional sync
+            document.querySelectorAll('[data-wsn-qorient]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const val = btn.getAttribute('data-wsn-qorient');
+                    const radio = document.querySelector(`input[name="page-orient"][value="${val}"]`);
+                    if (radio) {
+                        radio.checked = true;
+                        radio.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                    syncQuickControlsFromCustom();
+                    refit();
+                });
+            });
+            document.querySelectorAll('[data-wsn-qcase]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const val = btn.getAttribute('data-wsn-qcase');
+                    const radio = document.querySelector(`input[name="letter-case"][value="${val}"]`);
+                    if (radio) {
+                        radio.checked = true;
+                        radio.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                    syncQuickControlsFromCustom();
+                    refit();
+                });
+            });
+            document.querySelectorAll('[data-wsn-qshape]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const val = btn.getAttribute('data-wsn-qshape');
+                    const radio = document.querySelector(`input[name="shape"][value="${val}"]`);
+                    if (radio) {
+                        radio.checked = true;
+                        radio.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                    syncQuickControlsFromCustom();
+                    refit();
+                });
+            });
+            document.getElementById('q-shuffle-words')?.addEventListener('change', (e) => {
+                const target = document.getElementById('shuffle-words');
+                if (target) {
+                    target.checked = e.target.checked;
+                    target.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            });
+            document.getElementById('q-no-gaps')?.addEventListener('change', (e) => {
+                const val = e.target.checked ? 'continuous' : 'random';
+                const radio = document.querySelector(`input[name="filler-mode"][value="${val}"]`);
+                if (radio) {
+                    radio.checked = true;
+                    radio.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            });
+            document.querySelectorAll('input[name="page-orient"], input[name="letter-case"], input[name="shape"], input[name="filler-mode"], #shuffle-words').forEach((inp) => {
+                inp.addEventListener('change', syncQuickControlsFromCustom);
+            });
+            syncQuickControlsFromCustom();
             inlineEditBtn?.addEventListener('click', () => {
                 inlineEditOn = !inlineEditOn;
                 inlineEditBtn.classList.toggle('is-active', inlineEditOn);

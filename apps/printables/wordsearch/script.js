@@ -571,10 +571,12 @@ function syncModeUI() {
 
     document.querySelectorAll('.ws-quick-mode-btn').forEach((btn) => {
         const mode = btn.dataset.quickMode;
+        const active = mode === Settings.puzzleMode;
         btn.classList.remove('active', 'active-snake');
-        if (mode === Settings.puzzleMode) {
+        if (active) {
             btn.classList.add(isSnake ? 'active-snake' : 'active');
         }
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
 
     const modeHint = document.getElementById('puzzle-mode-hint');
@@ -2556,7 +2558,7 @@ window.onload = async () => {
     document.querySelectorAll('.preset-btn').forEach(btn => {
         btn.onclick = async () => {
             if (els.input && els.input.value.trim()) {
-                const ok = await wsConfirmModal('Load Example?', 'Loading this preset will replace your current word list. Continue?', 'Load Preset');
+                const ok = await wsConfirmModal('Load Example?', 'Loading this starter set will replace your current word list. Continue?', 'Load Set');
                 if (!ok) return;
             }
             wsSetsLib?.detachActiveSet();
@@ -3255,17 +3257,52 @@ function updateQuickWordCount() {
 function syncQuickControlsUI() {
     const sizeVal = parseInt(els.sizeSlider?.value || Settings.gridSize || '10', 10);
     document.querySelectorAll('.ws-quick-size-btn').forEach((btn) => {
-        btn.classList.toggle('active', parseInt(btn.dataset.quickSize, 10) === sizeVal);
+        const active = parseInt(btn.dataset.quickSize, 10) === sizeVal;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
     document.querySelectorAll('.ws-quick-case-btn').forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.quickCase === Settings.letterCase);
+        const active = btn.dataset.quickCase === Settings.letterCase;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
+    syncQuickPrintLayoutUI();
     const dockCase = document.getElementById('ws-dock-case');
     if (dockCase) dockCase.textContent = Settings.letterCase === 'lower' ? 'abc' : 'ABC';
     const dockBank = document.getElementById('ws-dock-bank-mode');
     if (dockBank) dockBank.value = Settings.bankMode || 'full';
     syncModeUI();
 }
+
+function syncQuickPrintLayoutUI() {
+    const activeLayout = WorksheetPreview.asKey ? 'key' : WorksheetPreview.layout;
+    document.querySelectorAll('[data-ws-qlayout]').forEach((btn) => {
+        const active = btn.dataset.wsQlayout === activeLayout;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+}
+
+window.setQuickPrintLayout = function (layout) {
+    if (layout === 'key') {
+        if (!WorksheetPreview.asKey) {
+            window.toggleWorksheetAnswerKey();
+        } else {
+            syncQuickPrintLayoutUI();
+        }
+        return;
+    }
+    if (WorksheetPreview.asKey) {
+        WorksheetPreview.asKey = false;
+        printingAsKey = false;
+        const keyBtn = document.getElementById('ws-dock-key');
+        if (keyBtn) {
+            keyBtn.classList.remove('is-active');
+            keyBtn.setAttribute('aria-pressed', 'false');
+        }
+    }
+    window.setWorksheetPreviewLayout(layout === 'separate' ? 'separate' : 'combined');
+};
 
 window.setQuickSize = function (size) {
     const parsed = parseInt(size, 10) || 10;
@@ -3477,6 +3514,7 @@ window.setWorksheetPreviewLayout = function (layout) {
     }
     document.getElementById('ws-dock-1page')?.classList.toggle('is-active', WorksheetPreview.layout === 'combined');
     document.getElementById('ws-dock-2page')?.classList.toggle('is-active', WorksheetPreview.layout === 'separate');
+    syncQuickPrintLayoutUI();
     preparePrintVersion(WorksheetPreview.asKey);
     window.__kkWorksheetView?.fit?.();
     Sound.click();
@@ -3490,6 +3528,7 @@ window.toggleWorksheetAnswerKey = function () {
         keyBtn.classList.toggle('is-active', WorksheetPreview.asKey);
         keyBtn.setAttribute('aria-pressed', WorksheetPreview.asKey ? 'true' : 'false');
     }
+    syncQuickPrintLayoutUI();
     preparePrintVersion(WorksheetPreview.asKey);
     window.__kkWorksheetView?.fit?.();
     Sound.click();
