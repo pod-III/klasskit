@@ -25,16 +25,16 @@
 
     var PRESETS = {
         word: [
-            { name: 'Classroom', text: DEFAULT_WORDS, cls: 'bg-green text-white' },
-            { name: 'Animals', text: 'dolphin, kangaroo, penguin, cheetah, butterfly, octopus, Squirrel, Flamingo', cls: 'bg-pink text-white' },
-            { name: 'Food & Drink', text: 'pineapple, sandwich, chocolate, spaghetti, pancake, lemonade, strawberry', cls: 'bg-orange text-white' },
-            { name: 'Verbs', text: 'explore, imagine, discover, celebrate, practice, organize, whisper', cls: 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white' }
+            { name: 'Classroom', text: DEFAULT_WORDS, cls: 'bg-green text-on-green' },
+            { name: 'Animals', text: 'dolphin, kangaroo, penguin, cheetah, butterfly, octopus, Squirrel, Flamingo', cls: 'bg-pink text-on-pink' },
+            { name: 'Food & Drink', text: 'pineapple, sandwich, chocolate, spaghetti, pancake, lemonade, strawberry', cls: 'bg-orange text-on-orange' },
+            { name: 'Verbs', text: 'explore, imagine, discover, celebrate, practice, organize, whisper', cls: 'bg-card text-ink' }
         ],
         sentence: [
-            { name: 'Warm-up Mix', text: DEFAULT_SENTENCES, cls: 'bg-green text-white' },
-            { name: 'Daily Habits', text: 'She brushes her teeth every morning\nWe walk to school together\nThey always eat dinner at seven', cls: 'bg-pink text-white' },
-            { name: 'Questions', text: 'Where did you buy that backpack\nWhat time does the movie start\nCould you open the window please', cls: 'bg-orange text-white' },
-            { name: 'Short Phrases', text: 'I am a boy\nLook at the blue sky\nThis book belongs to me', cls: 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white' }
+            { name: 'Warm-up Mix', text: DEFAULT_SENTENCES, cls: 'bg-green text-on-green' },
+            { name: 'Daily Habits', text: 'She brushes her teeth every morning\nWe walk to school together\nThey always eat dinner at seven', cls: 'bg-pink text-on-pink' },
+            { name: 'Questions', text: 'Where did you buy that backpack\nWhat time does the movie start\nCould you open the window please', cls: 'bg-orange text-on-orange' },
+            { name: 'Short Phrases', text: 'I am a boy\nLook at the blue sky\nThis book belongs to me', cls: 'bg-card text-ink' }
         ]
     };
 
@@ -523,7 +523,7 @@
         if (!container) return;
         var list = PRESETS[state.currentMode] || [];
         container.innerHTML = list.map(function (preset, idx) {
-            return '<button type="button" onclick="App.applyPreset(' + idx + ')" class="btn-chunky px-3 py-1.5 rounded-xl border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider ' + preset.cls + '">' +
+            return '<button type="button" onclick="App.applyPreset(' + idx + ')" class="btn-chunky px-3 py-1.5 rounded-xl border-2 border-line shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider ' + preset.cls + '">' +
                 escapeHTML(preset.name) +
                 '</button>';
         }).join('');
@@ -949,7 +949,7 @@
             var statusWait = $('statusText');
             if (displayWait) {
                 displayWait.className = 'w-full flex items-center justify-center';
-                displayWait.innerHTML = '<span class="font-heading text-2xl sm:text-3xl font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Waiting for teacher to start...</span>';
+                displayWait.innerHTML = '<span class="font-heading text-2xl sm:text-3xl font-bold uppercase tracking-wide text-ink-muted">Waiting for teacher to start...</span>';
             }
             if (ansWait) ansWait.classList.add('is-hidden');
             if (statusWait) statusWait.textContent = 'Watch this screen when the game begins.';

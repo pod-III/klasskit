@@ -617,9 +617,9 @@
             <div class="px-4 pt-3 pb-2 space-y-2.5 shrink-0">
                 <div id="sets-library-slot"></div>
                 <div class="grid grid-cols-2 gap-2">
-                    <button id="btn-open-player" type="button" title="Open Student View"
+                    <button id="btn-open-player" type="button" title="Open Broadcast"
                         class="btn-chunky bg-blue text-on-blue py-2 rounded-xl text-xs font-black tracking-wide flex items-center justify-center gap-1.5 hover:brightness-105">
-                        <i data-lucide="monitor" class="w-4 h-4"></i> STUDENT VIEW
+                        <i data-lucide="cast" class="w-4 h-4"></i> BROADCAST
                     </button>
                     <button id="generate-btn" type="button"
                         class="btn-chunky bg-green text-on-green py-2 rounded-xl text-xs font-black tracking-wide flex items-center justify-center gap-1.5 hover:brightness-105">
@@ -1057,7 +1057,7 @@ buy | bought | bought | membeli</textarea>
                     <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
                         <i data-lucide="monitor-play" class="w-4 h-4 text-green"></i> 3. Print A4 &amp; Live Smartboard Play
                     </h4>
-                    <p class="text-xs leading-relaxed">Use <b>Portrait</b> for 2–3 columns or <b>Landscape</b> for 4–6 columns. Click <b>PRINT HANDOUT</b> or <b>KEY</b> for crisp A4 sheets, or launch <b>OPEN STUDENT VIEW</b> on your projector.</p>
+                    <p class="text-xs leading-relaxed">Use <b>Portrait</b> for 2–3 columns or <b>Landscape</b> for 4–6 columns. Click <b>PRINT HANDOUT</b> or <b>KEY</b> for crisp A4 sheets, or launch <b>BROADCAST</b> on your projector.</p>
                 </div>
                 <div class="flex justify-end pt-1">
                     <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-on-green">Got It!</button>
@@ -1095,7 +1095,7 @@ buy | bought | bought | membeli</textarea>
     <!-- Student Toolbar -->
     <div id="player-toolbar"
         class="no-print hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 bg-card/95 border-2 border-line rounded-2xl shadow-hard backdrop-blur-sm">
-        <span class="font-bold text-xs uppercase tracking-widest text-ink-muted">Student View</span>
+        <span class="font-bold text-xs uppercase tracking-widest text-ink-muted">Broadcast</span>
         <div class="w-px h-5 bg-line-muted"></div>
         <span id="student-round-display" class="font-mono text-sm font-bold text-ink">— / —</span>
     </div>
@@ -2730,7 +2730,7 @@ speak | spoke | spoken`,
 
                 if (IS_PLAYER_WINDOW) {
                     document.documentElement.classList.add('player-mode');
-                    document.title = 'Student View | Line Connect';
+                    document.title = 'Broadcast | Line Connect';
                     el.sidebar?.style.setProperty('display', 'none');
                     $('btn-open-player')?.style.setProperty('display', 'none');
                     el.answerToggle?.style.setProperty('display', 'none');

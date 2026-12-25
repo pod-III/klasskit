@@ -66,10 +66,10 @@
                     <span class="hidden sm:inline">Setup</span>
                 </button>
 
-                <button type="button" id="btn-open-player" title="Open Student View"
+                <button type="button" id="btn-open-player" title="Open Broadcast"
                     class="btn-chunky bg-green text-on-green rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5">
-                    <i data-lucide="monitor" class="w-4 h-4"></i>
-                    <span class="hidden md:inline">Student View</span>
+                    <i data-lucide="cast" class="w-4 h-4"></i>
+                    <span class="hidden md:inline">Broadcast</span>
                 </button>
 
                 <button type="button" id="sfxToggleBtn" onclick="App.toggleSfx()" aria-label="Toggle sound effects" title="Toggle Sound Effects"
@@ -91,7 +91,7 @@
     </header>
 
     <!-- MAIN STAGE -->
-    <main id="stageMain" class="flex-1 flex flex-col items-center justify-center w-full max-w-6xl mx-auto p-3 sm:p-6">
+    <main id="stageMain" class="flex-1 flex flex-col items-center justify-center w-full max-w-6xl mx-auto p-3 sm:p-4">
 
         <!-- 1. SETUP CONSOLE -->
         <section id="teacher-console" class="glass-surface w-full p-4 sm:p-6 lg:p-7 animate-pop-in">
@@ -244,7 +244,7 @@
                 <div id="time-progress-bar" class="h-full bg-green transition-all duration-300 w-full"></div>
             </div>
 
-            <div class="p-5 sm:p-8 flex flex-col items-center justify-center gap-5">
+            <div class="p-4 sm:p-5 flex flex-col items-center justify-center gap-3.5">
 
                 <!-- Status Strip -->
                 <div class="w-full flex flex-wrap items-center justify-between gap-2.5">
@@ -264,7 +264,7 @@
                     <div id="flashcard3d" class="flashcard-3d">
 
                         <!-- FRONT FACE -->
-                        <div class="flashcard-face flashcard-face-front bg-card border-4 border-line rounded-3xl shadow-hard-md p-6 sm:p-10 flex flex-col items-center justify-center text-center relative min-h-[260px] sm:min-h-[320px]">
+                        <div class="flashcard-face flashcard-face-front bg-card border-4 border-line rounded-3xl shadow-hard-md p-5 sm:p-7 flex flex-col items-center justify-center text-center relative min-h-[clamp(205px,34dvh,275px)]">
                             <button type="button" id="speakCardBtn" onclick="event.stopPropagation(); App.speakCurrentFront()" title="Hear pronunciation"
                                 class="btn-chunky bg-surface-muted text-ink rounded-xl w-10 h-10 p-0 absolute top-4 right-4 z-10">
                                 <i data-lucide="volume-2" class="w-4 h-4 text-blue"></i>
@@ -295,7 +295,7 @@
                         </div>
 
                         <!-- BACK FACE -->
-                        <div class="flashcard-face flashcard-face-back bg-surface-muted border-4 border-line rounded-3xl shadow-hard-md p-6 sm:p-10 flex flex-col items-center justify-center text-center relative min-h-[260px] sm:min-h-[320px]">
+                        <div class="flashcard-face flashcard-face-back bg-surface-muted border-4 border-line rounded-3xl shadow-hard-md p-5 sm:p-7 flex flex-col items-center justify-center text-center relative min-h-[clamp(205px,34dvh,275px)]">
                             <button type="button" id="speakBackBtn" onclick="event.stopPropagation(); App.speakCurrentBack()" title="Read back aloud"
                                 class="btn-chunky bg-card text-ink rounded-xl w-10 h-10 p-0 absolute top-4 right-4 z-10">
                                 <i data-lucide="volume-2" class="w-4 h-4 text-blue"></i>
@@ -313,8 +313,8 @@
 
                 <!-- Timer Circle (Timed Drill only) -->
                 <div id="timer-container" class="relative group cursor-pointer">
-                    <div class="w-28 h-28 rounded-full border-4 border-line flex items-center justify-center bg-card shadow-hard-md transition-all group-hover:shadow-hard-lg">
-                        <span id="timer-display" class="font-mono text-4xl font-bold text-ink">30</span>
+                    <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-4 border-line flex items-center justify-center bg-card shadow-hard-md transition-all group-hover:shadow-hard-lg">
+                        <span id="timer-display" class="font-mono text-3xl sm:text-4xl font-bold text-ink">30</span>
                     </div>
                     <div id="pause-overlay"
                         class="absolute inset-0 rounded-full bg-canvas/90 border-2 border-line flex items-center justify-center opacity-0 transition-opacity">
@@ -443,7 +443,7 @@
 
     <!-- Student Toolbar (?player=1) -->
     <div id="player-toolbar" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-2.5 glass-surface">
-        <span class="sticker bg-green text-on-green px-2.5 py-0.5 rounded-lg text-[10px] uppercase">Student View</span>
+        <span class="sticker bg-green text-on-green px-2.5 py-0.5 rounded-lg text-[10px] uppercase">Broadcast</span>
         <span id="student-info-display" class="font-mono text-sm font-bold text-ink">Waiting...</span>
     </div>
 

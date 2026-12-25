@@ -52,10 +52,10 @@
     <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="min-h-screen w-screen overflow-x-hidden font-body text-ink flex flex-col">
+<body class="min-h-dvh w-full lg:h-dvh lg:overflow-hidden overflow-x-hidden font-body text-ink flex flex-col">
 
     <!-- TOP GLASSMORPHIC NAVIGATION BAR -->
-    <header id="topBar" class="glass-topbar sticky top-0 z-40 px-3 sm:px-5 py-2.5 flex-none">
+    <header id="topBar" class="glass-topbar sticky top-0 z-40 px-3 sm:px-5 py-2 flex-none">
         <div class="max-w-7xl mx-auto w-full flex flex-wrap items-center justify-between gap-2.5">
             <!-- Brand -->
             <div class="flex items-center gap-2.5 min-w-0">
@@ -84,7 +84,7 @@
                     <span id="moves-text">0 moves</span>
                 </div>
 
-                <button type="button" data-kk-sv-broadcast data-app-id="story-ordering" data-app-title="Story Ordering" title="Broadcast to Student View" aria-label="Broadcast to Student View"
+                <button type="button" data-kk-sv-broadcast data-app-id="story-ordering" data-app-title="Story Ordering" title="Broadcast" aria-label="Broadcast"
                     class="btn-chunky w-9 h-9 bg-card text-green-ink rounded-xl inline-flex items-center justify-center">
                     <i data-lucide="cast" class="w-4 h-4"></i>
                 </button>
@@ -118,10 +118,10 @@
     </header>
 
     <!-- MAIN WORKSPACE -->
-    <main id="stageMain" class="flex-1 w-full max-w-7xl mx-auto p-3 sm:p-5 flex flex-col justify-center gap-4">
+    <main id="stageMain" class="flex-1 min-h-0 w-full max-w-7xl mx-auto p-3 sm:px-5 sm:py-3 flex flex-col justify-center gap-2.5">
 
         <!-- Multi-Story Deck Switcher (shown when deck has 2+ stories) -->
-        <section id="story-deck-nav" class="is-hidden glass-surface px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+        <section id="story-deck-nav" class="is-hidden shrink-0 glass-surface px-4 py-2 flex flex-wrap items-center justify-between gap-2.5">
             <button type="button" id="prev-story-btn" class="btn-chunky bg-card text-ink rounded-xl px-3 py-1.5 text-xs flex items-center gap-1">
                 <i data-lucide="chevron-left" class="w-4 h-4"></i>
                 <span>Prev</span>
@@ -137,14 +137,14 @@
         </section>
 
         <!-- Primary Ordering Card -->
-        <section id="game-section-el" class="glass-surface w-full p-4 sm:p-7 relative">
-            <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b-2 border-line-muted">
+        <section id="game-section-el" class="glass-surface w-full p-3.5 sm:p-5 relative flex flex-col max-h-full min-h-0">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-3 pb-2.5 border-b-2 border-line-muted shrink-0">
                 <div>
                     <div class="flex items-center gap-2 flex-wrap">
                         <span id="story-title-badge" class="sticker bg-blue text-on-blue px-3 py-0.5 rounded-lg text-xs">Reading Comprehension</span>
                         <span class="text-xs font-extrabold uppercase tracking-wider text-ink-muted">Drag, tap-to-swap, or use arrows</span>
                     </div>
-                    <h2 class="text-2xl sm:text-3xl font-heading font-bold text-ink mt-1.5 leading-tight">Reorder the Story</h2>
+                    <h2 class="text-xl sm:text-2xl font-heading font-bold text-ink mt-1 leading-tight">Reorder the Story</h2>
                 </div>
 
                 <div id="message-box" class="message-pill" data-tone="default" role="status" aria-live="polite">
@@ -154,10 +154,10 @@
             </div>
 
             <!-- Magnetic Timeline Cards -->
-            <div id="sentences-container" class="timeline-list min-h-[200px]" aria-label="Story sentences timeline"></div>
+            <div id="sentences-container" class="timeline-list flex-1 min-h-0 overflow-y-auto pr-1" aria-label="Story sentences timeline"></div>
 
             <!-- Action Footer -->
-            <div class="mt-6 pt-4 border-t-2 border-line-muted flex flex-wrap items-center justify-between gap-2.5">
+            <div class="mt-3.5 pt-3 border-t-2 border-line-muted flex flex-wrap items-center justify-between gap-2.5 shrink-0">
                 <div class="flex flex-wrap items-center gap-2">
                     <button type="button" id="read-story-btn" class="btn-chunky bg-card text-ink rounded-xl px-3.5 py-2.5 text-xs sm:text-sm flex items-center gap-1.5">
                         <i data-lucide="volume-2" class="w-4 h-4 text-blue-ink"></i>

@@ -30,7 +30,6 @@
     <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js"></script>
     <script defer src="../../../components/modal-toast.js"></script>
-    <script defer src="../../../components/theme-picker.js"></script>
     <script defer src="../../../components/bulk-import-modal.js"></script>
     <script defer src="../../../components/media-input.js"></script>
     <script defer src="../../../components/sets-library.js"></script>
@@ -78,9 +77,9 @@
                 <div id="header-game-actions" class="hidden items-center gap-1.5 md:gap-2">
                     <button id="btn-student-view" type="button"
                         class="mt-btn rounded-xl bg-blue text-on-blue px-2.5 md:px-3 h-9 font-heading font-semibold text-xs md:text-sm flex items-center gap-1.5"
-                        title="Open Read-Only Student Projector Window">
-                        <i data-lucide="monitor" class="w-4 h-4 stroke-[2.5]"></i>
-                        <span class="hidden lg:inline">Student View</span>
+                        title="Open Read-Only Broadcast Window">
+                        <i data-lucide="cast" class="w-4 h-4 stroke-[2.5]"></i>
+                        <span class="hidden lg:inline">Broadcast</span>
                     </button>
                     <button id="btn-undo" type="button" disabled
                         class="mt-btn rounded-xl bg-card text-ink px-2.5 md:px-3 h-9 font-heading font-semibold text-xs md:text-sm flex items-center gap-1.5"
@@ -99,8 +98,8 @@
                 <!-- Global Controls -->
                 <span id="player-view-badge"
                     class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue text-on-blue border-2 border-line font-heading font-bold text-xs uppercase tracking-wider">
-                    <i data-lucide="monitor" class="w-4 h-4 stroke-[2.5]"></i>
-                    Student View
+                    <i data-lucide="cast" class="w-4 h-4 stroke-[2.5]"></i>
+                    Broadcast
                 </span>
 
                 <button id="btn-fullscreen" type="button"
@@ -117,7 +116,6 @@
                     <i data-lucide="volume-x" id="icon-sound-off" class="w-4 h-4 stroke-[2.5] text-ink-muted hidden"></i>
                 </button>
 
-                <div data-kk-theme-picker data-align="right"></div>
 
                 <button id="btn-theme" type="button"
                     class="mt-btn rounded-xl bg-card text-ink w-9 h-9 inline-flex items-center justify-center"
@@ -172,10 +170,10 @@
         <section id="view-player-waiting" class="hidden max-w-xl mx-auto py-12 animate-pop-in">
             <div class="mt-card-lg p-8 text-center space-y-4">
                 <div class="w-20 h-20 mx-auto rounded-3xl bg-blue text-on-blue border-4 border-line shadow-hard-md flex items-center justify-center">
-                    <i data-lucide="monitor" class="w-10 h-10 stroke-[2.5]"></i>
+                    <i data-lucide="cast" class="w-10 h-10 stroke-[2.5]"></i>
                 </div>
                 <h2 class="font-heading text-2xl md:text-3xl font-bold uppercase tracking-tight text-ink">
-                    Student Projector Ready
+                    Broadcast Ready
                 </h2>
                 <p class="font-bold text-sm md:text-base text-ink-muted">
                     Waiting for the teacher to start or update the Mystery Tiles match in the host window...
@@ -505,7 +503,7 @@
             </div>
 
             <!-- Auto-Fit Tile Grid Container -->
-            <div id="tiles-grid-wrap" class="flex-1 min-h-0 w-full flex flex-col">
+            <div id="tiles-grid-wrap" class="flex-1 min-h-0 w-full flex flex-col overflow-y-auto custom-scroll">
                 <div id="tiles-grid" class="mt-tile-grid"></div>
             </div>
         </section>

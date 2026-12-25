@@ -2093,7 +2093,7 @@
 
     if (IS_PLAYER) {
       document.documentElement.classList.add('player-mode');
-      if (dom.headerSubtitle) dom.headerSubtitle.textContent = 'Student View';
+      if (dom.headerSubtitle) dom.headerSubtitle.textContent = 'Broadcast';
       initBroadcastChannel();
       renderPlayerView();
       return;

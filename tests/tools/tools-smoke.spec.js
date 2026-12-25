@@ -5,8 +5,8 @@ const CASES = [
   {
     app: 'happy-house',
     check: async (page) => {
-      await expect(page.locator('#themeSelect')).toHaveCount(1);
-      await expect(page.locator('#themeSelect option')).toHaveCount(10);
+      await expect(page.locator('#themeSelect')).toHaveCount(0);
+      await expect(page.locator('[data-kk-theme-picker]')).toHaveCount(0);
       await expect(page.locator('.hh-buddy').first()).toBeVisible();
     },
   },
@@ -20,7 +20,7 @@ const CASES = [
   {
     app: 'classroom-studio',
     check: async (page) => {
-      await expect(page.locator('[data-kk-theme-picker]').first()).toBeVisible();
+      await expect(page.locator('[data-kk-theme-picker]')).toHaveCount(0);
       await page.waitForFunction(() => Boolean(window.fabric && window.fabric.Canvas));
       await expect(page.locator('.canvas-container canvas').first()).toBeVisible();
     },

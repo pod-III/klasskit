@@ -579,7 +579,7 @@
             const qInput = $('ws-quick-input');
             if (qInput && qInput.value.trim()) {
                 const parsed = parseMissionsText(qInput.value);
-                if (parsed.length > 0) {
+                if (parsed.length > 0 && !missionsEqual(parsed, missions)) {
                     applyMissions(parsed, { syncQuick: false, resetRound: false, silent: true });
                 }
             }
@@ -708,6 +708,7 @@
             return false;
         }
         applyMissions(parsed, { syncQuick: false, resetRound: true });
+        if (stageView === 'game') collapseQuickDock();
         if (!silent) {
             AudioFX.correct();
             toast(`Built ${parsed.length} ${parsed.length === 1 ? 'mission' : 'missions'}!`, 'success', 1800);
@@ -843,7 +844,7 @@
             return;
         }
         applyMissions(cleaned, { syncQuick: true, resetRound: false });
-        if (window.innerWidth < 768) toggleControlPanel(true);
+        if (stageView === 'game' || window.innerWidth < 768) toggleControlPanel(true);
         AudioFX.correct();
         toast(`Updated ${cleaned.length} ${cleaned.length === 1 ? 'mission' : 'missions'}!`, 'success', 1800);
     }

@@ -49,10 +49,10 @@
     <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="min-h-screen w-screen overflow-x-hidden font-body text-ink flex flex-col">
+<body class="min-h-screen w-full overflow-x-hidden font-body text-ink flex flex-col">
 
     <!-- TOP GLASSMORPHIC NAVIGATION BAR -->
-    <header id="topBar" class="glass-topbar sticky top-0 z-40 px-3 sm:px-5 py-2.5 flex-none">
+    <header id="topBar" class="glass-topbar sticky top-0 z-40 px-3 sm:px-5 py-2 flex-none">
         <div class="max-w-7xl mx-auto w-full flex flex-wrap items-center justify-between gap-2.5">
             <!-- Brand -->
             <div class="flex items-center gap-2.5 min-w-0">
@@ -74,7 +74,7 @@
 
             <!-- Controls -->
             <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                <button type="button" data-kk-sv-broadcast data-app-id="stopthebus" data-app-title="Stop the Bus" title="Broadcast to Student View" aria-label="Broadcast to Student View"
+                <button type="button" data-kk-sv-broadcast data-app-id="stopthebus" data-app-title="Stop the Bus" title="Broadcast" aria-label="Broadcast"
                     class="btn-chunky w-9 h-9 bg-card text-green-ink rounded-xl inline-flex items-center justify-center">
                     <i data-lucide="cast" class="w-4 h-4"></i>
                 </button>
@@ -109,80 +109,80 @@
     </header>
 
     <!-- MAIN STAGE -->
-    <main id="stageMain" class="flex-1 w-full max-w-7xl mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    <main id="stageMain" class="flex-1 w-full max-w-7xl mx-auto p-3 sm:py-3 sm:px-5 grid grid-cols-1 lg:grid-cols-12 gap-3.5 lg:gap-4 items-start">
 
         <!-- LEFT COLUMN: Letter Tumbler & Countdown -->
-        <section class="lg:col-span-4 flex flex-col gap-5">
+        <section class="lg:col-span-4 flex flex-col gap-3">
 
             <!-- Letter Tumbler Card -->
-            <div id="tumblerCard" class="glass-surface p-5 sm:p-6 flex flex-col items-center relative overflow-hidden">
-                <div class="w-full flex items-center justify-between gap-2 mb-3">
+            <div id="tumblerCard" class="glass-surface p-3.5 sm:p-4 flex flex-col items-center relative overflow-hidden">
+                <div class="w-full flex items-center justify-between gap-2 mb-1.5">
                     <span class="font-heading text-xs font-bold uppercase tracking-widest text-ink-muted">Current Letter</span>
                     <span id="lettersLeftBadge" class="px-2.5 py-0.5 rounded-full bg-surface-muted border-2 border-line-muted font-heading font-bold text-[11px] uppercase text-ink">
                         23 left
                     </span>
                 </div>
 
-                <div class="py-2">
+                <div class="py-1">
                     <div id="letter-container"
-                        class="w-44 h-44 sm:w-48 sm:h-48 bg-canvas border-[6px] border-line rounded-full flex items-center justify-center shadow-inner-hard transition-all duration-200">
+                        class="w-[clamp(7.25rem,17dvh,10.5rem)] h-[clamp(7.25rem,17dvh,10.5rem)] bg-canvas border-[6px] border-line rounded-full flex items-center justify-center shadow-inner-hard transition-all duration-200">
                         <span id="letter-char"
-                            class="font-heading text-[7rem] sm:text-[8rem] font-bold text-ink leading-none pb-3 select-none">?</span>
+                            class="font-heading text-[clamp(4.25rem,10.5dvh,6.75rem)] font-bold text-ink leading-none pb-1.5 select-none">?</span>
                     </div>
                 </div>
 
-                <div class="w-full grid grid-cols-1 gap-2.5 mt-4">
+                <div class="w-full grid grid-cols-1 gap-2 mt-3">
                     <button type="button" id="spin-btn" onclick="Game.spin()"
-                        class="w-full btn-chunky bg-green text-on-green font-heading font-bold text-2xl py-3.5 rounded-2xl flex items-center justify-center gap-2">
-                        <i data-lucide="shuffle" class="w-6 h-6"></i>
+                        class="w-full btn-chunky bg-green text-on-green font-heading font-bold text-lg sm:text-xl py-2.5 rounded-2xl flex items-center justify-center gap-2">
+                        <i data-lucide="shuffle" class="w-5 h-5"></i>
                         <span id="spinBtnLabel">SPIN LETTER</span>
                     </button>
 
                     <button type="button" id="stopBusBtn" onclick="Game.triggerStopTheBus()"
-                        class="w-full btn-chunky bg-pink text-on-pink font-heading font-bold text-xl py-3 rounded-2xl flex items-center justify-center gap-2">
+                        class="w-full btn-chunky bg-pink text-on-pink font-heading font-bold text-base sm:text-lg py-2 rounded-2xl flex items-center justify-center gap-2">
                         <i data-lucide="siren" class="w-5 h-5"></i>
                         <span>STOP THE BUS!</span>
                     </button>
                 </div>
 
-                <div class="w-full mt-5 bg-surface-muted rounded-2xl border-2 border-line p-3">
-                    <div class="flex items-center justify-between text-[11px] font-heading font-bold text-ink-muted uppercase mb-2">
+                <div class="w-full mt-3 bg-surface-muted rounded-2xl border-2 border-line p-2.5">
+                    <div class="flex items-center justify-between text-[11px] font-heading font-bold text-ink-muted uppercase mb-1.5">
                         <span>Used Letters</span>
                         <span class="text-[10px] opacity-80">Tap letter to restore</span>
                     </div>
-                    <div id="history-container" class="flex flex-wrap gap-1.5 justify-center min-h-[32px]">
+                    <div id="history-container" class="flex flex-wrap gap-1.5 justify-center min-h-[32px] max-h-[4.75rem] overflow-y-auto">
                         <span class="text-xs text-ink-muted italic py-1">No letters used yet</span>
                     </div>
                 </div>
             </div>
 
             <!-- Countdown Timer Card -->
-            <div id="timerCard" class="glass-surface p-5 sm:p-6 flex flex-col gap-3.5">
+            <div id="timerCard" class="glass-surface p-3.5 sm:p-4 flex flex-col gap-2.5">
                 <div class="flex justify-between items-center">
                     <span class="font-heading text-xl font-bold text-ink flex items-center gap-2">
                         <i data-lucide="clock" class="w-5 h-5 text-blue"></i>
                         <span>Timer</span>
                     </span>
-                    <span id="timer-display" class="font-mono text-3xl font-bold text-ink">00:00</span>
+                    <span id="timer-display" class="font-mono text-2xl font-bold text-ink">00:00</span>
                 </div>
 
-                <div id="timerBarWrap" class="w-full bg-canvas h-7 rounded-full border-3 border-line overflow-hidden relative shadow-inner-hard">
+                <div id="timerBarWrap" class="w-full bg-canvas h-5 rounded-full border-3 border-line overflow-hidden relative shadow-inner-hard">
                     <div id="timer-bar" class="bg-blue h-full w-full origin-left"></div>
                 </div>
 
                 <div class="grid grid-cols-5 gap-1.5">
                     <button type="button" onclick="Game.startCustomTimer()" title="Start Custom Timer"
-                        class="btn-chunky bg-green text-on-green rounded-xl py-2.5 flex items-center justify-center">
+                        class="btn-chunky bg-green text-on-green rounded-xl py-2 flex items-center justify-center">
                         <i data-lucide="play" class="w-4 h-4"></i>
                     </button>
                     <button type="button" onclick="Game.startTimer(30)"
-                        class="btn-chunky bg-card text-ink rounded-xl py-2.5 text-xs font-bold">30s</button>
+                        class="btn-chunky bg-card text-ink rounded-xl py-2 text-xs font-bold">30s</button>
                     <button type="button" onclick="Game.startTimer(60)"
-                        class="btn-chunky bg-card text-ink rounded-xl py-2.5 text-xs font-bold">60s</button>
+                        class="btn-chunky bg-card text-ink rounded-xl py-2 text-xs font-bold">60s</button>
                     <button type="button" onclick="Game.startTimer(90)"
-                        class="btn-chunky bg-card text-ink rounded-xl py-2.5 text-xs font-bold">90s</button>
+                        class="btn-chunky bg-card text-ink rounded-xl py-2 text-xs font-bold">90s</button>
                     <button type="button" onclick="Game.stopTimer()" title="Stop Timer"
-                        class="btn-chunky bg-pink text-on-pink rounded-xl py-2.5 flex items-center justify-center">
+                        class="btn-chunky bg-pink text-on-pink rounded-xl py-2 flex items-center justify-center">
                         <i data-lucide="square" class="w-4 h-4"></i>
                     </button>
                 </div>
@@ -190,10 +190,10 @@
         </section>
 
         <!-- RIGHT COLUMN: Categories Board & Flexible Team Scoreboard -->
-        <section class="lg:col-span-8 flex flex-col gap-5">
+        <section class="lg:col-span-8 flex flex-col gap-3.5">
 
             <!-- Categories Board -->
-            <div class="glass-surface p-5 sm:p-7 flex flex-col gap-4">
+            <div class="glass-surface p-4 sm:p-5 flex flex-col gap-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h2 class="font-heading text-2xl font-bold text-ink flex items-center gap-2.5">
                         <span class="bg-pink text-on-pink p-2 rounded-xl border-2 border-line shadow-hard-xs inline-flex">
@@ -229,7 +229,7 @@
 
     <!-- SETUP, SETS & ALPHABET FILTER MODAL -->
     <div id="modal-setup" class="modal-overlay" onclick="if (event.target === this) Game.closeSetup()">
-        <div class="modal-card glass-surface w-full max-w-5xl h-[88vh] flex flex-col overflow-hidden">
+        <div class="modal-card glass-surface w-full max-w-5xl h-[88dvh] flex flex-col overflow-hidden">
             <div class="p-4 sm:p-5 border-b-3 border-line bg-surface-muted/80 flex flex-wrap items-center justify-between gap-3 shrink-0">
                 <div class="flex items-center gap-3 min-w-0">
                     <div class="w-10 h-10 rounded-xl bg-blue text-on-blue border-2 border-line flex items-center justify-center shrink-0">
@@ -349,7 +349,7 @@
 
     <!-- QUICK ROUND SCORER MODAL -->
     <div id="roundScorerModal" class="modal-overlay" onclick="if (event.target === this) Game.closeRoundScorer()">
-        <div class="modal-card glass-surface w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden">
+        <div class="modal-card glass-surface w-full max-w-2xl max-h-[88dvh] flex flex-col overflow-hidden">
             <div class="p-4 sm:p-5 border-b-3 border-line bg-pink/15 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
                     <div class="w-11 h-11 rounded-xl bg-pink text-on-pink border-2 border-line shadow-hard-xs flex items-center justify-center font-heading font-bold text-2xl" id="scorerLetterBadge">

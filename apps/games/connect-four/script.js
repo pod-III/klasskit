@@ -1117,7 +1117,12 @@
 
         // --- Theme & Fullscreen ---
         toggleTheme() {
-            const isDark = document.documentElement.classList.toggle('dark');
+            const isDark = !document.documentElement.classList.contains('dark');
+            if (window.KlassKitTheme && typeof window.KlassKitTheme.setDark === 'function') {
+                window.KlassKitTheme.setDark(isDark);
+            } else {
+                document.documentElement.classList.toggle('dark', isDark);
+            }
             localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
             this.syncThemeIcon();
         },

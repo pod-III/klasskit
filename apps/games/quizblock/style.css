@@ -89,12 +89,12 @@ body {
 
 /* --- Bonus Spotlight Glow --- */
 @keyframes bonusGlow {
-    0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, #facc15 55%, transparent), var(--shadow-lg); }
-    50%      { box-shadow: 0 0 0 10px color-mix(in srgb, #facc15 0%, transparent), var(--shadow-lg); }
+    0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-orange) 55%, transparent), var(--shadow-lg); }
+    50%      { box-shadow: 0 0 0 10px color-mix(in srgb, var(--color-orange) 0%, transparent), var(--shadow-lg); }
 }
 .modal-bonus-glow {
     animation: popIn 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards, bonusGlow 1.6s ease-in-out infinite;
-    border-color: #facc15 !important;
+    border-color: var(--color-orange) !important;
 }
 
 /* --- Animations --- */
@@ -112,14 +112,14 @@ body {
     75%      { transform: translateX(3px); }
 }
 .timer-urgent {
-    background-color: #dc2626 !important;
-    color: #ffffff !important;
-    border-color: #991b1b !important;
+    background-color: var(--color-pink) !important;
+    color: var(--on-pink) !important;
+    border-color: var(--border-ink) !important;
     animation: shakeUrgent 0.35s ease-in-out infinite;
 }
 
 .timer-bar-urgent {
-    background-color: #dc2626 !important;
+    background-color: var(--color-pink) !important;
 }
 
 /* --- Design Mode Pulse --- */

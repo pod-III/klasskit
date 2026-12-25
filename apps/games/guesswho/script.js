@@ -270,7 +270,7 @@
         CHARACTERS.forEach((char) => {
             const accentColor = char.gender === 'm' ? 'bg-blue text-on-blue' : 'bg-pink text-on-pink';
             const card = document.createElement('div');
-            card.className = 'char-card relative h-44 sm:h-48 md:h-52 lg:h-56 w-full cursor-pointer perspective-1000 group select-none';
+            card.className = 'char-card relative h-44 sm:h-48 md:h-52 lg:h-full lg:min-h-0 w-full cursor-pointer perspective-1000 group select-none';
             card.onclick = () => toggleEliminate(char.id);
 
             const flipper = document.createElement('div');
@@ -280,14 +280,14 @@
 
             // Front
             const front = document.createElement('div');
-            front.className = 'char-card-face absolute inset-0 backface-hidden rounded-2xl flex flex-col items-center justify-between p-2.5 sm:p-3 overflow-hidden';
+            front.className = 'char-card-face absolute inset-0 backface-hidden rounded-2xl flex flex-col items-center justify-between p-2 sm:p-2.5 overflow-hidden';
             front.innerHTML = `
                 <button type="button" aria-label="Inspect ${char.name}" title="Zoom ${char.name}"
                     class="char-zoom-btn absolute top-2 right-2 z-10 w-7 h-7 rounded-lg bg-surface-muted border border-line flex items-center justify-center text-ink hover:bg-blue hover:text-on-blue">
                     <i data-lucide="zoom-in" class="w-4 h-4"></i>
                 </button>
-                <div class="w-full h-full flex flex-col items-center justify-center gap-2.5">
-                    <div class="w-24 h-24 sm:w-28 sm:h-28 lg:w-[116px] lg:h-[116px] rounded-full border-2 border-line bg-surface-muted overflow-hidden shrink-0">
+                <div class="w-full h-full flex flex-col items-center justify-center gap-1.5">
+                    <div class="char-avatar w-24 h-24 sm:w-28 sm:h-28 rounded-full border-2 border-line bg-surface-muted overflow-hidden shrink-0">
                         <img src="${getAvatar(char)}" alt="${char.name}" width="116" height="116" class="w-full h-full object-cover" loading="lazy" />
                     </div>
                     <div class="font-heading text-sm sm:text-base font-bold ${accentColor} px-2.5 py-1 rounded-xl border-2 border-line w-full text-center truncate uppercase leading-tight">

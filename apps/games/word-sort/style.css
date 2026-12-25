@@ -75,7 +75,7 @@ body {
   position: absolute;
   cursor: pointer;
   inset: 0;
-  background-color: var(--surface-muted);
+  background-color: var(--bg-tertiary);
   border: 2px solid var(--border-ink);
   transition: background-color 0.2s ease;
   border-radius: 999px;
@@ -176,7 +176,7 @@ body {
     color-mix(in srgb, var(--text-primary) 4%, transparent) 10px,
     color-mix(in srgb, var(--text-primary) 4%, transparent) 20px
   );
-  border: 2px dashed var(--border-muted, rgba(148, 163, 184, 0.45));
+  border: 2px dashed var(--border-secondary);
   border-radius: 1rem;
   min-height: 88px;
 }
@@ -206,7 +206,7 @@ body {
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--text-muted) 35%, transparent);
+  background: color-mix(in srgb, var(--ink-muted) 35%, transparent);
   border-radius: 999px;
 }
 

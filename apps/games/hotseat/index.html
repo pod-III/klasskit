@@ -47,7 +47,7 @@
     <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="h-screen w-screen flex flex-col font-body text-ink bg-canvas stage-grid-bg antialiased select-none overflow-hidden">
+<body class="h-dvh w-screen flex flex-col font-body text-ink bg-canvas bg-graph-paper antialiased select-none overflow-hidden">
 
     <!-- STICKY TOPBAR (Matches Guess the Emoji / This or That) -->
     <header class="glass-topbar px-4 py-2.5 flex justify-between items-center gap-3 z-50 shrink-0">
@@ -91,7 +91,7 @@
 
         <!-- Right: Global & Stage Controls -->
         <div class="flex items-center gap-2 shrink-0">
-            <button type="button" data-kk-sv-broadcast data-app-id="hotseat" data-app-title="Hotseat" title="Broadcast to Student View" aria-label="Broadcast to Student View"
+            <button type="button" data-kk-sv-broadcast data-app-id="hotseat" data-app-title="Hotseat" title="Broadcast" aria-label="Broadcast"
                 class="btn-chunky bg-card text-green-ink w-10 h-10 md:w-11 md:h-11 rounded-xl border-3 border-line shadow-hard-sm flex items-center justify-center">
                 <i data-lucide="cast" class="w-5 h-5"></i>
             </button>
@@ -127,8 +127,8 @@
     <main class="flex-grow relative flex flex-col overflow-hidden w-full bg-transparent">
 
         <!-- SETUP VIEW (2-Column Hero Card) -->
-        <div id="view-setup" class="view-visible absolute inset-0 flex flex-col items-center justify-center z-20 overflow-y-auto custom-scrollbar p-4 md:p-6">
-            <div class="relative z-10 w-full max-w-6xl bg-card rounded-[2rem] border-4 border-line shadow-hard-lg overflow-hidden">
+        <div id="view-setup" class="view-visible absolute inset-0 flex flex-col items-center z-20 overflow-y-auto custom-scrollbar p-4 md:p-5">
+            <div class="relative z-10 w-full max-w-6xl bg-card rounded-[2rem] border-4 border-line shadow-hard-lg overflow-hidden my-auto shrink-0">
                 <div class="grid grid-cols-1 md:grid-cols-12">
 
                     <!-- Left Hero & Primary CTA -->

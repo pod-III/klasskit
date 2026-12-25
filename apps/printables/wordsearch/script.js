@@ -2389,7 +2389,7 @@ window.onload = async () => {
 
     if (IS_PLAYER_WINDOW) {
         document.documentElement.classList.add('player-mode');
-        document.title = 'Student View | Word Search';
+        document.title = 'Broadcast | Word Search';
         document.getElementById('ws-qc-pill')?.style.setProperty('display', 'none');
         document.getElementById('ws-quick-panel')?.style.setProperty('display', 'none');
         document.getElementById('controls')?.style.setProperty('display', 'none');

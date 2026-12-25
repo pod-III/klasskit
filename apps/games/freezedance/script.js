@@ -326,7 +326,7 @@
         var label = $('sfxLabel');
         if (label) label.textContent = state.sfxEnabled ? 'Sound: ON' : 'Sound: OFF';
         var iconName = state.sfxEnabled ? 'volume-2' : 'volume-x';
-        var iconCls = state.sfxEnabled ? 'w-4 h-4 text-green' : 'w-4 h-4 text-slate-400';
+        var iconCls = state.sfxEnabled ? 'w-4 h-4 text-green' : 'w-4 h-4 text-ink-muted';
         setSlotIcon('sfxIconSlot', iconName, iconCls);
         setSlotIcon('immersiveSfxIconSlot', iconName, iconCls);
     }
@@ -362,8 +362,8 @@
         if (btnStart) {
             btnStart.disabled = !canStart;
             btnStart.className = canStart
-                ? 'btn-chunky bg-green text-white rounded-2xl py-3.5 px-5 text-lg w-full flex items-center justify-center gap-2'
-                : 'btn-chunky bg-slate-200 dark:bg-slate-800 text-slate-400 rounded-2xl py-3.5 px-5 text-lg w-full flex items-center justify-center gap-2';
+                ? 'btn-chunky bg-green text-on-green rounded-2xl py-3.5 px-5 text-lg w-full flex items-center justify-center gap-2'
+                : 'btn-chunky bg-surface-muted text-ink-muted rounded-2xl py-3.5 px-5 text-lg w-full flex items-center justify-center gap-2';
             if ($('btnStartLabel')) {
                 $('btnStartLabel').textContent = canStart ? 'Start Freeze Dance' : 'Waiting for Media...';
             }
@@ -618,13 +618,13 @@
         if (state.urlKind === 'youtube') {
             if (badge) {
                 badge.textContent = 'YouTube';
-                badge.className = 'text-[10px] font-heading font-bold uppercase px-1.5 py-0.5 rounded-md bg-pink text-white flex-shrink-0';
+                badge.className = 'text-[10px] font-heading font-bold uppercase px-1.5 py-0.5 rounded-md bg-pink text-on-pink flex-shrink-0';
             }
             if (label) label.textContent = 'youtu.be/' + state.urlVideoId;
         } else {
             if (badge) {
                 badge.textContent = state.urlIsVideo ? 'Video Link' : 'Audio Link';
-                badge.className = 'text-[10px] font-heading font-bold uppercase px-1.5 py-0.5 rounded-md bg-blue text-white flex-shrink-0';
+                badge.className = 'text-[10px] font-heading font-bold uppercase px-1.5 py-0.5 rounded-md bg-blue text-on-blue flex-shrink-0';
             }
             if (label) {
                 try {
@@ -841,16 +841,16 @@
         list.innerHTML = '';
 
         if (state.students.length === 0) {
-            list.innerHTML = '<div class="w-full text-center text-xs font-bold text-slate-400 py-3 border-2 border-dashed border-slate-300 dark:border-slate-600 rounded-xl">Roster empty — all-class freeze mode</div>';
+            list.innerHTML = '<div class="w-full text-center text-xs font-bold text-ink-muted py-3 border-2 border-dashed border-line-muted rounded-xl">Roster empty — all-class freeze mode</div>';
             return;
         }
 
         state.students.forEach(function (name, idx) {
             var chip = document.createElement('div');
-            chip.className = 'inline-flex items-center gap-1.5 bg-white dark:bg-slate-900 border-2 border-dark dark:border-slate-500 rounded-full px-3 py-1 text-xs font-extrabold shadow-hard-xs';
+            chip.className = 'inline-flex items-center gap-1.5 bg-card border-2 border-line rounded-full px-3 py-1 text-xs font-extrabold shadow-hard-xs';
             chip.innerHTML =
                 '<span>' + escapeHTML(name) + '</span>' +
-                '<button type="button" onclick="App.removeStudent(' + idx + ')" aria-label="Remove ' + escapeHTML(name) + '" class="text-pink hover:bg-pink hover:text-white rounded-full p-0.5 transition-colors">' +
+                '<button type="button" onclick="App.removeStudent(' + idx + ')" aria-label="Remove ' + escapeHTML(name) + '" class="text-pink hover:bg-pink hover:text-on-pink rounded-full p-0.5 transition-colors">' +
                     '<i data-lucide="x" class="w-3 h-3"></i>' +
                 '</button>';
             list.appendChild(chip);

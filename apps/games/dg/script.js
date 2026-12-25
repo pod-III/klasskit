@@ -24,10 +24,10 @@
     };
 
     var DIFFICULTY_STYLES = {
-        EASY: { bg: 'bg-green text-white', rot: 'rotate-2' },
-        MEDIUM: { bg: 'bg-blue text-white', rot: '-rotate-2' },
-        HARD: { bg: 'bg-orange text-white', rot: 'rotate-2' },
-        EXTREME: { bg: 'bg-pink text-white', rot: '-rotate-2' }
+        EASY: { bg: 'bg-green text-on-green', rot: 'rotate-2' },
+        MEDIUM: { bg: 'bg-blue text-on-blue', rot: '-rotate-2' },
+        HARD: { bg: 'bg-orange text-on-orange', rot: 'rotate-2' },
+        EXTREME: { bg: 'bg-pink text-on-pink', rot: '-rotate-2' }
     };
 
     var state = {
@@ -77,7 +77,7 @@
 
     function formatRichText(str) {
         var escaped = escapeHTML(str);
-        return escaped.replace(/\*\*(.+?)\*\*/g, '<strong class="text-dark dark:text-white underline decoration-orange decoration-2">$1</strong>');
+        return escaped.replace(/\*\*(.+?)\*\*/g, '<strong class="text-ink underline decoration-orange decoration-2">$1</strong>');
     }
 
     function safeIcon(name) {
@@ -203,12 +203,12 @@
         }
         if (btn && label) {
             if (state.flashlightActive) {
-                btn.className = 'btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5';
+                btn.className = 'btn-chunky bg-card text-ink rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5';
                 setSlotIcon('flashlightBtnIconSlot', 'flashlight', 'w-4 h-4 text-orange');
                 label.textContent = 'Light: ON';
             } else {
-                btn.className = 'btn-chunky bg-dark text-white dark:bg-slate-700 rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5';
-                setSlotIcon('flashlightBtnIconSlot', 'flashlight-off', 'w-4 h-4 text-slate-300');
+                btn.className = 'btn-chunky bg-ink text-canvas  rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5';
+                setSlotIcon('flashlightBtnIconSlot', 'flashlight-off', 'w-4 h-4 text-ink');
                 label.textContent = 'Light: OFF';
             }
         }
@@ -432,7 +432,7 @@
         }
 
         if (totalCases === 0) {
-            list.innerHTML = '<div class="col-span-full glass-surface p-8 text-center font-bold text-slate-500 dark:text-slate-400">No case files found in archive.</div>';
+            list.innerHTML = '<div class="col-span-full glass-surface p-8 text-center font-bold text-ink-muted">No case files found in archive.</div>';
             return;
         }
 
@@ -449,34 +449,34 @@
             card.className = 'case-card flex flex-col';
 
             var solvedBadgeHtml = solvedRecord
-                ? '<span class="sticker rotate-2 bg-green text-white px-2.5 py-1 rounded-full text-[11px] uppercase"><i data-lucide="circle-check" class="w-3.5 h-3.5 mr-1"></i>Solved (' + formatTime(solvedRecord.bestTimeLeft) + ' left)</span>'
-                : '<span class="sticker -rotate-1 bg-white/95 dark:bg-slate-900/95 text-dark dark:text-white px-2.5 py-1 rounded-full text-[11px] uppercase">Unsolved</span>';
+                ? '<span class="sticker rotate-2 bg-green text-on-green px-2.5 py-1 rounded-full text-[11px] uppercase"><i data-lucide="circle-check" class="w-3.5 h-3.5 mr-1"></i>Solved (' + formatTime(solvedRecord.bestTimeLeft) + ' left)</span>'
+                : '<span class="sticker -rotate-1 bg-card/95  text-ink px-2.5 py-1 rounded-full text-[11px] uppercase">Unsolved</span>';
 
             card.innerHTML =
-                '<div class="relative aspect-video bg-slate-900 overflow-hidden border-b-3 border-dark dark:border-slate-500">' +
+                '<div class="relative aspect-video bg-card overflow-hidden border-b-3 border-line">' +
                     '<img src="' + escapeHTML(c.image) + '" alt="' + escapeHTML(c.title) + '" class="w-full h-full object-cover opacity-85" />' +
-                    '<div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/15 to-transparent"></div>' +
+                    '<div class="absolute inset-0 bg-gradient-to-t from-canvas via-canvas to-transparent"></div>' +
                     '<div class="absolute top-3 left-3">' +
                         '<span class="sticker ' + diffStyle.rot + ' ' + diffStyle.bg + ' px-2.5 py-1 rounded-xl text-xs uppercase">' + escapeHTML(diffKey) + '</span>' +
                     '</div>' +
                     '<div class="absolute top-3 right-3">' + solvedBadgeHtml + '</div>' +
-                    '<div class="absolute bottom-3 left-4 right-4 flex items-center justify-between gap-2 text-white">' +
-                        '<span class="text-xs font-extrabold uppercase tracking-wider text-slate-200">' + escapeHTML(c.subtitle) + '</span>' +
-                        '<span class="text-xs font-heading font-bold bg-slate-950/80 px-2.5 py-0.5 rounded-lg border border-slate-500">' + formatTime(c.time) + '</span>' +
+                    '<div class="absolute bottom-3 left-4 right-4 flex items-center justify-between gap-2 text-canvas">' +
+                        '<span class="text-xs font-extrabold uppercase tracking-wider text-ink">' + escapeHTML(c.subtitle) + '</span>' +
+                        '<span class="text-xs font-heading font-bold bg-card px-2.5 py-0.5 rounded-lg border border-line">' + formatTime(c.time) + '</span>' +
                     '</div>' +
                 '</div>' +
                 '<div class="p-5 flex-1 flex flex-col">' +
-                    '<h3 class="font-heading text-2xl font-bold uppercase tracking-tight text-dark dark:text-white">' + escapeHTML(c.title) + '</h3>' +
-                    '<p class="text-sm font-bold text-slate-600 dark:text-slate-300 mt-1.5 mb-4 line-clamp-2">' + escapeHTML(c.brief) + '</p>' +
-                    '<div class="flex flex-wrap items-center gap-2 mb-5 text-xs font-extrabold text-slate-600 dark:text-slate-300">' +
-                        '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600">' +
+                    '<h3 class="font-heading text-2xl font-bold uppercase tracking-tight text-ink">' + escapeHTML(c.title) + '</h3>' +
+                    '<p class="text-sm font-bold text-ink-muted mt-1.5 mb-4 line-clamp-2">' + escapeHTML(c.brief) + '</p>' +
+                    '<div class="flex flex-wrap items-center gap-2 mb-5 text-xs font-extrabold text-ink-muted">' +
+                        '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-muted border border-line-muted">' +
                             '<i data-lucide="search" class="w-3.5 h-3.5 text-blue"></i>' + clueCount + ' Clues' +
                         '</span>' +
-                        '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600">' +
+                        '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-muted border border-line-muted">' +
                             '<i data-lucide="users" class="w-3.5 h-3.5 text-orange"></i>' + suspectCount + ' Suspects' +
                         '</span>' +
                     '</div>' +
-                    '<button type="button" onclick="App.loadCase(\'' + escapeHTML(c.id) + '\')" class="btn-chunky ' + (solvedRecord ? 'bg-green' : 'bg-blue') + ' text-white rounded-xl px-5 py-3 text-base mt-auto w-full flex items-center justify-center gap-2">' +
+                    '<button type="button" onclick="App.loadCase(\'' + escapeHTML(c.id) + '\')" class="btn-chunky ' + (solvedRecord ? 'bg-green' : 'bg-blue') + ' text-canvas rounded-xl px-5 py-3 text-base mt-auto w-full flex items-center justify-center gap-2">' +
                         '<i data-lucide="' + (solvedRecord ? 'rotate-ccw' : 'folder-open') + '" class="w-4 h-4"></i>' +
                         '<span>' + (solvedRecord ? 'Replay Case File' : 'Open Case File') + '</span>' +
                     '</button>' +
@@ -635,8 +635,8 @@
         var btn = $('pauseBtn');
         if (!btn) return;
         btn.className = state.isPaused
-            ? 'btn-chunky bg-orange text-white rounded-xl w-9 h-9 p-0 flex-shrink-0'
-            : 'btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white rounded-xl w-9 h-9 p-0 flex-shrink-0';
+            ? 'btn-chunky bg-orange text-on-orange rounded-xl w-9 h-9 p-0 flex-shrink-0'
+            : 'btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 flex-shrink-0';
         setSlotIcon('pauseBtnIconSlot', state.isPaused ? 'play' : 'pause', 'w-4 h-4');
     }
 
@@ -705,7 +705,7 @@
         var modalBadge = $('clueModalBadge');
         if (modalBadge) {
             modalBadge.textContent = isNew ? 'New Clue Logged' : 'Evidence Review';
-            modalBadge.className = 'sticker ' + (isNew ? 'bg-green' : 'bg-blue') + ' text-white px-3 py-1 rounded-full text-[11px] uppercase mb-2';
+            modalBadge.className = 'sticker ' + (isNew ? 'bg-green' : 'bg-blue') + ' text-canvas px-3 py-1 rounded-full text-[11px] uppercase mb-2';
         }
         if ($('clueModalTitle')) $('clueModalTitle').textContent = clue.name;
         if ($('clueModalDesc')) $('clueModalDesc').textContent = clue.desc;
@@ -775,7 +775,7 @@
 
         if (discoveredClues.length === 0) {
             evList.innerHTML =
-                '<div id="emptyEv" class="rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-600 p-6 text-center text-sm font-bold text-slate-500 dark:text-slate-400">' +
+                '<div id="emptyEv" class="rounded-2xl border-2 border-dashed border-line-muted p-6 text-center text-sm font-bold text-ink-muted">' +
                     'Scan the crime scene photograph to uncover clues...' +
                 '</div>';
             return;
@@ -788,7 +788,7 @@
 
         if (filtered.length === 0) {
             evList.innerHTML =
-                '<div class="rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-600 p-5 text-center text-xs font-bold text-slate-500 dark:text-slate-400">' +
+                '<div class="rounded-2xl border-2 border-dashed border-line-muted p-5 text-center text-xs font-bold text-ink-muted">' +
                     'No clues match this filter yet.' +
                 '</div>';
             return;
@@ -807,27 +807,27 @@
             card.innerHTML =
                 '<div class="flex items-start justify-between gap-2">' +
                     '<div class="flex items-center gap-2 min-w-0">' +
-                        '<div class="w-8 h-8 rounded-lg bg-blue text-white border-2 border-dark dark:border-slate-500 flex items-center justify-center flex-shrink-0">' +
+                        '<div class="w-8 h-8 rounded-lg bg-blue text-on-blue border-2 border-line flex items-center justify-center flex-shrink-0">' +
                             '<i data-lucide="' + escapeHTML(iconName) + '" class="w-4 h-4"></i>' +
                         '</div>' +
                         '<div class="min-w-0">' +
-                            '<span class="text-[10px] font-heading font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">Evidence #' + orderNum + '</span>' +
-                            '<h4 class="font-heading font-bold text-base text-dark dark:text-white uppercase tracking-tight truncate">' + escapeHTML(clue.name) + '</h4>' +
+                            '<span class="text-[10px] font-heading font-bold uppercase tracking-wider text-ink-muted block">Evidence #' + orderNum + '</span>' +
+                            '<h4 class="font-heading font-bold text-base text-ink uppercase tracking-tight truncate">' + escapeHTML(clue.name) + '</h4>' +
                         '</div>' +
                     '</div>' +
-                    '<button type="button" onclick="App.focusHotspot(\'' + escapeHTML(clue.id) + '\')" title="Locate on photo" aria-label="Locate clue on photo" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 border-2 border-dark dark:border-slate-500 flex items-center justify-center text-dark dark:text-white hover:bg-blue hover:text-white transition-colors flex-shrink-0">' +
+                    '<button type="button" onclick="App.focusHotspot(\'' + escapeHTML(clue.id) + '\')" title="Locate on photo" aria-label="Locate clue on photo" class="w-8 h-8 rounded-lg bg-surface-muted border-2 border-line flex items-center justify-center text-ink hover:bg-blue hover:text-on-pink transition-colors flex-shrink-0">' +
                         '<i data-lucide="map-pin" class="w-3.5 h-3.5"></i>' +
                     '</button>' +
                 '</div>' +
-                '<p class="text-xs font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">' + escapeHTML(clue.desc) + '</p>' +
-                '<div class="text-xs font-bold text-dark dark:text-slate-100 bg-slate-100 dark:bg-slate-900 p-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700">' +
+                '<p class="text-xs font-extrabold uppercase tracking-wide text-ink-muted">' + escapeHTML(clue.desc) + '</p>' +
+                '<div class="text-xs font-bold text-ink bg-surface-muted p-2.5 rounded-xl border-2 border-line-muted">' +
                     formatRichText(clue.hidden) +
                 '</div>' +
                 '<div class="flex items-center gap-1.5 pt-1">' +
-                    '<button type="button" onclick="App.toggleClueFlag(\'' + escapeHTML(clue.id) + '\', \'lead\')" class="pill-toggle px-2.5 py-1 flex items-center gap-1 ' + (currentFlag === 'lead' ? 'bg-green text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300') + '">' +
+                    '<button type="button" onclick="App.toggleClueFlag(\'' + escapeHTML(clue.id) + '\', \'lead\')" class="pill-toggle px-2.5 py-1 flex items-center gap-1 ' + (currentFlag === 'lead' ? 'bg-green text-on-green' : 'bg-surface-muted text-ink-muted') + '">' +
                         '<i data-lucide="bookmark" class="w-3 h-3"></i><span>Key Lead</span>' +
                     '</button>' +
-                    '<button type="button" onclick="App.toggleClueFlag(\'' + escapeHTML(clue.id) + '\', \'herring\')" class="pill-toggle px-2.5 py-1 flex items-center gap-1 ' + (currentFlag === 'herring' ? 'bg-slate-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300') + '">' +
+                    '<button type="button" onclick="App.toggleClueFlag(\'' + escapeHTML(clue.id) + '\', \'herring\')" class="pill-toggle px-2.5 py-1 flex items-center gap-1 ' + (currentFlag === 'herring' ? 'bg-card text-canvas' : 'bg-surface-muted text-ink-muted') + '">' +
                         '<i data-lucide="ban" class="w-3 h-3"></i><span>Dead End</span>' +
                     '</button>' +
                 '</div>';
@@ -917,30 +917,30 @@
             card.className = 'suspect-card p-4 flex flex-col gap-3' + (isRuledOut ? ' is-eliminated' : '');
 
             card.innerHTML =
-                '<div class="flex items-center justify-between gap-2 pb-2 border-b-2 border-slate-200 dark:border-slate-700">' +
+                '<div class="flex items-center justify-between gap-2 pb-2 border-b-2 border-line-muted">' +
                     '<div class="flex items-center gap-2.5 min-w-0">' +
-                        '<div class="w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-700 border-2 border-dark dark:border-slate-500 flex items-center justify-center flex-shrink-0 text-dark dark:text-white">' +
+                        '<div class="w-10 h-10 rounded-full bg-surface-muted  border-2 border-line flex items-center justify-center flex-shrink-0 text-ink">' +
                             '<i data-lucide="' + (isRuledOut ? 'user-x' : 'user') + '" class="w-5 h-5"></i>' +
                         '</div>' +
                         '<div class="min-w-0">' +
-                            '<h4 class="suspect-name font-heading font-bold text-lg text-dark dark:text-white uppercase tracking-tight truncate">' + escapeHTML(suspect.name) + '</h4>' +
+                            '<h4 class="suspect-name font-heading font-bold text-lg text-ink uppercase tracking-tight truncate">' + escapeHTML(suspect.name) + '</h4>' +
                             '<span class="inline-block text-[10px] font-heading font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-blue/15 text-blue border border-blue/40">' + escapeHTML(suspect.role) + '</span>' +
                         '</div>' +
                     '</div>' +
                     (isRuledOut
-                        ? '<span class="sticker rotate-2 bg-slate-600 text-white px-2 py-0.5 rounded-lg text-[10px] uppercase">Ruled Out</span>'
+                        ? '<span class="sticker rotate-2 bg-card text-canvas px-2 py-0.5 rounded-lg text-[10px] uppercase">Ruled Out</span>'
                         : '') +
                 '</div>' +
-                '<div class="bg-slate-100 dark:bg-slate-900 p-3 rounded-xl border-2 border-slate-200 dark:border-slate-700 text-xs font-bold text-dark dark:text-slate-200 leading-snug">' +
+                '<div class="bg-surface-muted p-3 rounded-xl border-2 border-line-muted text-xs font-bold text-ink leading-snug">' +
                     '<i data-lucide="file-search" class="inline w-3.5 h-3.5 mr-1 text-blue"></i>' +
                     escapeHTML(suspect.hint) +
                 '</div>' +
                 '<div class="grid grid-cols-2 gap-2">' +
-                    '<button type="button" onclick="App.toggleSuspectEliminated(' + idx + ')" class="btn-chunky bg-white dark:bg-slate-800 text-dark dark:text-white rounded-xl px-3 py-2 text-xs flex items-center justify-center gap-1.5">' +
-                        '<i data-lucide="' + (isRuledOut ? 'user-check' : 'user-x') + '" class="w-3.5 h-3.5 ' + (isRuledOut ? 'text-green' : 'text-slate-500') + '"></i>' +
+                    '<button type="button" onclick="App.toggleSuspectEliminated(' + idx + ')" class="btn-chunky bg-card text-ink rounded-xl px-3 py-2 text-xs flex items-center justify-center gap-1.5">' +
+                        '<i data-lucide="' + (isRuledOut ? 'user-check' : 'user-x') + '" class="w-3.5 h-3.5 ' + (isRuledOut ? 'text-green' : 'text-ink-muted') + '"></i>' +
                         '<span>' + (isRuledOut ? 'Restore' : 'Rule Out') + '</span>' +
                     '</button>' +
-                    '<button type="button" onclick="App.promptWarrant(' + idx + ')" class="btn-chunky bg-pink text-white rounded-xl px-3 py-2 text-xs flex items-center justify-center gap-1.5">' +
+                    '<button type="button" onclick="App.promptWarrant(' + idx + ')" class="btn-chunky bg-pink text-on-pink rounded-xl px-3 py-2 text-xs flex items-center justify-center gap-1.5">' +
                         '<i data-lucide="gavel" class="w-3.5 h-3.5"></i>' +
                         '<span>Warrant</span>' +
                     '</button>' +
@@ -1131,7 +1131,7 @@
             savePersisted();
 
             if (iconWrap) {
-                iconWrap.className = 'w-20 h-20 rounded-2xl flex items-center justify-center border-3 border-dark dark:border-slate-500 mb-3 shadow-hard-md bg-green text-white';
+                iconWrap.className = 'w-20 h-20 rounded-2xl flex items-center justify-center border-3 border-line mb-3 shadow-hard-md bg-green text-on-green';
                 iconWrap.innerHTML = '<i data-lucide="gavel" class="w-10 h-10"></i>';
             }
             if (title) title.textContent = 'Case Closed';
@@ -1142,7 +1142,7 @@
             }
         } else if (state.currentCase) {
             if (iconWrap) {
-                iconWrap.className = 'w-20 h-20 rounded-2xl flex items-center justify-center border-3 border-dark dark:border-slate-500 mb-3 shadow-hard-md bg-pink text-white';
+                iconWrap.className = 'w-20 h-20 rounded-2xl flex items-center justify-center border-3 border-line mb-3 shadow-hard-md bg-pink text-on-pink';
                 iconWrap.innerHTML = '<i data-lucide="skull" class="w-10 h-10"></i>';
             }
             if (title) title.textContent = 'Cold Case';
@@ -1156,12 +1156,12 @@
 
         if (stats && state.currentCase) {
             var chips = [
-                '<span class="sticker bg-white dark:bg-slate-800 text-dark dark:text-white px-3 py-1 rounded-xl text-xs uppercase">Time Left: ' + formatTime(state.timeLeft) + '</span>',
-                '<span class="sticker bg-white dark:bg-slate-800 text-dark dark:text-white px-3 py-1 rounded-xl text-xs uppercase">Clues: ' + foundCount + ' / ' + totalClues + '</span>',
-                '<span class="sticker bg-white dark:bg-slate-800 text-dark dark:text-white px-3 py-1 rounded-xl text-xs uppercase">Hints: ' + state.hintsUsed + '</span>'
+                '<span class="sticker bg-card text-ink px-3 py-1 rounded-xl text-xs uppercase">Time Left: ' + formatTime(state.timeLeft) + '</span>',
+                '<span class="sticker bg-card text-ink px-3 py-1 rounded-xl text-xs uppercase">Clues: ' + foundCount + ' / ' + totalClues + '</span>',
+                '<span class="sticker bg-card text-ink px-3 py-1 rounded-xl text-xs uppercase">Hints: ' + state.hintsUsed + '</span>'
             ];
             if (isNewBest) {
-                chips.push('<span class="sticker rotate-2 bg-orange text-white px-3 py-1 rounded-xl text-xs uppercase">New Best Time!</span>');
+                chips.push('<span class="sticker rotate-2 bg-orange text-on-orange px-3 py-1 rounded-xl text-xs uppercase">New Best Time!</span>');
             }
             stats.innerHTML = chips.join('');
         }
@@ -1189,12 +1189,12 @@
             if (errorContainer) {
                 errorContainer.innerHTML =
                     '<div class="glass-surface p-6 text-center space-y-3 border-pink">' +
-                        '<div class="w-12 h-12 rounded-xl bg-pink text-white border-2 border-dark mx-auto flex items-center justify-center">' +
+                        '<div class="w-12 h-12 rounded-xl bg-pink text-on-pink border-2 border-line mx-auto flex items-center justify-center">' +
                             '<i data-lucide="triangle-alert" class="w-6 h-6"></i>' +
                         '</div>' +
-                        '<p class="font-heading text-lg font-bold uppercase text-dark dark:text-white">Could not load detective cases</p>' +
-                        '<p class="text-sm font-bold text-slate-600 dark:text-slate-300">Could not load detective cases right now. Please refresh the page and try again.</p>' +
-                        '<button type="button" onclick="App.loadCases()" class="btn-chunky bg-blue text-white rounded-xl px-5 py-2 text-sm">Retry Loading</button>' +
+                        '<p class="font-heading text-lg font-bold uppercase text-ink">Could not load detective cases</p>' +
+                        '<p class="text-sm font-bold text-ink-muted">Could not load detective cases right now. Please refresh the page and try again.</p>' +
+                        '<button type="button" onclick="App.loadCases()" class="btn-chunky bg-blue text-on-blue rounded-xl px-5 py-2 text-sm">Retry Loading</button>' +
                     '</div>';
                 refreshIcons();
             }

@@ -107,7 +107,7 @@
         svBroadcasting = true;
         updateSvButtons();
         broadcastToStudentView({ seek: true });
-        if (typeof showToast === 'function') showToast('Broadcasting video (muted) to Student View', 'success');
+        if (typeof showToast === 'function') showToast('Broadcasting video (muted)', 'success');
     };
 
     window.__kkYoutubeStopBroadcast = function () {

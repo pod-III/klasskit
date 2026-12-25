@@ -43,7 +43,7 @@ body.is-stage-fullscreen #game-screen {
 }
 
 body.is-stage-fullscreen .flashcard-face {
-  min-height: 380px;
+  min-height: clamp(260px, 48dvh, 380px);
 }
 
 /* --- 3-Mode Segmented Picker --- */
@@ -151,7 +151,7 @@ body.is-stage-fullscreen .flashcard-face {
 
 /* --- Card Visual Image --- */
 .card-stage-img {
-  max-height: 11rem;
+  max-height: clamp(6.5rem, 18dvh, 10rem);
   max-width: 18rem;
   object-fit: contain;
   border-radius: var(--radius-lg);

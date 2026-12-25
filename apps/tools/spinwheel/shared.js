@@ -1599,14 +1599,14 @@
 
       if (IS_PLAYER) {
         document.documentElement.classList.add('player-mode');
-        document.title = `Student View — ${title}`;
+        document.title = `Broadcast — ${title}`;
 
         loadingOverlay = document.createElement('div');
         loadingOverlay.id = 'player-loading';
         loadingOverlay.className = 'ss-player-loading';
         loadingOverlay.innerHTML = `
           <div class="w-12 h-12 rounded-2xl bg-blue text-on-blue border-3 border-line shadow-hard flex items-center justify-center animate-bounce">
-            <i data-lucide="monitor" class="w-6 h-6"></i>
+            <i data-lucide="cast" class="w-6 h-6"></i>
           </div>
           <p class="font-heading font-bold text-xl text-ink">Connecting to Teacher Window...</p>
           <p class="text-xs font-bold text-ink-muted">Keep the teacher tab open in the same browser.</p>

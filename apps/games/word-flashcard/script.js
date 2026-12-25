@@ -1268,7 +1268,7 @@
     }
 
     function initStudentView() {
-        document.title = 'Student View | Flashcards';
+        document.title = 'Broadcast | Flashcards';
         ['btn-open-player', 'setupNavBtn', 'sfxToggleBtn', 'timedControls', 'flipControls', 'peekControls', 'speakCardBtn', 'speakBackBtn', 'flipHintChip'].forEach(function (id) {
             var el = $(id);
             if (el) el.classList.add('hidden');
@@ -1494,7 +1494,8 @@
                 return count + (count === 1 ? ' card' : ' cards');
             },
             isWorkspacePristine: function (ws) {
-                return !String((ws && ws.words) || '').trim();
+                var raw = String((ws && ws.words) || '').trim();
+                return !raw || raw === PRESETS.academic_verbs.words;
             },
             applyWorkspace: applyFlashcardWorkspace,
             createBlankWorkspace: async function () {
@@ -1615,6 +1616,9 @@
             if (boot && boot.workspace) {
                 await applyFlashcardWorkspace(boot.workspace);
             } else {
+                if ($('word-list-input') && !$('word-list-input').value.trim()) {
+                    $('word-list-input').value = PRESETS.academic_verbs.words;
+                }
                 updateWordCount();
             }
             setsLib.renderBar();

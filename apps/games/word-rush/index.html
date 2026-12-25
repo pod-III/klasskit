@@ -37,7 +37,7 @@
     <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="min-h-screen w-screen overflow-x-hidden font-body text-ink flex flex-col">
+<body class="min-h-screen w-full overflow-x-hidden font-body text-ink flex flex-col">
 
     <!-- TOP GLASSMORPHIC NAVIGATION BAR -->
     <header id="topBar" class="glass-topbar sticky top-0 z-40 px-3 sm:px-5 py-2.5 flex-none">
@@ -65,10 +65,10 @@
                     <span class="hidden sm:inline">Setup</span>
                 </button>
 
-                <button type="button" id="btn-open-player" title="Open Student View"
+                <button type="button" id="btn-open-player" title="Open Broadcast"
                     class="btn-chunky bg-green text-on-green rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5">
-                    <i data-lucide="monitor" class="w-4 h-4"></i>
-                    <span class="hidden md:inline">Student View</span>
+                    <i data-lucide="cast" class="w-4 h-4"></i>
+                    <span class="hidden md:inline">Broadcast</span>
                 </button>
 
                 <button type="button" id="sfxToggleBtn" onclick="App.toggleSfx()" aria-label="Toggle sound effects" title="Toggle Sound Effects"
@@ -90,7 +90,7 @@
     </header>
 
     <!-- MAIN STAGE -->
-    <main id="stageMain" class="flex-1 w-full max-w-6xl mx-auto p-3 sm:p-6 flex flex-col justify-center">
+    <main id="stageMain" class="flex-1 w-full max-w-6xl mx-auto p-3 sm:p-4 flex flex-col justify-center">
 
         <!-- 1. SETUP SCREEN -->
         <section id="setup-screen" class="glass-surface w-full p-5 sm:p-7 animate-pop-in">
@@ -243,13 +243,13 @@
 
         <!-- 2. GAME STAGE -->
         <section id="game-screen" class="hidden w-full">
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
 
                 <!-- Left Column: Category, Timer & Teams -->
-                <div class="lg:col-span-4 flex flex-col gap-4">
+                <div class="lg:col-span-4 flex flex-col gap-3">
 
                     <!-- Category Card -->
-                    <div class="glass-surface p-5 space-y-3">
+                    <div class="glass-surface p-4 space-y-2">
                         <div class="flex items-center justify-between gap-2">
                             <span id="roundPlaylistBadge" class="sticker bg-blue text-on-blue px-2.5 py-0.5 rounded-lg text-[11px] uppercase">Round 1</span>
                             <div id="catNavBtns" class="flex items-center gap-1">
@@ -267,19 +267,19 @@
                                 </button>
                             </div>
                         </div>
-                        <h2 id="displayCategory" class="font-heading text-3xl sm:text-4xl font-bold text-ink leading-tight break-words">
+                        <h2 id="displayCategory" class="font-heading text-2xl sm:text-3xl font-bold text-ink leading-tight break-words">
                             Loading...
                         </h2>
                     </div>
 
                     <!-- Countdown Timer Card -->
-                    <div id="timerContainer" class="glass-surface bg-card p-6 text-center relative overflow-hidden">
+                    <div id="timerContainer" class="glass-surface bg-card p-4 text-center relative overflow-hidden">
                         <div id="timerBar" class="absolute bottom-0 left-0 h-3 bg-green transition-all duration-200 w-full"></div>
 
-                        <div id="timerDisplay" class="font-mono text-7xl font-bold tracking-tighter tabular-nums text-ink">15</div>
+                        <div id="timerDisplay" class="font-mono text-6xl font-bold tracking-tighter tabular-nums text-ink">15</div>
                         <div id="timerSubLabel" class="text-xs font-heading font-bold text-ink-muted mt-1 uppercase tracking-widest">Seconds Left</div>
 
-                        <div id="timerActions" class="grid grid-cols-2 gap-2.5 mt-5">
+                        <div id="timerActions" class="grid grid-cols-2 gap-2.5 mt-3">
                             <button type="button" id="pauseTimerBtn" onclick="App.togglePause()"
                                 class="btn-chunky bg-blue text-on-blue rounded-xl py-2.5 text-sm flex items-center justify-center gap-1.5">
                                 <span id="pauseBtnIconSlot" class="inline-flex"><i data-lucide="pause" class="w-4 h-4"></i></span>
@@ -294,7 +294,7 @@
                     </div>
 
                     <!-- Time's Up / Victory Callout -->
-                    <div id="statusCallout" class="is-hidden glass-surface p-4 border-pink space-y-2.5 text-center">
+                    <div id="statusCallout" class="is-hidden glass-surface p-3 border-pink space-y-1.5 text-center">
                         <div id="calloutTitle" class="font-heading text-xl font-bold uppercase text-pink-ink">Time's Up!</div>
                         <p id="calloutDesc" class="text-xs font-bold text-ink-muted"></p>
                         <div id="statusCalloutActions" class="flex flex-wrap justify-center gap-2">
@@ -310,7 +310,7 @@
                     </div>
 
                     <!-- Team Turn Tracker -->
-                    <div id="teamTurnCard" class="is-hidden glass-surface p-4 space-y-2.5">
+                    <div id="teamTurnCard" class="is-hidden glass-surface p-3 space-y-2">
                         <div class="flex items-center justify-between">
                             <span class="font-heading text-xs font-bold uppercase tracking-widest text-ink-muted">Team Turns</span>
                             <span class="text-[10px] font-bold text-ink-muted">Tap team to select</span>
@@ -340,8 +340,8 @@
 
                 <!-- Right Column: Alphabet Tile Grid -->
                 <div class="lg:col-span-8 flex flex-col gap-3">
-                    <div class="glass-surface p-5 sm:p-7">
-                        <div id="letterGrid" class="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-3"></div>
+                    <div class="glass-surface p-4 sm:p-5">
+                        <div id="letterGrid" class="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-2.5"></div>
                     </div>
                     <p id="keyboardHintLine" class="text-[11px] font-bold text-ink-muted text-center">
                         Click tiles or press <kbd class="px-1.5 py-0.5 rounded bg-surface-muted border border-line font-heading text-[10px]">A–Z</kbd> to claim · <kbd class="px-1.5 py-0.5 rounded bg-surface-muted border border-line font-heading text-[10px]">Space</kbd> Pause · <kbd class="px-1.5 py-0.5 rounded bg-surface-muted border border-line font-heading text-[10px]">Backspace</kbd> Undo
@@ -355,7 +355,7 @@
 
     <!-- Student Toolbar (?player=1) -->
     <div id="player-toolbar" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-2.5 glass-surface">
-        <span class="sticker bg-green text-on-green px-2.5 py-0.5 rounded-lg text-[10px] uppercase">Student View</span>
+        <span class="sticker bg-green text-on-green px-2.5 py-0.5 rounded-lg text-[10px] uppercase">Broadcast</span>
         <span id="student-info-display" class="font-heading text-sm font-bold text-ink">Waiting...</span>
     </div>
 

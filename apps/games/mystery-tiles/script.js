@@ -1349,7 +1349,7 @@
         els.headerGameActions.classList.toggle('flex', inGame);
 
         if (viewName === 'waiting') {
-            els.headerSubtitle.textContent = 'Student Projector View';
+            els.headerSubtitle.textContent = 'Broadcast';
         } else if (viewName === 'setup') {
             els.headerSubtitle.textContent = 'Surprise Tile Classroom Battle';
         } else if (viewName === 'game' && state.game) {
@@ -3222,7 +3222,7 @@ Describe your favorite weekend activity.`;
         }
         const win = window.open('index.html?player=1', 'klasskit_mystery_tiles_player', 'noopener');
         if (!win) {
-            showToast('Popup blocked — allow popups for Student View', 'error');
+            showToast('Popup blocked — allow popups for Broadcast', 'error');
         }
     }
 

@@ -259,9 +259,32 @@ body.is-stage-fullscreen #stageMain {
     object-fit: contain;
     border-radius: 0.45rem;
     pointer-events: none;
+    transition: width 0.15s ease, height 0.15s ease, padding 0.15s ease;
 }
 
-/* Fluid Card Text Sizing driven by computed card track dimensions */
+/* Image Sizing Variants (live-controlled via data-image-size on #game-grid) */
+#game-grid[data-image-size="compact"] .card-face-media {
+    padding: clamp(0.6rem, 2.2vh, 1.2rem);
+}
+
+#game-grid[data-image-size="compact"] .card-back img {
+    width: 72%;
+    height: 72%;
+    object-fit: contain;
+}
+
+#game-grid[data-image-size="fill"] .card-face-media {
+    padding: 0;
+}
+
+#game-grid[data-image-size="fill"] .card-back img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: calc(clamp(0.65rem, 1.4vw, var(--radius-lg)) - 5px);
+}
+
+/* Fluid Card Text Sizing driven by computed card track dimensions + user scale */
 .card-face-text-wrap {
     width: 100%;
     height: 100%;
@@ -285,32 +308,32 @@ body.is-stage-fullscreen #stageMain {
     overflow-wrap: break-word;
     word-break: normal;
     hyphens: none;
-    font-size: clamp(0.88rem, min(calc(var(--cm-card-w, 220px) * 0.12), calc(var(--cm-card-h, 160px) * 0.25)), 3.25rem);
+    font-size: calc(clamp(0.88rem, min(calc(var(--cm-card-w, 220px) * 0.12), calc(var(--cm-card-h, 160px) * 0.25)), 3.25rem) * var(--cm-text-scale, 1));
 }
 
 .card-len-2xs {
-    font-size: clamp(1rem, min(calc(var(--cm-card-w, 220px) * 0.18), calc(var(--cm-card-h, 160px) * 0.36)), 4.5rem);
+    font-size: calc(clamp(1rem, min(calc(var(--cm-card-w, 220px) * 0.18), calc(var(--cm-card-h, 160px) * 0.36)), 4.5rem) * var(--cm-text-scale, 1));
 }
 
 .card-len-xs {
-    font-size: clamp(0.85rem, min(calc(var(--cm-card-w, 220px) * 0.125), calc(var(--cm-card-h, 160px) * 0.30)), 3.6rem);
+    font-size: calc(clamp(0.85rem, min(calc(var(--cm-card-w, 220px) * 0.125), calc(var(--cm-card-h, 160px) * 0.30)), 3.6rem) * var(--cm-text-scale, 1));
 }
 
 .card-len-sm {
-    font-size: clamp(0.76rem, min(calc(var(--cm-card-w, 220px) * 0.098), calc(var(--cm-card-h, 160px) * 0.22)), 2.75rem);
+    font-size: calc(clamp(0.76rem, min(calc(var(--cm-card-w, 220px) * 0.098), calc(var(--cm-card-h, 160px) * 0.22)), 2.75rem) * var(--cm-text-scale, 1));
 }
 
 .card-len-md {
-    font-size: clamp(0.72rem, min(calc(var(--cm-card-w, 220px) * 0.082), calc(var(--cm-card-h, 160px) * 0.17)), 2.05rem);
+    font-size: calc(clamp(0.72rem, min(calc(var(--cm-card-w, 220px) * 0.082), calc(var(--cm-card-h, 160px) * 0.17)), 2.05rem) * var(--cm-text-scale, 1));
 }
 
 .card-len-lg {
-    font-size: clamp(0.68rem, min(calc(var(--cm-card-w, 220px) * 0.068), calc(var(--cm-card-h, 160px) * 0.14)), 1.5rem);
+    font-size: calc(clamp(0.68rem, min(calc(var(--cm-card-w, 220px) * 0.068), calc(var(--cm-card-h, 160px) * 0.14)), 1.5rem) * var(--cm-text-scale, 1));
     line-height: 1.14;
 }
 
 .card-len-xl {
-    font-size: clamp(0.64rem, min(calc(var(--cm-card-w, 220px) * 0.058), calc(var(--cm-card-h, 160px) * 0.115)), 1.2rem);
+    font-size: calc(clamp(0.64rem, min(calc(var(--cm-card-w, 220px) * 0.058), calc(var(--cm-card-h, 160px) * 0.115)), 1.2rem) * var(--cm-text-scale, 1));
     line-height: 1.18;
 }
 
@@ -444,6 +467,20 @@ body.is-stage-fullscreen #stageMain {
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    transition: max-width 0.2s ease;
+}
+
+#setup-modal[data-setup-mode="quick"] .setup-shell {
+    max-width: 46rem;
+}
+
+#setup-modal[data-setup-mode="quick"] .setup-body {
+    grid-template-columns: 1fr;
+}
+
+#setup-modal[data-setup-mode="quick"] .setup-library-pane {
+    border-right: none;
+    padding: 1rem 1.25rem;
 }
 
 .setup-body {
@@ -517,25 +554,78 @@ body.is-stage-fullscreen #stageMain {
     box-shadow: var(--shadow-sm);
 }
 
+.cm-setting-label {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    margin-bottom: 0.3rem;
+}
+
+.cm-seg-group {
+    gap: 0.25rem;
+    padding: 0.22rem;
+    border-radius: 0.75rem;
+    background: rgb(var(--bg-tertiary-rgb));
+    border: 2px solid var(--border-primary);
+}
+
+#setup-modal[data-setup-mode="quick"] .cm-settings-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+}
+
+#setup-modal[data-setup-mode="quick"] .cm-settings-grid.space-y-3 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0;
+}
+
+@media (min-width: 640px) {
+    #setup-modal[data-setup-mode="quick"] .cm-settings-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 0.85rem;
+        row-gap: 0.7rem;
+    }
+
+    #setup-modal[data-setup-mode="quick"] .cm-setting-span {
+        grid-column: span 2 / span 2;
+    }
+}
+
 .seg-btn {
-    padding: 0.35rem 0.45rem;
-    border-radius: 0.6rem;
-    border: 2px solid var(--border-muted);
-    background: var(--bg-primary);
+    padding: 0.32rem 0.4rem;
+    border-radius: 0.55rem;
+    border: 2px solid transparent;
+    background: transparent;
     color: var(--text-secondary);
     font-family: 'Fredoka', sans-serif;
-    font-size: 0.7rem;
+    font-size: 0.72rem;
     font-weight: 700;
     cursor: pointer;
-    transition: transform 0.12s ease, background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+    transition: transform 0.12s ease, background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
     text-align: center;
+    line-height: 1.15;
+}
+
+.seg-btn:hover:not(.active) {
+    color: var(--text-primary);
+    background: rgb(var(--surface-card-rgb) / 0.65);
+}
+
+.seg-btn:active {
+    transform: translateY(1px);
 }
 
 .seg-btn.active {
     border-color: var(--border-primary);
     background: var(--color-orange);
     color: var(--on-orange);
-    box-shadow: 2px 2px 0 var(--border-primary);
+    box-shadow: 0 2px 0 var(--shadow-color);
 }
 
 .preset-pill-btn {
@@ -613,6 +703,36 @@ body.is-stage-fullscreen #stageMain {
     border-radius: 9999px;
     border: 1.5px solid var(--border-primary);
     flex-shrink: 0;
+}
+
+/* --- Quick / Custom Mode Pill --- */
+.qc-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem;
+    border-radius: 9999px;
+    background: rgb(var(--bg-tertiary-rgb));
+    border: 2.5px solid var(--border-primary);
+    box-shadow: 2px 2px 0 var(--shadow-color);
+}
+
+.qc-pill-btn {
+    padding: 0.25rem 0.85rem;
+    border-radius: 9999px;
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: rgb(var(--text-secondary-rgb));
+    transition: all 0.15s ease;
+    cursor: pointer;
+}
+
+.qc-pill-btn.is-active {
+    background: var(--color-blue);
+    color: var(--on-blue);
+    box-shadow: 0 2px 0 var(--shadow-color);
 }
 
 /* --- Mode Selection Cards --- */

@@ -71,7 +71,6 @@ body.is-stage-fullscreen #gameBoard {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   transition: padding 0.25s ease;
 }
 
@@ -82,6 +81,8 @@ body.is-stage-fullscreen #gameBoard {
 
 .main-wrapper.reach-active #gameBoard {
   padding-bottom: 1rem;
+  margin-top: auto;
+  margin-bottom: 0;
 }
 
 .main-wrapper.reach-active #keyboardHintLine {
@@ -133,7 +134,7 @@ body.is-stage-fullscreen #gameBoard {
 
 /* --- Clue Banner Image --- */
 .clue-image-frame {
-  max-height: 9rem;
+  max-height: clamp(4.5rem, 12vh, 7.5rem);
   max-width: 14rem;
   border-radius: var(--radius-lg);
   border: 3px solid var(--border-primary);
@@ -145,7 +146,7 @@ body.is-stage-fullscreen #gameBoard {
 
 @media (min-width: 768px) {
   .clue-image-frame {
-    max-height: 10.5rem;
+    max-height: clamp(5rem, 13.5vh, 8.25rem);
     max-width: 16rem;
   }
 }

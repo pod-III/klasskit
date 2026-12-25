@@ -456,7 +456,7 @@ window.addEventListener('load', async () => {
         const playerToolbar = $('player-toolbar');
         if (playerToolbar) playerToolbar.classList.remove('hidden');
         setPlayerTool('move');
-        document.title = 'Player View | Arcane Tabletop';
+        document.title = 'Broadcast | Arcane Tabletop';
 
         // Show fantasy frame outline in player mode
         const mapFrame = $('map-fantasy-frame');

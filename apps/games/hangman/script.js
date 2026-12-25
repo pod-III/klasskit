@@ -1235,7 +1235,7 @@ function escapeHtml(str) {
 window.addEventListener('DOMContentLoaded', async () => {
     if (IS_PLAYER_WINDOW) {
         document.documentElement.classList.add('player-mode');
-        document.title = 'Student View | Hangman';
+        document.title = 'Broadcast | Hangman';
         document.getElementById('player-toolbar')?.classList.remove('hidden');
         document.getElementById('teacher-console')?.classList.add('hidden');
         const gs = document.getElementById('game-section');
@@ -1316,7 +1316,7 @@ window.addEventListener('DOMContentLoaded', async () => {
                 const count = parseWordEntries(raw).length;
                 return `${count} ${count === 1 ? 'word' : 'words'}`;
             },
-            isWorkspacePristine: (ws) => !String(ws?.words || '').trim(),
+            isWorkspacePristine: (ws) => !String(ws?.words || '').trim() || String(ws.words).trim() === STARTER_TOPICS.animals.trim(),
             applyWorkspace: applyHangmanWorkspace,
             createBlankWorkspace: async () => {
                 isHydrating = true;
@@ -1399,8 +1399,11 @@ window.addEventListener('DOMContentLoaded', async () => {
         isHydrating = true;
         try {
             const boot = setsLib.initLocal();
-            if (boot && boot.workspace) {
+            if (boot && boot.workspace && String(boot.workspace.words || '').trim()) {
                 await applyHangmanWorkspace(boot.workspace);
+            } else {
+                const input = document.getElementById('word-list-input');
+                if (input && !input.value.trim()) input.value = STARTER_TOPICS.animals;
             }
             setsLib.renderBar();
             await setsLib.runLegacyImport();

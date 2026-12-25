@@ -446,6 +446,7 @@ const UI = {
         }
 
         if (isCustom) {
+            GameLogic._clearTimerInterval();
             welcomeView?.classList.add('hidden');
             stagePanel?.classList.add('hidden');
             editorModal?.classList.remove('hidden');
@@ -483,6 +484,10 @@ const UI = {
                 .filter(q => (q.answer || '').trim() || (q.emojis || '').trim())
                 .map(q => {
                     const cat = (q.category || '').trim();
+                    const bonus = (q.bonus || '').trim();
+                    if (bonus) {
+                        return `${cat || 'GENERAL'} | ${q.answer} | ${q.emojis} | ${bonus}`;
+                    }
                     return cat && cat !== 'GENERAL' && cat !== 'NEW'
                         ? `${cat} | ${q.answer} | ${q.emojis}`
                         : `${q.answer} | ${q.emojis}`;

@@ -723,7 +723,7 @@
           "Choose 2–8 cups, 1+ hidden balls, shuffle speed, cup style, and scene in Setup.",
           "Press Start Game and watch closely as the hidden balls lift before shuffling.",
           "Click a cup or press keys 1–8 to guess, reveal a Challenge Card, and award team points.",
-          "Use Reveal All (P) anytime or open Student View for a clean projector window."
+          "Use Reveal All (P) anytime or click Broadcast for a clean projector window."
         ]
       },
       "featured": false,
@@ -1298,11 +1298,11 @@
       "featured": false,
       "active": true,
       "guide": {
-        "short": "A 4-mode classroom picker & spinner (Multi-Spin Wheel, Class Spinner, Weighted Odds, and Elimination Grid) with presets, Paste List, cloud sets, and dual-window Student View.",
+        "short": "A 4-mode classroom picker & spinner (Multi-Spin Wheel, Class Spinner, Weighted Odds, and Elimination Grid) with presets, Paste List, cloud sets, and dual-window Broadcast.",
         "steps": [
           "Land directly on the Multi-Spin Wheel (1–3 wheels) or click Modes to switch between Class Spinner, Weighted Odds, and Elimination Grid.",
           "Add lists with Paste List, attach photos, adjust chance weights, or load built-in ELT classroom presets and cloud sets.",
-          "Project cleanly with Focus Mode (F) or Open Student View, and send active lists between modes anytime."
+          "Project cleanly with Focus Mode (F) or Broadcast, and send active lists between modes anytime."
         ]
       },
       "iconImage": "./media/app-icons/spinwheel.webp"
@@ -1992,11 +1992,11 @@
       "pro": false,
       "new": true,
       "guide": {
-        "short": "Read a surprising short mystery aloud, then guide students to solve it using Yes/No questions, progressive clues, live stamps, team scoring, offline Solo Practice, and a spoiler-free Student View.",
+        "short": "Read a surprising short mystery aloud, then guide students to solve it using Yes/No questions, progressive clues, live stamps, team scoring, offline Solo Practice, and a spoiler-free Broadcast.",
         "steps": [
           "Choose one of 10 ready-to-play A1–B2 mysteries in Class Host (or filter the Case Library and click Host or Solo).",
           "Read the story aloud, stamp student questions YES, NO, IRREL., or SOLVED!, and unlock up to 3 progressive clues if the class gets stuck.",
-          "Click Broadcast to project the spoiler-free Student View, and use Case Maker or Paste Cases to build custom mysteries."
+          "Click Broadcast to project the spoiler-free screen, and use Case Maker or Paste Cases to build custom mysteries."
         ]
       },
       "iconImage": "./media/app-icons/detective-stories.webp"
@@ -2207,7 +2207,7 @@
         "short": "A fantasy tabletop RPG hub uniting your character roster, interactive Arcane VTT map, soundboard, and dungeon printer.",
         "steps": [
           "Manage party heroes and stats from the Character Roster.",
-          "Launch the Arcane Tabletop VTT (dnd-map) with fog of war and optional ?player Student View.",
+          "Launch the Arcane Tabletop VTT (dnd-map) with fog of war and optional ?player Broadcast.",
           "Cue ambient audio from the Soundboard or export printable dungeon sheets with the Dungeon Printer."
         ]
       }
@@ -2362,7 +2362,7 @@
         "short": "Hide review questions, cheeky traps, and bonus gifts behind numbered mystery tiles for high-energy team play.",
         "steps": [
           "Launch fast in Quick mode with a Starter Pack, or switch to Custom mode for saved sets, image cards, bulk import, timers, steal rules, and power-up controls.",
-          "Teams pick tile numbers (or use Random Pick) to answer questions, steal points, or trigger trap and gift surprises—even synced live to a Student View window.",
+          "Teams pick tile numbers (or use Random Pick) to answer questions, steal points, or trigger trap and gift surprises—even synced live to a Broadcast window.",
           "Use Undo for instant misclick recovery, adjust scores live, switch between keyboard shortcuts (R, Space, C, W, T, Z, F, M), and celebrate the final podium."
         ]
       },
@@ -2632,7 +2632,7 @@
         "steps": [
           "Pick 2–6 connection columns, set portrait or landscape orientation, and enter rows as Cell A | Cell B | Cell C.",
           "Attach picture clues per card, load a CEFR preset, or paste rows with Paste List.",
-          "Solve live on the classroom screen with Student View, or print crisp A4 handouts plus a Teacher Answer Key."
+          "Solve live on the classroom screen with Broadcast, or print crisp A4 handouts plus a Teacher Answer Key."
         ]
       },
       "iconImage": "./media/app-icons/line-connect.webp"
@@ -2663,7 +2663,7 @@
         "steps": [
           "Choose Words or Secret Message mode, paste your vocabulary or phrase, and tune hint letters and key visibility.",
           "Load a CEFR preset, attach picture clues, or paste lines with Paste List.",
-          "Decode live with Student View on the smartboard, or print A4 handouts plus a Teacher Cipher Key."
+          "Decode live with Broadcast on the smartboard, or print A4 handouts plus a Teacher Cipher Key."
         ]
       },
       "iconImage": "./media/app-icons/cryptogram.webp"
@@ -2694,7 +2694,7 @@
         "steps": [
           "Pick 1-Dice columns or 2-Dice coordinates, choose 4–6 rows, and paste words or comma-separated prompts.",
           "Load a CEFR preset, attach picture clues, or paste a list of items.",
-          "Roll live with Student View or print crisp A4 grids with an optional paper die net."
+          "Roll live with Broadcast or print crisp A4 grids with an optional paper die net."
         ]
       },
       "iconImage": "./media/app-icons/roll-and-read.webp"

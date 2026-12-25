@@ -49,7 +49,7 @@ body.is-stage-fullscreen #stageMain {
   align-items: center;
   justify-content: center;
   padding: 0.75rem;
-  min-height: clamp(8rem, 22vh, 14rem);
+  min-height: 6.5rem;
   cursor: pointer;
   user-select: none;
   transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.12s ease;
@@ -57,8 +57,9 @@ body.is-stage-fullscreen #stageMain {
 
 @media (min-width: 640px) {
   .arcade-pad {
-    min-height: clamp(10rem, 26vh, 16rem);
-    border-radius: 1.75rem;
+    min-height: 0;
+    height: 100%;
+    border-radius: 1.5rem;
   }
 }
 
@@ -122,10 +123,10 @@ body.is-stage-fullscreen #stageMain {
 
 .pad-img {
   max-width: 72%;
-  max-height: 4.5rem;
+  max-height: clamp(2.5rem, 8vh, 4.5rem);
   object-fit: contain;
   border-radius: 0.6rem;
-  background: rgb(255 255 255 / 0.85);
+  background: rgb(var(--surface-card-rgb) / 0.88);
   padding: 0.2rem;
   border: 2px solid var(--border-primary);
 }
@@ -134,8 +135,8 @@ body.is-stage-fullscreen #stageMain {
   max-width: 92%;
   padding: 0.2rem 0.6rem;
   border-radius: 0.65rem;
-  background: rgb(255 255 255 / 0.9);
-  color: #0f172a;
+  background: rgb(var(--surface-card-rgb) / 0.92);
+  color: var(--text-primary);
   border: 2px solid var(--border-primary);
   font-family: 'Fredoka', sans-serif;
   font-weight: 700;
@@ -145,11 +146,6 @@ body.is-stage-fullscreen #stageMain {
   letter-spacing: 0.03em;
   word-break: break-word;
   box-shadow: 2px 2px 0 var(--shadow-color);
-}
-
-.dark .pad-label-pill {
-  background: rgb(15 23 42 / 0.88);
-  color: #f8fafc;
 }
 
 /* --- Segmented Pills & Controls --- */
@@ -245,7 +241,7 @@ body.is-stage-fullscreen #stageMain {
   align-items: center;
   justify-content: center;
   padding: 0.75rem;
-  background: rgb(15 23 42 / 0.74);
+  background: var(--backdrop-bg);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
 }

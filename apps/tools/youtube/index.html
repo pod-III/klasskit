@@ -26,7 +26,6 @@
     <script src="https://unpkg.com/lucide@1.16.0"></script>
     <script src="../../../components/input-modal.js"></script>
     <script src="../../../components/bulk-import-modal.js"></script>
-    <script defer src="../../../components/theme-picker.js"></script>
     <script defer src="../../../components/student-view.js"></script>
 
     <!-- Styles -->
@@ -61,7 +60,6 @@
             <button id="shortcuts-btn" type="button" class="btn-chunky w-9 h-9 rounded-xl bg-card text-ink" title="Keyboard Shortcuts (?)" aria-label="Keyboard shortcuts">
                 <i data-lucide="keyboard" class="w-4 h-4 text-blue-ink"></i>
             </button>
-            <div data-kk-theme-picker data-align="right" data-close-on-select="true"></div>
             <button id="theme-btn" type="button" class="btn-chunky w-9 h-9 rounded-xl bg-card text-ink" title="Toggle Light / Dark" aria-label="Toggle dark or light theme">
                 <i data-lucide="sun" class="w-4 h-4 dark:hidden text-orange-ink"></i>
                 <i data-lucide="moon" class="w-4 h-4 hidden dark:block text-green-ink"></i>
@@ -274,11 +272,11 @@
             <div class="title-group flex-1 min-w-0">
                 <h2 id="current-title" class="font-heading text-lg sm:text-xl font-bold text-ink truncate uppercase tracking-tight">Video Title</h2>
             </div>
-            <button id="player-sv-broadcast-btn" type="button" onclick="window.__kkYoutubeBroadcast && window.__kkYoutubeBroadcast()" class="btn-chunky bg-green text-on-green px-2.5 py-2 rounded-xl gap-1.5 text-xs shrink-0" title="Broadcast video only (muted) to Student View" aria-label="Broadcast video to Student View">
+            <button id="player-sv-broadcast-btn" type="button" onclick="window.__kkYoutubeBroadcast && window.__kkYoutubeBroadcast()" class="btn-chunky bg-green text-on-green px-2.5 py-2 rounded-xl gap-1.5 text-xs shrink-0" title="Broadcast video only (muted)" aria-label="Broadcast video">
                 <i data-lucide="cast" class="w-3.5 h-3.5"></i>
                 <span class="hidden md:inline">Broadcast</span>
             </button>
-            <button id="player-sv-stop-btn" type="button" onclick="window.__kkYoutubeStopBroadcast && window.__kkYoutubeStopBroadcast()" class="btn-chunky bg-pink text-on-pink px-2.5 py-2 rounded-xl gap-1.5 text-xs shrink-0 hidden" title="Stop broadcasting to Student View" aria-label="Stop broadcasting">
+            <button id="player-sv-stop-btn" type="button" onclick="window.__kkYoutubeStopBroadcast && window.__kkYoutubeStopBroadcast()" class="btn-chunky bg-pink text-on-pink px-2.5 py-2 rounded-xl gap-1.5 text-xs shrink-0 hidden" title="Stop broadcasting" aria-label="Stop broadcasting">
                 <i data-lucide="square" class="w-3.5 h-3.5"></i>
                 <span class="hidden md:inline">Stop</span>
             </button>

@@ -1460,7 +1460,10 @@ function setImageSize(size, shouldSave = true) {
     state.imgHeight = size;
     const label = document.getElementById("imgSizeLabel");
     if (label) label.innerText = size + "%";
+    const qLabel = document.getElementById("qImgSizeLabel");
+    if (qLabel) qLabel.innerText = size === 0 ? "Off" : size + "%";
     setActiveGroup('img', [0, 25, 50, 75, 100], size);
+    setActiveGroup('qimg', [0, 25, 50, 75, 100], size);
     updateCardDisplay();
     if (shouldSave) saveState();
 }
@@ -1512,6 +1515,7 @@ function setLineHeight(lh, shouldSave = true) {
 function setCardPreset(preset, shouldSave = true) {
     state.cardPreset = CARD_STYLE_PRESETS[preset] ? preset : 'classic';
     setActiveGroup('preset', ['classic', 'flashcard', 'brutalist', 'ticket', 'pastel', 'rainbow'], state.cardPreset);
+    setActiveGroup('qpreset', ['classic', 'flashcard', 'brutalist', 'ticket', 'pastel', 'rainbow'], state.cardPreset);
     updateCardDisplay();
     if (shouldSave) saveState();
 }
@@ -1526,6 +1530,7 @@ function setTextPosition(pos, shouldSave = true) {
 function setGuideStyle(style, shouldSave = true) {
     state.guideStyle = style;
     setActiveGroup('guide', ['dashed', 'solid', 'crops', 'none'], style);
+    setActiveGroup('qguide', ['dashed', 'solid', 'crops', 'none'], style);
     refreshAllPageGuides();
     if (shouldSave) saveState();
 }

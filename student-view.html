@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Student View — KlassKit</title>
+  <title>Broadcast — KlassKit</title>
   <link rel="icon" type="image/x-icon" href="./media/icon.ico" />
   <link rel="icon" type="image/webp" href="./media/icon.webp" />
   <link rel="icon" type="image/svg+xml" href="./media/icon.svg" />
@@ -395,7 +395,7 @@
       <div class="sv-standby-card">
         <div class="sv-badge">
           <span class="sv-pulse"></span>
-          <span>Student View Ready</span>
+          <span>Broadcast Ready</span>
         </div>
         <h1 class="sv-title">Waiting for Broadcast</h1>
         <p class="sv-subtitle">
@@ -421,7 +421,7 @@
     <iframe
       id="sv-frame"
       class="sv-frame"
-      title="KlassKit Student View Stage"
+      title="KlassKit Broadcast Stage"
       allow="autoplay; fullscreen; clipboard-read; clipboard-write"
       allowfullscreen></iframe>
 
@@ -431,10 +431,10 @@
     </section>
 
     <!-- Video-Only Muted YouTube Stage -->
-    <section class="sv-youtube" id="sv-youtube" aria-label="YouTube Video Student View">
+    <section class="sv-youtube" id="sv-youtube" aria-label="YouTube Video Broadcast">
       <iframe
         id="sv-youtube-frame"
-        title="YouTube Student View"
+        title="YouTube Broadcast"
         allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
         allowfullscreen></iframe>
     </section>
@@ -451,12 +451,12 @@
         Eyes on Teacher
       </div>
       <div style="font-size:1rem; font-weight:700; opacity:0.65;">
-        Press <span style="border:1.5px solid rgba(255,255,255,0.4); padding:0.1rem 0.45rem; border-radius:0.4rem;">B</span> to return to Student View
+        Press <span style="border:1.5px solid rgba(255,255,255,0.4); padding:0.1rem 0.45rem; border-radius:0.4rem;">B</span> to return to Broadcast
       </div>
     </section>
 
     <!-- Minimal Auto-Hiding Toolbar -->
-    <nav class="sv-toolbar is-visible" id="sv-toolbar" aria-label="Student View controls">
+    <nav class="sv-toolbar is-visible" id="sv-toolbar" aria-label="Broadcast controls">
       <span class="sv-toolbar-label">
         <span class="sv-tb-dot"></span>
         <span id="sv-app-label">Standby</span>
@@ -585,7 +585,7 @@
       function updateMetaUi() {
         var displayTitle = state.appTitle || (state.mode === 'standby' ? 'Standby' : 'Live App');
         appLabelEl.textContent = displayTitle;
-        document.title = state.appTitle ? (state.appTitle + ' — Student View') : 'Student View — KlassKit';
+        document.title = state.appTitle ? (state.appTitle + ' — Broadcast') : 'Broadcast — KlassKit';
         curtainEl.classList.toggle('is-visible', !!state.blanked);
         curtainEl.setAttribute('aria-hidden', state.blanked ? 'false' : 'true');
         btnBlank.classList.toggle('is-active', !!state.blanked);

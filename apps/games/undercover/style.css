@@ -45,7 +45,7 @@ body.is-stage-fullscreen #stageMain {
   background: transparent;
 }
 .uc-scroll::-webkit-scrollbar-thumb {
-  background: var(--border-muted, rgb(var(--border-primary-rgb) / 0.28));
+  background: var(--border-secondary);
   border-radius: 999px;
 }
 
@@ -96,7 +96,7 @@ body.is-stage-fullscreen #stageMain {
 .uc-player-card.is-out {
   opacity: 0.5;
   filter: grayscale(0.75);
-  background: var(--surface-muted);
+  background: var(--bg-tertiary);
   box-shadow: none;
   transform: scale(0.97);
 }

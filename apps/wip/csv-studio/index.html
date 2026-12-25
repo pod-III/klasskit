@@ -270,15 +270,8 @@
       </div>
     </div>
 
-    <!-- Theme & Dark Mode Switcher -->
+    <!-- Dark Mode Switcher -->
     <div class="flex flex-wrap items-center gap-2">
-      <div class="flex items-center gap-1.5 px-2.5 py-1.5 bg-surface-muted brutal-pill">
-        <i data-lucide="palette" class="w-4 h-4 opacity-80"></i>
-        <select id="themeSelect" aria-label="Theme Palette"
-                class="bg-transparent text-xs font-bold uppercase outline-none cursor-pointer">
-        </select>
-      </div>
-
       <button id="modeToggleBtn" type="button" class="btn-chunky px-3 py-1.5 text-xs uppercase bg-surface-muted" title="Toggle Light / Blackboard Dark Mode">
         <i data-lucide="moon" id="modeIcon" class="w-4 h-4"></i>
         <span id="modeLabel">Blackboard</span>
@@ -1075,20 +1068,7 @@ stitches,plural noun,Treatment,Short pieces of thread used by a doctor to close 
     // ============================================================================
     // KLASSKIT THEME & VIEW SWITCHING
     // ============================================================================
-    function populateThemeSelect() {
-      const select = document.getElementById('themeSelect');
-      if (!select) return;
-      const themes = window.KlassKitTheme?.THEMES || [];
-      select.innerHTML = themes.map(t => `<option value="${t.id}">${t.label}</option>`).join('');
-    }
-
     function syncThemeControls() {
-      const select = document.getElementById('themeSelect');
-      const activeTheme = window.KlassKitTheme?.getColorTheme ? window.KlassKitTheme.getColorTheme() : 'nusantara';
-      if (select && select.value !== activeTheme) {
-        select.value = activeTheme;
-      }
-
       const isDark = document.documentElement.classList.contains('dark');
       document.getElementById('modeLabel').textContent = isDark ? 'Daylight' : 'Blackboard';
       document.getElementById('modeIcon').setAttribute('data-lucide', isDark ? 'sun' : 'moon');
@@ -1136,19 +1116,10 @@ stitches,plural noun,Treatment,Short pieces of thread used by a doctor to close 
       }
 
       loadSavedState();
-      populateThemeSelect();
       syncThemeControls();
       renderAll();
 
-      // Theme & Mode
-      document.getElementById('themeSelect').addEventListener('change', e => {
-        if (window.KlassKitTheme?.setColorTheme) {
-          window.KlassKitTheme.setColorTheme(e.target.value);
-        }
-        syncThemeControls();
-        playTone(580);
-      });
-
+      // Mode
       document.getElementById('modeToggleBtn').addEventListener('click', () => {
         const isDark = document.documentElement.classList.contains('dark');
         if (window.KlassKitTheme?.setDark) {

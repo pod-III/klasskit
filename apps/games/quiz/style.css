@@ -6,9 +6,18 @@ body {
     font-family: 'Nunito', sans-serif;
     margin: 0;
     height: 100vh;
+    height: 100dvh;
     display: flex;
     flex-direction: column;
     overflow: hidden;
+}
+
+.stage-grid-bg {
+    background-color: var(--bg-canvas);
+    background-image:
+        linear-gradient(to right, color-mix(in srgb, var(--text-primary) 6%, transparent) 1px, transparent 1px),
+        linear-gradient(to bottom, color-mix(in srgb, var(--text-primary) 6%, transparent) 1px, transparent 1px);
+    background-size: 32px 32px;
 }
 
 .font-heading {
@@ -147,8 +156,8 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(255, 255, 255, 0.22);
-    border: 2px solid rgba(255, 255, 255, 0.35);
+    background: color-mix(in srgb, currentColor 16%, transparent);
+    border: 2px solid color-mix(in srgb, currentColor 32%, transparent);
     border-radius: 8px;
     margin-right: 10px;
     flex-shrink: 0;
@@ -383,8 +392,8 @@ body {
 
 /* Chromebook / Low height (1366x768 laptop ergonomics) */
 @media (max-height: 780px) {
-    .setup-header {
-        display: none;
+    #main-header {
+        margin-top: 0.35rem;
     }
 
     .explanation-panel.visible {

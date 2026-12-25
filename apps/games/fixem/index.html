@@ -36,7 +36,7 @@
     <script defer src="./script.js"></script>
     <script defer src="/js/analytics.js"></script>
 </head>
-<body class="h-screen flex flex-col font-body text-ink bg-canvas stage-grid-bg antialiased overflow-hidden selection:bg-pink selection:text-on-pink">
+<body class="h-dvh flex flex-col font-body text-ink bg-canvas stage-grid-bg antialiased overflow-hidden selection:bg-pink selection:text-on-pink">
 
     <!-- TOP GLASSMORPHIC NAVIGATION BAR -->
     <header id="main-header" class="glass-topbar sticky top-0 z-40 px-3 sm:px-5 py-2 shrink-0">
@@ -85,10 +85,10 @@
                     <i data-lucide="home" class="w-3.5 h-3.5"></i>
                     <span class="hidden md:inline">Lobby</span>
                 </button>
-                <button id="btn-open-player" type="button" title="Open Student View Window"
+                <button id="btn-open-player" type="button" title="Open Broadcast Window"
                     class="host-only btn-chunky bg-green text-on-green rounded-xl px-3 py-1.5 text-xs font-heading font-bold uppercase tracking-wider flex items-center gap-1.5">
-                    <i data-lucide="monitor" class="w-4 h-4"></i>
-                    <span class="hidden sm:inline">Student View</span>
+                    <i data-lucide="cast" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Broadcast</span>
                 </button>
                 <button id="fullscreenBtn" type="button" onclick="toggleFullscreen()" title="Fullscreen Stage (F)"
                     class="btn-chunky bg-card text-ink w-9 h-9 rounded-xl flex items-center justify-center">
@@ -162,7 +162,7 @@
                             <label for="set-name-input" class="text-[10px] font-extrabold text-ink-muted uppercase tracking-[0.25em] mb-1 block">Set Title</label>
                             <input type="text" id="set-name-input" oninput="updateCollectionName(this.value)"
                                 class="text-xl font-heading uppercase tracking-tight bg-transparent border-b-2 border-line-muted focus:border-orange outline-none w-full pb-1 text-ink placeholder:text-ink-muted/50"
-                                placeholder="UNTITLED SET">
+                                value="" placeholder="Grammar Detective">
                         </div>
                         <div class="flex items-center gap-2">
                             <span id="editor-summary-badge" class="px-3 py-1 rounded-lg bg-surface-muted border-2 border-line-muted text-xs font-extrabold text-ink-muted uppercase tracking-wider">
@@ -325,7 +325,7 @@
                     </div>
 
                     <!-- Passage Text (Auto-fit for 1366x768 projector) -->
-                    <div class="flex-[2] flex items-center justify-center px-5 md:px-10 py-3 min-h-0 overflow-hidden">
+                    <div class="flex-[2] flex items-center justify-center px-5 md:px-10 py-3 min-h-0 overflow-y-auto custom-scrollbar">
                         <div class="autofit-container w-full h-full flex items-center justify-center" id="passage-fit-container">
                             <p id="passage-text" class="font-heading leading-snug tracking-normal text-ink text-center w-full select-none"></p>
                         </div>
@@ -421,7 +421,7 @@
 
     <!-- Student Toolbar (only visible in ?player=1) -->
     <div id="player-toolbar" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-2.5 bg-card border-2 border-line rounded-2xl shadow-hard backdrop-blur-sm">
-        <span class="font-heading font-bold text-xs uppercase tracking-widest text-ink-muted">Student View</span>
+        <span class="font-heading font-bold text-xs uppercase tracking-widest text-ink-muted">Broadcast</span>
         <div class="w-px h-4 bg-line-muted"></div>
         <span id="student-info-display" class="font-mono text-xs sm:text-sm font-bold text-ink">Waiting...</span>
     </div>

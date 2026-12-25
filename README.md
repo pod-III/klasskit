@@ -45,7 +45,7 @@ KlassKit isn't a loose folder of widgets—it is a unified classroom workspace d
 - **📚 Standardized App Tooling**:
   - **My Library (`components/sets-library.js`)**: Local-first workspace auto-persistence, optional inline saved-set sidebar or slide-over set drawer, Save/Rename/Save-as-Copy modal, `Ctrl/Cmd+S`, JSON backup, and 30-day tombstone cloud merge across **64 apps**.
   - **Guided Bulk Import (`components/bulk-import-modal.js`)**: Copyable AI-ready templates, syntax guides, live parser previews, and validation badges/warnings across **53 apps**.
-  - **Dual-Window Student View (`BroadcastChannel`)**: Teacher host controls synced in real time to a dedicated `?player` / `?player=1` projector window across **22 apps**.
+  - **Dual-Window Broadcast (`BroadcastChannel`)**: Teacher host controls synced in real time to a dedicated `?player` / `?player=1` projector window across **22 apps**.
   - **Unified A4 Print Identity (`css/klasskit-print.css`)**: Consistent A4 headers (`Name`/`Date` lines), `"Made with KlassKit"` footers, and edge-to-edge Full-Board-on-Paper print themes across **21 apps**.
 
 ### ⌨️ Unified Keyboard Shortcuts
@@ -168,9 +168,9 @@ KlassKit is a **zero-bundler, vanilla ES6+ static Single Page Application** back
 | `components/app-bootstrap.js` | `window.KlassKitBootstrap` | 3 Apps (`tracer-whiteboard`, `domino-maker`, `whiteboard`) | Legacy app bootstrap helper (superseded for new apps by `js/theme-init.js` + `css/tailwind.generated.css`) |
 | `apps/my-space/shared/sync.js` | `window.Sync` | My Space (`schedule`, `admin-tracker`, `tasks`) | Dual-mode Supabase/localStorage sync layer with recurrence promotion logic |
 
-### 🖥️ Dual-Window Student View (`BroadcastChannel`, 22 Apps)
+### 📡 Dual-Window Broadcast (`BroadcastChannel`, 22 Apps)
 Following [`ref/broadcast_channel_pattern.md`](./ref/broadcast_channel_pattern.md), teacher host views open a second projector window with `?player` (or `?player=1`):
-- On load, the student window pings `player-ready`; the host replies with `resource-ref` and 60fps-throttled (16ms) `state-update` messages.
+- On load, the Broadcast window pings `player-ready`; the host replies with `resource-ref` and 60fps-throttled (16ms) `state-update` messages.
 - Heavy assets stay in local `IndexedDB` instead of being re-sent every tick, and `.player-mode` CSS hides teacher answers/notes while keeping spatial card layout intact.
 - **Supported in 22 apps**:
   - **Printables (6)**: `Crossword`, `Cryptogram`, `Line Connect`, `Roll & Read`, `Word Search and Snake`, `Snake Puzzle`
@@ -205,7 +205,7 @@ The catalog in `games.json` organizes **98 active modules** into five core zones
 
 <!-- BEGIN GENERATED LIBRARY: npm run docs:build -->
 
-> **Legend:** `PRO` = Requires `pro` or `admin` role in Cloud mode · `?player` = Supports Dual-Window `BroadcastChannel` Student View
+> **Legend:** `PRO` = Requires `pro` or `admin` role in Cloud mode · `?player` = Supports Dual-Window `BroadcastChannel` Broadcast
 
 ### 🖨️ Printables (26)
 

@@ -123,7 +123,7 @@ function rowFor(entry) {
 const chunks = [
   BEGIN,
   '',
-  '> **Legend:** `PRO` = Requires `pro` or `admin` role in Cloud mode · `?player` = Supports Dual-Window `BroadcastChannel` Student View'
+  '> **Legend:** `PRO` = Requires `pro` or `admin` role in Cloud mode · `?player` = Supports Dual-Window `BroadcastChannel` Broadcast'
 ];
 
 for (const category of CATEGORIES) {

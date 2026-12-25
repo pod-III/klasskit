@@ -1172,7 +1172,7 @@
         setStartBtnMode('shuffling');
         dom['peek-btn']?.classList.add('is-hidden');
         updateStatus('watch');
-        if (window.innerWidth < 768) toggleControlPanel(true);
+        toggleControlPanel(true);
 
         // Place hidden balls randomly
         const available = Array.from({ length: gameState.cupCount }, (_, i) => i);
@@ -1575,7 +1575,7 @@
 
         if (IS_PLAYER_WINDOW) {
             document.documentElement.classList.add('player-mode');
-            document.title = 'Student View | Magic Cups';
+            document.title = 'Broadcast | Magic Cups';
 
             ['controls', 'btn-open-player', 'command-center', 'quick-tools', 'stage-hud', 'prompt-banner'].forEach((id) => {
                 document.getElementById(id)?.classList.add('is-hidden');

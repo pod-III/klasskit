@@ -32,13 +32,12 @@
   <script defer src="../../../components/sets-library.js"></script>
   <script defer src="../../../components/bulk-import-modal.js"></script>
   <script defer src="../../../components/media-input.js"></script>
-  <script defer src="../../../components/theme-picker.js"></script>
   <script defer src="../../../components/card-back.js"></script>
   <script defer src="../../../components/student-view.js"></script>
   <script defer src="./script.js?v=2"></script>
   <script defer src="/js/analytics.js"></script>
 </head>
-<body class="h-screen w-screen overflow-hidden flex flex-col font-body text-ink bg-canvas stage-grid-bg antialiased">
+<body class="h-dvh w-screen overflow-hidden flex flex-col font-body text-ink bg-canvas stage-grid-bg antialiased">
 
   <!-- Toast Container -->
   <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-[120] flex flex-col gap-2 pointer-events-none"></div>
@@ -120,10 +119,10 @@
 
       <!-- Right: Student View + Utility Buttons -->
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <button id="btn-open-player" type="button" title="Open Student View in a second window"
+        <button id="btn-open-player" type="button" title="Broadcast to a second window"
           class="btn-chunky flex items-center gap-1.5 px-3 py-1.5 bg-green text-on-green rounded-xl text-xs">
-          <i data-lucide="monitor" class="w-4 h-4"></i>
-          <span class="hidden md:inline">Student View</span>
+          <i data-lucide="cast" class="w-4 h-4"></i>
+          <span class="hidden md:inline">Broadcast</span>
         </button>
 
         <button id="btn-sfx" type="button" onclick="toggleSfx()" title="Toggle sound effects"
@@ -131,7 +130,6 @@
           <i data-lucide="volume-2" class="w-4 h-4" id="sfx-icon"></i>
         </button>
 
-        <div id="fc-theme-picker"></div>
 
         <button id="btn-theme" type="button" onclick="toggleTheme()" title="Toggle dark mode"
           class="p-2 bg-card border-2 border-line rounded-xl text-ink-muted hover:text-ink shadow-hard-xs transition-colors cursor-pointer">
@@ -395,7 +393,7 @@
 
   <!-- Student Toolbar (shown only in ?player=1 window) -->
   <div id="player-toolbar" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-2.5 bg-card border-2 border-line rounded-2xl shadow-hard">
-    <span class="font-heading font-bold text-xs uppercase tracking-widest text-ink-muted">Student View</span>
+    <span class="font-heading font-bold text-xs uppercase tracking-widest text-ink-muted">Broadcast</span>
     <div class="w-px h-5 bg-line/20"></div>
     <button id="player-tool-fit" onclick="playerFitToScreen()" title="Reset view"
       class="btn-chunky p-2 rounded-xl bg-surface-muted text-ink text-xs flex items-center gap-1.5">

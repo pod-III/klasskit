@@ -60,7 +60,7 @@
     <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="h-screen w-screen flex flex-col font-body text-ink bg-canvas stage-grid-bg antialiased select-none overflow-hidden">
+<body class="h-dvh w-screen flex flex-col font-body text-ink bg-canvas stage-grid-bg antialiased select-none overflow-hidden">
 
     <div id="game-view" class="flex flex-col h-full w-full">
 
@@ -97,7 +97,7 @@
 
             <!-- Right Controls -->
             <div class="flex items-center gap-2 shrink-0">
-                <button type="button" data-kk-sv-broadcast data-app-id="guessemoji" data-app-title="Guess the Emoji" title="Broadcast to Student View" aria-label="Broadcast to Student View"
+                <button type="button" data-kk-sv-broadcast data-app-id="guessemoji" data-app-title="Guess the Emoji" title="Broadcast" aria-label="Broadcast"
                     class="btn-chunky w-9 h-9 bg-card text-green-ink rounded-xl inline-flex items-center justify-center">
                     <i data-lucide="cast" class="w-4 h-4"></i>
                 </button>
@@ -239,7 +239,7 @@
 
             <!-- LIVE GAMEPLAY STAGE -->
             <div id="stage-panel"
-                class="hidden flex-grow flex flex-col items-center justify-center p-3 md:p-4 w-full max-w-6xl mx-auto relative gap-3 overflow-y-auto custom-scrollbar">
+                class="hidden flex-grow flex flex-col items-center justify-center p-3 md:p-4 w-full max-w-6xl mx-auto relative gap-3 h-full min-h-0 overflow-hidden">
 
                 <!-- Optional Compact Team Scoreboard Strip -->
                 <section id="scoreboard-strip" aria-label="Classroom Scoreboard"
@@ -259,7 +259,7 @@
 
                 <!-- Main Stage Card -->
                 <div id="game-card"
-                    class="w-full max-w-5xl min-h-[290px] neo-card flex flex-col items-center justify-center relative overflow-hidden">
+                    class="w-full max-w-5xl flex-1 min-h-[260px] neo-card flex flex-col items-center justify-center relative overflow-hidden">
 
                     <!-- Top Badges: Category + Progress + Timer Pill -->
                     <div
@@ -304,7 +304,7 @@
 
                         <!-- Answer Overlay -->
                         <div id="answer-container"
-                            class="hidden animate-pop absolute inset-0 flex flex-col items-center justify-center bg-card/95 backdrop-blur-md z-30 rounded-[1.3rem] p-4">
+                            class="hidden animate-pop absolute inset-0 flex flex-col items-center justify-center bg-card/95 backdrop-blur-md z-30 rounded-[1.3rem] p-4 overflow-y-auto">
                             <h2 class="text-ink-muted font-bold tracking-[0.5em] text-[11px] mb-2 uppercase">
                                 CORRECT ANSWER</h2>
 

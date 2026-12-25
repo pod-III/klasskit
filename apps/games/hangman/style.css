@@ -274,3 +274,28 @@ body {
 html.player-mode .host-only {
   display: none !important;
 }
+
+/* Fluid gallows SVG & compact 1366x768 fit */
+.gallows-svg {
+  width: clamp(9.5rem, 22dvh, 14rem);
+  height: clamp(8.5rem, 20dvh, 12.5rem);
+}
+
+@media (max-height: 820px) {
+  #game-section {
+    gap: 0.5rem;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+  #gallows-wrap {
+    padding: 0.65rem;
+  }
+  .kb-key {
+    height: 2.35rem;
+  }
+  .letter-tile {
+    min-width: 2.6rem;
+    height: 3.2rem;
+    font-size: 1.85rem;
+  }
+}

@@ -93,7 +93,7 @@
 .display-word-xl {
   font-family: 'Fredoka', sans-serif;
   font-weight: 700;
-  font-size: clamp(3.5rem, 11vw, 8.25rem);
+  font-size: clamp(3rem, 9.5vw, 7rem);
   letter-spacing: 0.14em;
   line-height: 1.12;
   color: var(--text-primary);
@@ -167,7 +167,7 @@
 }
 
 .is-student-stage {
-  min-height: 30rem;
+  min-height: clamp(19rem, 56dvh, 28rem);
 }
 
 .status-kbd {

@@ -989,7 +989,7 @@
     }
 
     function initStudentView() {
-        document.title = 'Student View | Word Rush';
+        document.title = 'Broadcast | Word Rush';
         ['btn-open-player', 'setupNavBtn', 'sfxToggleBtn', 'catNavBtns', 'timerActions', 'boardFooterActions', 'statusCalloutActions', 'keyboardHintLine'].forEach(function (id) {
             var el = $(id);
             if (el) el.classList.add('is-hidden');

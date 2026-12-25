@@ -173,7 +173,7 @@
 
     var isPlayer = typeof location !== 'undefined' && new URLSearchParams(location.search).has('player');
     if (isPlayer) {
-        // Student View always shows the interactive board, never the worksheet.
+        // Broadcast window always shows the interactive board, never the worksheet.
         viewSwitch.style.display = 'none';
         sheet.style.display = 'none';
         applyMode('game', false);

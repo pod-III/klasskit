@@ -1404,7 +1404,6 @@
         dom.statPages.textContent = String(cachedPages.length);
 
         // Quick Theme Slot visible only in Quick mode (Custom has picker inside sidebar header)
-        if (dom.quickThemeSlot) dom.quickThemeSlot.classList.toggle('hidden', !isQuick);
         if (dom.quickTopHelpBtn) dom.quickTopHelpBtn.classList.toggle('hidden', !isQuick);
 
         // Demo button enabled only when paths or shapes are shown
@@ -2204,7 +2203,6 @@
             wsQuickLibraryBtn: byId('ws-quick-library-btn'),
             wsQuickBulkBtn: byId('ws-quick-bulk-btn'),
             wsQuickPrintBtn: byId('ws-quick-print-btn'),
-            quickThemeSlot: byId('quick-theme-slot'),
             quickTopHelpBtn: byId('quick-top-help-btn'),
             // Sidebar header & tabs
             soundBtn: byId('sound-btn'),
@@ -2655,9 +2653,6 @@
         bindEvents();
         renderSheet({ skipPersist: true });
         hydrateIcons();
-        if (window.KlassKitThemePicker && typeof window.KlassKitThemePicker.autoMount === 'function') {
-            window.KlassKitThemePicker.autoMount();
-        }
         tracingSetsLib?.renderBar();
         document.body.classList.remove('opacity-0');
 

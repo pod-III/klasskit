@@ -90,7 +90,7 @@ const APP_META_OVERRIDES = {
   'classroom-studio':
     'Browser-based classroom design studio for multi-slide ESL decks, flashcards, A4 worksheets, and posters with live chalk & laser pointer. Free on KlassKit.',
   'spinwheel':
-    '4-mode classroom spin wheel & picker (Multi-Spin, Class Spinner, Weighted Odds, Elimination Grid) with Student View. Free ESL tool on KlassKit.',
+    '4-mode classroom spin wheel & picker (Multi-Spin, Class Spinner, Weighted Odds, Elimination Grid) with Broadcast. Free ESL tool on KlassKit.',
   'happy-house':
     'Cozy animated classroom behavior tracker where students move from The Yard into the Happy House, with weather moods & Recharge Pit Stop. Free on KlassKit.',
   'smart-dictionary':

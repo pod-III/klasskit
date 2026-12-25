@@ -10,6 +10,7 @@ html, body {
   margin: 0;
   padding: 0;
   height: 100vh;
+  height: 100dvh;
   width: 100vw;
   overflow: hidden;
   user-select: none;
@@ -218,7 +219,7 @@ html, body {
 #focus-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.68);
+  background: var(--backdrop-bg);
   z-index: 9998;
   display: none;
   backdrop-filter: blur(5px);

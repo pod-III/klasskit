@@ -140,7 +140,11 @@
                 toggleBtn.querySelector('span').textContent = 'SETUP';
                 if (icon) icon.outerHTML = '<i data-lucide="settings" class="w-3.5 h-3.5"></i>';
                 header.classList.remove('setup-header');
-                resetQuizState();
+                if (playerScreenState !== 'quiz' || !playQuestions.length) {
+                    resetQuizState();
+                } else {
+                    renderQuestion();
+                }
             }
             lucide.createIcons();
             broadcastQuizState();
@@ -158,7 +162,8 @@
             const landingDesc = document.getElementById('landing-desc');
             const startBtn = document.getElementById('start-btn');
             const cnt = currentQuestions.filter(q => isQuestionValid(q)).length;
-            if (landingTitle) landingTitle.textContent = (currentQuizName && currentQuizName.trim()) ? currentQuizName.trim().toUpperCase() : (cnt > 0 ? 'CLASSROOM BATTLE' : 'READY');
+            const fallbackTitle = (nameInput?.placeholder || 'Classroom Battle').trim();
+            if (landingTitle) landingTitle.textContent = (currentQuizName && currentQuizName.trim()) ? currentQuizName.trim().toUpperCase() : fallbackTitle.toUpperCase();
             if (landingDesc) {
                 landingDesc.textContent = cnt > 0
                     ? `${cnt} question${cnt !== 1 ? 's' : ''} ready for battle. Are you?`
@@ -682,8 +687,11 @@
                 if (boot && boot.workspace) {
                     await applyQuizWorkspace(boot.workspace, { source: 'local', record: boot.activeSet });
                 } else {
-                    currentQuizName = 'New Classroom Battle';
-                    currentQuestions = [makeDefaultQuestion('mc')];
+                    currentQuizName = '';
+                    const starter = (PRESETS && PRESETS.a1_english)
+                        ? migrateQuestions(JSON.parse(JSON.stringify(PRESETS.a1_english)))
+                        : [makeDefaultQuestion('mc')];
+                    currentQuestions = starter;
                     updateLandingHeader();
                 }
                 setsLib.renderBar();

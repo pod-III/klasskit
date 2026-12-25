@@ -10,53 +10,7 @@
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
 
-    <!-- Early Synchronous Dark Mode & Hub Color-Theme Sync -->
-    <script>
-        (function () {
-            function readStored(key) {
-                try {
-                    var raw = localStorage.getItem(key);
-                    if (raw == null) return null;
-                    try { return JSON.parse(raw); } catch (e) { return raw; }
-                } catch (e) { return null; }
-            }
-            function syncTheme(changedKey) {
-                var isDark;
-                if (changedKey === 'theme_hub') {
-                    var hubVal = readStored('theme_hub');
-                    isDark = hubVal ? hubVal === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-                } else {
-                    var appTheme = readStored('theme_sentence-unscrambler') || readStored('theme') || readStored('klasskit-theme');
-                    var hubTheme = readStored('theme_hub');
-                    isDark = appTheme
-                        ? appTheme === 'dark'
-                        : hubTheme
-                            ? hubTheme === 'dark'
-                            : window.matchMedia('(prefers-color-scheme: dark)').matches;
-                }
-                document.documentElement.classList.toggle('dark', isDark);
-
-                var colorTheme = readStored('klasskit_colorTheme');
-                if (colorTheme && colorTheme !== 'classic') {
-                    document.documentElement.setAttribute('data-theme', colorTheme);
-                } else {
-                    document.documentElement.removeAttribute('data-theme');
-                }
-            }
-            syncTheme();
-            window.addEventListener('storage', function (e) {
-                if (
-                    e.key === 'theme_hub' ||
-                    e.key === 'theme_sentence-unscrambler' ||
-                    e.key === 'theme' ||
-                    e.key === 'klasskit-theme' ||
-                    e.key === 'klasskit_colorTheme'
-                ) {
-                    syncTheme(e.key);
-                }
-            });
-        })();
-    </script>
+    <script src="../../../js/theme-init.js" data-theme-key="theme_sentence-unscrambler"></script>
 
     <!-- Core Typography: Fredoka + Nunito + JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -97,18 +51,18 @@
     <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="min-h-screen flex flex-col font-body text-slate-900 dark:text-slate-100 antialiased selection:bg-orange selection:text-white">
+<body class="min-h-screen flex flex-col font-body text-ink antialiased selection:bg-orange selection:text-on-pink">
 
     <!-- Header Chrome -->
     <header id="topBar" class="glass-topbar sticky top-0 z-30 w-full px-4 sm:px-6 py-3">
         <div class="max-w-5xl mx-auto flex items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
-                <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-orange text-white border-3 border-dark dark:border-slate-500 shadow-hard-sm flex items-center justify-center shrink-0">
+                <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-orange text-on-orange border-3 border-line shadow-hard-sm flex items-center justify-center shrink-0">
                     <i data-lucide="align-left" class="w-5 h-5"></i>
                 </div>
                 <div class="min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
-                        <h1 class="font-heading text-lg sm:text-xl font-bold uppercase tracking-tight text-slate-900 dark:text-white truncate">
+                        <h1 class="font-heading text-lg sm:text-xl font-bold uppercase tracking-tight text-ink truncate">
                             Unscramble Sentence
                         </h1>
                         <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-pink/15 text-pink border border-pink/40 font-heading text-[11px] font-bold uppercase tracking-wider">
@@ -116,7 +70,7 @@
                             Game
                         </span>
                     </div>
-                    <p class="text-xs text-slate-600 dark:text-slate-400 font-semibold truncate">
+                    <p class="text-xs text-ink-muted font-semibold truncate">
                         Arrange shuffled word tiles into correct sentences
                     </p>
                 </div>
@@ -128,8 +82,8 @@
                     data-kk-sv-broadcast
                     data-app-id="sentence-unscrambler"
                     data-app-title="Sentence Unscrambler"
-                    title="Broadcast to Student View"
-                    aria-label="Broadcast to Student View"
+                    title="Broadcast"
+                    aria-label="Broadcast"
                     class="btn-chunky w-9 h-9 bg-card text-green-ink rounded-xl inline-flex items-center justify-center"
                 >
                     <i data-lucide="cast" class="w-4 h-4"></i>
@@ -139,7 +93,7 @@
                     type="button"
                     onclick="App.speakCurrentSentence()"
                     title="Read sentence aloud"
-                    class="btn-chunky is-hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue text-white border-3 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider"
+                    class="btn-chunky is-hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue text-on-blue border-3 border-line shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider"
                 >
                     <i data-lucide="volume-2" class="w-4 h-4"></i>
                     <span class="hidden sm:inline">Listen</span>
@@ -151,7 +105,7 @@
                     onclick="App.toggleSound()"
                     aria-label="Toggle sound effects"
                     title="Toggle sound effects"
-                    class="btn-chunky w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-slate-800 dark:text-white border-3 border-dark dark:border-slate-500 shadow-hard-sm flex items-center justify-center"
+                    class="btn-chunky w-10 h-10 rounded-xl bg-card text-ink border-3 border-line shadow-hard-sm flex items-center justify-center"
                 >
                     <span id="soundIconSlot" class="inline-flex items-center justify-center">
                         <i data-lucide="volume-2" class="w-4 h-4"></i>
@@ -163,7 +117,7 @@
                     type="button"
                     onclick="App.openSetupModal()"
                     title="Edit lesson sentences"
-                    class="btn-chunky inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-slate-800 text-slate-800 dark:text-white border-3 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider"
+                    class="btn-chunky inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-card text-ink border-3 border-line shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider"
                 >
                     <i data-lucide="sliders-horizontal" class="w-4 h-4 text-orange"></i>
                     <span class="hidden sm:inline">Setup</span>
@@ -175,7 +129,7 @@
                     onclick="App.toggleTheme()"
                     aria-label="Toggle dark mode"
                     title="Toggle dark mode"
-                    class="btn-chunky w-10 h-10 rounded-xl bg-white dark:bg-slate-800 text-slate-800 dark:text-white border-3 border-dark dark:border-slate-500 shadow-hard-sm flex items-center justify-center"
+                    class="btn-chunky w-10 h-10 rounded-xl bg-card text-ink border-3 border-line shadow-hard-sm flex items-center justify-center"
                 >
                     <span id="themeToggleIconSlot" class="inline-flex items-center justify-center">
                         <i data-lucide="moon" class="w-4 h-4"></i>
@@ -190,13 +144,13 @@
 
         <!-- 1. NON-BLOCKING QUICK START / EMPTY STATE -->
         <section id="emptyState" class="w-full max-w-2xl glass-surface p-7 sm:p-10 text-center animate-su-pop">
-            <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-orange text-white border-3 border-dark dark:border-slate-500 shadow-hard-sm flex items-center justify-center rotate-2">
+            <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-orange text-on-orange border-3 border-line shadow-hard-sm flex items-center justify-center rotate-2">
                 <i data-lucide="sparkles" class="w-8 h-8"></i>
             </div>
-            <h2 class="font-heading text-2xl sm:text-3xl font-bold uppercase tracking-tight text-slate-900 dark:text-white mb-2">
+            <h2 class="font-heading text-2xl sm:text-3xl font-bold uppercase tracking-tight text-ink mb-2">
                 Pick a Sentence Lesson
             </h2>
-            <p class="text-sm sm:text-base font-semibold text-slate-600 dark:text-slate-300 mb-6">
+            <p class="text-sm sm:text-base font-semibold text-ink-muted mb-6">
                 Jump straight in with a classroom preset or enter your own sentences.
             </p>
 
@@ -205,7 +159,7 @@
             <button
                 type="button"
                 onclick="App.openSetupModal()"
-                class="btn-chunky inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-blue text-white border-3 border-dark dark:border-slate-500 shadow-hard font-heading text-base font-bold uppercase tracking-wider"
+                class="btn-chunky inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-blue text-on-blue border-3 border-line shadow-hard font-heading text-base font-bold uppercase tracking-wider"
             >
                 <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
                 <span>Custom Lesson</span>
@@ -224,12 +178,12 @@
                             onclick="App.prevRound()"
                             aria-label="Previous sentence"
                             title="Previous sentence"
-                            class="btn-chunky w-9 h-9 rounded-xl bg-white dark:bg-slate-800 text-slate-800 dark:text-white border-2 border-dark dark:border-slate-500 shadow-hard-sm flex items-center justify-center"
+                            class="btn-chunky w-9 h-9 rounded-xl bg-card text-ink border-2 border-line shadow-hard-sm flex items-center justify-center"
                         >
                             <i data-lucide="chevron-left" class="w-4 h-4"></i>
                         </button>
 
-                        <span class="px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border-2 border-dark dark:border-slate-500 font-heading text-sm font-bold uppercase tracking-wide text-slate-900 dark:text-white">
+                        <span class="px-3.5 py-1.5 rounded-xl bg-surface-muted border-2 border-line font-heading text-sm font-bold uppercase tracking-wide text-ink">
                             Sentence <span id="currentRound" class="text-orange">1</span> / <span id="totalRounds">5</span>
                         </span>
 
@@ -239,7 +193,7 @@
                             onclick="App.skipRound()"
                             aria-label="Skip to next sentence"
                             title="Skip to next sentence"
-                            class="btn-chunky w-9 h-9 rounded-xl bg-white dark:bg-slate-800 text-slate-800 dark:text-white border-2 border-dark dark:border-slate-500 shadow-hard-sm flex items-center justify-center"
+                            class="btn-chunky w-9 h-9 rounded-xl bg-card text-ink border-2 border-line shadow-hard-sm flex items-center justify-center"
                         >
                             <i data-lucide="chevron-right" class="w-4 h-4"></i>
                         </button>
@@ -250,7 +204,7 @@
                         type="button"
                         onclick="App.toggleOrderMode()"
                         title="Toggle round order mode"
-                        class="btn-chunky inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 text-slate-800 dark:text-white border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider"
+                        class="btn-chunky inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-card text-ink border-2 border-line shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider"
                     >
                         <span id="orderModeIconSlot" class="inline-flex items-center justify-center text-pink">
                             <i data-lucide="list-ordered" class="w-4 h-4"></i>
@@ -259,7 +213,7 @@
                     </button>
                 </div>
 
-                <div class="w-full h-3.5 rounded-full bg-slate-200 dark:bg-slate-800 border-2 border-dark dark:border-slate-500 overflow-hidden">
+                <div class="w-full h-3.5 rounded-full bg-surface-muted border-2 border-line overflow-hidden">
                     <div id="progressBar" class="h-full bg-orange transition-all duration-300" style="width: 20%;"></div>
                 </div>
             </div>
@@ -267,7 +221,7 @@
             <!-- Interactive Tile Stage -->
             <div id="stageCard" class="stage-board p-6 sm:p-9 flex flex-col gap-5">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
-                    <p id="instructionLabel" class="text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300">
+                    <p id="instructionLabel" class="text-xs sm:text-sm font-bold text-ink-muted">
                         Drag tiles, tap two words to swap, or use Left / Right arrows when a tile is focused.
                     </p>
                     <span id="wordCountBadge" class="px-2.5 py-0.5 rounded-full bg-blue/15 text-blue border border-blue/40 font-heading text-xs font-bold uppercase tracking-wider">
@@ -279,14 +233,14 @@
                     id="wordContainer"
                     role="group"
                     aria-label="Scrambled sentence word tiles"
-                    class="min-h-[10rem] p-5 sm:p-7 rounded-2xl border-3 border-dashed border-slate-300 dark:border-slate-600 bg-slate-50/80 dark:bg-slate-900/70 flex flex-wrap items-center justify-center gap-3.5 transition-colors"
+                    class="min-h-[10rem] p-5 sm:p-7 rounded-2xl border-3 border-dashed border-line-muted bg-surface-muted flex flex-wrap items-center justify-center gap-3.5 transition-colors"
                 ></div>
 
                 <div
                     id="feedbackMsg"
                     role="status"
                     aria-live="polite"
-                    class="is-hidden px-4 py-3 rounded-2xl border-3 border-dark dark:border-slate-500 font-heading text-sm sm:text-base font-bold text-center tracking-wide animate-su-pop"
+                    class="is-hidden px-4 py-3 rounded-2xl border-3 border-line font-heading text-sm sm:text-base font-bold text-center tracking-wide animate-su-pop"
                 ></div>
             </div>
 
@@ -296,7 +250,7 @@
                     id="hintBtn"
                     type="button"
                     onclick="App.giveHint()"
-                    class="btn-chunky inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-white dark:bg-slate-800 text-slate-800 dark:text-white border-3 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-sm font-bold uppercase tracking-wider"
+                    class="btn-chunky inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-card text-ink border-3 border-line shadow-hard-sm font-heading text-sm font-bold uppercase tracking-wider"
                 >
                     <i data-lucide="lightbulb" class="w-4 h-4 text-orange"></i>
                     <span>Hint</span>
@@ -306,7 +260,7 @@
                     id="reshuffleBtn"
                     type="button"
                     onclick="App.reshuffleCurrent()"
-                    class="btn-chunky inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-white dark:bg-slate-800 text-slate-800 dark:text-white border-3 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-sm font-bold uppercase tracking-wider"
+                    class="btn-chunky inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-card text-ink border-3 border-line shadow-hard-sm font-heading text-sm font-bold uppercase tracking-wider"
                 >
                     <i data-lucide="refresh-cw" class="w-4 h-4 text-blue"></i>
                     <span>Reshuffle</span>
@@ -316,7 +270,7 @@
                     id="revealBtn"
                     type="button"
                     onclick="App.revealAnswer()"
-                    class="btn-chunky inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-orange text-white border-3 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-sm font-bold uppercase tracking-wider"
+                    class="btn-chunky inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-orange text-on-orange border-3 border-line shadow-hard-sm font-heading text-sm font-bold uppercase tracking-wider"
                 >
                     <i data-lucide="eye" class="w-4 h-4"></i>
                     <span>Reveal</span>
@@ -326,7 +280,7 @@
                     id="checkBtn"
                     type="button"
                     onclick="App.checkAnswer()"
-                    class="btn-chunky inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-green text-white border-3 border-dark dark:border-slate-500 shadow-hard font-heading text-sm sm:text-base font-bold uppercase tracking-wider"
+                    class="btn-chunky inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-green text-on-green border-3 border-line shadow-hard font-heading text-sm sm:text-base font-bold uppercase tracking-wider"
                 >
                     <i data-lucide="circle-check" class="w-4 h-4"></i>
                     <span>Check Answer</span>
@@ -336,7 +290,7 @@
                     id="nextBtn"
                     type="button"
                     onclick="App.nextRound()"
-                    class="btn-chunky is-hidden inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-blue text-white border-3 border-dark dark:border-slate-500 shadow-hard font-heading text-sm sm:text-base font-bold uppercase tracking-wider"
+                    class="btn-chunky is-hidden inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-blue text-on-blue border-3 border-line shadow-hard font-heading text-sm sm:text-base font-bold uppercase tracking-wider"
                 >
                     <span id="nextBtnLabel">Next Sentence</span>
                     <i data-lucide="arrow-right" class="w-4 h-4"></i>
@@ -351,10 +305,10 @@
         <div class="glass-surface w-full max-w-5xl p-6 sm:p-8 animate-su-pop max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between gap-3 mb-4">
                 <div class="flex items-center gap-2.5">
-                    <div class="w-10 h-10 rounded-xl bg-orange text-white border-2 border-dark dark:border-slate-500 shadow-hard-sm flex items-center justify-center shrink-0">
+                    <div class="w-10 h-10 rounded-xl bg-orange text-on-orange border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0">
                         <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
                     </div>
-                    <h2 id="setupModalTitle" class="font-heading text-xl sm:text-2xl font-bold uppercase tracking-tight text-slate-900 dark:text-white">
+                    <h2 id="setupModalTitle" class="font-heading text-xl sm:text-2xl font-bold uppercase tracking-tight text-ink">
                         Sentence Lesson Setup
                     </h2>
                 </div>
@@ -362,7 +316,7 @@
                     type="button"
                     onclick="App.closeSetupModal()"
                     aria-label="Close setup modal"
-                    class="btn-chunky w-9 h-9 rounded-xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-2 border-dark dark:border-slate-500 shadow-hard-sm flex items-center justify-center"
+                    class="btn-chunky w-9 h-9 rounded-xl bg-card text-ink border-2 border-line shadow-hard-sm flex items-center justify-center"
                 >
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
@@ -374,7 +328,7 @@
             </aside>
             <div>
             <div class="mb-4">
-                <span class="block font-heading text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-2">
+                <span class="block font-heading text-xs font-bold uppercase tracking-wider text-ink-muted mb-2">
                     Quick Presets
                 </span>
                 <div id="modalPresetsContainer" class="flex flex-wrap gap-2"></div>
@@ -382,7 +336,7 @@
 
             <div class="mb-5">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                    <label for="sentenceInput" class="font-heading text-sm font-bold uppercase tracking-wide text-slate-800 dark:text-slate-100">
+                    <label for="sentenceInput" class="font-heading text-sm font-bold uppercase tracking-wide text-ink">
                         Sentences (one per line)
                     </label>
                     <div class="flex items-center gap-2">
@@ -392,7 +346,7 @@
                         <button
                             type="button"
                             onclick="App.clearSentences()"
-                            class="btn-chunky inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider"
+                            class="btn-chunky inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-card text-ink border-2 border-line shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider"
                         >
                             <i data-lucide="eraser" class="w-3.5 h-3.5 text-pink"></i>
                             <span>Clear</span>
@@ -405,23 +359,23 @@
                     rows="6"
                     spellcheck="false"
                     placeholder="The cat sat on the mat.&#10;She is reading a book.&#10;Where are you going?"
-                    class="w-full p-4 rounded-2xl border-3 border-dark dark:border-slate-500 bg-white dark:bg-slate-900/90 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 font-semibold text-base leading-relaxed resize-y shadow-inner-hard transition-colors focus:border-blue"
+                    class="w-full p-4 rounded-2xl border-3 border-line bg-card text-ink placeholder:text-ink-muted/60 font-semibold text-base leading-relaxed resize-y shadow-inner-hard transition-colors focus:border-blue"
                 ></textarea>
-                <p class="text-xs font-semibold text-slate-600 dark:text-slate-400 mt-2">Changes are kept as a draft until saved to a set.</p>
+                <p class="text-xs font-semibold text-ink-muted mt-2">Changes are kept as a draft until saved to a set.</p>
             </div>
 
             <div class="flex flex-col sm:flex-row justify-end gap-3">
                 <button
                     type="button"
                     onclick="App.closeSetupModal()"
-                    class="btn-chunky px-5 py-3 rounded-xl bg-white dark:bg-slate-800 text-slate-800 dark:text-white border-3 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-sm font-bold uppercase tracking-wider"
+                    class="btn-chunky px-5 py-3 rounded-xl bg-card text-ink border-3 border-line shadow-hard-sm font-heading text-sm font-bold uppercase tracking-wider"
                 >
                     Close
                 </button>
                 <button
                     type="button"
                     onclick="App.startGame()"
-                    class="btn-chunky inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-green text-white border-3 border-dark dark:border-slate-500 shadow-hard font-heading text-sm font-bold uppercase tracking-wider"
+                    class="btn-chunky inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-green text-on-green border-3 border-line shadow-hard font-heading text-sm font-bold uppercase tracking-wider"
                 >
                     <i data-lucide="play" class="w-4 h-4"></i>
                     <span>Save &amp; Play</span>
@@ -435,13 +389,13 @@
     <!-- Win Completion Modal -->
     <div id="winModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="winModalTitle">
         <div class="glass-surface w-full max-w-md p-7 sm:p-9 text-center animate-su-pop">
-            <div class="w-20 h-20 mx-auto mb-5 rounded-3xl bg-green text-white border-3 border-dark dark:border-slate-500 shadow-hard flex items-center justify-center -rotate-3">
+            <div class="w-20 h-20 mx-auto mb-5 rounded-3xl bg-green text-on-green border-3 border-line shadow-hard flex items-center justify-center -rotate-3">
                 <i data-lucide="trophy" class="w-10 h-10"></i>
             </div>
-            <h2 id="winModalTitle" class="font-heading text-3xl font-bold uppercase tracking-tight text-slate-900 dark:text-white mb-2">
+            <h2 id="winModalTitle" class="font-heading text-3xl font-bold uppercase tracking-tight text-ink mb-2">
                 Lesson Complete!
             </h2>
-            <p id="winSummaryText" class="text-base font-semibold text-slate-600 dark:text-slate-300 mb-7">
+            <p id="winSummaryText" class="text-base font-semibold text-ink-muted mb-7">
                 You unscrambled every sentence cleanly!
             </p>
             <div class="flex flex-col sm:flex-row gap-3 justify-center">
@@ -449,7 +403,7 @@
                     id="playAgainBtn"
                     type="button"
                     onclick="App.restartGame()"
-                    class="btn-chunky inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-green text-white border-3 border-dark dark:border-slate-500 shadow-hard font-heading text-sm font-bold uppercase tracking-wider"
+                    class="btn-chunky inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-green text-on-green border-3 border-line shadow-hard font-heading text-sm font-bold uppercase tracking-wider"
                 >
                     <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
                     <span>Play Again</span>
@@ -457,7 +411,7 @@
                 <button
                     type="button"
                     onclick="App.openSetupFromWin()"
-                    class="btn-chunky inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white dark:bg-slate-800 text-slate-800 dark:text-white border-3 border-dark dark:border-slate-500 shadow-hard font-heading text-sm font-bold uppercase tracking-wider"
+                    class="btn-chunky inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-card text-ink border-3 border-line shadow-hard font-heading text-sm font-bold uppercase tracking-wider"
                 >
                     <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
                     <span>Edit Sentences</span>
@@ -467,7 +421,7 @@
     </div>
 
     <!-- Floating Toast Notification -->
-    <div id="toastBanner" role="status" aria-live="polite" class="px-4 py-2.5 rounded-2xl bg-white dark:bg-slate-800 border-3 border-dark dark:border-slate-500 shadow-hard flex items-center gap-2.5 text-sm font-bold text-slate-900 dark:text-white">
+    <div id="toastBanner" role="status" aria-live="polite" class="px-4 py-2.5 rounded-2xl bg-card border-3 border-line shadow-hard flex items-center gap-2.5 text-sm font-bold text-ink">
         <span id="toastIconSlot" class="inline-flex items-center justify-center shrink-0">
             <i data-lucide="info" class="w-4 h-4 text-blue"></i>
         </span>

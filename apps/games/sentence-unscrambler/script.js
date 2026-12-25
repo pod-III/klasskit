@@ -16,22 +16,22 @@
         {
             name: 'Simple Present',
             text: 'The cat sat on the mat.\nI like to eat apples.\nThe sun is very hot.\nShe has a new phone\nWe work together',
-            cls: 'bg-green text-white'
+            cls: 'bg-green text-on-green'
         },
         {
             name: 'Present Continuous',
             text: 'She is reading a book.\nThey are playing soccer.\nWe are going to the park.\nThey are eating lunch\nI am doing homework',
-            cls: 'bg-pink text-white'
+            cls: 'bg-pink text-on-pink'
         },
         {
             name: 'Questions',
             text: 'What time is it?\nWhere are you going?\nHow do you do?\nWhen is your birthday?',
-            cls: 'bg-orange text-white'
+            cls: 'bg-orange text-on-orange'
         },
         {
             name: 'Past Tense',
             text: 'Yesterday I walked to school.\nThey ate dinner together.\nShe finished her homework early.',
-            cls: 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white'
+            cls: 'bg-card text-ink'
         }
     ];
 
@@ -425,7 +425,7 @@
         var container = $(containerId);
         if (!container) return;
         container.innerHTML = PRESETS.map(function (preset, idx) {
-            return '<button type="button" onclick="App.applyPreset(' + idx + ')" class="btn-chunky px-3 py-2 rounded-xl border-2 border-dark dark:border-slate-500 shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider ' + preset.cls + '">' +
+            return '<button type="button" onclick="App.applyPreset(' + idx + ')" class="btn-chunky px-3 py-2 rounded-xl border-2 border-line shadow-hard-sm font-heading text-xs font-bold uppercase tracking-wider ' + preset.cls + '">' +
                 escapeHTML(preset.name) +
                 '</button>';
         }).join('');
@@ -760,13 +760,13 @@
         var fb = $('feedbackMsg');
         if (!fb) return;
         fb.textContent = message;
-        fb.classList.remove('is-hidden', 'bg-green', 'bg-pink', 'bg-orange', 'text-white');
+        fb.classList.remove('is-hidden', 'bg-green', 'bg-pink', 'bg-orange', 'text-canvas');
         if (tone === 'success') {
-            fb.classList.add('bg-green', 'text-white');
+            fb.classList.add('bg-green', 'text-canvas');
         } else if (tone === 'error') {
-            fb.classList.add('bg-pink', 'text-white');
+            fb.classList.add('bg-pink', 'text-canvas');
         } else {
-            fb.classList.add('bg-orange', 'text-white');
+            fb.classList.add('bg-orange', 'text-canvas');
         }
     }
 

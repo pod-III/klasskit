@@ -34,7 +34,6 @@
     <script defer src="../../../components/bulk-import-modal.js"></script>
     <script defer src="../../../components/media-input.js"></script>
     <script defer src="../../../components/picture-bank.js"></script>
-    <script defer src="../../../components/theme-picker.js"></script>
     <script defer src="../../../components/student-view.js"></script>
     <style>
         .sv-player-mode #topBar,
@@ -59,7 +58,7 @@
     <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="min-h-screen w-screen overflow-x-hidden font-body text-ink flex flex-col">
+<body class="min-h-screen md:h-[100dvh] md:overflow-hidden w-full overflow-x-hidden font-body text-ink flex flex-col">
 
     <!-- TOP GLASSMORPHIC HEADER -->
     <header id="topBar" class="glass-topbar sticky top-0 z-40 px-3 sm:px-5 py-2.5 flex-none">
@@ -97,9 +96,8 @@
                     <span id="fullscreen-icon-slot" class="inline-flex items-center justify-center"><i data-lucide="maximize-2" class="w-4 h-4"></i></span>
                 </button>
 
-                <div data-kk-theme-picker></div>
 
-                <button type="button" data-kk-sv-broadcast data-app-id="cardmemory" data-app-title="Card Memory" title="Broadcast to Student View" aria-label="Broadcast to Student View"
+                <button type="button" data-kk-sv-broadcast data-app-id="cardmemory" data-app-title="Card Memory" title="Broadcast" aria-label="Broadcast"
                     class="btn-chunky w-9 h-9 bg-card text-green-ink rounded-xl inline-flex items-center justify-center">
                     <i data-lucide="cast" class="w-4 h-4"></i>
                 </button>

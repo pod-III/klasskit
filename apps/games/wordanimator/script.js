@@ -1647,7 +1647,7 @@
     async function init() {
         if (IS_PLAYER_WINDOW) {
             document.documentElement.classList.add('player-mode');
-            document.title = 'Student View | Word Animator';
+            document.title = 'Broadcast | Word Animator';
             document.getElementById('player-toolbar')?.classList.remove('hidden');
             loadTheme();
 

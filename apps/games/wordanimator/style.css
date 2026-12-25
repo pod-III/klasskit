@@ -67,7 +67,7 @@ body {
 }
 
 html.dark .moving-word {
-  -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.85);
+  -webkit-text-stroke: 1.5px rgb(var(--text-primary-rgb) / 0.85);
 }
 
 .bouncing-img {
@@ -95,7 +95,7 @@ input[type="range"].wa-range {
 input[type="range"].wa-range::-webkit-slider-runnable-track {
   width: 100%;
   height: 8px;
-  background: var(--surface-muted);
+  background: var(--bg-tertiary);
   border: 2px solid var(--border-ink);
   border-radius: 999px;
 }
@@ -136,7 +136,7 @@ input[type="range"].wa-range::-webkit-slider-thumb:hover {
   position: absolute;
   cursor: pointer;
   inset: 0;
-  background-color: var(--surface-muted);
+  background-color: var(--bg-tertiary);
   border: 2px solid var(--border-ink);
   transition: background-color 0.2s ease;
   border-radius: 999px;
@@ -193,7 +193,7 @@ input[type="range"].wa-range::-webkit-slider-thumb:hover {
   height: 18px;
   border-radius: 999px;
   background: var(--color-pink);
-  color: #ffffff;
+  color: var(--on-pink);
   border: 1.5px solid var(--border-ink);
   display: flex;
   align-items: center;
@@ -222,7 +222,7 @@ input[type="range"].wa-range::-webkit-slider-thumb:hover {
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--text-muted) 35%, transparent);
+  background: color-mix(in srgb, var(--ink-muted) 35%, transparent);
   border-radius: 999px;
 }
 

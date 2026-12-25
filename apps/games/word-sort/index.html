@@ -36,7 +36,7 @@
     <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="h-screen w-screen overflow-hidden flex flex-col font-body text-ink bg-canvas stage-grid-bg antialiased">
+<body class="h-dvh w-full overflow-hidden flex flex-col font-body text-ink bg-canvas stage-grid-bg antialiased">
 
     <!-- Toast Container -->
     <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-[120] flex flex-col gap-2 pointer-events-none"></div>
@@ -106,10 +106,10 @@
                     <span class="hidden sm:inline">Setup</span>
                 </button>
 
-                <button type="button" id="btn-open-player" title="Open Student View"
+                <button type="button" id="btn-open-player" title="Open Broadcast"
                     class="btn-chunky bg-green text-on-green rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5">
-                    <i data-lucide="monitor" class="w-4 h-4"></i>
-                    <span class="hidden md:inline">Student View</span>
+                    <i data-lucide="cast" class="w-4 h-4"></i>
+                    <span class="hidden md:inline">Broadcast</span>
                 </button>
 
                 <a href="../../printables/word-sort/" id="btn-open-printable" title="Open Printable Worksheet"
@@ -141,7 +141,7 @@
 
         <!-- Backdrop when Setup Drawer is Open -->
         <div id="drawerBackdrop" onclick="toggleControlPanel(true)"
-            class="absolute inset-0 bg-black/35 backdrop-blur-[2px] z-30 hidden transition-opacity"></div>
+            class="absolute inset-0 bg-oled/35 backdrop-blur-[2px] z-30 hidden transition-opacity"></div>
 
         <!-- COLLAPSIBLE SETUP DRAWER -->
         <aside id="controls"
@@ -297,7 +297,7 @@
 
     <!-- Student Toolbar -->
     <div id="player-toolbar" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-2.5 bg-card border-2 border-line rounded-2xl shadow-hard-md">
-        <span class="font-heading font-bold text-xs uppercase tracking-widest text-ink-muted">Student View</span>
+        <span class="font-heading font-bold text-xs uppercase tracking-widest text-ink-muted">Broadcast</span>
         <div class="w-px h-4 bg-line-muted"></div>
         <span id="student-round-display" class="font-mono text-sm font-bold text-ink">SETUP</span>
     </div>

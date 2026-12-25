@@ -26,7 +26,6 @@
     <link rel="stylesheet" href="style.css">
 
     <script src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js"></script>
-    <script defer src="../../../components/theme-picker.js"></script>
     <script src="../../../components/bulk-import-modal.js"></script>
     <script src="../../../components/media-input.js"></script>
     <script src="../../../components/sets-library.js"></script>
@@ -34,7 +33,7 @@
     <script src="script.js" defer></script>
     <script defer src="/js/analytics.js"></script>
 </head>
-<body class="text-ink bg-canvas h-screen overflow-hidden flex flex-col font-body transition-colors duration-200">
+<body class="text-ink bg-canvas h-dvh overflow-hidden flex flex-col font-body transition-colors duration-200">
 
     <!-- Toast Notification (Centered at top so it never covers header buttons) -->
     <div id="toast-notification" class="fixed top-3 left-1/2 -translate-x-1/2 z-[110] hidden pointer-events-none" role="status" aria-live="polite">
@@ -65,7 +64,6 @@
                         <i data-lucide="volume-2" class="w-4 h-4 icon-sound-on text-green-ink"></i>
                         <i data-lucide="volume-x" class="w-4 h-4 icon-sound-off text-ink-muted hidden"></i>
                     </button>
-                    <div data-kk-theme-picker data-align="right"></div>
                     <button type="button" onclick="QuizBlock.toggleTheme()" class="btn-chunky p-1.5 bg-surface-muted text-ink rounded-xl border-2 border-line" title="Toggle Light / Dark Mode" aria-label="Toggle Light / Dark Mode">
                         <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
                         <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-orange-ink"></i>
@@ -173,7 +171,7 @@
                             <i data-lucide="pen-line" class="w-3 h-3 opacity-60 group-hover:opacity-100 shrink-0"></i>
                         </button>
                         <span id="student-view-badge" class="hidden items-center gap-1 px-2 py-0.5 rounded-md bg-blue text-on-blue font-heading font-bold text-[10px] uppercase tracking-wider border-2 border-line shrink-0">
-                            <i data-lucide="monitor" class="w-3 h-3"></i> Student View
+                            <i data-lucide="cast" class="w-3 h-3"></i> Broadcast
                         </span>
                     </div>
                     <div class="flex items-center gap-1.5 mt-0.5">
@@ -198,9 +196,9 @@
                 <span class="font-heading text-ink text-xs">DESIGN</span>
             </button>
 
-            <button type="button" onclick="QuizBlock.openStudentView()" id="btn-student-view" class="btn-chunky px-2.5 py-1.5 bg-blue text-on-blue rounded-lg border-2 border-line flex items-center gap-1.5 font-heading font-bold text-xs whitespace-nowrap" title="Open Read-Only Student Projector Window">
-                <i data-lucide="monitor" class="w-4 h-4"></i>
-                <span class="hidden xl:inline">Student View</span>
+            <button type="button" onclick="QuizBlock.openStudentView()" id="btn-student-view" class="btn-chunky px-2.5 py-1.5 bg-blue text-on-blue rounded-lg border-2 border-line flex items-center gap-1.5 font-heading font-bold text-xs whitespace-nowrap" title="Open Read-Only Broadcast Window">
+                <i data-lucide="cast" class="w-4 h-4"></i>
+                <span class="hidden xl:inline">Broadcast</span>
             </button>
 
             <button type="button" onclick="QuizBlock.openConfigureGameModal()" class="btn-chunky p-1.5 bg-surface-muted text-ink rounded-lg border-2 border-line" title="Board Settings (Rows, Columns, Teams &amp; Timer)" aria-label="Board Settings">
@@ -225,7 +223,6 @@
                 <i data-lucide="maximize-2" id="icon-fs-enter" class="w-4 h-4"></i>
                 <i data-lucide="minimize-2" id="icon-fs-exit" class="w-4 h-4 hidden"></i>
             </button>
-            <div data-kk-theme-picker data-align="right"></div>
             <button type="button" onclick="QuizBlock.toggleTheme()" class="btn-chunky p-1.5 bg-surface-muted text-ink rounded-lg border-2 border-line" title="Toggle Light / Dark Mode" aria-label="Toggle Light / Dark Mode">
                 <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
                 <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-orange-ink"></i>
@@ -501,7 +498,7 @@
                 <!-- Game Name -->
                 <div class="space-y-1">
                     <label for="setup-game-name" class="block text-xs font-black text-ink-muted uppercase tracking-widest px-1">Quiz Title</label>
-                    <input id="setup-game-name" type="text" placeholder="e.g. Unit 4 Review Quiz" class="w-full border-3 border-line rounded-xl px-3.5 py-2 font-heading font-bold text-base sm:text-lg bg-surface-muted text-ink focus:bg-card outline-none">
+                    <input id="setup-game-name" type="text" value="" placeholder="Classroom Quiz" class="w-full border-3 border-line rounded-xl px-3.5 py-2 font-heading font-bold text-base sm:text-lg bg-surface-muted text-ink focus:bg-card outline-none">
                 </div>
 
                 <!-- Categories (Columns) & Question Rows -->
@@ -619,9 +616,9 @@
     <div id="student-waiting-overlay" class="fixed inset-0 bg-canvas/95 backdrop-blur-md hidden z-[95] flex items-center justify-center p-6">
         <div class="bg-card max-w-md w-full rounded-3xl border-4 border-line shadow-hard-lg p-8 text-center animate-pop-in">
             <div class="inline-flex items-center justify-center p-4 bg-blue rounded-2xl border-3 border-line text-on-blue mb-4 shadow-hard-sm">
-                <i data-lucide="monitor" class="w-8 h-8"></i>
+                <i data-lucide="cast" class="w-8 h-8"></i>
             </div>
-            <h2 class="font-heading text-2xl sm:text-3xl font-bold text-ink mb-2">QUIZ BLOCK — STUDENT VIEW</h2>
+            <h2 class="font-heading text-2xl sm:text-3xl font-bold text-ink mb-2">QUIZ BLOCK — BROADCAST</h2>
             <p class="text-sm font-bold text-ink-muted">Waiting for the teacher window to open a Quiz Block board...</p>
         </div>
     </div>

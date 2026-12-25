@@ -60,12 +60,12 @@
             <div class="flex items-center gap-2 py-2 pr-3 ml-auto">
                 <span id="player-view-badge"
                     class="hidden items-center gap-1.5 px-3 py-1 rounded-lg bg-blue text-on-blue border-2 border-line font-heading font-bold text-xs uppercase tracking-wider">
-                    <i data-lucide="monitor" class="w-3.5 h-3.5"></i> Student View
+                    <i data-lucide="cast" class="w-3.5 h-3.5"></i> Broadcast
                 </span>
-                <button id="btn-student-view" type="button" onclick="openStudentView()" title="Open Read-Only Student Projector Window"
+                <button id="btn-student-view" type="button" onclick="openStudentView()" title="Open Read-Only Broadcast Window"
                     class="btn-chunky bg-orange text-on-orange px-3 py-1.5 rounded-lg shadow-hard font-heading text-sm flex items-center gap-1.5">
-                    <i data-lucide="monitor" class="w-3.5 h-3.5"></i>
-                    <span class="hidden sm:inline">STUDENT</span>
+                    <i data-lucide="cast" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">BROADCAST</span>
                 </button>
                 <button id="mute-toggle" type="button" onclick="toggleMute()" title="Mute sound effects" aria-label="Toggle sound effects"
                     class="btn-chunky bg-card w-8 h-8 flex items-center justify-center rounded-lg shadow-hard-sm text-ink">
@@ -159,7 +159,7 @@
                                 Title</label>
                             <input type="text" id="quiz-name-input" oninput="updateCollectionName(this.value)"
                                 class="text-xl font-heading uppercase tracking-tight bg-transparent border-b-2 border-line-muted focus:border-blue outline-none w-full pb-1 text-ink placeholder:text-ink-muted/60"
-                                placeholder="UNTITLED QUIZ">
+                                value="" placeholder="Classroom Battle">
                         </div>
                     </div>
                     <div id="questions-editor" class="space-y-4 overflow-y-auto px-6 py-4 custom-scrollbar flex-1">

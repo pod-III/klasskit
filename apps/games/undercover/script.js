@@ -94,8 +94,10 @@
         'bg-green text-on-green'
     ];
 
+    const DEFAULT_DEMO_PLAYERS = ['Maya', 'Leo', 'Siti', 'Budi', 'Aria', 'Kai'];
+
     const defaultConfig = {
-        playerNames: [],
+        playerNames: [...DEFAULT_DEMO_PLAYERS],
         spies: 1,
         mrWhite: 0,
         wordMode: 'random', // 'random' | 'custom' | 'multi'
@@ -338,7 +340,9 @@
             },
             isWorkspacePristine: (ws) => {
                 const norm = normalizeUndercoverConfig(ws);
-                return norm.playerNames.length === 0 && !norm.customWord1 && !norm.customWord2 && !norm.multiCivWords && !norm.multiSpyWord && norm.wordMode === 'random';
+                const isDefaultDemo = norm.playerNames.length === DEFAULT_DEMO_PLAYERS.length &&
+                    norm.playerNames.every((n, i) => n === DEFAULT_DEMO_PLAYERS[i]);
+                return (norm.playerNames.length === 0 || isDefaultDemo) && !norm.customWord1 && !norm.customWord2 && !norm.multiCivWords && !norm.multiSpyWord && norm.wordMode === 'random';
             },
             serializeSet: (payload, title) => {
                 const norm = normalizeUndercoverConfig(payload);
@@ -1045,7 +1049,7 @@
                 </div>
 
                 <!-- PLAYER GRID -->
-                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3">
                     ${playersGrid}
                 </div>
             </div>
@@ -1071,15 +1075,15 @@
 
         return `
             <div class="w-full max-w-2xl mx-auto uc-pop-in">
-                <div class="glass-surface p-6 sm:p-10 text-center relative overflow-hidden">
-                    <div class="w-20 h-20 mx-auto mb-4 rounded-3xl bg-green text-on-green border-4 border-line shadow-hard-md flex items-center justify-center -rotate-3">
-                        <i data-lucide="trophy" class="w-10 h-10"></i>
+                <div class="glass-surface p-5 sm:p-6 text-center relative overflow-hidden">
+                    <div class="w-14 h-14 mx-auto mb-3 rounded-3xl bg-green text-on-green border-4 border-line shadow-hard-md flex items-center justify-center -rotate-3">
+                        <i data-lucide="trophy" class="w-8 h-8"></i>
                     </div>
 
                     <p class="font-heading text-xs font-bold uppercase tracking-widest text-ink-muted mb-1">Round ${state.game.round} Complete</p>
-                    <h2 class="font-heading text-4xl sm:text-5xl font-bold uppercase text-ink mb-6">${escapeHtml(state.game.winner)}</h2>
+                    <h2 class="font-heading text-3xl sm:text-4xl font-bold uppercase text-ink mb-4">${escapeHtml(state.game.winner)}</h2>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6 text-left">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4 text-left">
                         <div class="p-4 rounded-2xl border-3 border-line bg-blue/10">
                             <span class="block text-[11px] font-heading font-bold uppercase tracking-widest text-blue-ink mb-1">Civilian Word</span>
                             <span class="font-heading font-bold ${civSize} text-ink break-words">${escapeHtml(state.game.civWord)}</span>
@@ -1090,9 +1094,9 @@
                         </div>
                     </div>
 
-                    <div class="p-4 rounded-2xl border-2 border-line-muted bg-surface-muted mb-6">
+                    <div class="p-4 rounded-2xl border-2 border-line-muted bg-surface-muted mb-4">
                         <h3 class="font-heading text-xs font-bold uppercase tracking-widest text-ink-muted mb-3">All Roles &amp; Words</h3>
-                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">${playerReveal}</div>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-[26dvh] overflow-y-auto uc-scroll pr-1">${playerReveal}</div>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">

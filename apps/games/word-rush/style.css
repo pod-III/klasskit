@@ -106,27 +106,20 @@ input[type="range"]::-moz-range-thumb {
 /* --- Letter Grid Tiles --- */
 .letter-tile-btn {
   position: relative;
-  height: 4.25rem;
+  height: clamp(3.25rem, 8.8dvh, 4.65rem);
   width: 100%;
   border: 3px solid var(--border-primary);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
   font-family: 'Fredoka', sans-serif;
   font-weight: 700;
-  font-size: 1.85rem;
+  font-size: clamp(1.45rem, 3.2dvh, 2rem);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   user-select: none;
   transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.14s ease;
-}
-
-@media (min-width: 640px) {
-  .letter-tile-btn {
-    height: 4.85rem;
-    font-size: 2rem;
-  }
 }
 
 .letter-tile-btn:hover:not(:disabled) {

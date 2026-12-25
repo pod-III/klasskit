@@ -48,7 +48,7 @@
     <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="min-h-screen w-screen overflow-x-hidden font-body text-ink flex flex-col">
+<body class="min-h-screen w-full overflow-x-hidden font-body text-ink flex flex-col">
 
     <!-- TOP GLASSMORPHIC NAVIGATION BAR -->
     <header id="topBar" class="glass-topbar sticky top-0 z-40 px-3 sm:px-5 py-2.5 flex-none">
@@ -73,7 +73,7 @@
 
             <!-- Controls -->
             <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                <button type="button" id="svUndercoverBroadcastBtn" title="Show neutral public screen in Student View (no secret words)" aria-label="Broadcast to Student View"
+                <button type="button" id="svUndercoverBroadcastBtn" title="Show neutral public screen in Broadcast (no secret words)" aria-label="Broadcast"
                     class="btn-chunky w-9 h-9 bg-card text-green-ink rounded-xl inline-flex items-center justify-center">
                     <i data-lucide="cast" class="w-4 h-4"></i>
                 </button>
@@ -119,7 +119,7 @@
     </main>
 
     <!-- ROLES & HOW TO PLAY MODAL -->
-    <div id="rulesModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/65 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="rulesModalTitle">
+    <div id="rulesModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-oled/65 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="rulesModalTitle">
         <div class="glass-surface bg-card max-w-2xl w-full flex flex-col max-h-[90vh] overflow-hidden uc-pop-in">
             <div class="px-5 py-4 border-b-3 border-line bg-surface-muted flex justify-between items-center">
                 <div class="flex items-center gap-2.5">
@@ -183,7 +183,7 @@
     </div>
 
     <!-- TEACHER VIEW MODAL (EYES ONLY) -->
-    <div id="teacherModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/75 backdrop-blur-md p-4" role="dialog" aria-modal="true" aria-labelledby="teacherModalTitle">
+    <div id="teacherModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-oled/75 backdrop-blur-md p-4" role="dialog" aria-modal="true" aria-labelledby="teacherModalTitle">
         <div class="glass-surface bg-card max-w-2xl w-full flex flex-col max-h-[90vh] overflow-hidden uc-pop-in">
             <div class="px-5 py-4 border-b-3 border-line bg-surface-muted flex justify-between items-center">
                 <div class="flex items-center gap-2.5">
@@ -219,7 +219,7 @@
     </div>
 
     <!-- ELIMINATION / MR. WHITE MODAL -->
-    <div id="eliminationModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/75 backdrop-blur-md p-4" role="dialog" aria-modal="true">
+    <div id="eliminationModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-oled/75 backdrop-blur-md p-4" role="dialog" aria-modal="true">
         <div id="eliminationModalCard" class="glass-surface bg-card max-w-md w-full p-6 sm:p-8 text-center relative uc-pop-in"></div>
     </div>
 

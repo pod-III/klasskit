@@ -29,7 +29,6 @@
     <script defer src="/supabase.js"></script>
     <script defer src="https://unpkg.com/lucide@1.16.0"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-    <script defer src="../../../components/theme-picker.js"></script>
     <script defer src="../../../components/sets-library.js"></script>
     <script defer src="../../../components/bulk-import-modal.js"></script>
     <script defer src="../../../components/student-view.js"></script>
@@ -91,7 +90,7 @@
                     1 / 3
                 </div>
 
-                <button type="button" data-kk-sv-broadcast data-app-id="fillit" data-app-title="Fill It" title="Broadcast to Student View" aria-label="Broadcast to Student View"
+                <button type="button" data-kk-sv-broadcast data-app-id="fillit" data-app-title="Fill It" title="Broadcast" aria-label="Broadcast"
                     class="btn-chunky w-9 h-9 bg-card text-green-ink rounded-xl inline-flex items-center justify-center">
                     <i data-lucide="cast" class="w-4 h-4"></i>
                 </button>
@@ -106,7 +105,6 @@
                     <span id="sfxIconSlot" class="inline-flex items-center justify-center"><i data-lucide="volume-2" class="w-4 h-4 text-green-ink"></i></span>
                 </button>
 
-                <div data-kk-theme-picker data-align="right" class="flex-shrink-0"></div>
 
                 <button type="button" id="fullscreenBtn" onclick="App.toggleFullscreen()" aria-label="Toggle fullscreen stage" title="Fullscreen Stage (F)"
                     class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 flex-shrink-0">
@@ -191,8 +189,8 @@
             </div>
 
             <!-- Sentence Stage (Dominates Viewport) -->
-            <div id="stageWell" class="stage-well flex-1 min-h-[200px] bg-canvas border-3 border-line rounded-2xl p-5 sm:p-8 lg:p-10 overflow-y-auto flex items-center shadow-inner-hard">
-                <div id="sentenceContainer" class="font-body font-bold text-ink w-full"></div>
+            <div id="stageWell" class="stage-well flex-1 min-h-[200px] bg-canvas border-3 border-line rounded-2xl p-5 sm:p-8 lg:p-10 overflow-y-auto flex flex-col shadow-inner-hard">
+                <div id="sentenceContainer" class="font-body font-bold text-ink w-full my-auto"></div>
             </div>
 
             <!-- Action Footer -->

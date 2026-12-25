@@ -1975,9 +1975,6 @@ At the corner [bakery], her father was waiting with two hot [cinnamon] buns.
 
         renderTimer();
         refreshIcons();
-        if (window.KlassKitThemePicker && typeof window.KlassKitThemePicker.autoMount === 'function') {
-            window.KlassKitThemePicker.autoMount();
-        }
         rdSetsLib?.renderBar();
 
         loadStarterPresets();

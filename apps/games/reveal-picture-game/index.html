@@ -93,10 +93,10 @@
                     <span class="hidden sm:inline">Setup</span>
                 </button>
 
-                <button type="button" id="btn-open-player" title="Open Student View"
+                <button type="button" id="btn-open-player" title="Open Broadcast"
                     class="btn-chunky bg-green text-on-green rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5">
-                    <i data-lucide="monitor" class="w-4 h-4"></i>
-                    <span class="hidden md:inline">Student View</span>
+                    <i data-lucide="cast" class="w-4 h-4"></i>
+                    <span class="hidden md:inline">Broadcast</span>
                 </button>
 
                 <button type="button" id="sound-toggle" title="Toggle Sound" aria-label="Toggle Sound"
@@ -198,11 +198,11 @@
                 <button type="button" data-mode-card="spotlight" onclick="Game.selectMode('spotlight', { playNow: true })"
                     class="mode-card group w-full bg-card border-3 border-line rounded-3xl p-5 text-left shadow-hard hover:scale-[1.015] active:scale-[0.985] transition-all duration-200">
                     <div class="flex items-start gap-4">
-                        <div class="w-14 h-14 bg-purple-600 text-white border-3 border-line rounded-2xl flex items-center justify-center shadow-hard-sm group-hover:rotate-6 transition-transform shrink-0">
+                        <div class="w-14 h-14 bg-blue text-on-blue border-3 border-line rounded-2xl flex items-center justify-center shadow-hard-sm group-hover:rotate-6 transition-transform shrink-0">
                             <i data-lucide="flashlight" class="w-7 h-7"></i>
                         </div>
                         <div class="min-w-0">
-                            <h3 class="font-heading text-xl font-bold text-ink group-hover:text-purple-500 transition-colors uppercase mb-1">Spotlight</h3>
+                            <h3 class="font-heading text-xl font-bold text-ink group-hover:text-blue-ink transition-colors uppercase mb-1">Spotlight</h3>
                             <p class="text-xs sm:text-sm font-bold text-ink-muted leading-relaxed">Sweep a flashlight beam across the dark canvas or let it roam automatically.</p>
                         </div>
                     </div>
@@ -531,7 +531,7 @@
 
     <!-- IMAGE MANAGER MODAL -->
     <div id="image-manager-modal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4">
-        <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="app.closeImageManager()"></div>
+        <div class="absolute inset-0 bg-oled/55 backdrop-blur-sm" onclick="app.closeImageManager()"></div>
         <div id="image-manager-content" class="bg-card border-3 border-line rounded-2xl p-5 md:p-6 max-w-4xl w-full relative z-10 shadow-hard flex flex-col max-h-[85vh] overflow-hidden">
             <div class="flex justify-between items-center mb-4 shrink-0">
                 <h2 class="text-xl md:text-2xl font-heading font-bold text-ink flex items-center gap-2.5">

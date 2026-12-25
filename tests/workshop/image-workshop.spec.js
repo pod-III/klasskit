@@ -34,15 +34,11 @@ test.describe('Image Workshop (image-workshop)', () => {
     await page.click('#themeToggle');
     await expect(page.locator('html')).not.toHaveClass(/dark/);
 
-    // 10-theme picker
-    const themeTrigger = page.locator('[data-kk-theme-picker] button').first();
-    await expect(themeTrigger).toBeVisible();
-    await themeTrigger.click();
-    const cobaltOpt = page.locator('[data-theme-id="cobalt-lime"], button:has-text("Cobalt")').first();
-    if (await cobaltOpt.count()) {
-      await cobaltOpt.click();
-      await expect(page.locator('html')).toHaveAttribute('data-theme', 'cobalt-lime');
-    }
+    // No per-app theme picker; still responds to global theme changes
+    await expect(page.locator('[data-kk-theme-picker]')).toHaveCount(0);
+    await page.evaluate(() => window.KlassKitTheme.setColorTheme('cobalt-lime'));
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'cobalt-lime');
+    await page.evaluate(() => window.KlassKitTheme.setColorTheme('nusantara'));
 
     // Quick optimize action (Icon 256) updates active dimensions & hands off cleanly to Custom
     await page.selectOption('#quickTaskSelect', 'optimize');

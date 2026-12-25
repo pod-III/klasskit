@@ -988,7 +988,7 @@ const MODE_META = {
     zoom: { label: 'Zoom Out', pillClass: 'bg-orange/15 text-orange border-orange/30' },
     blur: { label: 'Blur Reveal', pillClass: 'bg-green/15 text-green border-green/30' },
     pixel: { label: 'Pixelate', pillClass: 'bg-blue/15 text-blue border-blue/30' },
-    spotlight: { label: 'Spotlight', pillClass: 'bg-purple-500/15 text-purple-500 border-purple-500/30' },
+    spotlight: { label: 'Spotlight', pillClass: 'bg-blue/15 text-blue-ink border-blue/30' },
     silhouette: { label: 'Shadow', pillClass: 'bg-ink/10 text-ink border-line-muted' }
 };
 

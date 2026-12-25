@@ -191,7 +191,7 @@ body {
 .col-btn.is-active {
     background: var(--hover-color, var(--color-blue));
     border-color: var(--border-primary);
-    color: var(--hover-on-color, #ffffff);
+    color: var(--hover-on-color, var(--on-blue));
     box-shadow: 2px 2px 0 var(--shadow-ink);
     transform: translateY(-2px);
 }

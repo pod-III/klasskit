@@ -159,7 +159,7 @@
 
         /* Selected option highlight in Game Screen */
         .option-panel.is-selected {
-            box-shadow: inset 0 0 0 8px rgba(255, 255, 255, 0.92);
+            box-shadow: inset 0 0 0 8px rgb(var(--surface-card-rgb) / 0.92);
             filter: brightness(1.06);
         }
 
@@ -189,12 +189,12 @@
         }
 
         .text-stroke-3 {
-            -webkit-text-stroke: 3px var(--shadow-color, #1e293b);
+            -webkit-text-stroke: 3px var(--shadow-color);
             paint-order: stroke fill;
         }
 
         .text-stroke-2 {
-            -webkit-text-stroke: 2px var(--shadow-color, #1e293b);
+            -webkit-text-stroke: 2px var(--shadow-color);
             paint-order: stroke fill;
         }
 
@@ -215,7 +215,7 @@
   <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="h-screen w-screen flex flex-col font-body text-ink bg-canvas stage-grid-bg antialiased select-none overflow-hidden">
+<body class="h-dvh w-full flex flex-col font-body text-ink bg-canvas stage-grid-bg antialiased select-none overflow-hidden">
     <header class="glass-topbar px-4 py-2.5 flex justify-between items-center gap-3 z-50 shrink-0">
         <div class="flex items-center gap-3 min-w-0">
             <div
@@ -244,7 +244,7 @@
         </div>
 
         <div class="flex gap-2 md:gap-2.5 shrink-0">
-            <button type="button" data-kk-sv-broadcast data-app-id="this-or-that" data-app-title="This or That" title="Broadcast to Student View" aria-label="Broadcast to Student View"
+            <button type="button" data-kk-sv-broadcast data-app-id="this-or-that" data-app-title="This or That" title="Broadcast" aria-label="Broadcast"
                 class="btn-chunky w-9 h-9 bg-card text-green-ink rounded-xl inline-flex items-center justify-center">
                 <i data-lucide="cast" class="w-4 h-4"></i>
             </button>
@@ -273,7 +273,7 @@
             <div class="absolute inset-0 pointer-events-none opacity-15 overflow-hidden">
                 <i data-lucide="help-circle" class="w-32 h-32 text-blue absolute top-8 left-8"></i>
                 <i data-lucide="gamepad-2" class="w-32 h-32 text-pink absolute bottom-12 right-8"></i>
-                <i data-lucide="zap" class="w-24 h-24 text-yellow-400 absolute top-16 right-1/4"></i>
+                <i data-lucide="zap" class="w-24 h-24 text-orange absolute top-16 right-1/4"></i>
                 <i data-lucide="star" class="w-20 h-20 text-green absolute bottom-10 left-1/4"></i>
             </div>
 
@@ -286,10 +286,10 @@
                                 <i data-lucide="move-horizontal" class="w-3.5 h-3.5 text-pink"></i>
                                 Classroom Choice Game
                             </div>
-                            <h1 class="font-heading font-bold text-5xl lg:text-6xl leading-[0.95] text-white text-stroke-3 drop-shadow-[5px_5px_0_var(--shadow-ink)] transform -rotate-2">
-                                THIS <span class="text-yellow-400">OR</span>
+                            <h1 class="font-heading font-bold text-5xl lg:text-6xl leading-[0.95] text-canvas text-stroke-3 drop-shadow-[5px_5px_0_var(--shadow-ink)] transform -rotate-2">
+                                THIS <span class="text-green">OR</span>
                             </h1>
-                            <h1 class="font-heading font-bold text-5xl lg:text-6xl leading-[0.95] text-yellow-400 text-stroke-3 drop-shadow-[5px_5px_0_var(--shadow-ink)] transform rotate-1 mt-1">
+                            <h1 class="font-heading font-bold text-5xl lg:text-6xl leading-[0.95] text-green text-stroke-3 drop-shadow-[5px_5px_0_var(--shadow-ink)] transform rotate-1 mt-1">
                                 THAT
                             </h1>
                             <p class="text-sm font-bold text-ink-muted mt-3 leading-snug">
@@ -330,7 +330,7 @@
                             </div>
                             <div class="flex flex-wrap gap-2">
                                 <button type="button" onclick="applyQuickPreset('starter')"
-                                    class="btn-chunky px-3 py-1.5 rounded-xl bg-yellow-400 text-slate-900 border-2 border-line text-xs font-heading font-bold shadow-hard-xs">
+                                    class="btn-chunky px-3 py-1.5 rounded-xl bg-green text-on-green border-2 border-line text-xs font-heading font-bold shadow-hard-xs">
                                     Starter (5)
                                 </button>
                                 <button type="button" onclick="applyQuickPreset('standard2')"
@@ -400,7 +400,7 @@
 
         <div id="gameScreen" class="hidden absolute inset-0 flex flex-col">
             <div class="absolute top-0 left-0 w-full h-1.5 bg-line/20 z-50 pointer-events-none">
-                <div id="slideProgressBar" class="h-full bg-yellow-400 transition-all duration-300 ease-out" style="width: 0%"></div>
+                <div id="slideProgressBar" class="h-full bg-green transition-all duration-300 ease-out" style="width: 0%"></div>
             </div>
 
             <div
@@ -455,7 +455,7 @@
             class="hidden absolute inset-0 z-30 bg-canvas stage-grid-bg flex flex-col items-center justify-center p-6">
             <div class="animate-pop text-center">
                 <i data-lucide="trophy"
-                    class="w-28 h-28 text-yellow-400 drop-shadow-[4px_4px_0_var(--shadow-ink)] mx-auto mb-5 transform -rotate-6"></i>
+                    class="w-28 h-28 text-orange drop-shadow-[4px_4px_0_var(--shadow-ink)] mx-auto mb-5 transform -rotate-6"></i>
                 <h2
                     class="font-heading font-bold text-6xl md:text-8xl mb-2 text-pink drop-shadow-[4px_4px_0_var(--shadow-ink)] text-stroke-2">
                     FINISH</h2>
@@ -520,7 +520,7 @@
                             <button onclick="loadPreset('starter')"
                                 class="btn-chunky text-left p-2.5 rounded-xl border-3 border-line bg-card hover:bg-surface-muted font-bold text-xs text-ink shadow-hard-sm flex items-center gap-2">
                                 <span
-                                    class="bg-yellow-400 text-slate-900 w-6 h-6 rounded-lg border-2 border-line flex items-center justify-center text-xs font-heading shrink-0">5</span>
+                                    class="bg-green text-on-green w-6 h-6 rounded-lg border-2 border-line flex items-center justify-center text-xs font-heading shrink-0">5</span>
                                 <span class="truncate">Starter</span>
                             </button>
                             <button onclick="loadPreset('standard2')"
@@ -532,7 +532,7 @@
                             <button onclick="loadPreset('classroom2')"
                                 class="btn-chunky text-left p-2.5 rounded-xl border-3 border-line bg-card hover:bg-surface-muted font-bold text-xs text-ink shadow-hard-sm flex items-center gap-2">
                                 <span
-                                    class="bg-yellow-400 text-slate-900 w-6 h-6 rounded-lg border-2 border-line flex items-center justify-center text-xs font-heading shrink-0">2</span>
+                                    class="bg-orange text-on-orange w-6 h-6 rounded-lg border-2 border-line flex items-center justify-center text-xs font-heading shrink-0">2</span>
                                 <span class="truncate">Class (2)</span>
                             </button>
                             <button onclick="loadPreset('classroom3')"
@@ -1180,7 +1180,7 @@
             { bg: "bg-blue", text: "text-on-blue" },
             { bg: "bg-green", text: "text-on-green" },
             { bg: "bg-orange", text: "text-on-orange" },
-            { bg: "bg-yellow-400", text: "text-slate-900" },
+            { bg: "bg-ink", text: "text-canvas" },
         ];
 
         const ICON_MAP = {
@@ -1325,7 +1325,7 @@
 
             if (options.actionLabel && typeof options.onAction === "function") {
                 const actionBtn = document.createElement("button");
-                actionBtn.className = "btn-chunky px-3 py-1 rounded-lg bg-yellow-400 text-slate-900 border-2 border-line text-xs font-heading font-bold uppercase shrink-0";
+                actionBtn.className = "btn-chunky px-3 py-1 rounded-lg bg-orange text-on-orange border-2 border-line text-xs font-heading font-bold uppercase shrink-0";
                 actionBtn.textContent = options.actionLabel;
                 actionBtn.onclick = () => {
                     options.onAction();

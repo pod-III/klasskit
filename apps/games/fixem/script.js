@@ -155,7 +155,12 @@ function initTheme() {
 }
 
 function toggleTheme() {
-    const isDark = document.documentElement.classList.toggle('dark');
+    const isDark = !document.documentElement.classList.contains('dark');
+    if (window.KlassKitTheme && typeof window.KlassKitTheme.setDark === 'function') {
+        window.KlassKitTheme.setDark(isDark);
+    } else {
+        document.documentElement.classList.toggle('dark', isDark);
+    }
     try { localStorage.setItem('theme_hub', JSON.stringify(isDark ? 'dark' : 'light')); } catch (_) {}
     updateThemeUI();
 }
@@ -342,10 +347,11 @@ function updateLandingHeader() {
     const startBtn = document.getElementById('start-btn');
     const editorSummary = document.getElementById('editor-summary-badge');
 
+    const fallbackTitle = (document.getElementById('set-name-input')?.placeholder || 'Grammar Detective').trim();
     if (landingTitle) {
         landingTitle.textContent = (currentSetName && currentSetName.trim())
             ? currentSetName.trim().toUpperCase()
-            : (cnt > 0 ? 'GRAMMAR DETECTIVE' : 'READY TO PLAY');
+            : fallbackTitle.toUpperCase();
     }
     if (statsPill) {
         statsPill.textContent = `${cnt} Passage${cnt === 1 ? '' : 's'} · ${totalErrs} Error${totalErrs === 1 ? '' : 's'}`;
@@ -712,10 +718,10 @@ async function loadData() {
 function applyStarterFallback() {
     if (PRESETS.a1_english) {
         activePresetKey = 'a1_english';
-        currentSetName = 'A1 English Starter';
+        currentSetName = '';
         currentPassages = JSON.parse(JSON.stringify(PRESETS.a1_english));
     } else {
-        currentSetName = 'New Grammar Set';
+        currentSetName = '';
         currentPassages = [makeDefaultPassage()];
     }
     highlightQuickPresetChip();
@@ -1527,7 +1533,7 @@ function closeImportModal() {
 window.addEventListener('DOMContentLoaded', async () => {
     if (IS_PLAYER_WINDOW) {
         document.body.classList.add('is-player-window');
-        document.title = 'Student View | Fix-Em';
+        document.title = 'Broadcast | Fix-Em';
         document.getElementById('player-toolbar')?.classList.remove('hidden');
         document.getElementById('play-mode')?.classList.remove('hidden');
         document.getElementById('custom-mode')?.classList.add('hidden');

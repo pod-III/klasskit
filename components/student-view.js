@@ -1,14 +1,14 @@
 /**
- * KlassKit Universal Student View (components/student-view.js)
- * Single reusable Student View popup/window shared across all KlassKit apps & tools.
+ * KlassKit Universal Broadcast Controller (components/student-view.js)
+ * Single reusable Broadcast popup/window shared across all KlassKit apps & tools.
  *
- * Teachers click "Student View" once to open student-view.html on a projector/second screen.
+ * Teachers click "Broadcast" once to open student-view.html on a projector/second screen.
  * From any app, clicking "Broadcast" sends that app (or a lightweight payload) to the
- * SAME already-open Student View window over BroadcastChannel('klasskit-student-view').
+ * SAME already-open Broadcast window over BroadcastChannel('klasskit-student-view').
  *
  * NOTE: Load this script before app scripts that create or cache Audio / AudioContext
  * (when using defer, place it before the app's deferred scripts) so the mute guard
- * can intercept them inside Student View windows.
+ * can intercept them inside Broadcast windows.
  */
 (function (global) {
   'use strict';
@@ -379,7 +379,7 @@
   }
 
   /**
-   * Open or reuse the shared Student View window.
+   * Open or reuse the shared Broadcast window.
    * Returns the window reference when opened/owned by this tab, or null when
    * reusing a window owned by another tab, deciding asynchronously, or blocked.
    */
@@ -921,35 +921,35 @@
     wrap.className = 'kk-sv-group' + (block ? ' w-full' : '');
     wrap.setAttribute('data-kk-sv-mounted', '1');
 
-    var openLabel = opts.openLabel || 'Student View';
+    var openLabel = opts.openLabel || (showBroadcast ? 'Open Broadcast' : 'Broadcast');
     var broadcastLabel = opts.broadcastLabel || 'Broadcast';
     var stopLabel = opts.stopLabel || 'Stop';
     var html = '';
 
     if (showOpen) {
-      html += '<button type="button" class="kk-sv-btn' + sizeCls + '" data-kk-sv-role="open" title="Open or focus the shared Student View window">' +
+      html += '<button type="button" class="kk-sv-btn' + sizeCls + '" data-kk-sv-role="open" title="Open or focus the shared Broadcast window">' +
         '<span class="kk-sv-dot" data-kk-sv-role="dot" aria-hidden="true"></span>' +
-        '<i data-lucide="monitor"></i>' +
+        '<i data-lucide="cast"></i>' +
         '<span>' + escapeHtml(openLabel) + '</span>' +
         '</button>';
     }
 
     if (showBroadcast) {
-      html += '<button type="button" class="kk-sv-btn kk-sv-btn--broadcast' + sizeCls + '" data-kk-sv-role="broadcast" title="Send this app to the open Student View window">' +
+      html += '<button type="button" class="kk-sv-btn kk-sv-btn--broadcast' + sizeCls + '" data-kk-sv-role="broadcast" title="Send this app to the open Broadcast window">' +
         '<i data-lucide="cast"></i>' +
         '<span data-kk-sv-role="broadcast-label">' + escapeHtml(broadcastLabel) + '</span>' +
         '</button>';
     }
 
     if (showStop) {
-      html += '<button type="button" class="kk-sv-btn kk-sv-btn--stop' + sizeCls + '" data-kk-sv-role="stop" title="Stop broadcasting and return Student View to Standby">' +
+      html += '<button type="button" class="kk-sv-btn kk-sv-btn--stop' + sizeCls + '" data-kk-sv-role="stop" title="Stop broadcasting and return Broadcast window to Standby">' +
         '<i data-lucide="square"></i>' +
         '<span>' + escapeHtml(stopLabel) + '</span>' +
         '</button>';
     }
 
     if (showBlank) {
-      html += '<button type="button" class="kk-sv-btn' + sizeCls + '" data-kk-sv-role="blank" title="Blank/unblank Student View screen" aria-label="Blank Student View screen">' +
+      html += '<button type="button" class="kk-sv-btn' + sizeCls + '" data-kk-sv-role="blank" title="Blank/unblank Broadcast screen" aria-label="Blank Broadcast screen">' +
         '<i data-lucide="eye-off"></i>' +
         '</button>';
     }
@@ -1026,14 +1026,14 @@
       }
       if (openBtn) {
         openBtn.title = st.connected
-          ? ('Student View connected' + (st.appTitle ? ' — showing ' + st.appTitle : ''))
-          : 'Open or focus the shared Student View window';
+          ? ('Broadcast connected' + (st.appTitle ? ' — showing ' + st.appTitle : ''))
+          : 'Open or focus the shared Broadcast window';
       }
       if (stopBtn) {
         stopBtn.disabled = !st.connected;
       }
       if (blankBtn) {
-        var blankTitle = st.blanked ? 'Reveal Student View screen' : 'Blank Student View screen';
+        var blankTitle = st.blanked ? 'Reveal Broadcast screen' : 'Blank Broadcast screen';
         blankBtn.setAttribute('aria-pressed', st.blanked ? 'true' : 'false');
         blankBtn.setAttribute('aria-label', blankTitle);
         blankBtn.title = blankTitle;
@@ -1172,7 +1172,7 @@
     }
   }
 
-  // Auto-silence audio inside Student View windows to prevent double audio!
+  // Auto-silence audio inside Broadcast windows to prevent double audio!
   if (typeof window !== 'undefined' && isPlayerWindow()) {
     installAudioMuteGuard();
   }

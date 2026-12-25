@@ -199,6 +199,7 @@ emoji-picker {
 /* --- Projector 1366x768 Stage Ergonomics --- */
 @media (min-width: 1024px) {
     #game-card {
-        height: clamp(290px, 52vh, 440px);
+        min-height: 290px;
+        max-height: 76dvh;
     }
 }

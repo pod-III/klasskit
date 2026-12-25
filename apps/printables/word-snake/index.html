@@ -1106,9 +1106,9 @@
             <div class="px-4 pt-3 pb-2 space-y-2.5 shrink-0">
                 <div id="sets-library-slot" class="shrink-0"></div>
                 <div class="grid grid-cols-2 gap-2">
-                    <button id="btn-open-player" type="button" title="Open Student View"
+                    <button id="btn-open-player" type="button" title="Open Broadcast"
                         class="btn-chunky bg-blue text-on-blue py-2 rounded-xl text-xs font-black tracking-wide flex items-center justify-center gap-1.5 hover:brightness-105">
-                        <i data-lucide="monitor" class="w-4 h-4"></i> STUDENT VIEW
+                        <i data-lucide="cast" class="w-4 h-4"></i> BROADCAST
                     </button>
                     <button id="generate-btn" type="button"
                         class="btn-chunky bg-green text-ink py-2 rounded-xl text-xs font-black tracking-wide flex items-center justify-center gap-1.5 hover:brightness-105">
@@ -1475,9 +1475,9 @@
                 </div>
                 <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-ink ">
                     <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
-                        <i data-lucide="monitor-play" class="w-4 h-4 text-green"></i> 2. Live Smartboard &amp; Student View
+                        <i data-lucide="monitor-play" class="w-4 h-4 text-green"></i> 2. Live Smartboard &amp; Broadcast
                     </h4>
-                    <p class="text-xs leading-relaxed">Open <b>OPEN STUDENT VIEW</b> on your projector, or let students tap letters directly on the snake! Click any pill in the right-hand Vocabulary panel to spotlight that word on the snake.</p>
+                    <p class="text-xs leading-relaxed">Click <b>BROADCAST</b> to open on your projector, or let students tap letters directly on the snake! Click any pill in the right-hand Vocabulary panel to spotlight that word on the snake.</p>
                 </div>
                 <div class="flex justify-end pt-1">
                     <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-ink">Got It!</button>
@@ -1546,7 +1546,7 @@
     <!-- Student Toolbar -->
     <div id="player-toolbar"
         class="no-print hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 bg-card/95 border-2 border-ink  rounded-2xl shadow-hard backdrop-blur-sm">
-        <span class="font-bold text-xs uppercase tracking-widest text-ink-muted">Student View</span>
+        <span class="font-bold text-xs uppercase tracking-widest text-ink-muted">Broadcast</span>
         <div class="w-px h-5 bg-line"></div>
         <span id="student-round-display" class="font-mono text-sm font-bold text-ink">— / —</span>
     </div>
@@ -3018,7 +3018,7 @@ CRAYON`,
 
                 if (IS_PLAYER_WINDOW) {
                     document.documentElement.classList.add('player-mode');
-                    document.title = 'Student View | Word Snake';
+                    document.title = 'Broadcast | Word Snake';
                     el.sidebar?.style.setProperty('display', 'none');
                     $('btn-open-player')?.style.setProperty('display', 'none');
                     el.answerToggle?.style.setProperty('display', 'none');

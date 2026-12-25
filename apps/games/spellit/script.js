@@ -1039,10 +1039,7 @@
     function loadPreset(presetId) {
         var preset = PRESETS.find(function (p) { return p.id === presetId; });
         if (!preset) return;
-        var parsed = parseWordsAndHintsFromText(preset.text);
         state.draftText = preset.text;
-        state.wordList = parsed.wordList;
-        state.hints = parsed.hints;
         if ($('wordsInput')) $('wordsInput').value = preset.text;
         if (mediaPanelController) mediaPanelController.render();
         if (setsLib && !state.isHydrating) {
@@ -1552,7 +1549,7 @@
     }
 
     function initStudentView() {
-        document.title = 'Student View | Spell It';
+        document.title = 'Broadcast | Spell It';
         ['btnOpenPlayer', 'settingsBtn', 'poolControls', 'prevWordBtn', 'nextWordBtn', 'keyboardHintLine', 'pedagogicalBar', 'wordProgressDots'].forEach(function (id) {
             var el = $(id);
             if (el) el.classList.add('is-hidden');
@@ -1647,9 +1644,6 @@
         if (wordsInputEl) {
             wordsInputEl.addEventListener('input', function () {
                 state.draftText = wordsInputEl.value;
-                var parsed = parseWordsAndHintsFromText(wordsInputEl.value);
-                if (parsed.wordList.length > 0) state.wordList = parsed.wordList;
-                if (wordsInputEl.value.indexOf('|') !== -1) state.hints = parsed.hints;
                 if (mediaPanelController) mediaPanelController.render();
                 if (setsLib && !state.isHydrating) setsLib.markDirty({ syncBar: true });
             });

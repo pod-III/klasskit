@@ -215,10 +215,6 @@
   }
 
   function applyThemeUI() {
-    const themeId = currentColorTheme();
-    dom.themeSelect.value = themeId;
-    if (dom.themeSelect.value !== themeId) dom.themeSelect.value = 'nusantara';
-
     const isDark = document.documentElement.classList.contains('dark');
     dom.modeToggle.innerHTML = isDark
       ? '<i data-lucide="sun" class="w-4 h-4"></i>'
@@ -886,7 +882,7 @@
       'hhWorld', 'skyOrbBtn', 'activeClassBadge', 'houseCountBadge', 'totalCheersBadge',
       'quietTimerBtn', 'quietTimerLabel', 'callNextBtn', 'celebrateAllBtn', 'undoBtn',
       'openRosterBtn', 'presentBtn', 'presentExitBtn', 'presentCountText',
-      'themeSelect', 'modeToggle', 'soundToggle', 'resetAllBtn',
+      'modeToggle', 'soundToggle', 'resetAllBtn',
       'dioramaStage', 'zoneLoft', 'zoneLiving', 'zoneYard', 'zoneRecharge',
       'houseProgressWrap', 'houseProgressBar', 'editGoalBtn', 'partyStatusHint',
       'frontDoorBtn', 'mailboxBtn', 'yardCountBadge', 'yardEmptyHint',
@@ -988,15 +984,6 @@
       playTone('party');
       FX.launchConfetti(56);
       toast(`Full House! ${state.goalText}`, 'success');
-    });
-
-    dom.themeSelect.addEventListener('change', (e) => {
-      if (window.KlassKitTheme && typeof KlassKitTheme.setColorTheme === 'function') {
-        KlassKitTheme.setColorTheme(e.target.value);
-      } else {
-        document.documentElement.setAttribute('data-theme', e.target.value);
-      }
-      applyThemeUI();
     });
 
     dom.modeToggle.addEventListener('click', () => {

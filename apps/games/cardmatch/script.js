@@ -972,6 +972,9 @@ const app = {
         roundSize: 0,
         peekDuration: 0,
         ttsMode: 'off',
+        imageSize: 'fit',
+        textSize: 'md',
+        flipDelay: 700,
         showNumbers: true
     },
     gameState: {
@@ -997,6 +1000,8 @@ const app = {
         window.addEventListener('klasskit:theme-change', () => this.updateThemeIcon());
         this.setupEventListeners();
         this.renderSettingsUI();
+        const savedSetupMode = localStorage.getItem('kk_cardmatch_mode');
+        this.setSetupMode(savedSetupMode === 'custom' ? 'custom' : 'quick', true);
 
         const savedMode = localStorage.getItem(CM_ACTIVE_MODE_KEY);
         const initialMode = (savedMode && CM_MODES[savedMode]) ? savedMode : 'text-definition';
@@ -1033,6 +1038,9 @@ const app = {
                 this.settings.roundSize = [0, 6, 8, 10, 12].includes(Number(parsed.roundSize)) ? Number(parsed.roundSize) : 0;
                 this.settings.peekDuration = [0, 3, 5].includes(Number(parsed.peekDuration)) ? Number(parsed.peekDuration) : 0;
                 this.settings.ttsMode = ['off', 'flip', 'match'].includes(parsed.ttsMode) ? parsed.ttsMode : 'off';
+                this.settings.imageSize = ['compact', 'fit', 'fill'].includes(parsed.imageSize) ? parsed.imageSize : 'fit';
+                this.settings.textSize = ['sm', 'md', 'lg'].includes(parsed.textSize) ? parsed.textSize : 'md';
+                this.settings.flipDelay = [450, 700, 1400].includes(Number(parsed.flipDelay)) ? Number(parsed.flipDelay) : 700;
                 this.settings.showNumbers = parsed.showNumbers !== false;
             }
         } catch (_) {}
@@ -1066,6 +1074,16 @@ const app = {
         document.querySelectorAll('[data-tts-mode]').forEach((btn) => {
             btn.classList.toggle('active', btn.dataset.ttsMode === this.settings.ttsMode);
         });
+        document.querySelectorAll('[data-image-size]').forEach((btn) => {
+            btn.classList.toggle('active', btn.dataset.imageSize === this.settings.imageSize);
+        });
+        document.querySelectorAll('[data-text-size]').forEach((btn) => {
+            btn.classList.toggle('active', btn.dataset.textSize === this.settings.textSize);
+        });
+        document.querySelectorAll('[data-flip-delay]').forEach((btn) => {
+            btn.classList.toggle('active', Number(btn.dataset.flipDelay) === this.settings.flipDelay);
+        });
+        this.applyVisualSettings();
         const numToggle = document.getElementById('show-numbers-toggle');
         if (numToggle) numToggle.checked = this.settings.showNumbers !== false;
 
@@ -1097,6 +1115,25 @@ const app = {
     setRoundSize: function (size) { this.updateSetting('roundSize', size); },
     setPeekDuration: function (sec) { this.updateSetting('peekDuration', sec); },
     setTtsMode: function (mode) { this.updateSetting('ttsMode', mode); },
+    setImageSize: function (size) {
+        if (!['compact', 'fit', 'fill'].includes(size)) return;
+        this.updateSetting('imageSize', size);
+    },
+    setTextSize: function (size) {
+        if (!['sm', 'md', 'lg'].includes(size)) return;
+        this.updateSetting('textSize', size);
+    },
+    setFlipDelay: function (ms) {
+        const val = [450, 700, 1400].includes(Number(ms)) ? Number(ms) : 700;
+        this.updateSetting('flipDelay', val);
+    },
+    applyVisualSettings: function () {
+        const grid = document.getElementById('game-grid');
+        if (!grid) return;
+        grid.dataset.imageSize = this.settings.imageSize || 'fit';
+        const scaleMap = { sm: '0.82', md: '1', lg: '1.22' };
+        grid.style.setProperty('--cm-text-scale', scaleMap[this.settings.textSize] || '1');
+    },
     setShowNumbers: function (enabled) {
         this.settings.showNumbers = Boolean(enabled);
         this.saveSettings();
@@ -1128,6 +1165,37 @@ const app = {
         if (_cmSetsLib) _cmSetsLib.openLibrary();
     },
 
+    setupMode: 'quick',
+
+    setSetupMode: function (mode, silent = false) {
+        this.setupMode = mode === 'custom' ? 'custom' : 'quick';
+        try { localStorage.setItem('kk_cardmatch_mode', this.setupMode); } catch (_) {}
+
+        const qBtn = document.getElementById('qc-btn-quick');
+        const cBtn = document.getElementById('qc-btn-custom');
+        if (qBtn && cBtn) {
+            qBtn.classList.toggle('is-active', this.setupMode === 'quick');
+            cBtn.classList.toggle('is-active', this.setupMode === 'custom');
+            qBtn.setAttribute('aria-selected', String(this.setupMode === 'quick'));
+            cBtn.setAttribute('aria-selected', String(this.setupMode === 'custom'));
+        }
+
+        const modal = document.getElementById('setup-modal');
+        if (modal) modal.dataset.setupMode = this.setupMode;
+        const scope = modal || document;
+        scope.querySelectorAll('.custom-only').forEach((el) => {
+            el.classList.toggle('hidden', this.setupMode !== 'custom');
+        });
+        scope.querySelectorAll('.quick-only').forEach((el) => {
+            el.classList.toggle('hidden', this.setupMode !== 'quick');
+        });
+
+        const heading = document.getElementById('setup-modal-title');
+        if (heading) heading.textContent = this.setupMode === 'custom' ? 'Custom Setup' : 'Quick Setup';
+
+        if (!silent) AudioEngine.playFlip();
+    },
+
     openSetup: function () {
         const modal = document.getElementById('setup-modal');
         if (!modal) return;
@@ -1141,6 +1209,7 @@ const app = {
             }
         }
         modal.classList.add('is-open');
+        this.setSetupMode(this.setupMode, true);
         if (_cmSetsLib) _cmSetsLib.renderBar();
         this.renderSettingsUI();
         refreshLucideIcons(modal);
@@ -2523,7 +2592,7 @@ const app = {
                     }
                     this.updateHudUI();
                     AudioEngine.playFlip();
-                }, 700);
+                }, this.settings.flipDelay || 700);
             }
         }, 460);
     },

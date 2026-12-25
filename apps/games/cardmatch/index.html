@@ -35,7 +35,6 @@
     <script defer src="../../../components/bulk-import-modal.js"></script>
     <script defer src="../../../components/media-input.js"></script>
     <script defer src="../../../components/picture-bank.js"></script>
-    <script defer src="../../../components/theme-picker.js"></script>
     <script defer src="../../../components/card-back.js"></script>
     <script defer src="../../../components/student-view.js"></script>
     <style>
@@ -56,7 +55,7 @@
     <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="min-h-screen w-screen overflow-x-hidden font-body text-ink flex flex-col">
+<body class="min-h-screen w-full overflow-x-hidden font-body text-ink flex flex-col">
 
     <!-- TOP GLASSMORPHIC HEADER -->
     <header id="topBar" class="glass-topbar sticky top-0 z-40 px-3 sm:px-5 py-2 flex-none">
@@ -83,7 +82,7 @@
 
             <!-- Controls -->
             <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 justify-end">
-                <button type="button" data-kk-sv-broadcast data-app-id="cardmatch" data-app-title="Card Match" title="Broadcast to Student View" aria-label="Broadcast to Student View"
+                <button type="button" data-kk-sv-broadcast data-app-id="cardmatch" data-app-title="Card Match" title="Broadcast" aria-label="Broadcast"
                     class="btn-chunky w-9 h-9 bg-card text-green-ink rounded-xl inline-flex items-center justify-center">
                     <i data-lucide="cast" class="w-4 h-4"></i>
                 </button>
@@ -109,7 +108,6 @@
                     <span id="fullscreen-icon-slot" class="inline-flex items-center justify-center"><i data-lucide="maximize-2" class="w-4 h-4"></i></span>
                 </button>
 
-                <div data-kk-theme-picker></div>
 
                 <button type="button" id="theme-toggle-btn" onclick="app.toggleTheme()" title="Toggle Dark Mode" aria-label="Toggle Dark Mode"
                     class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
@@ -294,13 +292,26 @@
                     <div class="min-w-0">
                         <div class="flex items-center gap-2 flex-wrap">
                             <h2 id="setup-modal-title" class="text-lg sm:text-xl font-heading font-bold uppercase text-ink leading-none">
-                                Card Match Setup
+                                Quick Setup
                             </h2>
                             <span id="pair-count" class="sticker bg-blue text-on-blue px-2 py-0.5 rounded-full text-[11px]">0 pairs</span>
                         </div>
                         <p id="console-deck-title" class="text-[11px] font-bold text-ink-muted truncate mt-0.5">Unsaved Deck</p>
                     </div>
                 </div>
+
+                <!-- Quick / Custom Mode Pill -->
+                <div id="qc-mode-wrap" class="flex items-center justify-center shrink-0">
+                    <div class="qc-pill" role="tablist" aria-label="Setup mode">
+                        <button type="button" id="qc-btn-quick" onclick="app.setSetupMode('quick')" class="qc-pill-btn is-active" role="tab" aria-selected="true">
+                            Quick
+                        </button>
+                        <button type="button" id="qc-btn-custom" onclick="app.setSetupMode('custom')" class="qc-pill-btn" role="tab" aria-selected="false">
+                            Custom
+                        </button>
+                    </div>
+                </div>
+
                 <button type="button" onclick="app.closeSetup()" aria-label="Close Setup"
                     class="btn-chunky bg-card text-ink rounded-xl w-9 h-9 p-0 shrink-0">
                     <i data-lucide="x" class="w-4 h-4"></i>
@@ -333,81 +344,170 @@
                 <!-- Left Pane: Saved Decks + Classroom Settings -->
                 <aside class="setup-library-pane space-y-3.5">
                     <div id="sets-library-slot" class="min-w-0"></div>
-                    <div id="card-match-picture-bank" class="bg-card border-2 border-line rounded-2xl p-3.5 shadow-hard-sm"></div>
+                    <div id="card-match-picture-bank" class="hidden custom-only bg-card border-2 border-line rounded-2xl p-3.5 shadow-hard-sm"></div>
+
+                    <!-- Quick Mode Starter Packs & Summary -->
+                    <div class="quick-only bg-card border-3 border-line rounded-2xl overflow-hidden shadow-hard-sm">
+                        <div class="px-3.5 py-2.5 bg-surface-muted border-b-2 border-line flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-lg bg-blue text-on-blue border-2 border-line flex items-center justify-center shrink-0">
+                                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                </span>
+                                <h3 class="font-heading text-xs font-bold uppercase tracking-wider text-ink">Starter Packs</h3>
+                            </div>
+                            <button type="button" onclick="app.setSetupMode('custom')" class="btn-chunky bg-card text-blue-ink px-2.5 py-1 rounded-lg text-[11px] font-heading font-bold flex items-center gap-1 cursor-pointer">
+                                <span>Edit Pairs</span>
+                                <i data-lucide="arrow-right" class="w-3 h-3"></i>
+                            </button>
+                        </div>
+                        <div class="p-3.5 flex flex-wrap gap-1.5">
+                            <button type="button" class="preset-pill-btn" onclick="app.loadStarterPack('opposites')">Opposites</button>
+                            <button type="button" class="preset-pill-btn" onclick="app.loadStarterPack('irregular')">Irregular Verbs</button>
+                            <button type="button" class="preset-pill-btn" onclick="app.loadStarterPack('actions')">Daily Actions</button>
+                            <button type="button" class="preset-pill-btn" onclick="app.loadStarterPack('classroom')">Classroom</button>
+                            <button type="button" class="preset-pill-btn" onclick="app.loadStarterPack('phonics')">Phonics</button>
+                        </div>
+                    </div>
 
                     <!-- Classroom & Round Settings -->
-                    <div class="bg-card border-2 border-line rounded-2xl p-3.5 space-y-3 shadow-hard-sm">
-                        <div class="flex items-center gap-2">
-                            <i data-lucide="sliders" class="w-4 h-4 text-orange"></i>
-                            <h3 class="font-heading text-xs font-bold uppercase tracking-wider text-ink">Classroom Settings</h3>
-                        </div>
-
-                        <!-- Teams -->
-                        <div>
-                            <label class="block text-[10px] font-black uppercase tracking-wider text-ink-muted mb-1">Players / Teams</label>
-                            <div class="grid grid-cols-4 gap-1.5" id="team-count-pills">
-                                <button type="button" data-team-count="1" onclick="app.setTeamCount(1)" class="seg-btn active">Solo</button>
-                                <button type="button" data-team-count="2" onclick="app.setTeamCount(2)" class="seg-btn">2 Teams</button>
-                                <button type="button" data-team-count="3" onclick="app.setTeamCount(3)" class="seg-btn">3 Teams</button>
-                                <button type="button" data-team-count="4" onclick="app.setTeamCount(4)" class="seg-btn">4 Teams</button>
+                    <div class="bg-card border-3 border-line rounded-2xl overflow-hidden shadow-hard-sm">
+                        <div class="px-3.5 py-2.5 bg-surface-muted border-b-2 border-line flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-lg bg-orange text-on-orange border-2 border-line flex items-center justify-center shrink-0">
+                                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                                </span>
+                                <h3 class="font-heading text-xs font-bold uppercase tracking-wider text-ink">Classroom Settings</h3>
                             </div>
+                            <span class="text-[10px] font-heading font-bold uppercase tracking-wider text-ink-muted">Live</span>
                         </div>
 
-                        <!-- Team Names & Turn Rule (visible when teams > 1) -->
-                        <div id="team-config-panel" class="is-hidden space-y-2.5 pt-1 border-t border-line-muted">
-                            <div id="team-name-inputs" class="grid grid-cols-2 gap-1.5"></div>
-                            <div>
-                                <label class="block text-[10px] font-black uppercase tracking-wider text-ink-muted mb-1">Turn Rule</label>
-                                <div class="grid grid-cols-2 gap-1.5">
-                                    <button type="button" data-turn-rule="keep" onclick="app.setTurnRule('keep')" class="seg-btn active">Keep on Match</button>
-                                    <button type="button" data-turn-rule="alternate" onclick="app.setTurnRule('alternate')" class="seg-btn">Always Alternate</button>
+                        <div class="cm-settings-grid p-3.5 space-y-3">
+                            <!-- Teams -->
+                            <div class="cm-setting-block">
+                                <label class="cm-setting-label">
+                                    <i data-lucide="users" class="w-3 h-3 text-blue-ink"></i>
+                                    <span>Players / Teams</span>
+                                </label>
+                                <div class="cm-seg-group grid grid-cols-4" id="team-count-pills">
+                                    <button type="button" data-team-count="1" onclick="app.setTeamCount(1)" class="seg-btn active">Solo</button>
+                                    <button type="button" data-team-count="2" onclick="app.setTeamCount(2)" class="seg-btn">2</button>
+                                    <button type="button" data-team-count="3" onclick="app.setTeamCount(3)" class="seg-btn">3</button>
+                                    <button type="button" data-team-count="4" onclick="app.setTeamCount(4)" class="seg-btn">4</button>
                                 </div>
                             </div>
-                        </div>
 
-                        <!-- Round Size -->
-                        <div>
-                            <label class="block text-[10px] font-black uppercase tracking-wider text-ink-muted mb-1">Pairs Per Round</label>
-                            <div class="grid grid-cols-5 gap-1" id="round-size-pills">
-                                <button type="button" data-round-size="6" onclick="app.setRoundSize(6)" class="seg-btn">6</button>
-                                <button type="button" data-round-size="8" onclick="app.setRoundSize(8)" class="seg-btn">8</button>
-                                <button type="button" data-round-size="10" onclick="app.setRoundSize(10)" class="seg-btn">10</button>
-                                <button type="button" data-round-size="12" onclick="app.setRoundSize(12)" class="seg-btn">12</button>
-                                <button type="button" data-round-size="0" onclick="app.setRoundSize(0)" class="seg-btn active">All</button>
+                            <!-- Round Size -->
+                            <div class="cm-setting-block">
+                                <label class="cm-setting-label">
+                                    <i data-lucide="grid-2x2" class="w-3 h-3 text-green-ink"></i>
+                                    <span>Pairs Per Round</span>
+                                </label>
+                                <div class="cm-seg-group grid grid-cols-5" id="round-size-pills">
+                                    <button type="button" data-round-size="6" onclick="app.setRoundSize(6)" class="seg-btn">6</button>
+                                    <button type="button" data-round-size="8" onclick="app.setRoundSize(8)" class="seg-btn">8</button>
+                                    <button type="button" data-round-size="10" onclick="app.setRoundSize(10)" class="seg-btn">10</button>
+                                    <button type="button" data-round-size="12" onclick="app.setRoundSize(12)" class="seg-btn">12</button>
+                                    <button type="button" data-round-size="0" onclick="app.setRoundSize(0)" class="seg-btn active">All</button>
+                                </div>
                             </div>
-                        </div>
 
-                        <!-- Start Peek & TTS -->
-                        <div class="grid grid-cols-2 gap-2">
-                            <div>
-                                <label class="block text-[10px] font-black uppercase tracking-wider text-ink-muted mb-1">Start Peek</label>
-                                <div class="grid grid-cols-3 gap-1" id="peek-duration-pills">
+                            <!-- Team Names & Turn Rule (visible when teams > 1) -->
+                            <div id="team-config-panel" class="is-hidden cm-setting-span bg-surface-muted/70 border-2 border-line-muted rounded-xl p-2.5 space-y-2">
+                                <div id="team-name-inputs" class="grid grid-cols-2 gap-1.5"></div>
+                                <div>
+                                    <label class="cm-setting-label">
+                                        <i data-lucide="repeat" class="w-3 h-3 text-orange"></i>
+                                        <span>Turn Rule</span>
+                                    </label>
+                                    <div class="cm-seg-group grid grid-cols-2">
+                                        <button type="button" data-turn-rule="keep" onclick="app.setTurnRule('keep')" class="seg-btn active">Keep on Match</button>
+                                        <button type="button" data-turn-rule="alternate" onclick="app.setTurnRule('alternate')" class="seg-btn">Always Alternate</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Start Peek -->
+                            <div class="cm-setting-block">
+                                <label class="cm-setting-label">
+                                    <i data-lucide="eye" class="w-3 h-3 text-pink-ink"></i>
+                                    <span>Start Peek</span>
+                                </label>
+                                <div class="cm-seg-group grid grid-cols-3" id="peek-duration-pills">
                                     <button type="button" data-peek-sec="0" onclick="app.setPeekDuration(0)" class="seg-btn active">Off</button>
                                     <button type="button" data-peek-sec="3" onclick="app.setPeekDuration(3)" class="seg-btn">3s</button>
                                     <button type="button" data-peek-sec="5" onclick="app.setPeekDuration(5)" class="seg-btn">5s</button>
                                 </div>
                             </div>
-                            <div>
-                                <label class="block text-[10px] font-black uppercase tracking-wider text-ink-muted mb-1">Read Aloud</label>
-                                <div class="grid grid-cols-3 gap-1" id="tts-mode-pills">
+
+                            <!-- Read Aloud -->
+                            <div class="cm-setting-block">
+                                <label class="cm-setting-label">
+                                    <i data-lucide="volume-2" class="w-3 h-3 text-blue-ink"></i>
+                                    <span>Read Aloud</span>
+                                </label>
+                                <div class="cm-seg-group grid grid-cols-3" id="tts-mode-pills">
                                     <button type="button" data-tts-mode="off" onclick="app.setTtsMode('off')" class="seg-btn active">Off</button>
                                     <button type="button" data-tts-mode="flip" onclick="app.setTtsMode('flip')" class="seg-btn">Flip</button>
                                     <button type="button" data-tts-mode="match" onclick="app.setTtsMode('match')" class="seg-btn">Match</button>
                                 </div>
                             </div>
-                        </div>
 
-                        <!-- Card Numbers Toggle -->
-                        <label class="flex items-center justify-between gap-2 pt-1.5 border-t border-line-muted cursor-pointer">
-                            <span class="text-[11px] font-bold text-ink select-none">Show Card Numbers</span>
-                            <input type="checkbox" id="show-numbers-toggle" class="sr-only cm-switch-input" checked onchange="app.setShowNumbers(this.checked)" />
-                            <span class="cm-switch-track" aria-hidden="true"></span>
-                        </label>
+                            <!-- Image Size -->
+                            <div class="cm-setting-block">
+                                <label class="cm-setting-label">
+                                    <i data-lucide="image" class="w-3 h-3 text-orange"></i>
+                                    <span>Image Size</span>
+                                </label>
+                                <div class="cm-seg-group grid grid-cols-3" id="image-size-pills">
+                                    <button type="button" data-image-size="compact" onclick="app.setImageSize('compact')" class="seg-btn">Small</button>
+                                    <button type="button" data-image-size="fit" onclick="app.setImageSize('fit')" class="seg-btn active">Fit</button>
+                                    <button type="button" data-image-size="fill" onclick="app.setImageSize('fill')" class="seg-btn">Fill</button>
+                                </div>
+                            </div>
+
+                            <!-- Text Size -->
+                            <div class="cm-setting-block">
+                                <label class="cm-setting-label">
+                                    <i data-lucide="type" class="w-3 h-3 text-green-ink"></i>
+                                    <span>Text Size</span>
+                                </label>
+                                <div class="cm-seg-group grid grid-cols-3" id="text-size-pills">
+                                    <button type="button" data-text-size="sm" onclick="app.setTextSize('sm')" class="seg-btn">S</button>
+                                    <button type="button" data-text-size="md" onclick="app.setTextSize('md')" class="seg-btn active">M</button>
+                                    <button type="button" data-text-size="lg" onclick="app.setTextSize('lg')" class="seg-btn">L</button>
+                                </div>
+                            </div>
+
+                            <!-- Flip-Back Speed -->
+                            <div class="cm-setting-block">
+                                <label class="cm-setting-label">
+                                    <i data-lucide="timer" class="w-3 h-3 text-pink-ink"></i>
+                                    <span>Flip-Back Speed</span>
+                                </label>
+                                <div class="cm-seg-group grid grid-cols-3" id="flip-delay-pills">
+                                    <button type="button" data-flip-delay="450" onclick="app.setFlipDelay(450)" class="seg-btn">Fast</button>
+                                    <button type="button" data-flip-delay="700" onclick="app.setFlipDelay(700)" class="seg-btn active">Normal</button>
+                                    <button type="button" data-flip-delay="1400" onclick="app.setFlipDelay(1400)" class="seg-btn">Slow</button>
+                                </div>
+                            </div>
+
+                            <!-- Card Numbers Toggle -->
+                            <div class="cm-setting-block flex items-end">
+                                <label class="w-full flex items-center justify-between gap-2 bg-surface-muted border-2 border-line rounded-xl px-3 py-2 cursor-pointer">
+                                    <span class="flex items-center gap-1.5 text-[11px] font-heading font-bold uppercase tracking-wide text-ink select-none">
+                                        <i data-lucide="hash" class="w-3.5 h-3.5 text-blue-ink"></i>
+                                        <span>Card Numbers</span>
+                                    </span>
+                                    <input type="checkbox" id="show-numbers-toggle" class="sr-only cm-switch-input" checked onchange="app.setShowNumbers(this.checked)" />
+                                    <span class="cm-switch-track shrink-0" aria-hidden="true"></span>
+                                </label>
+                            </div>
+                        </div>
                     </div>
                 </aside>
 
-                <!-- Right Pane: Pair Editor & Active Deck -->
-                <div class="setup-editor-pane p-4 sm:p-5 space-y-4">
+                <!-- Right Pane: Pair Editor & Active Deck (Custom Mode) -->
+                <div class="setup-editor-pane hidden custom-only p-4 sm:p-5 space-y-4">
                     <!-- Quick ELT Starter Packs -->
                     <div class="flex flex-wrap items-center gap-1.5">
                         <span class="text-[11px] font-heading font-bold uppercase tracking-wider text-ink-muted mr-1">Starter Packs:</span>
@@ -425,7 +525,7 @@
                             <button type="button" class="tab-btn" onclick="app.switchTab('mixed')">Text ↔ Image</button>
                             <button type="button" class="tab-btn" onclick="app.switchTab('image')">Image ↔ Image</button>
                         </div>
-                        <button type="button" onclick="app.openBulkImport()" class="btn-chunky bg-orange text-on-orange px-2.5 py-1 rounded-lg text-xs flex items-center gap-1 mb-1.5 shrink-0">
+                        <button type="button" id="btn-bulk-import" onclick="app.openBulkImport()" class="hidden custom-only btn-chunky bg-orange text-on-orange px-2.5 py-1 rounded-lg text-xs flex items-center gap-1 mb-1.5 shrink-0">
                             <i data-lucide="file-up" class="w-3.5 h-3.5"></i>
                             <span>Paste List</span>
                         </button>

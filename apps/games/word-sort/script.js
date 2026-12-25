@@ -28,8 +28,8 @@ const categoryColors = [
     { bg: "bg-blue/15", border: "border-blue", text: "text-blue-ink", badge: "bg-blue text-on-blue", icon: "star" },
     { bg: "bg-green/15", border: "border-green", text: "text-green-ink", badge: "bg-green text-on-green", icon: "leaf" },
     { bg: "bg-orange/15", border: "border-orange", text: "text-orange-ink", badge: "bg-orange text-on-orange", icon: "sun" },
-    { bg: "bg-purple-500/15", border: "border-purple-500", text: "text-purple-500", badge: "bg-purple-500 text-white", icon: "moon" },
-    { bg: "bg-yellow-500/15", border: "border-yellow-500", text: "text-yellow-600 dark:text-yellow-400", badge: "bg-yellow-500 text-slate-900", icon: "zap" },
+    { bg: "bg-surface-muted", border: "border-line", text: "text-ink", badge: "bg-ink text-canvas", icon: "moon" },
+    { bg: "bg-blue/10", border: "border-blue", text: "text-blue-ink", badge: "bg-card text-blue-ink", icon: "zap" },
 ];
 
 const wordColors = [
@@ -37,8 +37,8 @@ const wordColors = [
     "bg-blue text-on-blue",
     "bg-green text-on-green",
     "bg-orange text-on-orange",
-    "bg-purple-500 text-white",
-    "bg-yellow-400 text-slate-900",
+    "bg-ink text-canvas",
+    "bg-card text-ink",
 ];
 
 const STARTER_PACKS = [
@@ -1458,7 +1458,7 @@ if (bc && IS_PLAYER_WINDOW) {
 
 async function _initPlayer() {
     document.documentElement.classList.add("player-mode");
-    document.title = "Student View | Word Sort";
+    document.title = "Broadcast | Word Sort";
     loadTheme();
     document.getElementById("player-toolbar")?.classList.remove("hidden");
     refreshIcons();

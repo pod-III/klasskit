@@ -365,7 +365,7 @@ window.addEventListener('DOMContentLoaded', async () => {
 
   if (IS_PLAYER_WINDOW) {
     document.documentElement.classList.add('player-mode');
-    document.title = 'Student View | Flashcard Displayer';
+    document.title = 'Broadcast | Flashcard Displayer';
     document.getElementById('topBar')?.classList.add('hidden');
     document.getElementById('left-panel')?.classList.add('hidden');
     document.getElementById('right-panel')?.classList.add('hidden');
@@ -394,7 +394,6 @@ window.addEventListener('DOMContentLoaded', async () => {
     await requireAuth();
   }
   await initApp();
-  mountThemePicker();
   setupDragDrop();
 
   const savedMode = localStorage.getItem(MODE_STORAGE_KEY);
@@ -1408,8 +1407,7 @@ function renderGrid() {
   gb.style.display = 'grid';
   gb.innerHTML = '';
   const { width: cw } = getCardMaxDimensions();
-  const cols = Math.max(1, Math.floor((gb.clientWidth || 800) / (cw + 24)));
-  gb.style.gridTemplateColumns = `repeat(${cols}, ${cw}px)`;
+  gb.style.gridTemplateColumns = `repeat(auto-fill, minmax(min(100%, ${cw}px), ${cw}px))`;
   gb.style.justifyContent = 'center';
   gb.style.gap = '20px';
 
@@ -1730,17 +1728,6 @@ function toggleTheme() {
     localStorage.setItem('fcd_theme', nextDark ? 'dark' : 'light');
   } catch (_) {}
   refreshIcons();
-}
-
-function mountThemePicker() {
-  if (IS_PLAYER_WINDOW || !window.KlassKitThemePicker) return;
-  const slot = document.getElementById('fc-theme-picker');
-  if (!slot || slot.dataset.mounted === '1') return;
-  slot.dataset.mounted = '1';
-  window.KlassKitThemePicker.mount(slot, {
-    id: 'fc-theme-picker-widget',
-    triggerClass: 'w-9 h-9 p-2 bg-card border-2 border-line rounded-xl text-ink-muted hover:text-ink shadow-hard-xs transition-colors cursor-pointer relative inline-flex items-center justify-center'
-  });
 }
 
 function toggleFullscreen() {

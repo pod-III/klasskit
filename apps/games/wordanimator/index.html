@@ -38,7 +38,7 @@
     <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="h-screen w-screen flex flex-col font-body text-ink antialiased bg-canvas overflow-hidden">
+<body class="h-dvh w-full flex flex-col font-body text-ink antialiased bg-canvas overflow-hidden">
 
     <!-- Toast Container -->
     <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-[120] flex flex-col gap-2 pointer-events-none"></div>
@@ -80,10 +80,10 @@
                     <span class="hidden sm:inline">Setup</span>
                 </button>
 
-                <button type="button" id="btn-open-player" title="Open Student View"
+                <button type="button" id="btn-open-player" title="Open Broadcast"
                     class="btn-chunky bg-green text-on-green rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5">
-                    <i data-lucide="monitor" class="w-4 h-4"></i>
-                    <span class="hidden md:inline">Student View</span>
+                    <i data-lucide="cast" class="w-4 h-4"></i>
+                    <span class="hidden md:inline">Broadcast</span>
                 </button>
 
                 <button type="button" id="sfxToggleBtn" onclick="toggleSfx()" aria-label="Toggle sound effects" title="Toggle Sound Effects"
@@ -109,7 +109,7 @@
 
         <!-- Mobile/Overlay Backdrop when Setup Drawer is Open -->
         <div id="drawerBackdrop" onclick="toggleControlPanel(true)"
-            class="absolute inset-0 bg-black/35 backdrop-blur-[2px] z-30 hidden transition-opacity"></div>
+            class="absolute inset-0 bg-oled/35 backdrop-blur-[2px] z-30 hidden transition-opacity"></div>
 
         <!-- COLLAPSIBLE SETUP DRAWER -->
         <aside id="controls"
@@ -384,7 +384,7 @@ C,A,T</textarea>
 
     <!-- Student Toolbar (shown only in ?player=1 Student View) -->
     <div id="player-toolbar" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-2.5 bg-card border-2 border-line rounded-2xl shadow-hard-md">
-        <span class="font-heading font-bold text-xs uppercase tracking-widest text-ink-muted">Student View</span>
+        <span class="font-heading font-bold text-xs uppercase tracking-widest text-ink-muted">Broadcast</span>
         <div class="w-px h-4 bg-line-muted"></div>
         <span id="student-round-display" class="font-mono text-sm font-bold text-ink">— / —</span>
         <span id="student-timer-display" class="hidden font-mono text-xs font-bold px-2 py-0.5 rounded-lg bg-orange text-on-orange border border-line">00:30</span>

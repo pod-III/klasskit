@@ -200,7 +200,7 @@ input[type="range"]::-moz-range-thumb {
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  background: var(--backdrop-bg, rgba(2, 6, 23, 0.72));
+  background: var(--backdrop-bg);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   z-index: 60;

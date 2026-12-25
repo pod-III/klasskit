@@ -495,7 +495,7 @@ const QuizBlock = (function() {
     function openStudentView() {
         if (IS_PLAYER_WINDOW) return;
         if (typeof BroadcastChannel === 'undefined') {
-            showToast('Student View is not supported in this browser.', 'pink');
+            showToast('Broadcast is not supported in this browser.', 'pink');
             return;
         }
         if (window.KlassKitStudentView) {
@@ -513,7 +513,7 @@ const QuizBlock = (function() {
             'width=1280,height=800,menubar=no,toolbar=no,location=no,status=no'
         );
         broadcastState({ immediate: true });
-        showToast('Opened Student View window', 'blue');
+        showToast('Opened Broadcast window', 'blue');
     }
 
     function setupStudentWindowUI() {
@@ -1365,11 +1365,15 @@ const QuizBlock = (function() {
     }
 
     // --- Board Setup / Settings Modal ---
+    function getTitlePlaceholder() {
+        return (els.setup && els.setup.nameInput && els.setup.nameInput.placeholder || '').trim() || 'Classroom Quiz';
+    }
+
     function startNewBlankGame() {
         const count = setsLib ? setsLib.getSets().length : 0;
         setupConfig = {
             mode: 'new',
-            gameName: `Custom Quiz ${count + 1}`,
+            gameName: '',
             cols: 5,
             rows: 5,
             teams: 4,
@@ -1378,12 +1382,15 @@ const QuizBlock = (function() {
         };
         if (els.setup.title) els.setup.title.textContent = "CREATE NEW BOARD";
         if (els.setup.subtitle) els.setup.subtitle.textContent = "Choose your board size, teams, and timer";
-        if (els.setup.nameInput) els.setup.nameInput.value = setupConfig.gameName;
+        if (els.setup.nameInput) {
+            els.setup.nameInput.placeholder = count > 0 ? `Custom Quiz ${count + 1}` : 'Classroom Quiz';
+            els.setup.nameInput.value = '';
+        }
         if (els.setup.confirmBtn) els.setup.confirmBtn.textContent = "Create Board";
 
         updateSetupUI();
         els.modals.setup.classList.remove('hidden');
-        setTimeout(() => els.setup.nameInput && els.setup.nameInput.select(), 60);
+        setTimeout(() => els.setup.nameInput && els.setup.nameInput.focus(), 60);
     }
 
     function openConfigureGameModal() {
@@ -1482,7 +1489,7 @@ const QuizBlock = (function() {
 
     function confirmSetup() {
         const { mode, cols, rows, teams, timer, points } = setupConfig;
-        const enteredName = (els.setup.nameInput && els.setup.nameInput.value.trim()) || "Classroom Quiz";
+        const enteredName = (els.setup.nameInput && els.setup.nameInput.value.trim()) || getTitlePlaceholder();
 
         if (mode === 'configure') {
             state.gameName = enteredName;

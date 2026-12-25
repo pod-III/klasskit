@@ -2,20 +2,7 @@
 <html lang="en">
 
 <head>
-    <script>
-        (function () {
-            try {
-                var t = localStorage.getItem("theme_tracer") || localStorage.getItem("theme_hub");
-                if (t === "dark" || (!t && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
-                    document.documentElement.classList.add("dark");
-                }
-                var ct = localStorage.getItem("klasskit_colorTheme");
-                if (ct && ct !== "nusantara") {
-                    document.documentElement.setAttribute("data-theme", ct);
-                }
-            } catch (_) {}
-        })();
-    </script>
+    <script src="../../../js/theme-init.js" data-theme-key="theme_tracer"></script>
     <!-- Supabase Auth -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
     <script src="/supabase.js"></script>
@@ -64,7 +51,7 @@
     <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="h-screen w-screen flex flex-col items-center justify-center p-2 md:p-4 overflow-hidden">
+<body class="h-dvh w-full flex flex-col items-center justify-center p-1.5 md:p-2 overflow-hidden">
 
     <i data-lucide="sparkles" class="bg-float-icon w-28 h-28 top-8 left-12 rotate-12" aria-hidden="true"></i>
     <i data-lucide="book-open" class="bg-float-icon w-36 h-36 bottom-16 right-16 -rotate-12" aria-hidden="true"></i>
@@ -75,7 +62,7 @@
 
         <!-- COLLAPSIBLE CONTROL PANEL -->
         <aside id="sidebar" aria-label="Tracer controls"
-            class="w-full md:w-[340px] lg:w-[360px] shrink-0 h-[42%] md:h-full border-b-[3px] md:border-b-0 md:border-r-[3px] border-line bg-card flex flex-col overflow-hidden">
+            class="w-full md:w-[264px] lg:w-[276px] shrink-0 h-[42%] md:h-full border-b-[3px] md:border-b-0 md:border-r-[3px] border-line bg-card flex flex-col overflow-hidden">
 
             <!-- HEADER -->
             <div class="px-4 py-3.5 border-b-[3px] border-line bg-surface-muted flex items-center justify-between gap-2 shrink-0">
@@ -86,7 +73,7 @@
                     </a>
                     <div class="min-w-0">
                         <h1 class="text-xl font-heading font-bold text-ink tracking-wide leading-none truncate">
-                            Tracer <span class="text-brand-blue">Board</span>
+                            Tracer <span class="text-blue-ink">Board</span>
                         </h1>
                         <p class="text-[10px] font-bold text-ink-muted uppercase tracking-wider mt-0.5 truncate">
                             Handwriting Studio
@@ -112,7 +99,7 @@
                 <!-- 1. MODE PICKER -->
                 <div class="space-y-2">
                     <label class="text-[11px] font-black text-ink-muted uppercase tracking-widest flex items-center gap-1.5">
-                        <i data-lucide="layers" class="w-3.5 h-3.5 text-brand-pink"></i> 1. Choose Mode
+                        <i data-lucide="layers" class="w-3.5 h-3.5 text-pink-ink"></i> 1. Choose Mode
                     </label>
                     <div class="grid grid-cols-4 gap-1.5">
                         <button type="button" data-mode="letter" class="mode-btn btn-tracer is-active bg-card text-ink py-2 text-xs rounded-xl" aria-pressed="true">Letter</button>
@@ -125,7 +112,7 @@
                 <!-- 2. GUIDE PICKER -->
                 <div class="space-y-2">
                     <label class="text-[11px] font-black text-ink-muted uppercase tracking-widest flex items-center gap-1.5">
-                        <i data-lucide="type" class="w-3.5 h-3.5 text-brand-blue"></i> 2. Tracing Guide
+                        <i data-lucide="type" class="w-3.5 h-3.5 text-blue-ink"></i> 2. Tracing Guide
                     </label>
 
                     <!-- Letter Options -->
@@ -168,7 +155,7 @@
                             </button>
                             <div class="text-center font-heading">
                                 <span class="text-ink-muted block uppercase tracking-wider text-[9px] font-bold">Word</span>
-                                <span id="word-queue-info" class="text-brand-blue text-sm font-bold">1 of 4</span>
+                                <span id="word-queue-info" class="text-blue-ink text-sm font-bold">1 of 4</span>
                             </div>
                             <button type="button" id="btn-word-next" aria-label="Next word"
                                 class="p-1.5 bg-card border-2 border-line rounded-lg hover:-translate-y-0.5 transition-transform text-ink">
@@ -181,7 +168,7 @@
                 <!-- 3. GUIDE & MARKER SETTINGS -->
                 <div class="space-y-2">
                     <label class="text-[11px] font-black text-ink-muted uppercase tracking-widest flex items-center gap-1.5">
-                        <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-brand-orange"></i> 3. Lines &amp; Marker
+                        <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-orange-ink"></i> 3. Lines &amp; Marker
                     </label>
                     <div class="p-3.5 bg-surface-muted border-2 border-line rounded-xl space-y-3.5">
                         <div>
@@ -202,7 +189,7 @@
 
                         <label class="flex items-center justify-between pt-1 cursor-pointer">
                             <span class="text-xs font-extrabold text-ink flex items-center gap-1.5">
-                                <i data-lucide="align-justify" class="w-3.5 h-3.5 text-brand-blue"></i> Writing Lines
+                                <i data-lucide="align-justify" class="w-3.5 h-3.5 text-blue-ink"></i> Writing Lines
                             </span>
                             <span class="relative inline-flex items-center">
                                 <input type="checkbox" id="guides-toggle" class="sr-only" checked />
@@ -215,7 +202,7 @@
                 <!-- 4. QUICK ACTIONS -->
                 <div class="grid grid-cols-2 gap-2">
                     <button type="button" id="btn-save-tracing"
-                        class="btn-tracer bg-brand-green text-ink py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5">
+                        class="btn-tracer bg-green text-on-green py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5">
                         <i data-lucide="save" class="w-4 h-4"></i> Save Tracing
                     </button>
                     <button type="button" id="btn-download-png"
@@ -225,7 +212,7 @@
                 </div>
 
                 <button type="button" id="btn-clear-sidebar"
-                    class="w-full btn-tracer bg-brand-orange text-ink py-2.5 rounded-xl text-xs tracking-wide flex items-center justify-center gap-2">
+                    class="w-full btn-tracer bg-orange text-on-orange py-2.5 rounded-xl text-xs tracking-wide flex items-center justify-center gap-2">
                     <i data-lucide="eraser" class="w-4 h-4"></i> Wipe Board
                 </button>
 
@@ -237,9 +224,9 @@
         </aside>
 
         <!-- MAIN WHITEBOARD STAGE -->
-        <main id="whiteboard-outer-container" class="flex-1 min-w-0 min-h-0 flex flex-col p-3 md:p-5 bg-surface-muted justify-center items-center relative overflow-hidden">
+        <main id="whiteboard-outer-container" class="flex-1 min-w-0 min-h-0 flex flex-col p-2 md:p-2.5 bg-surface-muted justify-center items-center relative overflow-hidden">
 
-            <div id="whiteboard-bezel" class="w-full h-full max-w-6xl flex flex-col bg-card rounded-[16px] md:rounded-[20px] overflow-hidden relative">
+            <div id="whiteboard-bezel" class="w-full h-full flex flex-col bg-card rounded-[16px] md:rounded-[20px] overflow-hidden relative">
 
                 <!-- INTERACTIVE KONVA SURFACE -->
                 <div id="board-surface" class="flex-1 min-h-0 relative whiteboard-surface overflow-hidden">
@@ -253,14 +240,14 @@
                             <span class="hidden sm:inline">Controls</span>
                         </button>
                         <span id="guide-badge" class="px-2.5 py-1.5 bg-ink text-canvas text-[10px] font-black uppercase tracking-widest rounded-lg flex items-center gap-1.5 shadow-hard-sm border border-line pointer-events-none">
-                            <span class="w-1.5 h-1.5 bg-brand-green rounded-full"></span>
+                            <span class="w-1.5 h-1.5 bg-green rounded-full"></span>
                             <span id="guide-badge-text">Letter A</span>
                         </span>
                     </div>
 
                     <!-- TOP RIGHT: FULLSCREEN -->
                     <div class="absolute top-3 right-3 flex items-center gap-2 z-20 pointer-events-auto">
-                        <button type="button" data-kk-sv-broadcast data-app-id="tracer-whiteboard" data-app-title="Tracer Whiteboard" title="Broadcast to Student View" aria-label="Broadcast to Student View"
+                        <button type="button" data-kk-sv-broadcast data-app-id="tracer-whiteboard" data-app-title="Tracer Whiteboard" title="Broadcast" aria-label="Broadcast"
                             class="btn-tracer bg-card text-green-ink p-2 rounded-xl">
                             <i data-lucide="cast" class="w-4 h-4"></i>
                         </button>
@@ -277,7 +264,7 @@
                             <i data-lucide="arrow-left" class="w-4 h-4"></i>
                         </button>
                         <button type="button" id="btn-next-item" title="Next (→)"
-                            class="btn-tracer bg-brand-green text-ink px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 text-xs md:text-sm">
+                            class="btn-tracer bg-green text-on-green px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 text-xs md:text-sm">
                             <span id="next-btn-text">Next Letter</span>
                             <i data-lucide="arrow-right" class="w-4 h-4"></i>
                         </button>
@@ -330,7 +317,7 @@
                             <i data-lucide="redo-2" class="w-4 h-4"></i>
                         </button>
                         <button type="button" id="btn-clear-tray" title="Wipe Board" aria-label="Wipe Board"
-                            class="btn-tracer bg-brand-yellow text-ink px-2.5 py-2 rounded-xl flex items-center gap-1.5 text-[11px]">
+                            class="btn-tracer bg-pink text-on-pink px-2.5 py-2 rounded-xl flex items-center gap-1.5 text-[11px]">
                             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                             <span class="hidden sm:inline">Wipe</span>
                         </button>
@@ -343,7 +330,7 @@
     <div id="auth-overlay"
         class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-canvas transition-opacity duration-300">
         <div class="flex flex-col items-center gap-4">
-            <div class="w-14 h-14 border-4 border-brand-blue border-t-transparent rounded-full animate-spin"></div>
+            <div class="w-14 h-14 border-4 border-blue border-t-transparent rounded-full animate-spin"></div>
             <p class="font-heading font-bold text-lg text-ink">Loading Tracer Board...</p>
         </div>
     </div>

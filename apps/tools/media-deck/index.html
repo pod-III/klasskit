@@ -223,16 +223,9 @@
 
     <!-- Right Controls: SFX, Theme Switcher, Curtain, Fullscreen -->
     <div class="flex items-center gap-2">
-      <!-- Theme & Mode Switcher Pill -->
-      <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border-[2.5px] border-line bg-surface-muted shadow-[2px_2px_0_var(--line)]">
-        <i data-lucide="palette" class="w-4 h-4 text-ink-muted shrink-0"></i>
-        <select id="theme-select" aria-label="Color Palette" class="bg-transparent font-display text-xs font-bold uppercase focus:outline-none cursor-pointer pr-1">
-        </select>
-        <div class="w-[2px] h-4 bg-line-muted"></div>
-        <button id="btn-toggle-mode" type="button" title="Toggle Light / Dark Mode" class="p-1 rounded-lg hover:bg-card transition cursor-pointer">
-          <i id="mode-icon" data-lucide="moon" class="w-4 h-4"></i>
-        </button>
-      </div>
+      <button id="btn-toggle-mode" type="button" title="Toggle Light / Dark Mode" class="btn-chunky p-2 bg-surface-muted text-ink">
+        <i id="mode-icon" data-lucide="moon" class="w-4 h-4"></i>
+      </button>
 
       <!-- UI SFX Toggle -->
       <button id="btn-toggle-sfx" type="button" title="Toggle UI Sound Effects" class="btn-chunky p-2 bg-surface-muted text-ink">
@@ -1735,20 +1728,7 @@
     // ========================================================================
     // KLASSKIT THEME, MODE & UI EVENT LISTENERS
     // ========================================================================
-    function populateThemeSelect() {
-      const select = document.getElementById('theme-select');
-      if (!select) return;
-      const themes = window.KlassKitTheme?.THEMES || [];
-      select.innerHTML = themes.map(t => `<option value="${t.id}">${t.label}</option>`).join('');
-    }
-
     function syncThemeControls() {
-      const select = document.getElementById('theme-select');
-      const activeTheme = window.KlassKitTheme?.getColorTheme ? window.KlassKitTheme.getColorTheme() : 'nusantara';
-      if (select && select.value !== activeTheme) {
-        select.value = activeTheme;
-      }
-
       const isDark = document.documentElement.classList.contains('dark');
       const modeIcon = document.getElementById('mode-icon');
       if (modeIcon) modeIcon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
@@ -1893,14 +1873,6 @@
         showToast('Deck cleared');
       });
 
-      document.getElementById('theme-select').addEventListener('change', (e) => {
-        if (window.KlassKitTheme?.setColorTheme) {
-          window.KlassKitTheme.setColorTheme(e.target.value);
-        }
-        syncThemeControls();
-        playClickSfx(560, 0.04);
-      });
-
       document.getElementById('btn-toggle-mode').addEventListener('click', () => {
         const isDark = document.documentElement.classList.contains('dark');
         if (window.KlassKitTheme?.setDark) {
@@ -2043,7 +2015,6 @@
         await requireAuth();
       }
       loadInitialState();
-      populateThemeSelect();
       syncThemeControls();
       bindEvents();
       renderAll();

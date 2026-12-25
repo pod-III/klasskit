@@ -133,18 +133,23 @@
             </button>
         </div>
 
-        <div class="space-y-4 flex-1 overflow-y-auto pr-1 custom-scrollbar">
-            <!-- Example & Library Triggers -->
-            <div class="grid grid-cols-2 gap-2">
+        <div class="space-y-3.5 flex-1 overflow-y-auto pr-1 custom-scrollbar">
+            <!-- New, Example & Library Triggers -->
+            <div class="grid grid-cols-3 gap-1.5">
+                <button type="button" id="btnQuickNew" onclick="resetTool()"
+                    class="btn-chunky bg-card py-2 px-1.5 rounded-xl text-[10px] flex flex-col items-center justify-center gap-1"
+                    title="Start a fresh blank card set">
+                    <i data-lucide="file-plus-2" class="w-3.5 h-3.5 text-blue-ink"></i> New Set
+                </button>
                 <button type="button" id="btnQuickExample" onclick="loadQuickExampleSet()"
-                    class="btn-chunky bg-card py-2 px-2 rounded-xl text-[11px] flex items-center justify-center gap-1.5"
+                    class="btn-chunky bg-card py-2 px-1.5 rounded-xl text-[10px] flex flex-col items-center justify-center gap-1"
                     title="Load a sample flashcard deck">
-                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Example Set
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange"></i> Example
                 </button>
                 <button type="button" id="btnQuickLibrary" onclick="openQuickLibrary()"
-                    class="btn-chunky bg-card py-2 px-2 rounded-xl text-[11px] flex items-center justify-center gap-1.5"
+                    class="btn-chunky bg-card py-2 px-1.5 rounded-xl text-[10px] flex flex-col items-center justify-center gap-1"
                     title="Open your saved card sets">
-                    <i data-lucide="folder-heart" class="w-3.5 h-3.5"></i> Library Set
+                    <i data-lucide="folder-heart" class="w-3.5 h-3.5 text-pink-ink"></i> Library
                 </button>
             </div>
 
@@ -152,83 +157,146 @@
             <button type="button" id="btnQuickBulkImages" onclick="document.getElementById('bulkImageInput').click()"
                 class="btn-chunky w-full bg-card py-2 px-3 rounded-xl text-[11px] flex items-center justify-center gap-1.5"
                 title="Select multiple pictures to create cards">
-                <i data-lucide="images" class="w-3.5 h-3.5"></i> Add Pictures
+                <i data-lucide="images" class="w-3.5 h-3.5 text-green-ink"></i> Add Pictures
             </button>
 
             <!-- Forgiving Card List Input -->
             <div>
-                <div class="flex items-center justify-between mb-1.5">
+                <div class="flex items-center justify-between mb-1">
                     <label for="quickCardInput" class="section-label mb-0">Card List</label>
                     <button type="button" onclick="clearQuickCards()"
                         class="text-[10px] font-bold uppercase tracking-wider text-ink-muted hover:text-ink transition-colors">
                         Clear
                     </button>
                 </div>
-                <textarea id="quickCardInput" rows="7"
-                    class="input-chunky font-sans font-bold text-sm leading-snug resize-none custom-scrollbar"
+                <textarea id="quickCardInput" rows="5"
+                    class="input-chunky font-sans font-bold text-sm leading-snug resize-none custom-scrollbar py-2"
                     placeholder="One card per line (or comma-separated):&#10;Happy | Mood&#10;Excited | Mood&#10;Curious, Brave, Patient"></textarea>
-                <p class="mt-1.5 text-[11px] font-semibold text-ink-muted">
+                <p class="mt-1 text-[10px] font-semibold text-ink-muted">
                     Add <code class="px-1 py-0.5 rounded bg-surface-muted border border-line-muted text-[10px]">| Label</code> for a corner tag.
                 </p>
             </div>
 
-            <!-- Orientation -->
-            <div>
-                <span class="section-label">Orientation</span>
-                <div class="flex gap-2">
-                    <button type="button" id="qBtnPortrait" onclick="setOrientation('portrait')"
-                        class="btn-chunky flex-1 bg-card py-2 rounded-xl text-xs">
-                        Portrait
-                    </button>
-                    <button type="button" id="qBtnLandscape" onclick="setOrientation('landscape')"
-                        class="btn-chunky flex-1 bg-card py-2 rounded-xl text-xs">
-                        Landscape
-                    </button>
+            <!-- Orientation & Grid Layout -->
+            <div class="border-t-2 border-line-muted pt-3 space-y-2.5">
+                <div>
+                    <span class="section-label mb-1">Orientation</span>
+                    <div class="flex gap-1.5">
+                        <button type="button" id="qBtnPortrait" onclick="setOrientation('portrait')"
+                            class="btn-chunky flex-1 bg-card py-1.5 rounded-xl text-[11px]">
+                            Portrait
+                        </button>
+                        <button type="button" id="qBtnLandscape" onclick="setOrientation('landscape')"
+                            class="btn-chunky flex-1 bg-card py-1.5 rounded-xl text-[11px]">
+                            Landscape
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <span class="section-label mb-1">Grid Size</span>
+                    <div class="grid grid-cols-4 gap-1.5">
+                        <button type="button" id="qgrid-2x2" onclick="setQuickGrid(2, 2)"
+                            class="btn-chunky bg-card py-1.5 rounded-lg text-[11px]">2×2</button>
+                        <button type="button" id="qgrid-2x4" onclick="setQuickGrid(2, 4)"
+                            class="btn-chunky bg-card py-1.5 rounded-lg text-[11px]">2×4</button>
+                        <button type="button" id="qgrid-3x3" onclick="setQuickGrid(3, 3)"
+                            class="btn-chunky bg-card py-1.5 rounded-lg text-[11px]">3×3</button>
+                        <button type="button" id="qgrid-4x4" onclick="setQuickGrid(4, 4)"
+                            class="btn-chunky bg-card py-1.5 rounded-lg text-[11px]">4×4</button>
+                    </div>
                 </div>
             </div>
 
-            <!-- Grid Layout -->
-            <div>
-                <span class="section-label">Grid Size</span>
-                <div class="grid grid-cols-4 gap-1.5">
-                    <button type="button" id="qgrid-2x2" onclick="setQuickGrid(2, 2)"
-                        class="btn-chunky bg-card py-2 rounded-lg text-[11px]">2×2</button>
-                    <button type="button" id="qgrid-2x4" onclick="setQuickGrid(2, 4)"
-                        class="btn-chunky bg-card py-2 rounded-lg text-[11px]">2×4</button>
-                    <button type="button" id="qgrid-3x3" onclick="setQuickGrid(3, 3)"
-                        class="btn-chunky bg-card py-2 rounded-lg text-[11px]">3×3</button>
-                    <button type="button" id="qgrid-4x4" onclick="setQuickGrid(4, 4)"
-                        class="btn-chunky bg-card py-2 rounded-lg text-[11px]">4×4</button>
+            <!-- Image Size & Font Size -->
+            <div class="border-t-2 border-line-muted pt-3 space-y-2.5">
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="section-label mb-0">Image Size</span>
+                        <span id="qImgSizeLabel" class="text-[10px] font-heading font-bold text-blue-ink">50%</span>
+                    </div>
+                    <div class="grid grid-cols-5 gap-1">
+                        <button type="button" id="qimg-0" onclick="setImageSize(0)"
+                            class="btn-chunky bg-card py-1.5 rounded-lg text-[10px]">Off</button>
+                        <button type="button" id="qimg-25" onclick="setImageSize(25)"
+                            class="btn-chunky bg-card py-1.5 rounded-lg text-[10px]">XS</button>
+                        <button type="button" id="qimg-50" onclick="setImageSize(50)"
+                            class="btn-chunky bg-card py-1.5 rounded-lg text-[10px]">MED</button>
+                        <button type="button" id="qimg-75" onclick="setImageSize(75)"
+                            class="btn-chunky bg-card py-1.5 rounded-lg text-[10px]">LG</button>
+                        <button type="button" id="qimg-100" onclick="setImageSize(100)"
+                            class="btn-chunky bg-card py-1.5 rounded-lg text-[10px]">FULL</button>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="section-label mb-0">Font Size</span>
+                        <button type="button" id="qBtnAutoFit" onclick="toggleAutoFit()"
+                            class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border-2 border-ink bg-card text-ink-muted transition-colors">
+                            Auto-Fit
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-4 gap-1.5">
+                        <button type="button" id="qfont-1.2" onclick="setFontSize(1.2)"
+                            class="btn-chunky bg-card py-1.5 rounded-lg text-[10px]">SM</button>
+                        <button type="button" id="qfont-2" onclick="setFontSize(2)"
+                            class="btn-chunky bg-card py-1.5 rounded-lg text-[10px]">MD</button>
+                        <button type="button" id="qfont-3.5" onclick="setFontSize(3.5)"
+                            class="btn-chunky bg-card py-1.5 rounded-lg text-[10px]">LG</button>
+                        <button type="button" id="qfont-5" onclick="setFontSize(5)"
+                            class="btn-chunky bg-card py-1.5 rounded-lg text-[10px]">XL</button>
+                    </div>
                 </div>
             </div>
 
-            <!-- Font Size -->
-            <div>
-                <div class="flex items-center justify-between mb-1.5">
-                    <span class="section-label mb-0">Font Size</span>
-                    <button type="button" id="qBtnAutoFit" onclick="toggleAutoFit()"
-                        class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border-2 border-ink bg-card text-ink-muted transition-colors">
-                        Auto-Fit
-                    </button>
+            <!-- Card Style & Cutting Guides -->
+            <div class="border-t-2 border-line-muted pt-3 space-y-2.5">
+                <div>
+                    <span class="section-label mb-1">Card Style</span>
+                    <div class="grid grid-cols-3 gap-1">
+                        <button type="button" id="qpreset-classic" onclick="setCardPreset('classic')"
+                            class="btn-chunky bg-card py-1.5 rounded-lg text-[10px]">Classic</button>
+                        <button type="button" id="qpreset-flashcard" onclick="setCardPreset('flashcard')"
+                            class="btn-chunky bg-card py-1.5 rounded-lg text-[10px]">Card</button>
+                        <button type="button" id="qpreset-brutalist" onclick="setCardPreset('brutalist')"
+                            class="btn-chunky bg-card py-1.5 rounded-lg text-[10px]">Bold</button>
+                        <button type="button" id="qpreset-ticket" onclick="setCardPreset('ticket')"
+                            class="btn-chunky bg-card py-1.5 rounded-lg text-[10px]">Ticket</button>
+                        <button type="button" id="qpreset-pastel" onclick="setCardPreset('pastel')"
+                            class="btn-chunky bg-card py-1.5 rounded-lg text-[10px]">Pastel</button>
+                        <button type="button" id="qpreset-rainbow" onclick="setCardPreset('rainbow')"
+                            class="btn-chunky bg-card py-1.5 rounded-lg text-[10px]">Rainbow</button>
+                    </div>
                 </div>
-                <div class="grid grid-cols-4 gap-1.5">
-                    <button type="button" id="qfont-1.2" onclick="setFontSize(1.2)"
-                        class="btn-chunky bg-card py-1.5 rounded-lg text-[10px]">SM</button>
-                    <button type="button" id="qfont-2" onclick="setFontSize(2)"
-                        class="btn-chunky bg-card py-1.5 rounded-lg text-[10px]">MD</button>
-                    <button type="button" id="qfont-3.5" onclick="setFontSize(3.5)"
-                        class="btn-chunky bg-card py-1.5 rounded-lg text-[10px]">LG</button>
-                    <button type="button" id="qfont-5" onclick="setFontSize(5)"
-                        class="btn-chunky bg-card py-1.5 rounded-lg text-[10px]">XL</button>
+
+                <div>
+                    <span class="section-label mb-1">Cutting Guides</span>
+                    <div class="grid grid-cols-4 gap-1.5">
+                        <button type="button" id="qguide-dashed" onclick="setGuideStyle('dashed')"
+                            class="btn-chunky bg-card py-1.5 rounded-lg text-[10px]">Dash</button>
+                        <button type="button" id="qguide-solid" onclick="setGuideStyle('solid')"
+                            class="btn-chunky bg-card py-1.5 rounded-lg text-[10px]">Solid</button>
+                        <button type="button" id="qguide-crops" onclick="setGuideStyle('crops')"
+                            class="btn-chunky bg-card py-1.5 rounded-lg text-[10px]">Crops</button>
+                        <button type="button" id="qguide-none" onclick="setGuideStyle('none')"
+                            class="btn-chunky bg-card py-1.5 rounded-lg text-[10px]">Off</button>
+                    </div>
                 </div>
             </div>
         </div>
 
-        <div class="mt-4 pt-3 border-t-2 border-line space-y-2 shrink-0">
-            <button type="button" onclick="window.print()"
-                class="btn-chunky w-full bg-green text-on-green py-3 rounded-xl text-sm flex items-center justify-center gap-2">
-                <i data-lucide="printer" class="w-4 h-4"></i> PRINT CARDS
-            </button>
+        <div class="mt-3 pt-3 border-t-2 border-line space-y-2 shrink-0">
+            <div class="grid grid-cols-[1fr_auto] gap-2">
+                <button type="button" onclick="window.print()"
+                    class="btn-chunky w-full bg-green text-on-green py-2.5 rounded-xl text-sm flex items-center justify-center gap-2">
+                    <i data-lucide="printer" class="w-4 h-4"></i> PRINT
+                </button>
+                <button type="button" onclick="exportToPNG()" title="Save as PNG"
+                    class="btn-chunky bg-orange text-on-orange px-3.5 py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5">
+                    <i data-lucide="image" class="w-4 h-4"></i> PNG
+                </button>
+            </div>
             <button type="button" onclick="setMode('custom')"
                 class="btn-chunky w-full bg-card text-ink py-2 rounded-xl text-xs flex items-center justify-center gap-1.5">
                 <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> Customize Design &amp; Pictures

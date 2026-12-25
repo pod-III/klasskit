@@ -1167,6 +1167,10 @@
 
         const nameX = dom['input-name-x'] ? dom['input-name-x'].value.trim() : p.names.X;
         const nameO = dom['input-name-o'] ? dom['input-name-o'].value.trim() : p.names.O;
+        const structuralChanged =
+            p.gridSize !== state.gridSize ||
+            p.ruleMode !== state.ruleMode ||
+            p.mode !== state.mode;
 
         state.gridSize = p.gridSize;
         state.winLength = sizeToWin(p.gridSize);
@@ -1181,7 +1185,15 @@
         state.names.O = (nameO || 'Team O').slice(0, 24);
 
         toggleSetup(false);
-        startNewGame({ resetRound: true });
+        if (structuralChanged) {
+            startNewGame({ resetRound: true });
+        } else {
+            syncAllCells();
+            updateScoreboard();
+            syncBoardState();
+            updateFooter();
+            startTurnTimer();
+        }
         scheduleSave();
         notify('Settings applied!', 'success');
     }
@@ -1317,7 +1329,7 @@
 
         dom['drawer-backdrop']?.addEventListener('click', () => toggleSetup(false));
         document.addEventListener('fullscreenchange', updateFullscreenUi);
-        global.addEventListener('klasskit:themechange', updateThemeUi);
+        global.addEventListener('klasskit:theme-change', updateThemeUi);
         global.addEventListener('beforeunload', () => {
             clearAiTimer();
             stopTurnTimer();

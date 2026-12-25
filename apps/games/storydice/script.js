@@ -170,7 +170,7 @@ const Audio = {
 
 // --- LOGIC ---
 function getDieConfig(index, total) {
-    if (total === 1) return { type: 'random', colorClass: 'text-slate-500', bgClass: 'bg-slate-100', title: 'Random' };
+    if (total === 1) return { type: 'random', colorClass: 'text-ink-muted', bgClass: 'bg-surface-muted', title: 'Random' };
     if (total === 3) {
         if (index === 0) return { type: 'character', colorClass: 'text-pink', bgClass: 'bg-pink/10', title: 'Character' };
         if (index === 1) return { type: 'setting', colorClass: 'text-green', bgClass: 'bg-green/10', title: 'Setting' };
@@ -193,9 +193,9 @@ function getRandomItem(type) {
 function createFaceHTML(item, config, faceName) {
     return `
         <div class="cube__face cube__face--${faceName} ${config.colorClass}">
-            <div class="bg-slate-50 w-full h-full rounded-2xl flex flex-col items-center justify-center border-2 border-slate-100">
+            <div class="bg-surface-muted w-full h-full rounded-2xl flex flex-col items-center justify-center border-2 border-line-muted">
                 <i data-lucide="${item.icon}" class="w-12 h-12 md:w-16 md:h-16 mb-2 stroke-[2.5px]"></i>
-                <span class="text-sm md:text-xl font-heading font-bold uppercase tracking-wide ${showLabels ? '' : 'hidden'} label-text text-dark">${item.label}</span>
+                <span class="text-sm md:text-xl font-heading font-bold uppercase tracking-wide ${showLabels ? '' : 'hidden'} label-text text-ink">${item.label}</span>
             </div>
         </div>
     `;
@@ -230,9 +230,9 @@ function initBoard() {
 function updateLegend() {
     const legend = document.getElementById('legend');
     let html = '';
-    const pill = (color, text) => `<div class="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border-2 border-dark shadow-hard-sm"><div class="w-3 h-3 rounded-full ${color} border border-dark"></div> ${text}</div>`;
+    const pill = (color, text) => `<div class="flex items-center gap-2 bg-card px-3 py-1.5 rounded-xl border-2 border-line shadow-hard-sm"><div class="w-3 h-3 rounded-full ${color} border border-line"></div> ${text}</div>`;
 
-    if(diceCount === 1) html = pill('bg-slate-400', 'Random');
+    if(diceCount === 1) html = pill('bg-surface-muted', 'Random');
     else if (diceCount === 3) { html += pill('bg-pink', 'Character') + pill('bg-green', 'Setting') + pill('bg-blue', 'Object'); } 
     else { html += pill('bg-pink', 'Who') + pill('bg-orange', 'Action') + pill('bg-green', 'Where') + pill('bg-blue', 'What') + pill('bg-pink', 'Who'); }
     legend.innerHTML = html;
@@ -302,14 +302,14 @@ function updateHistoryUI() {
     
     rollHistory.forEach((roll, index) => {
         const rollDiv = document.createElement('div');
-        rollDiv.className = 'bg-white p-4 rounded-2xl border-2 border-dark shadow-hard-sm mb-4 flex flex-wrap gap-4 items-center';
+        rollDiv.className = 'bg-card p-4 rounded-2xl border-2 border-line shadow-hard-sm mb-4 flex flex-wrap gap-4 items-center';
         
-        const badge = `<span class="bg-dark text-white font-bold px-2 py-1 rounded-lg text-xs border border-dark">#${rollHistory.length - index}</span>`;
+        const badge = `<span class="bg-ink text-canvas font-bold px-2 py-1 rounded-lg text-xs border border-line">#${rollHistory.length - index}</span>`;
         
         let itemsHtml = roll.map(item => `
-            <div class="flex items-center gap-2 ${item.color} bg-slate-50 px-3 py-2 rounded-xl border-2 border-slate-200">
+            <div class="flex items-center gap-2 ${item.color} bg-surface-muted px-3 py-2 rounded-xl border-2 border-line-muted">
                 <i data-lucide="${item.icon}" class="w-5 h-5"></i>
-                <span class="font-heading font-bold text-dark uppercase">${item.label}</span>
+                <span class="font-heading font-bold text-ink uppercase">${item.label}</span>
             </div>
         `).join('');
 
@@ -345,11 +345,11 @@ function setDiceCount(n) {
         const btn = document.getElementById(`mode-${num}`);
         if(!btn) return;
         if (num === n) {
-            btn.classList.add('bg-dark', 'text-white', 'active');
-            btn.classList.remove('bg-white', 'text-dark');
+            btn.classList.add('bg-ink', 'text-canvas', 'active');
+            btn.classList.remove('bg-card', 'text-ink');
         } else {
-            btn.classList.remove('bg-dark', 'text-white', 'active');
-            btn.classList.add('bg-white', 'text-dark');
+            btn.classList.remove('bg-ink', 'text-canvas', 'active');
+            btn.classList.add('bg-card', 'text-ink');
         }
     });
     initBoard();
@@ -363,11 +363,11 @@ function toggleLabels() {
     const btn = document.getElementById('btn-labels');
     if(!btn) return;
     if(showLabels) {
-        btn.classList.add('bg-green', 'text-white');
-        btn.classList.remove('bg-white', 'text-dark');
+        btn.classList.add('bg-green', 'text-canvas');
+        btn.classList.remove('bg-card', 'text-ink');
     } else {
-        btn.classList.add('bg-white', 'text-dark');
-        btn.classList.remove('bg-green', 'text-white');
+        btn.classList.add('bg-card', 'text-ink');
+        btn.classList.remove('bg-green', 'text-canvas');
     }
     syncToCloud();
     broadcastStoryDice();
@@ -427,9 +427,9 @@ window.onload = async () => {
                     const container = document.getElementById('dice-container');
                     if (container) {
                         container.innerHTML = d.items.map((item) => `
-                            <div class="w-40 h-40 sm:w-48 sm:h-48 rounded-3xl border-4 border-dark dark:border-slate-500 shadow-hard bg-white dark:bg-slate-800 flex flex-col items-center justify-center gap-3 p-4">
+                            <div class="w-40 h-40 sm:w-48 sm:h-48 rounded-3xl border-4 border-line shadow-hard bg-card flex flex-col items-center justify-center gap-3 p-4">
                                 <i data-lucide="${esc(item.icon)}" class="w-16 h-16 ${esc(item.color || '')}"></i>
-                                <span class="label-text font-heading font-bold text-xl uppercase text-dark dark:text-white ${showLabels ? '' : 'hidden'}">${esc(item.label || '')}</span>
+                                <span class="label-text font-heading font-bold text-xl uppercase text-ink ${showLabels ? '' : 'hidden'}">${esc(item.label || '')}</span>
                             </div>
                         `).join('');
                         lucide.createIcons();
