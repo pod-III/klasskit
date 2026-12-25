@@ -16,7 +16,7 @@ test.describe('Sunny House 3D (3d-preposition-house)', () => {
     await expect(page.locator('#top-bar h1')).toContainText('Sunny House 3D');
     await expect(page.locator('#canvas-wrap canvas')).toBeVisible();
     await expect(page.locator('#minimap-canvas')).toBeVisible();
-    await expect(page.locator('#items-list [data-item-id]')).toHaveCount(16);
+    await expect(page.locator('#items-list [data-item-id]')).toHaveCount(24);
     await expect(page.locator('#sentence-text')).toContainText('Teddy Bear');
 
     // View modes and lighting moods
@@ -62,9 +62,9 @@ test.describe('Sunny House 3D (3d-preposition-house)', () => {
     await page.click('#floor-filters [data-filter="2"]');
     const f2Count = await page.locator('#items-list [data-item-id]').count();
     expect(f2Count).toBeGreaterThan(0);
-    expect(f2Count).toBeLessThan(16);
+    expect(f2Count).toBeLessThan(24);
     await page.click('#floor-filters [data-filter="all"]');
-    await expect(page.locator('#items-list [data-item-id]')).toHaveCount(16);
+    await expect(page.locator('#items-list [data-item-id]')).toHaveCount(24);
 
     // Teleport mode banner toggle
     await page.click('#btn-tp-mode');
