@@ -1,6 +1,6 @@
 /* ==========================================================================
    Info Gap Maker — Printable Worksheet Maker
-   KlassKit Soft Brutalism + Glassmorphism + 10-Theme Semantic Tokens
+   KlassKit Soft Brutalism (Crossword Uniformity Standard) + 10-Theme Tokens
    ========================================================================== */
 
 :root {
@@ -49,14 +49,39 @@
 /* ---------- Console Frame & Sidebar ---------- */
 .game-console {
     background: var(--bg-secondary);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 2px solid var(--border-secondary);
+    border: 3px solid var(--border-primary);
     border-radius: 1.5rem;
     box-shadow: var(--shadow-hard-md);
     display: flex;
     overflow: hidden;
-    transition: box-shadow 0.25s ease, border-color 0.25s ease;
+    transition: background-color 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+/* ---------- Tactile Press Physics (Crossword Standard) ---------- */
+:where(.btn-chunky) {
+    transition: transform 0.14s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.14s ease, filter 0.14s ease;
+    transform: translateY(0);
+    position: relative;
+    border: 2px solid var(--border-primary);
+    box-shadow: var(--shadow-hard-sm);
+}
+
+.btn-chunky {
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.btn-chunky:hover:not(:disabled) {
+    transform: translate(-2px, -2px);
+    box-shadow: var(--shadow-hard-md);
+    filter: brightness(105%);
+}
+
+.btn-chunky:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: none !important;
 }
 
 @media (min-width: 768px) {
@@ -95,25 +120,27 @@
     background: var(--color-blue);
     color: var(--on-blue);
     border-color: var(--border-primary);
-    box-shadow: var(--shadow-sm);
+    box-shadow: 2px 2px 0 var(--shadow-color);
 }
 
 .ws-opt-pill {
-    background: var(--surface-card);
+    background: transparent;
+    border: 2px solid transparent;
     color: var(--text-secondary);
     cursor: pointer;
-    transition: background-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .ws-opt-pill:hover:not(.is-active) {
     color: var(--text-primary);
-    background: var(--bg-tertiary);
+    background: color-mix(in srgb, var(--surface-card) 70%, transparent);
 }
 
 .ws-opt-pill.is-active {
-    background: var(--color-orange);
-    color: var(--on-orange);
-    box-shadow: var(--shadow-sm);
+    background: var(--color-blue);
+    color: var(--on-blue);
+    border-color: var(--border-primary);
+    box-shadow: 2px 2px 0 var(--shadow-color);
 }
 
 /* ---------- Toggle Switch ---------- */
@@ -163,13 +190,88 @@
     transform: translateX(20px);
 }
 
-/* ---------- Quick Dock Compact Options ---------- */
+/* ---------- Quick Dock & Custom Studio Soft Brutalism Controls ---------- */
+.ig-mini-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-muted);
+    margin-bottom: 0.25rem;
+}
+
+.ig-seg-group {
+    display: grid;
+    gap: 0.2rem;
+    padding: 0.2rem;
+    border-radius: 0.75rem;
+    background: var(--bg-tertiary);
+    border: 2px solid var(--border-primary);
+}
+
+.ig-qp-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    padding: 0.45rem 0.4rem;
+    border-radius: 0.75rem;
+    border: 2px solid var(--border-primary);
+    background: var(--surface-card);
+    color: var(--text-primary);
+    font-family: 'Fredoka', sans-serif;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    box-shadow: 2px 2px 0 var(--shadow-color);
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+}
+
+.ig-qp-action-btn:hover {
+    background: var(--bg-tertiary);
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 var(--shadow-color);
+}
+
+.ig-qp-action-btn:active {
+    transform: translate(2px, 2px);
+    box-shadow: none;
+}
+
+.ig-qp-bar-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.22rem 0.45rem;
+    border-radius: 0.5rem;
+    border: 2px solid var(--border-primary);
+    background: var(--surface-card);
+    color: var(--text-primary);
+    font-family: 'Fredoka', sans-serif;
+    font-size: 0.64rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    transition: background-color 0.12s ease, transform 0.12s ease;
+}
+
+.ig-qp-bar-btn:hover {
+    background: var(--bg-tertiary);
+    transform: translateY(-1px);
+}
+
 .ig-qp-opts {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 0.5rem;
-    padding-top: 0.55rem;
-    border-top: 2px dashed var(--border-secondary);
     flex-shrink: 0;
 }
 
@@ -196,9 +298,9 @@
 .ig-qp-seg {
     display: grid;
     gap: 0.2rem;
-    padding: 0.16rem;
-    border-radius: 0.65rem;
-    border: 2px solid var(--border-secondary);
+    padding: 0.2rem;
+    border-radius: 0.75rem;
+    border: 2px solid var(--border-primary);
     background: var(--bg-tertiary);
 }
 
@@ -211,29 +313,35 @@
 }
 
 .ig-qp-seg-btn {
-    padding: 0.28rem 0.35rem;
-    border-radius: 0.45rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    padding: 0.3rem 0.35rem;
+    border-radius: 0.52rem;
     font-family: 'Fredoka', sans-serif;
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.03em;
     color: var(--text-secondary);
     background: transparent;
-    border: 1.5px solid transparent;
+    border: 2px solid transparent;
     cursor: pointer;
-    transition: background-color 0.12s ease, color 0.12s ease;
+    transition: background-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
     white-space: nowrap;
 }
 
 .ig-qp-seg-btn:hover:not(.is-active) {
     color: var(--text-primary);
+    background: color-mix(in srgb, var(--surface-card) 70%, transparent);
 }
 
 .ig-qp-seg-btn.is-active {
     background: var(--color-blue);
     color: var(--on-blue);
     border-color: var(--border-primary);
+    box-shadow: 2px 2px 0 var(--shadow-color);
 }
 
 .ig-qp-density-row {
@@ -241,6 +349,7 @@
     display: flex;
     align-items: center;
     gap: 0.6rem;
+    padding-top: 0.2rem;
 }
 
 /* ---------- Inputs & Chunky Controls ---------- */
@@ -326,10 +435,11 @@
 }
 
 .seg input:checked + span {
-    background: var(--color-orange);
-    color: var(--on-orange);
-    transform: translate(2px, 2px);
-    box-shadow: none;
+    background: var(--color-blue);
+    color: var(--on-blue);
+    border-color: var(--border-primary);
+    box-shadow: 2px 2px 0 var(--shadow-color);
+    transform: translate(-1px, -1px);
 }
 
 .seg input:focus-visible + span {
@@ -439,7 +549,7 @@
     gap: 0.3rem;
     padding: 0.3rem 0.6rem;
     border-radius: 0.65rem;
-    border: 2px solid var(--border-secondary);
+    border: 2px solid var(--border-primary);
     background: var(--surface-card);
     color: var(--text-secondary);
     font-family: 'Fredoka', sans-serif;
@@ -448,12 +558,15 @@
     text-transform: uppercase;
     letter-spacing: 0.03em;
     cursor: pointer;
-    transition: transform 0.1s ease, background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+    box-shadow: 2px 2px 0 transparent;
+    transition: transform 0.1s ease, background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
 }
 
 .brush-btn:hover:not(.is-active):not(:disabled) {
     color: var(--text-primary);
     background: var(--bg-tertiary);
+    transform: translate(-1px, -1px);
+    box-shadow: 2px 2px 0 var(--shadow-color);
 }
 
 .brush-btn:disabled {
@@ -621,10 +734,10 @@ html[data-orient="landscape"] .a4-sheet {
 .a4-sheet.editor-mode {
     width: min(100%, 210mm);
     min-height: 0;
-    border-color: var(--border-primary);
+    border: 3px solid var(--border-primary);
     background: var(--surface-card);
     color: var(--text-primary);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--shadow-hard-md);
     border-radius: 1.25rem;
     padding: 1.25rem 1.5rem;
 }
@@ -813,7 +926,7 @@ html[data-show-numbers="false"] .ws-blank-host .blank::before {
     padding: 0.12rem;
     border-radius: 0.65rem;
     background: var(--bg-tertiary);
-    border: 1.5px solid var(--border-secondary);
+    border: 2px solid var(--border-primary);
 }
 
 .ig-dock-step-btn {
@@ -867,6 +980,7 @@ html[data-show-numbers="false"] .ws-blank-host .blank::before {
     background: var(--color-blue);
     color: var(--on-blue);
     border-color: var(--border-primary);
+    box-shadow: 1px 1px 0 var(--shadow-color);
 }
 
 /* ---------- Responsive Chrome Tweaks ---------- */

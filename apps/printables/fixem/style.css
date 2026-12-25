@@ -11,30 +11,194 @@
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  padding: 0.45rem 0.6rem;
-  border-radius: 0.75rem;
-  border: 2px solid var(--border-muted);
-  background: var(--surface-card);
-  color: var(--text-secondary);
+  padding: 0.42rem 0.65rem;
+  border-radius: 0.55rem;
+  border: 2px solid transparent;
+  background: transparent;
+  color: var(--ink-muted);
   font-family: 'Fredoka', sans-serif;
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   cursor: pointer;
-  transition: transform 0.12s ease, background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.fx-tab:hover {
+.fx-tab:hover:not(.active) {
   color: var(--text-primary);
-  border-color: var(--border-primary);
+  background: color-mix(in srgb, var(--surface-card) 70%, transparent);
 }
 
 .fx-tab.active {
   background: var(--color-blue);
   color: var(--on-blue);
   border-color: var(--border-primary);
+  box-shadow: var(--shadow-hard-sm);
+}
+
+/* --- Quick Dock & Custom Studio Soft Brutalism Controls --- */
+.fx-mini-label {
+  display: block;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  margin-bottom: 0.25rem;
+}
+
+.fx-seg-group {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border-radius: 0.75rem;
+  background: var(--bg-tertiary);
+  border: 2px solid var(--border-primary);
+}
+
+.fx-qp-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0.45rem 0.4rem;
+  border-radius: 0.75rem;
+  border: 2px solid var(--border-primary);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
   box-shadow: 2px 2px 0 var(--shadow-color);
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+}
+
+.fx-qp-action-btn:hover {
+  background: var(--bg-tertiary);
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--shadow-color);
+}
+
+.fx-qp-action-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+.fx-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.34rem 0.4rem;
+  border-radius: 0.55rem;
+  border: 2px solid transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.fx-pill-btn:hover:not(.active):not(.is-active) {
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--surface-card) 70%, transparent);
+}
+
+.fx-pill-btn.active,
+.fx-pill-btn.is-active {
+  background: var(--color-blue);
+  color: var(--on-blue);
+  border-color: var(--border-primary);
+  box-shadow: 2px 2px 0 var(--shadow-color);
+}
+
+.fx-toggle-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.42rem 0.55rem;
+  border-radius: 0.75rem;
+  border: 2px solid var(--border-primary);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  font-size: 0.69rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.fx-toggle-chip:hover {
+  background: var(--bg-primary);
+}
+
+.fx-toggle-chip.is-compact {
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0.4rem 0.35rem;
+  font-size: 0.66rem;
+}
+
+.fx-qp-bar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.22rem 0.45rem;
+  border-radius: 0.5rem;
+  border: 2px solid var(--border-primary);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.64rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: background-color 0.12s ease, transform 0.12s ease;
+}
+
+.fx-qp-bar-btn:hover {
+  background: var(--bg-tertiary);
+  transform: translateY(-1px);
+}
+
+/* --- Compact Saved Library Bar (matches Custom Studio Soft Brutalism) --- */
+#sets-library-slot .kk-sets-bar {
+  background: var(--surface-card);
+  border: 2px solid var(--border-primary);
+  border-radius: 1rem;
+  padding: 0.625rem 0.75rem;
+  box-shadow: var(--shadow-hard-sm);
+}
+
+#sets-library-slot .kk-sets-btn {
+  border: 2px solid var(--border-primary);
+  box-shadow: 0 2px 0 var(--shadow-color);
+  transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+}
+
+#sets-library-slot .kk-sets-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 var(--shadow-color);
+}
+
+/* --- Outer Console Frame (Crossword Soft Brutalism) --- */
+.game-console {
+  background: var(--bg-secondary);
+  border: 3px solid var(--border-primary);
+  border-radius: 1.5rem;
+  box-shadow: var(--shadow-hard-md);
+  display: flex;
+  overflow: hidden;
+  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
 /* --- Desktop Sidebar Slide-Out Offsets --- */
@@ -68,9 +232,7 @@
   gap: 0.25rem;
   padding: 0.25rem;
   border-radius: 1rem;
-  background: rgb(var(--surface-card-rgb) / 0.94);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: var(--surface-card);
   border: 2px solid var(--border-primary);
   box-shadow: 4px 4px 0 var(--shadow-color);
 }
@@ -175,7 +337,7 @@
 .fx-ie-errors-tray {
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 2px dashed var(--border-muted);
+  border-top: 2px dashed var(--border-secondary);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -189,7 +351,7 @@
   padding: 8px 10px;
   border-radius: 12px;
   background: rgb(var(--bg-tertiary-rgb) / 0.65);
-  border: 2px solid var(--border-muted);
+  border: 2px solid var(--border-secondary);
 }
 
 .fx-ie-err-pill {
@@ -212,7 +374,7 @@
   min-width: 120px;
   padding: 5px 9px;
   border-radius: 8px;
-  border: 2px solid var(--border-muted);
+  border: 2px solid var(--border-secondary);
   background: var(--surface-card);
   color: var(--text-primary);
   font-family: 'Nunito', sans-serif;
@@ -233,7 +395,7 @@
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.45rem 0.65rem;
-  border-bottom: 2px solid var(--border-muted);
+  border-bottom: 2px solid var(--border-secondary);
   background: var(--surface-card);
 }
 
@@ -255,7 +417,7 @@
 .fx-orient-pill {
   padding: 0.32rem 0.65rem;
   border-radius: 0.65rem;
-  border: 2px solid var(--border-muted);
+  border: 2px solid var(--border-secondary);
   background: var(--surface-card);
   color: var(--text-secondary);
   font-family: 'Fredoka', sans-serif;

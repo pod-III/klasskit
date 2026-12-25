@@ -18,30 +18,26 @@
             outline-offset: 2px;
         }
 
-        /* --- NEO-BRUTALISM & GLASSMORPHISM COMPONENTS --- */
+        /* --- SOFT BRUTALISM COMPONENTS --- */
         .glass-panel {
             background: var(--bg-secondary);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
         }
 
         .game-console {
             background: var(--bg-secondary);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 2px solid var(--border-secondary);
+            border: 3px solid var(--border-primary);
             border-radius: 1.5rem;
             box-shadow: var(--shadow-hard-md);
             display: flex;
             overflow: hidden;
-            transition: all 0.3s ease;
+            transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
         }
 
         :where(.btn-chunky) {
-            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transition: transform 0.14s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.14s ease, filter 0.14s ease;
             transform: translateY(0);
             position: relative;
-            border: 1px solid var(--border-secondary);
+            border: 2px solid var(--border-primary);
             box-shadow: var(--shadow-hard-sm);
         }
 
@@ -60,7 +56,7 @@
 
         .btn-chunky:active:not(:disabled) {
             transform: translate(2px, 2px);
-            box-shadow: var(--shadow-hard-sm) !important;
+            box-shadow: none !important;
         }
 
         /* --- CROSSWORD GRID STYLES --- */
@@ -85,11 +81,11 @@
         /* Filled Cell (Active Letter) */
         .cw-cell.filled {
             background: var(--bg-secondary);
-            border: 1px solid var(--border-secondary);
+            border: 2px solid var(--border-primary);
             border-radius: 8px;
             /* Slightly rounded */
             cursor: pointer;
-            box-shadow: 4px 4px 0px var(--shadow-color);
+            box-shadow: 3px 3px 0px var(--shadow-color);
             touch-action: manipulation;
             /* Improves touch responsiveness */
         }
@@ -99,17 +95,17 @@
         }
 
         .cw-cell.filled:hover {
-            transform: translateY(-2px);
+            transform: translate(-1px, -2px);
             box-shadow: var(--shadow-hard-md);
         }
 
         /* Focused Cell */
         .cw-cell.cell-focused {
             background: var(--accent-blue) !important;
-            border-color: var(--accent-blue) !important;
-            transform: scale(1.15) !important;
+            border-color: var(--border-primary) !important;
+            transform: scale(1.12) !important;
             z-index: 10;
-            box-shadow: var(--shadow-lg);
+            box-shadow: var(--shadow-hard-md);
         }
 
         .cw-cell.cell-focused input {
@@ -117,20 +113,21 @@
         }
 
         .cw-cell.cell-focused .cw-number {
-            color: color-mix(in srgb, var(--on-blue) 70%, transparent);
+            color: color-mix(in srgb, var(--on-blue) 75%, transparent);
         }
 
         /* Highlighted Word (Related to focus) */
         .cw-cell.word-highlight:not(.cell-focused) {
-            background: color-mix(in srgb, var(--accent-blue) 18%, transparent) !important;
-            transform: scale(1.04);
+            background: color-mix(in srgb, var(--accent-blue) 18%, var(--bg-secondary)) !important;
+            border-color: color-mix(in srgb, var(--accent-blue) 60%, var(--border-primary));
+            transform: scale(1.03);
             z-index: 5;
         }
 
         /* Locked/Correct Cell */
         .cw-cell.locked {
             background: var(--accent-green) !important;
-            border-color: var(--accent-green) !important;
+            border-color: var(--border-primary) !important;
             transform: scale(1) !important;
             box-shadow: var(--shadow-hard-sm) !important;
         }
@@ -144,6 +141,11 @@
         .cw-cell.error {
             animation: shake 0.4s;
             background: var(--accent-pink) !important;
+            border-color: var(--border-primary) !important;
+        }
+
+        .cw-cell.error input {
+            color: var(--on-pink);
         }
 
         /* Inputs */
@@ -1578,56 +1580,125 @@
             }
 /* ===== end KK-SHEET-SCREEN-GEN ===== */
 
+.cw-mini-label {
+    display: block;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-muted);
+    margin-bottom: 0.25rem;
+}
+
+.cw-seg-group {
+    gap: 0.2rem;
+    padding: 0.2rem;
+    border-radius: 0.75rem;
+    background: var(--bg-tertiary);
+    border: 2px solid var(--border-ink);
+}
+
+.cw-qp-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    padding: 0.45rem 0.4rem;
+    border-radius: 0.75rem;
+    border: 2px solid var(--border-ink);
+    background: var(--bg-surface);
+    color: var(--ink-primary);
+    font-family: 'Fredoka', sans-serif;
+    font-size: 0.68rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 2px 2px 0 var(--shadow-color);
+    transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+}
+.cw-qp-action-btn:hover {
+    background: var(--bg-tertiary);
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 var(--shadow-color);
+}
+.cw-qp-action-btn:active {
+    transform: translate(2px, 2px);
+    box-shadow: none;
+}
+
+.cw-toggle-chip {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: 0.75rem;
+    border: 2px solid var(--border-ink);
+    background: var(--bg-tertiary);
+    color: var(--ink-primary);
+    font-size: 0.7rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+.cw-toggle-chip:hover {
+    background: var(--bg-primary);
+}
+
 .cw-tab {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.4rem;
-    padding: 0.45rem 0.75rem;
-    border-radius: 0.75rem;
-    border: 2px solid var(--border-secondary);
-    background: color-mix(in srgb, var(--bg-surface) 75%, transparent);
+    padding: 0.42rem 0.65rem;
+    border-radius: 0.55rem;
+    border: 2px solid transparent;
+    background: transparent;
     color: var(--ink-muted);
     font-family: 'Fredoka', sans-serif;
     font-weight: 700;
     font-size: 0.72rem;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.04em;
     cursor: pointer;
     transition: all 0.15s ease;
+}
+.cw-tab:hover:not(.active) {
+    color: var(--ink-primary);
+    background: color-mix(in srgb, var(--bg-surface) 70%, transparent);
 }
 .cw-tab.active {
     background: var(--color-blue);
     color: var(--on-blue);
     border-color: var(--border-ink);
-    box-shadow: 2px 2px 0 color-mix(in srgb, var(--ink-primary) 18%, transparent);
+    box-shadow: 2px 2px 0 var(--shadow-color);
 }
 
 .cw-pill-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.35rem;
-    padding: 0.4rem 0.6rem;
-    border-radius: 0.7rem;
-    border: 2px solid var(--border-secondary);
-    background: color-mix(in srgb, var(--bg-surface) 75%, transparent);
+    gap: 0.25rem;
+    padding: 0.34rem 0.4rem;
+    border-radius: 0.55rem;
+    border: 2px solid transparent;
+    background: transparent;
     color: var(--ink-muted);
     font-family: 'Fredoka', sans-serif;
     font-weight: 700;
-    font-size: 0.72rem;
+    font-size: 0.69rem;
     cursor: pointer;
     transition: all 0.15s ease;
+    line-height: 1.1;
 }
 .cw-pill-btn:hover:not(.active) {
-    border-color: var(--border-ink);
     color: var(--ink-primary);
+    background: color-mix(in srgb, var(--bg-surface) 70%, transparent);
 }
 .cw-pill-btn.active {
     background: var(--color-blue);
     color: var(--on-blue);
     border-color: var(--border-ink);
-    box-shadow: 2px 2px 0 color-mix(in srgb, var(--ink-primary) 18%, transparent);
+    box-shadow: 2px 2px 0 var(--shadow-color);
 }
 
 /* Landscape @media print overrides */

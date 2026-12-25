@@ -66,10 +66,10 @@ test.describe('Fix-Em Worksheet (fixem printable)', () => {
     await expect(page.locator('#print-passages .fx-print-passage')).toHaveCount(1);
 
     // Save set in KlassKitSets
-    await page.locator('[data-kk-inline-action="save"]').click();
+    await page.locator('#sets-library-slot [data-kk-bar="save"], #sets-library-slot [data-kk-inline-action="save"]').first().click();
     await page.fill('#fix-em-save-modal [data-role="name-input"]', 'Shared Fix-Em Unit');
     await page.click('#fix-em-save-modal [data-role="save-confirm"]');
-    await expect(page.locator('[data-kk-inline-set-id]')).toContainText('Shared Fix-Em Unit');
+    await expect(page.locator('#sets-library-slot [data-kk-bar="rename"], [data-kk-inline-set-id]').first()).toContainText('Shared Fix-Em Unit');
 
     // Navigate to Fix-Em Game and verify the exact same saved set is active!
     await page.goto('/apps/games/fixem/index.html', { waitUntil: 'domcontentloaded' });

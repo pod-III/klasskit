@@ -68,31 +68,27 @@
             body { padding-bottom: 0 !important; }
         }
 
-        /* --- GLASSMORPHIC SOFT-BRUTALISM COMPONENTS --- */
+        /* --- SOFT BRUTALISM COMPONENTS --- */
         .glass-panel {
             background: var(--bg-secondary);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
         }
 
         .game-console {
             background: var(--bg-secondary);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 2px solid var(--border-secondary);
+            border: 3px solid var(--border-primary);
             border-radius: 1.5rem;
-            box-shadow: 6px 6px 0px var(--shadow-color);
+            box-shadow: var(--shadow-hard-md);
             display: flex;
             overflow: hidden;
-            transition: all 0.3s ease;
+            transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
         }
 
         :where(.btn-chunky) {
-            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transition: transform 0.14s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.14s ease, filter 0.14s ease;
             transform: translateY(0);
             position: relative;
-            border: 1px solid var(--border-secondary);
-            box-shadow: 4px 4px 0 var(--shadow-color);
+            border: 2px solid var(--border-primary);
+            box-shadow: var(--shadow-hard-sm);
         }
 
         .btn-chunky {
@@ -104,18 +100,18 @@
 
         :where(.dark .btn-chunky) {
             border-color: var(--border-primary);
-            box-shadow: 4px 4px 0 var(--shadow-color);
+            box-shadow: var(--shadow-hard-sm);
         }
 
         .btn-chunky:hover:not(:disabled) {
             transform: translate(-2px, -2px);
-            box-shadow: 6px 6px 0 var(--shadow-color);
+            box-shadow: var(--shadow-hard-md);
             filter: brightness(105%);
         }
 
         .btn-chunky:active:not(:disabled) {
             transform: translate(2px, 2px);
-            box-shadow: 2px 2px 0 var(--shadow-color) !important;
+            box-shadow: none !important;
         }
 
         .btn-chunky:disabled {
@@ -141,10 +137,10 @@
             user-select: none;
             color: var(--text-secondary);
             background: var(--bg-secondary);
-            border: 1px solid var(--border-secondary);
+            border: 2px solid var(--border-primary);
             border-radius: 0.75rem;
             box-shadow: 2px 2px 0 var(--shadow-color);
-            transition: all 0.15s ease;
+            transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease, color 0.12s ease;
         }
 
         .dark .seg span {
@@ -152,16 +148,17 @@
         }
 
         .seg:hover input:not(:checked) + span {
-            transform: translateY(-1px);
+            transform: translate(-1px, -1px);
+            box-shadow: 3px 3px 0 var(--shadow-color);
             color: var(--ink);
         }
 
         .seg input:checked + span {
             background: var(--color-blue);
             color: var(--on-blue);
-            border-color: var(--color-blue);
-            box-shadow: 1px 1px 0 var(--shadow-color);
-            transform: translateY(1px);
+            border-color: var(--border-primary);
+            box-shadow: 2px 2px 0 var(--shadow-color);
+            transform: translateY(0);
         }
 
         .seg input:focus-visible + span {
@@ -197,7 +194,7 @@
         .key-chip.solved-code {
             background: var(--color-green) !important;
             color: var(--on-green) !important;
-            border-color: var(--color-green) !important;
+            border-color: var(--border-primary) !important;
         }
         .key-chip.hint-code {
             background: rgb(var(--color-blue-rgb) / 0.14) !important;
@@ -218,23 +215,101 @@
             background-size: 10px 10px;
         }
 
+        .cg-mini-label {
+            display: block;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--ink-muted);
+            margin-bottom: 0.25rem;
+        }
+
+        .cg-seg-group {
+            gap: 0.2rem;
+            padding: 0.2rem;
+            border-radius: 0.75rem;
+            background: var(--bg-tertiary);
+            border: 2px solid var(--border-primary);
+        }
+
+        .cg-qp-action-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.3rem;
+            padding: 0.45rem 0.4rem;
+            border-radius: 0.75rem;
+            border: 2px solid var(--border-primary);
+            background: var(--bg-surface);
+            color: var(--ink-primary);
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.68rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 2px 2px 0 var(--shadow-color);
+            transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+        }
+        .cg-qp-action-btn:hover {
+            background: var(--bg-tertiary);
+            transform: translate(-1px, -1px);
+            box-shadow: 3px 3px 0 var(--shadow-color);
+        }
+        .cg-qp-action-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: none;
+        }
+
+        .cg-pill-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.25rem;
+            padding: 0.34rem 0.35rem;
+            border-radius: 0.55rem;
+            border: 2px solid transparent;
+            background: transparent;
+            color: var(--text-secondary);
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            font-size: 0.68rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            line-height: 1.1;
+        }
+        .cg-pill-btn:hover:not(.active) {
+            color: var(--ink-primary);
+            background: color-mix(in srgb, var(--bg-surface) 70%, transparent);
+        }
+        .cg-pill-btn.active {
+            background: var(--color-blue);
+            color: var(--on-blue);
+            border-color: var(--border-primary);
+            box-shadow: 2px 2px 0 var(--shadow-color);
+        }
+
         .cg-tab {
             display: inline-flex;
             align-items: center;
             justify-content: center;
             gap: 0.4rem;
-            padding: 0.45rem 0.75rem;
-            border-radius: 0.75rem;
-            border: 2px solid var(--border-secondary);
-            background: var(--bg-secondary);
+            padding: 0.42rem 0.65rem;
+            border-radius: 0.55rem;
+            border: 2px solid transparent;
+            background: transparent;
             color: var(--text-secondary);
             font-family: 'Fredoka', sans-serif;
             font-weight: 700;
             font-size: 0.72rem;
             text-transform: uppercase;
-            letter-spacing: 0.05em;
+            letter-spacing: 0.04em;
             cursor: pointer;
             transition: all 0.15s ease;
+        }
+        .cg-tab:hover:not(.active) {
+            color: var(--ink-primary);
+            background: color-mix(in srgb, var(--bg-surface) 70%, transparent);
         }
         .cg-tab.active {
             background: var(--color-blue);
@@ -587,64 +662,120 @@
             <div class="kk-qp-wrap">
                 <div class="kk-qp-head">
                     <div class="kk-qp-head-row">
-                        <h2 class="kk-qp-title">Cryptogram</h2>
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-8 h-8 rounded-xl bg-orange text-on-orange border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0">
+                                <i data-lucide="key-round" class="w-4 h-4"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <h2 class="kk-qp-title leading-none">Cryptogram</h2>
+                                <span class="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-ink text-card text-[9px] font-heading font-bold uppercase tracking-widest">Quick Setup</span>
+                            </div>
+                        </div>
                         <button type="button" id="ws-quick-collapse-btn" class="kk-qp-collapse-btn" title="Hide Quick Dock">
                             <i data-lucide="panel-left-close" class="w-4 h-4"></i>
                         </button>
                     </div>
-                    <p class="kk-qp-hint">Paste sentences or words to encode, then build!</p>
                 </div>
+
+                <!-- Action Strip -->
+                <div class="grid grid-cols-3 gap-1.5 shrink-0">
+                    <button type="button" id="ws-quick-new-btn" class="cg-qp-action-btn" title="Start a new blank set">
+                        <i data-lucide="file-plus-2" class="w-3.5 h-3.5 text-green-ink"></i><span>New Set</span>
+                    </button>
+                    <button type="button" id="ws-quick-example-btn" class="cg-qp-action-btn" title="Load an example set">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-ink"></i><span>Example</span>
+                    </button>
+                    <button type="button" id="ws-quick-library-btn" class="cg-qp-action-btn" title="Open Saved Sets Library">
+                        <i data-lucide="folder-heart" class="w-3.5 h-3.5 text-blue-ink"></i><span>Library</span>
+                    </button>
+                </div>
+
                 <div class="kk-qp-card">
                     <div class="kk-qp-bar">
-                        <div class="kk-qp-actions">
-                            <button type="button" id="ws-quick-new-btn" class="kk-qp-action-btn" title="Start a new blank set">
-                                <i data-lucide="plus" class="w-3.5 h-3.5 text-green-ink"></i><span>New Set</span>
-                            </button>
-                            <button type="button" id="ws-quick-library-btn" class="kk-qp-action-btn" title="Open Saved Sets Library">
-                                <i data-lucide="folder-open" class="w-3.5 h-3.5 text-blue-ink"></i><span>Sets Library</span>
-                            </button>
-                            <button type="button" id="ws-quick-example-btn" class="kk-qp-action-btn" title="Load an example set">
-                                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-ink"></i><span>Example</span>
-                            </button>
+                        <div class="cg-seg-group grid grid-cols-2 flex-1" role="group" aria-label="Quick puzzle mode">
+                            <button type="button" data-cg-qmode="words" class="cg-pill-btn active">Words</button>
+                            <button type="button" data-cg-qmode="message" class="cg-pill-btn">Message</button>
                         </div>
+                        <span id="ws-quick-count" class="kk-qp-count shrink-0">0 items</span>
                     </div>
                     <div id="ws-quick-body">
-                        <div class="kk-qp-field">
-                            <span class="kk-qp-label">Page Orientation</span>
-                            <div class="grid grid-cols-2 gap-1.5 mt-1.5" role="group" aria-label="Quick page orientation">
-                                <button type="button" data-quick-orient="portrait" aria-pressed="true"
-                                    class="kk-qp-action-btn justify-center py-1.5 bg-blue text-on-blue border-blue">
-                                    <i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i><span>Portrait</span>
+                        <label for="ws-quick-input" class="sr-only">Sentences or Words</label>
+                        <textarea id="ws-quick-input" spellcheck="false" rows="6" class="kk-qp-input custom-scrollbar mt-1.5" placeholder="PRACTICE MAKES PROGRESS&#10;ENGLISH IS FUN TO LEARN"></textarea>
+                    </div>
+                </div>
+
+                <!-- Quick Cipher & Sheet Controls -->
+                <div class="bg-card border-2 border-line rounded-2xl p-3 space-y-2.5 shadow-hard-sm shrink-0">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <span class="cg-mini-label">Page</span>
+                            <div class="cg-seg-group grid grid-cols-2" role="group" aria-label="Quick page orientation">
+                                <button type="button" data-quick-orient="portrait" aria-pressed="true" class="cg-pill-btn active">
+                                    <i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i><span>Port</span>
                                 </button>
-                                <button type="button" data-quick-orient="landscape" aria-pressed="false"
-                                    class="kk-qp-action-btn justify-center py-1.5">
-                                    <i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i><span>Landscape</span>
+                                <button type="button" data-quick-orient="landscape" aria-pressed="false" class="cg-pill-btn">
+                                    <i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i><span>Land</span>
                                 </button>
                             </div>
                         </div>
-                        <div class="kk-qp-field kk-qp-field-grow">
-                            <label for="ws-quick-input" class="kk-qp-label">Sentences / Words <span id="ws-quick-count" class="kk-qp-count">0 items</span></label>
-                            <textarea id="ws-quick-input" spellcheck="false" rows="7" class="kk-qp-input custom-scrollbar mt-1.5" placeholder="PRACTICE MAKES PROGRESS&#10;ENGLISH IS FUN TO LEARN"></textarea>
+                        <div>
+                            <span class="cg-mini-label">Box Size</span>
+                            <div class="cg-seg-group grid grid-cols-3" role="group" aria-label="Quick box size">
+                                <button type="button" data-cg-qsize="85" class="cg-pill-btn">S</button>
+                                <button type="button" data-cg-qsize="100" class="cg-pill-btn active">M</button>
+                                <button type="button" data-cg-qsize="120" class="cg-pill-btn">L</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <span class="cg-mini-label">Cipher Key</span>
+                            <div class="cg-seg-group grid grid-cols-3" role="group" aria-label="Quick key visibility">
+                                <button type="button" data-cg-qkey="full" class="cg-pill-btn active">Full</button>
+                                <button type="button" data-cg-qkey="partial" class="cg-pill-btn">Hide</button>
+                                <button type="button" data-cg-qkey="none" class="cg-pill-btn">None</button>
+                            </div>
+                        </div>
+                        <div>
+                            <span class="cg-mini-label">Hints</span>
+                            <div class="cg-seg-group grid grid-cols-4" role="group" aria-label="Quick hint count">
+                                <button type="button" data-cg-qhint="0" class="cg-pill-btn">0</button>
+                                <button type="button" data-cg-qhint="2" class="cg-pill-btn active">2</button>
+                                <button type="button" data-cg-qhint="4" class="cg-pill-btn">4</button>
+                                <button type="button" data-cg-qhint="6" class="cg-pill-btn">6</button>
+                            </div>
                         </div>
                     </div>
                 </div>
-                <button type="button" id="ws-quick-build-btn" class="btn-chunky kk-qp-cta" title="Build (Ctrl+Enter)">
-                    <i data-lucide="sparkles" class="w-5 h-5"></i> <span>Build Puzzle</span>
-                </button>
+
+                <div class="grid grid-cols-[1fr_auto] gap-2 shrink-0">
+                    <button type="button" id="ws-quick-build-btn" class="btn-chunky kk-qp-cta" title="Build (Ctrl+Enter)">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i> <span>Build Puzzle</span>
+                    </button>
+                    <button type="button" onclick="document.getElementById('print-btn')?.click()" class="btn-chunky bg-card text-ink px-3 py-2.5 rounded-xl text-xs flex items-center justify-center" title="Print worksheet">
+                        <i data-lucide="printer" class="w-4 h-4 text-blue-ink"></i>
+                    </button>
+                </div>
             </div>
         </aside>
 
         <!-- SIDEBAR: SETUP (Left) -->
         <aside id="sidebar"
-            class="w-full md:w-[380px] lg:w-[400px] glass-panel border-b-[1px] md:border-b-0 md:border-r-[1px] border-line flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[50%] md:h-full relative shrink-0">
+            class="w-full md:w-[380px] lg:w-[400px] bg-card border-b-3 md:border-b-0 md:border-r-3 border-line flex flex-col z-50 transition-all duration-300 h-[50%] md:h-full relative shrink-0">
 
             <!-- Header -->
-            <div class="p-4 border-b-[1px] border-line bg-surface-muted flex justify-between items-center transition-colors">
-                <div>
-                    <h1 class="text-2xl font-heading text-ink tracking-wide leading-none transition-colors">
-                        Cryptogram
-                    </h1>
-                    <p class="text-[10px] text-ink-muted font-bold uppercase tracking-widest mt-1">KlassKit · Number Decoder</p>
+            <div class="px-4 py-3 border-b-2 border-line bg-surface-muted flex justify-between items-center transition-colors shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-9 h-9 rounded-xl bg-orange text-on-orange border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0">
+                        <i data-lucide="key-round" class="w-5 h-5"></i>
+                    </span>
+                    <div>
+                        <h1 class="text-xl font-heading text-ink tracking-wide leading-none transition-colors">
+                            Cryptogram
+                        </h1>
+                        <p class="text-[10px] text-ink-muted font-extrabold uppercase tracking-widest mt-0.5">Custom Studio</p>
+                    </div>
                 </div>
                 <button id="mobile-close-panel" type="button" onclick="toggleControlPanel(true)" aria-label="Hide setup panel"
                     class="md:hidden p-2 bg-pink/20 text-pink-ink border-2 border-line rounded-lg shadow-hard-sm active:translate-y-1 active:shadow-none transition-all">
@@ -662,35 +793,42 @@
                     </button>
                     <button id="generate-btn" type="button"
                         class="btn-chunky bg-green text-on-green py-2 rounded-xl text-xs font-black tracking-wide flex items-center justify-center gap-1.5 hover:brightness-105">
-                        <i data-lucide="key-round" class="w-4 h-4"></i> BUILD CRYPTOGRAM
+                        <i data-lucide="key-round" class="w-4 h-4"></i> BUILD
                     </button>
                 </div>
             </div>
 
             <!-- 2-Tab Studio Switcher -->
-            <div class="px-4 pb-2 border-b-[1px] border-line-muted grid grid-cols-2 gap-1.5 shrink-0" role="tablist" aria-label="Cryptogram Studio Sections">
-                <button type="button" data-cg-tab="content" role="tab" aria-selected="true" class="cg-tab active">
-                    <i data-lucide="list-ordered" class="w-3.5 h-3.5"></i>
-                    <span>Words &amp; Ideas</span>
-                </button>
-                <button type="button" data-cg-tab="options" role="tab" aria-selected="false" class="cg-tab">
-                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
-                    <span>Cipher &amp; Sheet</span>
-                </button>
+            <div class="px-4 pb-3 border-b-2 border-line shrink-0">
+                <div class="cg-seg-group grid grid-cols-2" role="tablist" aria-label="Cryptogram Studio Sections">
+                    <button type="button" data-cg-tab="content" role="tab" aria-selected="true" class="cg-tab active">
+                        <i data-lucide="list-ordered" class="w-3.5 h-3.5"></i>
+                        <span>Words &amp; Ideas</span>
+                    </button>
+                    <button type="button" data-cg-tab="options" role="tab" aria-selected="false" class="cg-tab">
+                        <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                        <span>Cipher &amp; Sheet</span>
+                    </button>
+                </div>
             </div>
 
             <!-- Scrollable Content -->
-            <div class="flex-1 p-4 overflow-y-auto custom-scrollbar space-y-4 bg-transparent">
+            <div class="flex-1 p-4 overflow-y-auto custom-scrollbar space-y-3.5 bg-transparent">
 
                 <!-- TAB 1: CONTENT & PRESETS -->
-                <section id="cg-panel-content" class="space-y-4">
-                    <!-- Puzzle Mode -->
-                    <div class="space-y-2">
-                        <div class="flex justify-between items-center">
-                            <label class="text-xs font-bold text-ink-muted uppercase tracking-widest">Puzzle Mode</label>
-                            <span id="mode-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-blue/15 text-blue-ink">8 Words</span>
+                <section id="cg-panel-content" class="space-y-3.5">
+                    <!-- Puzzle Mode Card -->
+                    <div class="bg-card border-2 border-line rounded-2xl overflow-hidden shadow-hard-sm">
+                        <div class="px-3 py-2 bg-surface-muted border-b-2 border-line flex items-center justify-between">
+                            <span class="text-[11px] font-heading font-bold text-ink uppercase tracking-wider flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-lg bg-blue text-on-blue border-2 border-line flex items-center justify-center shrink-0">
+                                    <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+                                </span>
+                                <span>Puzzle Mode</span>
+                            </span>
+                            <span id="mode-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-blue/15 text-blue-ink border border-blue/30">8 Words</span>
                         </div>
-                        <div class="grid grid-cols-2 gap-1.5">
+                        <div class="p-3 grid grid-cols-2 gap-1.5">
                             <label class="seg" title="One numbered word or short phrase per row (with optional picture clues)">
                                 <input type="radio" name="puzzle-mode" value="words" checked>
                                 <span><i data-lucide="list-ordered" class="w-3.5 h-3.5"></i> Word List</span>
@@ -702,29 +840,32 @@
                         </div>
                     </div>
 
-                    <!-- Words / Secret Message Input -->
-                    <div class="space-y-2 pt-3 border-t-2 border-dashed border-line-muted flex flex-col">
-                        <div class="flex flex-wrap items-center justify-between gap-1.5">
-                            <label for="content-input" class="text-xs font-bold text-ink-muted uppercase tracking-widest">Content</label>
-                            <div class="flex items-center gap-1.5 shrink-0">
-                                <button type="button" id="tidy-btn" title="Normalize whitespace and uppercase lines"
-                                    class="text-[10px] bg-card hover:bg-surface-muted text-ink-muted hover:text-ink px-2 py-0.5 rounded border border-line-muted font-bold transition-colors flex items-center gap-1">
-                                    <i data-lucide="sparkles" class="w-3 h-3"></i> Tidy
-                                </button>
-                                <button type="button" id="clear-words-btn"
-                                    class="text-[10px] bg-card hover:bg-pink/10 text-pink-ink px-2 py-0.5 rounded border border-line-muted font-bold transition-colors">
-                                    Clear
-                                </button>
-                                <button type="button" id="bulk-import-btn"
-                                    class="btn-chunky bg-orange text-on-orange px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1"
-                                    title="Copy AI template or paste words or secret messages">
-                                    <i data-lucide="file-up" class="w-3.5 h-3.5"></i> PASTE LIST
-                                </button>
+                    <!-- Content Card -->
+                    <div class="bg-card border-2 border-line rounded-2xl overflow-hidden shadow-hard-sm">
+                        <div class="px-3 py-2 bg-surface-muted border-b-2 border-line space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <label for="content-input" class="text-[11px] font-heading font-bold text-ink uppercase tracking-wider">Content</label>
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" id="tidy-btn" title="Normalize whitespace and uppercase lines"
+                                        class="text-[10px] bg-card hover:bg-surface-muted text-ink px-2 py-1 rounded-lg border-2 border-line font-heading font-bold transition-colors flex items-center gap-1">
+                                        <i data-lucide="sparkles" class="w-3 h-3 text-orange-ink"></i> Tidy
+                                    </button>
+                                    <button type="button" id="clear-words-btn"
+                                        class="text-[10px] bg-card hover:bg-pink/10 text-pink-ink px-2 py-1 rounded-lg border-2 border-line font-heading font-bold transition-colors">
+                                        Clear
+                                    </button>
+                                    <button type="button" id="bulk-import-btn"
+                                        class="btn-chunky bg-orange text-on-orange px-2.5 py-1 rounded-lg text-[10px] flex items-center gap-1"
+                                        title="Copy AI template or paste words or secret messages">
+                                        <i data-lucide="file-up" class="w-3.5 h-3.5"></i> PASTE LIST
+                                    </button>
+                                </div>
                             </div>
                         </div>
-                        <textarea id="content-input" spellcheck="false"
-                            class="w-full h-36 p-3 bg-card text-ink font-mono text-xs border-[1px] border-line-muted rounded-xl focus:border-blue focus:ring-1 focus:ring-blue outline-none resize-none shadow-inner transition-colors"
-                            placeholder="APPLE, BANANA, CHERRY, MANGO, ORANGE, GRAPES">APPLE
+                        <div class="p-2.5">
+                            <textarea id="content-input" spellcheck="false"
+                                class="w-full h-36 p-3 bg-canvas text-ink font-mono text-xs border-2 border-line-muted rounded-xl focus:border-blue outline-none resize-none transition-colors"
+                                placeholder="APPLE, BANANA, CHERRY, MANGO, ORANGE, GRAPES">APPLE
 BANANA
 CHERRY
 DRAGONFRUIT
@@ -732,46 +873,54 @@ MANGO
 ORANGE
 GRAPES
 WATERMELON</textarea>
+                        </div>
+                    </div>
 
-                        <!-- Optional Picture Clues Panel (Word List mode, KlassKitMediaInput) -->
-                        <div id="cg-images-wrap" class="border border-line-muted rounded-xl bg-surface-muted overflow-hidden">
-                            <button type="button" id="toggle-cg-images-btn"
-                                class="w-full px-3 py-2 flex items-center justify-between text-xs font-bold text-ink-muted hover:text-ink hover:bg-card transition-colors">
-                                <span class="flex items-center gap-1.5">
-                                    <i data-lucide="image" class="w-3.5 h-3.5 text-blue"></i>
-                                    <span>Picture Clues</span>
-                                    <span id="cg-images-count" class="px-1.5 py-0.5 rounded-full bg-blue/15 text-blue-ink text-[10px] font-extrabold">0</span>
+                    <!-- Optional Picture Clues Panel -->
+                    <div id="cg-images-wrap" class="border-2 border-line rounded-2xl bg-card overflow-hidden shadow-hard-sm">
+                        <button type="button" id="toggle-cg-images-btn"
+                            class="w-full px-3 py-2.5 bg-surface-muted flex items-center justify-between text-xs font-heading font-bold text-ink hover:brightness-95 transition-all">
+                            <span class="flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-lg bg-blue/15 text-blue-ink border border-blue/30 flex items-center justify-center">
+                                    <i data-lucide="image" class="w-3.5 h-3.5"></i>
                                 </span>
-                                <i data-lucide="chevron-down" id="cg-images-chevron" class="w-3.5 h-3.5 transition-transform"></i>
-                            </button>
-                            <div id="cg-images-panel" class="hidden border-t border-line-muted p-2 space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar">
-                                <div id="cg-images-list" class="space-y-1.5"></div>
-                            </div>
+                                <span>Picture Clues</span>
+                                <span id="cg-images-count" class="px-1.5 py-0.5 rounded-full bg-blue/15 text-blue-ink text-[10px] font-extrabold">0</span>
+                            </span>
+                            <i data-lucide="chevron-down" id="cg-images-chevron" class="w-4 h-4 text-ink-muted transition-transform"></i>
+                        </button>
+                        <div id="cg-images-panel" class="hidden border-t-2 border-line p-2.5 space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar">
+                            <div id="cg-images-list" class="space-y-1.5"></div>
                         </div>
                     </div>
 
                     <!-- Inline message -->
                     <p id="status" role="status" aria-live="polite"
-                        class="hidden px-3 py-2 rounded-xl text-xs font-bold bg-pink/15 text-pink-ink border border-pink/40"></p>
+                        class="hidden px-3 py-2 rounded-xl text-xs font-bold bg-pink/15 text-pink-ink border-2 border-pink/40"></p>
 
-                    <!-- Starter Ideas (Quick + CEFR) -->
-                    <details class="pt-3 border-t-2 border-dashed border-line-muted" open>
-                        <summary class="cursor-pointer list-none flex items-center justify-between text-xs font-bold text-ink-muted uppercase tracking-widest select-none">
-                            <span>Starter Ideas</span>
-                            <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                    <!-- Starter Ideas Card -->
+                    <details class="border-2 border-line rounded-2xl bg-card overflow-hidden shadow-hard-sm" open>
+                        <summary class="cursor-pointer list-none px-3 py-2.5 bg-surface-muted flex items-center justify-between text-xs font-heading font-bold text-ink uppercase tracking-wider select-none">
+                            <span class="flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-lg bg-orange/20 text-orange-ink border border-orange/30 flex items-center justify-center">
+                                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                </span>
+                                <span>Starter Ideas</span>
+                            </span>
+                            <i data-lucide="chevron-down" class="w-4 h-4 text-ink-muted"></i>
                         </summary>
-                        <div class="mt-2.5 space-y-2.5">
+                        <div class="p-3 border-t-2 border-line space-y-2.5">
                             <div class="flex gap-1.5 flex-wrap">
                                 <button type="button" data-preset="fruits"
-                                    class="preset-btn px-2.5 py-1 bg-card border border-line-muted rounded-full text-[11px] font-bold text-ink shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Fruits (Words)</button>
+                                    class="preset-btn px-2.5 py-1 bg-canvas border-2 border-line rounded-full text-[11px] font-heading font-bold text-ink shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[1px] active:shadow-none transition-all">Fruits</button>
                                 <button type="button" data-preset="animals"
-                                    class="preset-btn px-2.5 py-1 bg-card border border-line-muted rounded-full text-[11px] font-bold text-ink shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Animals (Words)</button>
+                                    class="preset-btn px-2.5 py-1 bg-canvas border-2 border-line rounded-full text-[11px] font-heading font-bold text-ink shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[1px] active:shadow-none transition-all">Animals</button>
                                 <button type="button" data-preset="riddle"
-                                    class="preset-btn px-2.5 py-1 bg-card border border-line-muted rounded-full text-[11px] font-bold text-ink shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Secret Riddle</button>
+                                    class="preset-btn px-2.5 py-1 bg-canvas border-2 border-line rounded-full text-[11px] font-heading font-bold text-ink shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[1px] active:shadow-none transition-all">Secret Riddle</button>
                                 <button type="button" data-preset="quote"
-                                    class="preset-btn px-2.5 py-1 bg-card border border-line-muted rounded-full text-[11px] font-bold text-ink shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">Class Rule</button>
+                                    class="preset-btn px-2.5 py-1 bg-canvas border-2 border-line rounded-full text-[11px] font-heading font-bold text-ink shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[1px] active:shadow-none transition-all">Class Rule</button>
                                 <button type="button" data-preset="hard"
-                                    class="preset-btn px-2.5 py-1 bg-card border border-line-muted rounded-full text-[11px] font-bold text-ink shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-none transition-all">No-Key Challenge</button>
+                                    class="preset-btn px-2.5 py-1 bg-canvas border-2 border-line rounded-full text-[11px] font-heading font-bold text-ink shadow-hard-sm hover:translate-y-[-1px] active:translate-y-[1px] active:shadow-none transition-all">No-Key</button>
                             </div>
                             <div id="cg-presets-slot"></div>
                         </div>
@@ -779,36 +928,41 @@ WATERMELON</textarea>
                 </section>
 
                 <!-- TAB 2: CIPHER & SHEET -->
-                <section id="cg-panel-options" class="hidden space-y-4">
-                    <!-- Cipher & Difficulty Options -->
-                    <div class="space-y-2.5">
-                        <div class="flex justify-between items-center">
-                            <label class="text-xs font-bold text-ink-muted uppercase tracking-widest">Hints &amp; Cipher Key</label>
+                <section id="cg-panel-options" class="hidden space-y-3.5">
+                    <!-- Cipher & Difficulty Options Card -->
+                    <div class="bg-card border-2 border-line rounded-2xl overflow-hidden shadow-hard-sm">
+                        <div class="px-3 py-2 bg-surface-muted border-b-2 border-line flex justify-between items-center gap-2">
+                            <span class="text-[11px] font-heading font-bold text-ink uppercase tracking-wider flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-lg bg-orange text-on-orange border-2 border-line flex items-center justify-center shrink-0">
+                                    <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                                </span>
+                                <span>Hints &amp; Cipher Key</span>
+                            </span>
                             <button type="button" id="shuffle-cipher-btn" title="Generate new A-Z number code"
-                                class="text-[10px] bg-card hover:bg-surface-muted text-blue-ink px-2 py-0.5 rounded border border-line-muted font-bold transition-colors flex items-center gap-1">
+                                class="text-[10px] bg-card hover:bg-surface-muted text-blue-ink px-2 py-1 rounded-lg border-2 border-line font-heading font-bold transition-colors flex items-center gap-1">
                                 <i data-lucide="shuffle" class="w-3 h-3"></i> New Code
                             </button>
                         </div>
-                        <div class="grid grid-cols-4 gap-1.5">
-                            <label class="seg" title="No pre-filled letters — pure code-breaking">
-                                <input type="radio" name="hint-count" value="0">
-                                <span>0 Hints</span>
-                            </label>
-                            <label class="seg" title="Pre-fill 2 common letters">
-                                <input type="radio" name="hint-count" value="2" checked>
-                                <span>2 Hints</span>
-                            </label>
-                            <label class="seg" title="Pre-fill 4 common letters">
-                                <input type="radio" name="hint-count" value="4">
-                                <span>4 Hints</span>
-                            </label>
-                            <label class="seg" title="Pre-fill 6 common letters (great for young learners)">
-                                <input type="radio" name="hint-count" value="6">
-                                <span>6 Hints</span>
-                            </label>
-                        </div>
+                        <div class="p-3 space-y-2.5">
+                            <div class="grid grid-cols-4 gap-1.5">
+                                <label class="seg" title="No pre-filled letters — pure code-breaking">
+                                    <input type="radio" name="hint-count" value="0">
+                                    <span>0 Hints</span>
+                                </label>
+                                <label class="seg" title="Pre-fill 2 common letters">
+                                    <input type="radio" name="hint-count" value="2" checked>
+                                    <span>2 Hints</span>
+                                </label>
+                                <label class="seg" title="Pre-fill 4 common letters">
+                                    <input type="radio" name="hint-count" value="4">
+                                    <span>4 Hints</span>
+                                </label>
+                                <label class="seg" title="Pre-fill 6 common letters (great for young learners)">
+                                    <input type="radio" name="hint-count" value="6">
+                                    <span>6 Hints</span>
+                                </label>
+                            </div>
 
-                        <div class="space-y-1.5 pt-1">
                             <div class="grid grid-cols-3 gap-1.5">
                                 <label class="seg" title="Show every letter with its code number — easiest (lookup practice)">
                                     <input type="radio" name="key-visibility" value="full" checked>
@@ -823,38 +977,51 @@ WATERMELON</textarea>
                                     <span>No Key</span>
                                 </label>
                             </div>
-                            <div class="grid grid-cols-2 gap-1.5 pt-1">
+
+                            <div class="grid grid-cols-2 gap-1.5">
                                 <label class="seg"><input type="radio" name="letter-case" value="upper" checked><span>ABC</span></label>
                                 <label class="seg"><input type="radio" name="letter-case" value="lower"><span>abc</span></label>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Box & Letter Size -->
-                    <div class="space-y-2 pt-3 border-t-2 border-dashed border-line-muted">
-                        <div class="flex justify-between items-center gap-2">
-                            <label for="box-size-slider" class="text-xs font-bold text-ink-muted uppercase tracking-widest">Box &amp; Letter Size</label>
+                    <!-- Box & Letter Size Card -->
+                    <div class="bg-card border-2 border-line rounded-2xl overflow-hidden shadow-hard-sm">
+                        <div class="px-3 py-2 bg-surface-muted border-b-2 border-line flex justify-between items-center gap-2">
+                            <label for="box-size-slider" class="text-[11px] font-heading font-bold text-ink uppercase tracking-wider flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-lg bg-blue text-on-blue border-2 border-line flex items-center justify-center shrink-0">
+                                    <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+                                </span>
+                                <span>Box &amp; Letter Size</span>
+                            </label>
                             <div class="flex items-center gap-1.5">
-                                <span id="box-size-val" class="text-[11px] font-mono font-extrabold text-blue-ink bg-blue/15 px-2 py-0.5 rounded-full">100%</span>
+                                <span id="box-size-val" class="text-[11px] font-mono font-extrabold text-blue-ink bg-blue/15 border border-blue/25 px-2 py-0.5 rounded-md">100%</span>
                                 <button type="button" id="box-size-reset-btn" title="Reset size to 100%"
-                                    class="text-[10px] bg-card hover:bg-surface-muted text-ink-muted hover:text-ink px-1.5 py-0.5 rounded border border-line-muted font-bold transition-colors">
+                                    class="text-[10px] font-heading font-bold uppercase tracking-wider text-blue-ink hover:underline">
                                     Reset
                                 </button>
                             </div>
                         </div>
-                        <input id="box-size-slider" type="range" min="70" max="130" step="5" value="100"
-                            class="w-full h-2.5 bg-surface-muted rounded-full appearance-none cursor-pointer accent-blue border border-line-muted"
-                            aria-label="Box and letter size percentage">
+                        <div class="p-3">
+                            <input id="box-size-slider" type="range" min="70" max="130" step="5" value="100"
+                                class="w-full h-2.5 bg-surface-muted rounded-full appearance-none cursor-pointer accent-blue border border-line-muted"
+                                aria-label="Box and letter size percentage">
+                        </div>
                     </div>
 
-                    <!-- Handout Header -->
-                    <div class="space-y-2 pt-3 border-t-2 border-dashed border-line-muted">
-                        <label for="custom-title" class="text-xs font-bold text-ink-muted uppercase tracking-widest block">Handout Header</label>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <!-- Handout Header Card -->
+                    <div class="bg-card border-2 border-line rounded-2xl overflow-hidden shadow-hard-sm">
+                        <div class="px-3 py-2 bg-surface-muted border-b-2 border-line flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-green text-on-green border-2 border-line flex items-center justify-center shrink-0">
+                                <i data-lucide="heading" class="w-3.5 h-3.5"></i>
+                            </span>
+                            <label for="custom-title" class="text-[11px] font-heading font-bold text-ink uppercase tracking-wider">Handout Header</label>
+                        </div>
+                        <div class="p-3 grid grid-cols-1 gap-2">
                             <input id="custom-title" type="text" value="" placeholder="Secret Code"
-                                class="w-full px-3 py-2 bg-card border border-line-muted rounded-lg text-ink font-bold text-xs focus:outline-none focus:border-blue" />
+                                class="w-full px-3 py-2 bg-canvas border-2 border-line-muted rounded-xl text-ink font-bold text-xs focus:outline-none focus:border-blue" />
                             <input id="custom-subtitle" type="text" value="" placeholder="Use the Number Cipher Key at the top to decode every hidden word!"
-                                class="w-full px-3 py-2 bg-card border border-line-muted rounded-lg text-ink font-semibold text-xs focus:outline-none focus:border-blue" />
+                                class="w-full px-3 py-2 bg-canvas border-2 border-line-muted rounded-xl text-ink font-semibold text-xs focus:outline-none focus:border-blue" />
                         </div>
                     </div>
                 </section>
@@ -862,18 +1029,18 @@ WATERMELON</textarea>
             </div>
 
             <!-- Footer Actions -->
-            <div class="p-3 border-t-[1px] border-line bg-surface-muted space-y-2 transition-colors">
+            <div class="p-3 border-t-2 border-line bg-surface-muted space-y-2 transition-colors shrink-0">
                 <div class="grid grid-cols-2 gap-1.5">
                     <label class="seg"><input type="radio" name="page-orient" value="portrait" checked><span><i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i> Portrait</span></label>
                     <label class="seg"><input type="radio" name="page-orient" value="landscape"><span><i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i> Landscape</span></label>
                 </div>
                 <div class="flex gap-2">
                     <button id="print-btn" type="button" disabled
-                        class="flex-1 btn-chunky bg-card text-ink py-2 rounded-lg text-xs border-[1px] border-line flex items-center justify-center gap-1.5 hover:brightness-95" title="Print A4 Student Handout">
+                        class="flex-1 btn-chunky bg-green text-on-green py-2 rounded-xl text-xs border-2 border-line flex items-center justify-center gap-1.5" title="Print A4 Student Handout">
                         <i data-lucide="printer" class="w-4 h-4"></i> PRINT HANDOUT
                     </button>
                     <button id="print-key-btn" type="button" disabled
-                        class="btn-chunky bg-orange/25 text-orange-ink px-3 py-2 rounded-lg text-xs border-[1px] border-line flex items-center justify-center gap-1 hover:brightness-95 shrink-0" title="Print Teacher Answer Key">
+                        class="btn-chunky bg-orange text-on-orange px-3 py-2 rounded-xl text-xs border-2 border-line flex items-center justify-center gap-1 shrink-0" title="Print Teacher Answer Key">
                         <i data-lucide="key-round" class="w-4 h-4"></i> KEY
                     </button>
                 </div>
@@ -901,17 +1068,17 @@ WATERMELON</textarea>
                     <i data-lucide="volume-x" class="w-5 h-5 hidden" id="sound-icon-off"></i>
                 </button>
                 <button id="answer-toggle-btn" type="button" aria-pressed="false"
-                    class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-orange hover:text-ink"
+                    class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-orange-ink hover:text-ink"
                     title="Reveal Decoded Solution" aria-label="Reveal Decoded Solution">
                     <i data-lucide="eye" class="w-5 h-5"></i>
                 </button>
                 <button id="reset-board-btn" type="button"
-                    class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-pink hover:text-ink"
+                    class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-pink-ink hover:text-ink"
                     title="Clear Guessed Letters on Board" aria-label="Clear Guessed Letters">
                     <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
                 </button>
                 <button id="help-btn" type="button"
-                    class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-blue hover:text-ink"
+                    class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-blue-ink hover:text-ink"
                     title="How to Use Number Cryptogram" aria-label="How to Use">
                     <i data-lucide="help-circle" class="w-5 h-5"></i>
                 </button>
@@ -924,7 +1091,7 @@ WATERMELON</textarea>
                     <i data-lucide="pen-line" class="w-4 h-4 text-orange-ink"></i><span class="hidden sm:inline">Edit Board</span>
                 </button>
                 <button id="toggle-right-btn" type="button" onclick="toggleRightPanel(false)" aria-label="Toggle Decoder Panel" title="Toggle Decoder Panel"
-                    class="hidden lg:flex p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-pink hover:text-ink">
+                    class="hidden lg:flex p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-pink-ink hover:text-ink">
                     <i data-lucide="list" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -957,8 +1124,8 @@ WATERMELON</textarea>
 
             <!-- CIPHER DECODER PANEL (Right Side) -->
             <div id="play-controls"
-                class="right-panel-hidden w-full lg:w-96 h-1/3 lg:h-full glass-panel border-t-[1px] lg:border-t-0 lg:border-l-[1px] border-line flex flex-col z-40 shadow-xl shrink-0 transition-all">
-                <div class="p-3 bg-pink border-b-[1px] border-line text-on-pink font-heading text-lg tracking-wide flex items-center justify-between gap-2 overflow-hidden transition-colors">
+                class="right-panel-hidden w-full lg:w-96 h-1/3 lg:h-full bg-card border-t-3 lg:border-t-0 lg:border-l-3 border-line flex flex-col z-40 shrink-0 transition-all">
+                <div class="p-3 bg-pink border-b-2 border-line text-on-pink font-heading text-lg tracking-wide flex items-center justify-between gap-2 overflow-hidden transition-colors">
                     <div class="flex items-center gap-2">
                         <i data-lucide="hash" class="w-5 h-5"></i> DECODER KEY
                     </div>
@@ -968,7 +1135,7 @@ WATERMELON</textarea>
                 </div>
 
                 <!-- Interactive Letter Keyboard Bar (when a code slot is selected) -->
-                <div id="decoder-keyboard-wrap" class="p-2.5 bg-surface-muted border-b border-line-muted space-y-1.5 shrink-0">
+                <div id="decoder-keyboard-wrap" class="p-2.5 bg-surface-muted border-b-2 border-line space-y-1.5 shrink-0">
                     <div class="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-widest text-ink-muted">
                         <span id="selected-code-label" class="truncate">Tap any box to decode</span>
                         <div class="flex items-center gap-2 shrink-0">
@@ -1036,19 +1203,19 @@ WATERMELON</textarea>
             <div class="p-6 space-y-4 text-sm font-semibold text-ink-muted max-h-[70vh] overflow-y-auto custom-scrollbar">
                 <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-line">
                     <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
-                        <i data-lucide="list-ordered" class="w-4 h-4 text-blue"></i> 1. Word List vs. Secret Message
+                        <i data-lucide="list-ordered" class="w-4 h-4 text-blue-ink"></i> 1. Word List vs. Secret Message
                     </h4>
                     <p class="text-xs leading-relaxed">In <b>Word List</b> mode, each line becomes a numbered row with optional <b>Picture Clues</b>—perfect for A0–A1 spelling &amp; vocabulary. In <b>Secret Message</b> mode, students decode a full riddle, joke, or classroom rule wrapped across the page.</p>
                 </div>
                 <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-line">
                     <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
-                        <i data-lucide="key-round" class="w-4 h-4 text-orange"></i> 2. Full Key · Hidden Key · No Key
+                        <i data-lucide="key-round" class="w-4 h-4 text-orange-ink"></i> 2. Full Key · Hidden Key · No Key
                     </h4>
                     <p class="text-xs leading-relaxed"><b>Full Key</b> shows all 26 letter-number pairs so younger students can match numbers to letters. <b>Hidden Key</b> hides letters until they are cracked (the grid is sorted by code number, so position never gives the answer away) and doubles as a progress tracker. <b>No Key</b> is the hard mode: the key is removed entirely, and printed handouts include a blank <b>Code Breaker</b> grid for students to write letters as they deduce them.</p>
                 </div>
                 <div class="p-3.5 rounded-2xl bg-surface-muted border-2 border-line">
                     <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
-                        <i data-lucide="monitor-play" class="w-4 h-4 text-green"></i> 3. Smartboard Play &amp; Teacher Key
+                        <i data-lucide="monitor-play" class="w-4 h-4 text-green-ink"></i> 3. Smartboard Play &amp; Teacher Key
                     </h4>
                     <p class="text-xs leading-relaxed">Click any box on the puzzle to highlight every matching number, then type or tap a letter in the right-hand <b>Decoder Key</b>. Click <b>PRINT HANDOUT</b> for students or <b>KEY</b> for a completed Teacher Answer Key.</p>
                 </div>
@@ -2912,10 +3079,8 @@ RAINBOW`,
                 const target = orient === 'landscape' ? 'landscape' : 'portrait';
                 document.querySelectorAll('[data-quick-orient]').forEach((btn) => {
                     const active = btn.getAttribute('data-quick-orient') === target;
+                    btn.classList.toggle('active', active);
                     btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-                    btn.classList.toggle('bg-blue', active);
-                    btn.classList.toggle('text-on-blue', active);
-                    btn.classList.toggle('border-blue', active);
                 });
             };
             window.__kkSyncQuickOrient = syncQuickOrient;
@@ -3021,6 +3186,70 @@ RAINBOW`,
                     refit();
                 });
             });
+
+            // Quick Dock <-> Custom live sync (Orientation, Mode, Box Size, Key Visibility, Hints)
+            const syncQuickControls = () => {
+                const curOrient = document.querySelector('input[name="page-orient"]:checked')?.value || 'portrait';
+                syncQuickOrient(curOrient);
+                const curMode = document.querySelector('input[name="puzzle-mode"]:checked')?.value || 'words';
+                document.querySelectorAll('[data-cg-qmode]').forEach((b) => {
+                    const on = b.dataset.cgQmode === curMode;
+                    b.classList.toggle('active', on);
+                    b.setAttribute('aria-pressed', String(on));
+                });
+                const curKey = document.querySelector('input[name="key-visibility"]:checked')?.value || 'full';
+                document.querySelectorAll('[data-cg-qkey]').forEach((b) => {
+                    const on = b.dataset.cgQkey === curKey;
+                    b.classList.toggle('active', on);
+                    b.setAttribute('aria-pressed', String(on));
+                });
+                const curHint = document.querySelector('input[name="hint-count"]:checked')?.value || '2';
+                document.querySelectorAll('[data-cg-qhint]').forEach((b) => {
+                    const on = b.dataset.cgQhint === curHint;
+                    b.classList.toggle('active', on);
+                    b.setAttribute('aria-pressed', String(on));
+                });
+                const curSize = Number(document.getElementById('box-size-slider')?.value || 100);
+                document.querySelectorAll('[data-cg-qsize]').forEach((b) => {
+                    const on = Number(b.dataset.cgQsize) === curSize;
+                    b.classList.toggle('active', on);
+                    b.setAttribute('aria-pressed', String(on));
+                });
+            };
+            document.querySelectorAll('[data-cg-qmode]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const radio = document.querySelector(`input[name="puzzle-mode"][value="${btn.dataset.cgQmode}"]`);
+                    if (radio) { radio.checked = true; radio.dispatchEvent(new Event('change', { bubbles: true })); }
+                    syncQuickControls();
+                });
+            });
+            document.querySelectorAll('[data-cg-qkey]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const radio = document.querySelector(`input[name="key-visibility"][value="${btn.dataset.cgQkey}"]`);
+                    if (radio) { radio.checked = true; radio.dispatchEvent(new Event('change', { bubbles: true })); }
+                    syncQuickControls();
+                });
+            });
+            document.querySelectorAll('[data-cg-qhint]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const radio = document.querySelector(`input[name="hint-count"][value="${btn.dataset.cgQhint}"]`);
+                    if (radio) { radio.checked = true; radio.dispatchEvent(new Event('change', { bubbles: true })); }
+                    syncQuickControls();
+                });
+            });
+            document.querySelectorAll('[data-cg-qsize]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const slider = document.getElementById('box-size-slider');
+                    if (slider) { slider.value = btn.dataset.cgQsize; slider.dispatchEvent(new Event('input', { bubbles: true })); }
+                    syncQuickControls();
+                    refit();
+                });
+            });
+            document.querySelectorAll('input[name="page-orient"], input[name="puzzle-mode"], input[name="key-visibility"], input[name="hint-count"]').forEach((r) => {
+                r.addEventListener('change', syncQuickControls);
+            });
+            document.getElementById('box-size-slider')?.addEventListener('input', syncQuickControls);
+            syncQuickControls();
             qInput.addEventListener('input', () => { pushToSource(); updateCount(); scheduleLiveBuild(); });
             source.addEventListener('input', () => { if (document.activeElement !== qInput) pullFromSource(); });
             qInput.addEventListener('keydown', (e) => {

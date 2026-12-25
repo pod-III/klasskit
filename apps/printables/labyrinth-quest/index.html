@@ -60,9 +60,10 @@
         }
 
         .game-console {
-            border: 6px solid var(--line);
-            border-radius: 2rem;
-            box-shadow: 14px 14px 0px var(--shadow-color);
+            background: var(--bg-secondary);
+            border: 3px solid var(--border-primary);
+            border-radius: 1.5rem;
+            box-shadow: var(--shadow-hard-md);
         }
 
         .canvas-dots {
@@ -71,28 +72,29 @@
         }
 
         :where(.btn-chunky) {
-            transition: all 0.1s cubic-bezier(0.4, 0, 0.2, 1);
+            transition: transform 0.14s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.14s ease, filter 0.14s ease;
             transform: translateY(0);
-            border: 3px solid var(--line);
-            box-shadow: 0 4px 0 var(--shadow);
+            position: relative;
+            border: 2px solid var(--border-primary);
+            box-shadow: var(--shadow-hard-sm);
         }
 
         .btn-chunky {
             font-family: 'Fredoka', sans-serif;
             font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 0.04em;
+            letter-spacing: 0.05em;
         }
 
         .btn-chunky:hover:not(:disabled) {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 0 var(--shadow);
-            filter: brightness(1.04);
+            transform: translate(-2px, -2px);
+            box-shadow: var(--shadow-hard-md);
+            filter: brightness(105%);
         }
 
         .btn-chunky:active:not(:disabled) {
-            transform: translateY(4px);
-            box-shadow: 0 0 0 var(--shadow) !important;
+            transform: translate(2px, 2px);
+            box-shadow: none !important;
         }
 
         .btn-chunky:disabled {
@@ -108,6 +110,98 @@
             outline-offset: 2px;
         }
 
+        /* Soft Brutalism Quick Dock & Custom Studio Controls */
+        .lq-mini-label {
+            display: block;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--ink-muted);
+            margin-bottom: 0.25rem;
+        }
+        .lq-seg-group {
+            display: grid;
+            gap: 0.2rem;
+            padding: 0.2rem;
+            border-radius: 0.75rem;
+            background: var(--bg-tertiary);
+            border: 2px solid var(--border-primary);
+        }
+        .lq-qp-action-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.3rem;
+            padding: 0.45rem 0.4rem;
+            border-radius: 0.75rem;
+            border: 2px solid var(--border-primary);
+            background: var(--surface-card);
+            color: var(--text-primary);
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            box-shadow: 2px 2px 0 var(--shadow-color);
+            cursor: pointer;
+            transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+        }
+        .lq-qp-action-btn:hover {
+            background: var(--bg-tertiary);
+            transform: translate(-1px, -1px);
+            box-shadow: 3px 3px 0 var(--shadow-color);
+        }
+        .lq-qp-action-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: none;
+        }
+        .lq-pill-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.25rem;
+            padding: 0.34rem 0.4rem;
+            border-radius: 0.55rem;
+            border: 2px solid transparent;
+            background: transparent;
+            color: var(--ink-muted);
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            cursor: pointer;
+            transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .lq-pill-btn:hover:not(.is-active) {
+            color: var(--text-primary);
+            background: color-mix(in srgb, var(--surface-card) 70%, transparent);
+        }
+        .lq-pill-btn.is-active {
+            background: var(--color-blue);
+            color: var(--on-blue);
+            border-color: var(--border-primary);
+            box-shadow: 2px 2px 0 var(--shadow-color);
+        }
+        #sets-library-slot .kk-sets-bar {
+            background: var(--surface-card);
+            border: 2px solid var(--border-primary);
+            border-radius: 1rem;
+            padding: 0.625rem 0.75rem;
+            box-shadow: var(--shadow-hard-sm);
+        }
+        #sets-library-slot .kk-sets-btn {
+            border: 2px solid var(--border-primary);
+            box-shadow: 0 2px 0 var(--shadow-color);
+            transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+        }
+        #sets-library-slot .kk-sets-btn:active:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: 0 0 0 var(--shadow-color);
+        }
+
         /* Segmented radio controls */
         .seg { position: relative; display: block; }
         .seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
@@ -116,27 +210,25 @@
             align-items: center;
             justify-content: center;
             gap: 0.35rem;
-            padding: 0.5rem 0.4rem;
-            font-family: 'Nunito', sans-serif;
+            padding: 0.42rem 0.4rem;
+            font-family: 'Fredoka', sans-serif;
             font-size: 10.5px;
-            font-weight: 800;
+            font-weight: 700;
             letter-spacing: 0.03em;
             text-transform: uppercase;
             color: var(--muted);
-            background: var(--surface);
-            border: 2px solid var(--line);
-            border-radius: 0.75rem;
-            box-shadow: 2px 2px 0 var(--shadow);
+            background: transparent;
+            border: 2px solid transparent;
+            border-radius: 0.55rem;
             transition: all 0.15s ease;
         }
-        .seg span.seg-col { flex-direction: column; gap: 0.25rem; padding: 0.55rem 0.3rem; }
-        .seg:hover input:not(:checked) + span { transform: translateY(-1px); color: var(--ink); }
+        .seg span.seg-col { flex-direction: column; gap: 0.2rem; padding: 0.45rem 0.3rem; }
+        .seg:hover input:not(:checked) + span { color: var(--ink); background: color-mix(in srgb, var(--surface-card) 70%, transparent); }
         .seg input:checked + span {
             background: var(--color-blue);
             color: var(--on-blue);
             border-color: var(--line);
-            transform: translateY(2px);
-            box-shadow: 1px 1px 0 var(--shadow);
+            box-shadow: 2px 2px 0 var(--shadow);
         }
 
         /* Quest Prompt Cards in Right Panel */
@@ -629,55 +721,120 @@
         <!-- QUICK DOCK (Side-by-side with live labyrinth / worksheet) -->
         <aside id="ws-quick-panel" class="no-print" aria-label="Quick Setup">
             <div class="kk-qp-wrap">
+                <!-- Header -->
                 <div class="kk-qp-head">
                     <div class="kk-qp-head-row">
-                        <h2 class="kk-qp-title">Labyrinth Quest</h2>
-                        <button type="button" id="ws-quick-collapse-btn" class="kk-qp-collapse-btn" title="Hide Quick Dock">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-8 h-8 rounded-xl bg-blue text-on-blue border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0 -rotate-2">
+                                <i data-lucide="compass" class="w-4 h-4"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <h2 class="kk-qp-title leading-none truncate">Labyrinth Quest</h2>
+                                <span class="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-ink text-card text-[9px] font-heading font-bold uppercase tracking-widest">Quick Setup</span>
+                            </div>
+                        </div>
+                        <button type="button" id="ws-quick-collapse-btn" class="kk-qp-collapse-btn" title="Hide Quick Dock" aria-label="Hide Quick Dock">
                             <i data-lucide="panel-left-close" class="w-4 h-4"></i>
                         </button>
                     </div>
-                    <p class="kk-qp-hint">Paste quest prompts (one per line, optional | points), then build your labyrinth!</p>
                 </div>
+
+                <!-- Action Strip -->
+                <div class="grid grid-cols-3 gap-1.5 shrink-0">
+                    <button type="button" id="ws-quick-new-btn" class="lq-qp-action-btn" title="Start a new blank set">
+                        <i data-lucide="file-plus-2" class="w-3.5 h-3.5 text-green-ink"></i><span>New Set</span>
+                    </button>
+                    <button type="button" id="ws-quick-example-btn" class="lq-qp-action-btn" title="Load an example set">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-ink"></i><span>Example</span>
+                    </button>
+                    <button type="button" id="ws-quick-library-btn" class="lq-qp-action-btn" title="Open Saved Sets Library">
+                        <i data-lucide="folder-heart" class="w-3.5 h-3.5 text-blue-ink"></i><span>Library</span>
+                    </button>
+                </div>
+
+                <!-- Editor Card -->
                 <div class="kk-qp-card">
                     <div class="kk-qp-bar">
-                        <div class="kk-qp-actions">
-                            <button type="button" id="ws-quick-new-btn" class="kk-qp-action-btn" title="Start a new blank set">
-                                <i data-lucide="plus" class="w-3.5 h-3.5 text-green-ink"></i><span>New Set</span>
-                            </button>
-                            <button type="button" id="ws-quick-library-btn" class="kk-qp-action-btn" title="Open Saved Sets Library">
-                                <i data-lucide="folder-open" class="w-3.5 h-3.5 text-blue-ink"></i><span>Sets Library</span>
-                            </button>
-                            <button type="button" id="ws-quick-example-btn" class="kk-qp-action-btn" title="Load an example set">
-                                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-ink"></i><span>Example</span>
-                            </button>
-                        </div>
+                        <span id="ws-quick-count" class="kk-qp-count font-mono">0 items</span>
+                        <span class="text-[10px] font-bold text-ink-muted">Prompt | Points</span>
                     </div>
                     <div id="ws-quick-body">
-                        <div class="kk-qp-field kk-qp-field-grow">
-                            <label for="ws-quick-input" class="kk-qp-label">Quest Prompts <span id="ws-quick-count" class="kk-qp-count">0 items</span></label>
-                            <textarea id="ws-quick-input" spellcheck="false" rows="7" class="kk-qp-input custom-scrollbar mt-1.5" placeholder="Describe your favorite animal! | 20&#10;Name 3 things in your bag. | 30"></textarea>
+                        <label for="ws-quick-input" class="sr-only">Quest Prompts</label>
+                        <textarea id="ws-quick-input" spellcheck="false" rows="6" class="kk-qp-input custom-scrollbar mt-1.5" placeholder="Describe your favorite animal! | 20&#10;Name 3 things in your bag. | 30"></textarea>
+                    </div>
+                </div>
+
+                <!-- Quick Sheet Controls Card -->
+                <div class="bg-card border-2 border-line rounded-2xl p-3 space-y-2.5 shadow-hard-sm shrink-0">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <span class="lq-mini-label">Page</span>
+                            <div class="lq-seg-group grid-cols-2" role="group" aria-label="Page orientation">
+                                <button type="button" data-lq-orient="portrait" class="lq-pill-btn is-active" aria-pressed="true" title="Portrait A4">
+                                    <i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i><span>Port</span>
+                                </button>
+                                <button type="button" data-lq-orient="landscape" class="lq-pill-btn" aria-pressed="false" title="Landscape A4">
+                                    <i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i><span>Land</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div>
+                            <span class="lq-mini-label">Maze Size</span>
+                            <div class="lq-seg-group grid-cols-3" role="group" aria-label="Maze size">
+                                <button type="button" data-lq-size="7" class="lq-pill-btn" aria-pressed="false" title="Easy 7x7">S</button>
+                                <button type="button" data-lq-size="10" class="lq-pill-btn is-active" aria-pressed="true" title="Medium 10x10">M</button>
+                                <button type="button" data-lq-size="14" class="lq-pill-btn" aria-pressed="false" title="Epic 14x14">L</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <span class="lq-mini-label">Style</span>
+                            <div class="lq-seg-group grid-cols-2" role="group" aria-label="Maze style">
+                                <button type="button" data-lq-style="classic" class="lq-pill-btn is-active" aria-pressed="true">Classic</button>
+                                <button type="button" data-lq-style="braided" class="lq-pill-btn" aria-pressed="false">Multi</button>
+                            </div>
+                        </div>
+                        <div>
+                            <span class="lq-mini-label">Stars</span>
+                            <div class="lq-seg-group grid-cols-2" role="group" aria-label="Point placement">
+                                <button type="button" data-lq-placement="treasure" class="lq-pill-btn is-active" aria-pressed="true">Bonus</button>
+                                <button type="button" data-lq-placement="route" class="lq-pill-btn" aria-pressed="false">On Path</button>
+                            </div>
                         </div>
                     </div>
                 </div>
-                <button type="button" id="ws-quick-build-btn" class="btn-chunky kk-qp-cta" title="Build (Ctrl+Enter)">
-                    <i data-lucide="sparkles" class="w-5 h-5"></i> <span>Build Labyrinth</span>
-                </button>
+
+                <!-- Footer CTA -->
+                <div class="grid grid-cols-[1fr_auto] gap-2 shrink-0">
+                    <button type="button" id="ws-quick-build-btn" class="btn-chunky kk-qp-cta" title="Build Labyrinth (Ctrl+Enter)">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i> <span>Build Labyrinth</span>
+                    </button>
+                    <button type="button" id="ws-quick-print-btn" class="btn-chunky bg-card text-ink px-3 py-2.5 rounded-xl text-xs flex items-center justify-center" title="Print worksheet" aria-label="Print worksheet">
+                        <i data-lucide="printer" class="w-4 h-4 text-blue-ink"></i>
+                    </button>
+                </div>
             </div>
         </aside>
 
-        <!-- SIDEBAR: SETUP (Left) -->
+        <!-- SIDEBAR: CUSTOM STUDIO (Left) -->
         <aside id="sidebar"
-            class="w-full md:w-[380px] lg:w-[400px] bg-card border-b-4 md:border-b-0 md:border-r-4 border-line flex flex-col z-50 transition-all duration-300 h-[48%] md:h-full relative shrink-0">
+            class="w-full md:w-[380px] lg:w-[400px] bg-card border-b-3 md:border-b-0 md:border-r-3 border-line flex flex-col z-50 transition-all duration-300 h-[48%] md:h-full relative shrink-0">
 
             <!-- Header -->
-            <div class="p-4 border-b-4 border-line bg-blue/10 flex justify-between items-center gap-2 shrink-0">
-                <div>
-                    <h1 class="text-2xl font-heading font-bold text-ink tracking-wide leading-none">
-                        LABYRINTH<span class="text-blue-ink">QUEST</span>
-                    </h1>
-                    <p class="text-[10px] text-ink-muted font-bold uppercase tracking-widest mt-1">KlassKit Maze Handout Maker</p>
+            <div class="px-4 py-3 border-b-2 border-line bg-surface-muted flex justify-between items-center gap-2 shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-blue text-on-blue border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0 -rotate-2">
+                        <i data-lucide="compass" class="w-4 h-4"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h1 class="text-xl font-heading font-bold text-ink tracking-wide leading-none truncate">
+                            Labyrinth Quest
+                        </h1>
+                        <p class="text-[10px] text-ink-muted font-extrabold uppercase tracking-widest mt-0.5">Custom Studio</p>
+                    </div>
                 </div>
-                <div class="flex items-center gap-1.5">
+                <div class="flex items-center gap-1.5 shrink-0">
                     <button id="sound-btn" type="button" title="Toggle Sound Effects" aria-pressed="true"
                         class="p-2 bg-card text-ink border-2 border-line rounded-lg shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">
                         <span id="sound-icon-on" class="inline-flex"><i data-lucide="volume-2" class="w-4 h-4"></i></span>
@@ -692,7 +849,7 @@
                         <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
                         <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-orange-ink"></i>
                     </button>
-                    <button id="mobile-close-panel" type="button"
+                    <button id="mobile-close-panel" type="button" aria-label="Hide setup panel"
                         class="md:hidden p-2 bg-pink/20 text-pink-ink border-2 border-line rounded-lg shadow-hard-sm active:translate-y-1 active:shadow-none transition-all">
                         <i data-lucide="x" class="w-4 h-4"></i>
                     </button>
@@ -700,85 +857,106 @@
             </div>
 
             <!-- Scrollable Controls -->
-            <div class="flex-1 p-4 overflow-y-auto custom-scrollbar space-y-5 bg-card">
+            <div class="flex-1 p-3.5 overflow-y-auto custom-scrollbar space-y-3.5 bg-canvas/40">
 
                 <!-- Standardized Sets Library Control Bar -->
                 <div id="sets-library-slot" class="shrink-0"></div>
 
-                <!-- Labyrinth Structure -->
-                <div class="space-y-2">
-                    <label class="text-[11px] font-bold text-ink-muted uppercase tracking-widest block">Labyrinth Style</label>
-                    <div class="grid grid-cols-2 gap-2">
-                        <label class="seg" title="One unique escape route with dead-end treasure rooms">
-                            <input type="radio" name="maze-style" value="classic" checked />
-                            <span class="seg-col">
-                                <i data-lucide="compass" class="w-4 h-4"></i>
-                                Classic Maze
-                            </span>
-                        </label>
-                        <label class="seg" title="Extra loops &amp; shortcuts so students choose their own path">
-                            <input type="radio" name="maze-style" value="braided" />
-                            <span class="seg-col">
-                                <i data-lucide="git-branch" class="w-4 h-4"></i>
-                                Multi-Path
-                            </span>
-                        </label>
+                <!-- Card 1: Maze Setup -->
+                <section class="bg-card border-2 border-line rounded-2xl overflow-hidden shadow-hard-sm">
+                    <div class="px-3 py-2 bg-surface-muted border-b-2 border-line flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-blue text-on-blue border-2 border-line flex items-center justify-center shrink-0">
+                            <i data-lucide="compass" class="w-3.5 h-3.5"></i>
+                        </span>
+                        <h3 class="font-heading text-xs font-bold uppercase tracking-wider text-ink">Maze Setup</h3>
                     </div>
-                </div>
+                    <div class="p-3 space-y-3">
+                        <div>
+                            <span class="lq-mini-label">Labyrinth Style</span>
+                            <div class="lq-seg-group grid-cols-2">
+                                <label class="seg" title="One unique escape route with dead-end treasure rooms">
+                                    <input type="radio" name="maze-style" value="classic" checked />
+                                    <span class="seg-col">
+                                        <i data-lucide="compass" class="w-3.5 h-3.5"></i>
+                                        Classic Maze
+                                    </span>
+                                </label>
+                                <label class="seg" title="Extra loops &amp; shortcuts so students choose their own path">
+                                    <input type="radio" name="maze-style" value="braided" />
+                                    <span class="seg-col">
+                                        <i data-lucide="git-branch" class="w-3.5 h-3.5"></i>
+                                        Multi-Path
+                                    </span>
+                                </label>
+                            </div>
+                        </div>
 
-                <!-- Grid Size Slider -->
-                <div class="space-y-2 pt-3 border-t-2 border-dashed border-line-muted">
-                    <div class="flex justify-between items-end">
-                        <label for="size-slider" class="text-[11px] font-bold text-ink-muted uppercase tracking-widest">Maze Size</label>
-                        <output id="size-display" for="size-slider" class="font-heading font-bold text-base text-blue-ink">10 × 10</output>
-                    </div>
-                    <input type="range" id="size-slider" min="7" max="15" step="1" value="10"
-                        class="w-full h-3 bg-surface-muted rounded-full appearance-none cursor-pointer accent-blue border-2 border-line" />
-                    <div class="flex justify-between text-[10px] font-bold text-ink-muted">
-                        <span>EASY (7×7)</span>
-                        <span>MEDIUM (10×10)</span>
-                        <span>EPIC (15×15)</span>
-                    </div>
-                </div>
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between items-end">
+                                <label for="size-slider" class="lq-mini-label mb-0">Maze Size</label>
+                                <output id="size-display" for="size-slider" class="font-mono text-[11px] font-bold bg-blue/10 text-blue-ink border border-blue/25 px-1.5 py-0.5 rounded-md">10 × 10</output>
+                            </div>
+                            <input type="range" id="size-slider" min="7" max="15" step="1" value="10"
+                                class="w-full h-3 bg-surface-muted rounded-full appearance-none cursor-pointer accent-blue border-2 border-line" />
+                            <div class="flex justify-between text-[10px] font-bold text-ink-muted">
+                                <span>EASY (7×7)</span>
+                                <span>MEDIUM (10×10)</span>
+                                <span>EPIC (15×15)</span>
+                            </div>
+                        </div>
 
-                <!-- Point Placement & Exit Bonus -->
-                <div class="space-y-2.5 pt-3 border-t-2 border-dashed border-line-muted">
-                    <label class="text-[11px] font-bold text-ink-muted uppercase tracking-widest block">Point Placement</label>
-                    <div class="grid grid-cols-2 gap-2">
-                        <label class="seg" title="High-value bonus prompts sit in dead ends; lower points sit along the main path">
-                            <input type="radio" name="placement" value="treasure" checked />
-                            <span>Risk &amp; Reward</span>
-                        </label>
-                        <label class="seg" title="Place every prompt directly along the escape route">
-                            <input type="radio" name="placement" value="route" />
-                            <span>On Escape Path</span>
-                        </label>
-                    </div>
-                    <div class="flex items-center justify-between gap-2 pt-1">
-                        <label for="escape-bonus" class="text-xs font-bold text-ink-muted">Escape Exit Bonus</label>
-                        <select id="escape-bonus"
-                            class="p-1.5 bg-surface-muted border-2 border-line rounded-lg text-ink font-bold text-xs focus:outline-none focus:border-blue cursor-pointer">
-                            <option value="0">No Bonus</option>
-                            <option value="25">+25 pts</option>
-                            <option value="50" selected>+50 pts</option>
-                            <option value="100">+100 pts</option>
-                        </select>
-                    </div>
-                </div>
+                        <div>
+                            <span class="lq-mini-label">Point Placement</span>
+                            <div class="lq-seg-group grid-cols-2">
+                                <label class="seg" title="High-value bonus prompts sit in dead ends; lower points sit along the main path">
+                                    <input type="radio" name="placement" value="treasure" checked />
+                                    <span>Risk &amp; Reward</span>
+                                </label>
+                                <label class="seg" title="Place every prompt directly along the escape route">
+                                    <input type="radio" name="placement" value="route" />
+                                    <span>On Escape Path</span>
+                                </label>
+                            </div>
+                        </div>
 
-                <!-- Worksheet Header -->
-                <div class="space-y-2 pt-3 border-t-2 border-dashed border-line-muted">
-                    <label class="text-[11px] font-bold text-ink-muted uppercase tracking-widest block">Handout Header</label>
-                    <input id="custom-title" type="text" value="Labyrinth Quest" placeholder="Worksheet Title"
-                        class="w-full p-2 bg-surface-muted border-2 border-line rounded-lg text-ink font-bold text-xs focus:outline-none focus:border-blue" />
-                    <input id="custom-subtitle" type="text" value="Find your way from START to EXIT! Visit numbered stars in the maze and complete the matching prompt to earn points." placeholder="Student instructions..."
-                        class="w-full p-2 bg-surface-muted border-2 border-line rounded-lg text-ink font-semibold text-xs focus:outline-none focus:border-blue" />
-                </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <label for="escape-bonus" class="text-xs font-bold text-ink-muted">Escape Exit Bonus</label>
+                            <select id="escape-bonus"
+                                class="p-1.5 bg-canvas border-2 border-line rounded-lg text-ink font-bold text-xs focus:outline-none focus:border-blue cursor-pointer">
+                                <option value="0">No Bonus</option>
+                                <option value="25">+25 pts</option>
+                                <option value="50" selected>+50 pts</option>
+                                <option value="100">+100 pts</option>
+                            </select>
+                        </div>
+                    </div>
+                </section>
 
-                <!-- Quick ELT Presets -->
-                <div class="pt-3 border-t-2 border-dashed border-line-muted">
-                    <label class="text-[11px] font-bold text-ink-muted uppercase tracking-widest mb-2 block">Quick ELT Presets</label>
-                    <div class="flex gap-1.5 flex-wrap">
+                <!-- Card 2: Handout Header -->
+                <section class="bg-card border-2 border-line rounded-2xl overflow-hidden shadow-hard-sm">
+                    <div class="px-3 py-2 bg-surface-muted border-b-2 border-line flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-green text-on-green border-2 border-line flex items-center justify-center shrink-0">
+                            <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                        </span>
+                        <h3 class="font-heading text-xs font-bold uppercase tracking-wider text-ink">Handout Header</h3>
+                    </div>
+                    <div class="p-3 space-y-2">
+                        <input id="custom-title" type="text" value="Labyrinth Quest" placeholder="Worksheet Title"
+                            class="w-full p-2 bg-canvas border-2 border-line rounded-lg text-ink font-bold text-xs focus:outline-none focus:border-blue" />
+                        <input id="custom-subtitle" type="text" value="Find your way from START to EXIT! Visit numbered stars in the maze and complete the matching prompt to earn points." placeholder="Student instructions..."
+                            class="w-full p-2 bg-canvas border-2 border-line rounded-lg text-ink font-semibold text-xs focus:outline-none focus:border-blue" />
+                    </div>
+                </section>
+
+                <!-- Card 3: Quick Starter Packs -->
+                <section class="bg-card border-2 border-line rounded-2xl overflow-hidden shadow-hard-sm">
+                    <div class="px-3 py-2 bg-surface-muted border-b-2 border-line flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-orange text-on-orange border-2 border-line flex items-center justify-center shrink-0">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                        </span>
+                        <h3 class="font-heading text-xs font-bold uppercase tracking-wider text-ink">Quick Packs</h3>
+                    </div>
+                    <div class="p-3 flex gap-1.5 flex-wrap">
                         <button type="button" data-preset="speaking"
                             class="px-2.5 py-1.5 bg-surface-muted border-2 border-line rounded-full text-[11px] font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">🗣️ Speaking Quest</button>
                         <button type="button" data-preset="grammar"
@@ -788,22 +966,28 @@
                         <button type="button" data-preset="review"
                             class="px-2.5 py-1.5 bg-surface-muted border-2 border-line rounded-full text-[11px] font-bold shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">🎲 Mixed Review</button>
                     </div>
-                </div>
+                </section>
 
-                <!-- Prompts & Points Input -->
-                <div class="space-y-1.5 pt-3 border-t-2 border-dashed border-line-muted">
-                    <div class="flex items-center justify-between gap-2">
-                        <label for="prompts-input" class="text-[11px] font-bold text-ink-muted uppercase tracking-widest">Prompts &amp; Points</label>
-                        <div class="flex items-center gap-1.5">
-                            <span id="prompt-count-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-blue/15 text-ink border-2 border-line">0</span>
-                            <button type="button" id="bulk-import-btn" class="px-2 py-0.5 bg-orange text-on-orange border-2 border-line rounded-full text-[10px] font-heading font-bold uppercase shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1">
-                                <i data-lucide="file-up" class="w-3 h-3"></i> Paste
+                <!-- Card 4: Prompts & Points Input -->
+                <section class="bg-card border-2 border-line rounded-2xl overflow-hidden shadow-hard-sm">
+                    <div class="px-3 py-2 bg-surface-muted border-b-2 border-line flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-pink text-on-pink border-2 border-line flex items-center justify-center shrink-0">
+                                <i data-lucide="list-checks" class="w-3.5 h-3.5"></i>
+                            </span>
+                            <label for="prompts-input" class="font-heading text-xs font-bold uppercase tracking-wider text-ink">Prompts &amp; Points</label>
+                        </div>
+                        <span id="prompt-count-badge" class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-pink/10 text-pink-ink border border-pink/25">0</span>
+                    </div>
+                    <div class="p-3 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="text-[10px] font-bold text-ink-muted"><code>Prompt | Points | Key (opt.)</code></p>
+                            <button type="button" id="bulk-import-btn" class="px-2.5 py-1 bg-orange text-on-orange border-2 border-line rounded-lg text-[10px] font-heading font-bold uppercase shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1 shrink-0">
+                                <i data-lucide="file-up" class="w-3 h-3"></i> Paste List
                             </button>
                         </div>
-                    </div>
-                    <p class="text-[10px] font-bold text-ink-muted">One per line: <code class="bg-surface-muted px-1 rounded">Prompt | Points | Key (optional)</code></p>
-                    <textarea id="prompts-input" spellcheck="false"
-                        class="w-full h-36 p-3 bg-surface-muted text-ink font-mono text-[11px] leading-relaxed border-2 border-line rounded-xl focus:border-blue outline-none resize-none">Name 3 foods you ate this week | 10
+                        <textarea id="prompts-input" spellcheck="false"
+                            class="w-full h-36 p-3 bg-canvas text-ink font-mono text-[11px] leading-relaxed border-2 border-line rounded-xl focus:border-blue outline-none resize-none">Name 3 foods you ate this week | 10
 Ask a partner: What is your favorite hobby? | 10
 Describe your morning routine in 2 sentences | 20
 Spell "WEDNESDAY" out loud without looking | 20 | W-E-D-N-E-S-D-A-Y
@@ -811,7 +995,8 @@ Give 2 pieces of advice to a tired friend | 30
 Tell a 20-second story about your last weekend | 30
 Use "although" and "because" in one sentence | 50
 Act out a job and let your partner guess it! | 50</textarea>
-                </div>
+                    </div>
+                </section>
 
                 <!-- Inline Status -->
                 <p id="status" role="status" aria-live="polite"
@@ -825,25 +1010,26 @@ Act out a job and let your partner guess it! | 50</textarea>
             </div>
 
             <!-- Footer Actions -->
-            <div class="p-3 border-t-4 border-line bg-surface-muted space-y-2 shrink-0">
-                <label class="flex items-center gap-2 cursor-pointer text-[11px] font-extrabold text-ink-muted">
-                    <input type="checkbox" id="full-board-print" class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
-                    <span>Full Board on Paper (Map Only)</span>
-                </label>
-                <label for="board-background" class="block text-[10px] font-extrabold uppercase tracking-wide text-ink-muted">Full-board background</label>
-                <select id="board-background" class="w-full p-1.5 bg-card border-2 border-line rounded-lg text-[11px] font-bold text-ink">
-                    <option value="grass" selected>Grass</option>
-                    <option value="road">Road path</option>
-                    <option value="wood">Wooden floor</option>
-                    <option value="paper">Plain paper</option>
-                </select>
-                <div class="grid grid-cols-2 gap-2">
+            <div class="p-3 border-t-2 border-line bg-surface-muted space-y-2 shrink-0">
+                <div class="flex items-center justify-between gap-2">
+                    <label class="flex items-center gap-1.5 cursor-pointer text-[11px] font-extrabold text-ink">
+                        <input type="checkbox" id="full-board-print" class="w-4 h-4 shrink-0 accent-blue cursor-pointer">
+                        <span>Full Board Only</span>
+                    </label>
+                    <select id="board-background" aria-label="Full-board background" class="p-1 bg-card border-2 border-line rounded-lg text-[11px] font-bold text-ink">
+                        <option value="grass" selected>Grass</option>
+                        <option value="road">Road</option>
+                        <option value="wood">Wood</option>
+                        <option value="paper">Paper</option>
+                    </select>
+                </div>
+                <div class="lq-seg-group grid-cols-2">
                     <label class="seg"><input type="radio" name="page-orient" value="portrait" checked /><span><i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i> Portrait</span></label>
                     <label class="seg"><input type="radio" name="page-orient" value="landscape" /><span><i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i> Landscape</span></label>
                 </div>
                 <div class="flex gap-2">
                     <button id="print-btn" type="button"
-                        class="flex-1 btn-chunky bg-blue text-on-blue border-2 border-line py-2 rounded-lg text-xs flex items-center justify-center gap-1.5" title="Print Student Handout">
+                        class="flex-1 btn-chunky bg-green text-on-green border-2 border-line py-2 rounded-lg text-xs flex items-center justify-center gap-1.5" title="Print Student Handout">
                         <i data-lucide="printer" class="w-4 h-4"></i> HANDOUT
                     </button>
                     <button id="print-key-btn" type="button"
@@ -852,8 +1038,8 @@ Act out a job and let your partner guess it! | 50</textarea>
                     </button>
                 </div>
                 <button id="print-cards-btn" type="button"
-                    class="w-full btn-chunky bg-card text-blue-ink border-2 border-line py-2 rounded-lg text-[11px] flex items-center justify-center gap-1.5" title="Print quest prompts as Paper Grass strips, Cut Cards, or Large Sheet">
-                    <i data-lucide="scissors" class="w-3.5 h-3.5"></i> PROMPTS PRINT (CARDS / STRIPS)
+                    class="w-full btn-chunky bg-card text-ink border-2 border-line py-2 rounded-lg text-[11px] flex items-center justify-center gap-1.5" title="Print quest prompts as Paper Grass strips, Cut Cards, or Large Sheet">
+                    <i data-lucide="scissors" class="w-3.5 h-3.5 text-blue-ink"></i> PROMPTS PRINT (CARDS / STRIPS)
                 </button>
             </div>
         </aside>
@@ -870,28 +1056,28 @@ Act out a job and let your partner guess it! | 50</textarea>
                 <!-- Floating Top-Left Canvas Controls -->
                 <div class="absolute top-4 left-4 z-20 flex gap-2">
                     <button id="toggle-sidebar-btn" type="button"
-                        class="p-2 bg-card/90 backdrop-blur-md border-2 border-line rounded-lg shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-ink"
+                        class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-ink"
                         title="Toggle Setup Panel">
                         <i data-lucide="panel-left" class="w-5 h-5"></i>
                     </button>
                     <button type="button" id="ws-quick-edit-btn"
-                        class="hidden px-3 py-2 bg-card border-2 border-line rounded-lg shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-ink text-xs font-heading font-bold uppercase tracking-wider items-center gap-1.5"
+                        class="hidden px-3 py-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-ink text-xs font-heading font-bold uppercase tracking-wider items-center gap-1.5"
                         title="Edit Quick Prompts" aria-label="Edit Quick Prompts">
                         <i data-lucide="pencil" class="w-4 h-4 text-blue-ink"></i>
                         <span>Edit</span>
                     </button>
                     <button id="reroll-btn" type="button"
-                        class="p-2 bg-card/90 backdrop-blur-md border-2 border-line rounded-lg shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-blue-ink"
+                        class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-blue-ink"
                         title="New Labyrinth Layout (Same Prompts)">
                         <i data-lucide="shuffle" class="w-5 h-5"></i>
                     </button>
                     <button id="answer-toggle-btn" type="button" aria-pressed="false"
-                        class="p-2 bg-card/90 backdrop-blur-md border-2 border-line rounded-lg shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-orange-ink"
+                        class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-orange-ink"
                         title="Reveal Escape Route &amp; Answers">
                         <i data-lucide="eye" class="w-5 h-5"></i>
                     </button>
                     <button id="reset-board-btn" type="button"
-                        class="hidden p-2 bg-card/90 backdrop-blur-md border-2 border-line rounded-lg shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-pink-ink"
+                        class="hidden p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all text-pink-ink"
                         title="Clear traced path &amp; collected points">
                         <i data-lucide="eraser" class="w-5 h-5"></i>
                     </button>
@@ -906,17 +1092,17 @@ Act out a job and let your partner guess it! | 50</textarea>
                 </div>
 
                 <!-- Mode / Stats Pill (top-right of canvas) -->
-                <div class="absolute top-4 right-4 z-20 pointer-events-none hidden sm:flex items-center gap-2 bg-card/90 backdrop-blur-md border-2 border-line rounded-full px-3 py-1 shadow-hard-sm text-[11px] font-extrabold">
+                <div class="absolute top-4 right-4 z-20 pointer-events-none hidden sm:flex items-center gap-2 bg-card border-2 border-line rounded-full px-3 py-1 shadow-hard-sm text-[11px] font-extrabold">
                     <span id="canvas-mode-pill" class="text-blue-ink uppercase">Classic Maze</span>
                     <span class="text-ink-muted">•</span>
-                    <span id="canvas-stats-pill" class="text-ink-muted">10×10 · 8 quests</span>
+                    <span id="canvas-stats-pill" class="text-ink-muted font-mono">10×10 · 8 quests</span>
                 </div>
 
                 <!-- Live SVG Labyrinth -->
                 <div id="svg-wrapper" class="relative z-10 w-full h-full"></div>
 
                 <!-- Bottom-Left Point Legend -->
-                <div class="absolute bottom-4 left-4 z-20 hidden sm:flex items-center gap-2 bg-card/90 backdrop-blur-md border-2 border-line rounded-xl px-2.5 py-1.5 shadow-hard-sm text-[10px] font-extrabold">
+                <div class="absolute bottom-4 left-4 z-20 hidden sm:flex items-center gap-2 bg-card border-2 border-line rounded-xl px-2.5 py-1.5 shadow-hard-sm text-[10px] font-extrabold">
                     <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-blue border border-line inline-block"></span>10–15</span>
                     <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-orange border border-line inline-block"></span>20–35</span>
                     <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-pink border border-line inline-block"></span>40+ ★</span>
@@ -925,13 +1111,13 @@ Act out a job and let your partner guess it! | 50</textarea>
                 <!-- Bottom-Right Zoom Controls -->
                 <div class="absolute bottom-4 right-4 z-20 flex gap-2">
                     <button id="zoom-out" type="button" title="Zoom Out"
-                        class="p-2 bg-card/90 backdrop-blur-md border-2 border-line rounded-lg shadow-hard-sm hover:bg-surface-muted active:translate-y-0.5 active:shadow-none transition-all">
+                        class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:bg-surface-muted hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">
                         <i data-lucide="minus" class="w-4 h-4"></i>
                     </button>
                     <button id="zoom-reset" type="button" title="Reset Zoom"
-                        class="px-2.5 py-2 bg-card/90 backdrop-blur-md border-2 border-line rounded-lg shadow-hard-sm text-[11px] font-heading font-bold active:translate-y-0.5 active:shadow-none transition-all">100%</button>
+                        class="px-2.5 py-2 bg-card border-2 border-line rounded-xl shadow-hard-sm text-[11px] font-mono font-bold hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">100%</button>
                     <button id="zoom-in" type="button" title="Zoom In"
-                        class="p-2 bg-card/90 backdrop-blur-md border-2 border-line rounded-lg shadow-hard-sm hover:bg-surface-muted active:translate-y-0.5 active:shadow-none transition-all">
+                        class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:bg-surface-muted hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all">
                         <i data-lucide="plus" class="w-4 h-4"></i>
                     </button>
                 </div>
@@ -939,8 +1125,8 @@ Act out a job and let your partner guess it! | 50</textarea>
 
             <!-- RIGHT PANEL: QUEST PROMPTS & LIVE SCORE -->
             <div id="play-controls"
-                class="w-full lg:w-80 xl:w-96 h-[40%] lg:h-full bg-card border-t-4 lg:border-t-0 lg:border-l-4 border-line flex flex-col z-10 shrink-0">
-                <div class="p-3 bg-pink border-b-4 border-line text-on-pink font-heading font-bold text-base tracking-wide flex items-center justify-between gap-2 shrink-0">
+                class="w-full lg:w-80 xl:w-96 h-[40%] lg:h-full bg-card border-t-3 lg:border-t-0 lg:border-l-3 border-line flex flex-col z-10 shrink-0">
+                <div class="p-3 bg-pink border-b-2 border-line text-on-pink font-heading font-bold text-base tracking-wide flex items-center justify-between gap-2 shrink-0">
                     <div class="flex items-center gap-2">
                         <i data-lucide="trophy" class="w-4 h-4"></i>
                         <span>QUEST PROMPTS</span>
@@ -1002,7 +1188,7 @@ Act out a job and let your partner guess it! | 50</textarea>
     </div>
 
     <!-- HELP MODAL -->
-    <div id="helpModal" class="hidden fixed inset-0 bg-oled/65 backdrop-blur-md z-[500] items-center justify-center p-4">
+    <div id="helpModal" class="hidden fixed inset-0 bg-oled/65 z-[500] items-center justify-center p-4">
         <div class="bg-card w-full max-w-lg rounded-[2rem] border-4 border-line shadow-hard-lg animate-pop-in overflow-hidden">
             <div class="p-5 border-b-4 border-line bg-orange/15 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
@@ -2299,11 +2485,89 @@ Tell a 3-sentence past story using "suddenly" | 50`,
                     source.dispatchEvent(new Event('input', { bubbles: true }));
                 }
             };
+            const syncQuickControls = () => {
+                const orient = document.querySelector('input[name="page-orient"]:checked')?.value || 'portrait';
+                document.querySelectorAll('[data-lq-orient]').forEach((b) => {
+                    const on = b.getAttribute('data-lq-orient') === orient;
+                    b.classList.toggle('is-active', on);
+                    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+                });
+                const sizeVal = parseInt(document.getElementById('size-slider')?.value || '10', 10);
+                const bucket = sizeVal <= 8 ? '7' : (sizeVal >= 13 ? '14' : '10');
+                document.querySelectorAll('[data-lq-size]').forEach((b) => {
+                    const on = b.getAttribute('data-lq-size') === bucket;
+                    b.classList.toggle('is-active', on);
+                    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+                });
+                const styleVal = document.querySelector('input[name="maze-style"]:checked')?.value || 'classic';
+                document.querySelectorAll('[data-lq-style]').forEach((b) => {
+                    const on = b.getAttribute('data-lq-style') === styleVal;
+                    b.classList.toggle('is-active', on);
+                    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+                });
+                const placeVal = document.querySelector('input[name="placement"]:checked')?.value || 'treasure';
+                document.querySelectorAll('[data-lq-placement]').forEach((b) => {
+                    const on = b.getAttribute('data-lq-placement') === placeVal;
+                    b.classList.toggle('is-active', on);
+                    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+                });
+            };
             const pullFromSource = () => {
                 qInput.value = source.value;
                 updateCount();
+                syncQuickControls();
             };
             window.__kkSyncQuick = pullFromSource;
+
+            document.querySelectorAll('[data-lq-orient]').forEach((b) => {
+                b.addEventListener('click', () => {
+                    const v = b.getAttribute('data-lq-orient');
+                    const radio = document.querySelector(`input[name="page-orient"][value="${v}"]`);
+                    if (radio) { radio.checked = true; radio.dispatchEvent(new Event('change', { bubbles: true })); }
+                    syncQuickControls();
+                    refit();
+                });
+            });
+            document.querySelectorAll('[data-lq-size]').forEach((b) => {
+                b.addEventListener('click', () => {
+                    const v = b.getAttribute('data-lq-size');
+                    const slider = document.getElementById('size-slider');
+                    if (slider) {
+                        slider.value = v;
+                        slider.dispatchEvent(new Event('input', { bubbles: true }));
+                        slider.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                    syncQuickControls();
+                    refit();
+                });
+            });
+            document.querySelectorAll('[data-lq-style]').forEach((b) => {
+                b.addEventListener('click', () => {
+                    const v = b.getAttribute('data-lq-style');
+                    const radio = document.querySelector(`input[name="maze-style"][value="${v}"]`);
+                    if (radio) { radio.checked = true; radio.dispatchEvent(new Event('change', { bubbles: true })); }
+                    syncQuickControls();
+                    refit();
+                });
+            });
+            document.querySelectorAll('[data-lq-placement]').forEach((b) => {
+                b.addEventListener('click', () => {
+                    const v = b.getAttribute('data-lq-placement');
+                    const radio = document.querySelector(`input[name="placement"][value="${v}"]`);
+                    if (radio) { radio.checked = true; radio.dispatchEvent(new Event('change', { bubbles: true })); }
+                    syncQuickControls();
+                    refit();
+                });
+            });
+            document.querySelectorAll('input[name="page-orient"], input[name="maze-style"], input[name="placement"]').forEach((r) => {
+                r.addEventListener('change', syncQuickControls);
+            });
+            document.getElementById('size-slider')?.addEventListener('input', syncQuickControls);
+            document.getElementById('ws-quick-print-btn')?.addEventListener('click', () => {
+                if (typeof window.__kkPrintWorksheet === 'function') window.__kkPrintWorksheet(liveKeyOn);
+                else if (printBtn?.disabled) window.showToast?.('Build first before printing!', 'warning');
+                else printBtn?.click();
+            });
             const setCollapsed = (collapsed) => {
                 consoleEl.classList.toggle('kk-quick-collapsed', Boolean(collapsed));
                 refit();
@@ -2377,7 +2641,7 @@ Tell a 3-sentence past story using "suddenly" | 50`,
                     if (!modal) {
                         modal = document.createElement('div');
                         modal.id = 'kk-qc-confirm-modal';
-                        modal.className = 'no-print hidden fixed inset-0 bg-oled/65 backdrop-blur-md z-[550] items-center justify-center p-4';
+                        modal.className = 'no-print hidden fixed inset-0 bg-oled/65 z-[550] items-center justify-center p-4';
                         modal.innerHTML = '<div class="bg-card w-full max-w-sm rounded-[2rem] border-4 border-line shadow-hard animate-pop-in overflow-hidden"><div class="p-6 text-center"><div class="w-16 h-16 rounded-2xl bg-pink/15 flex items-center justify-center border-[3px] border-line mx-auto mb-4"><i data-lucide="alert-triangle" class="w-8 h-8 text-pink-ink"></i></div><h3 class="text-xl font-heading font-bold text-ink mb-2">Load Example?</h3><p class="text-sm text-ink-muted mb-6">Loading an example will replace your current items. Continue?</p><div class="flex gap-3"><button type="button" data-kk-cm="yes" class="flex-1 btn-chunky bg-pink text-on-pink py-3 rounded-2xl font-heading font-bold uppercase tracking-wide">Load Example</button><button type="button" data-kk-cm="no" class="flex-1 btn-chunky bg-surface-muted text-ink py-3 rounded-2xl font-heading font-bold uppercase tracking-wide">Cancel</button></div></div></div>';
                         document.body.appendChild(modal);
                         window.lucide?.createIcons({ root: modal });

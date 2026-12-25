@@ -23,7 +23,7 @@
     <link rel="stylesheet" href="../../../css/base.css?v=3" />
     <link rel="stylesheet" href="../../../css/components.css?v=3" />
     <link rel="stylesheet" href="../../../css/klasskit-print.css?v=3" />
-    <link rel="stylesheet" href="./style.css?v=5" />
+    <link rel="stylesheet" href="./style.css?v=6" />
 
     <!-- Deferred Runtime Scripts -->
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
@@ -31,7 +31,7 @@
     <script defer src="https://unpkg.com/lucide@1.16.0"></script>
     <script defer src="../../../components/sets-library.js"></script>
     <script defer src="../../../components/bulk-import-modal.js"></script>
-    <script defer src="./script.js?v=6"></script>
+    <script defer src="./script.js?v=7"></script>
     <script defer src="/js/analytics.js"></script>
 </head>
 
@@ -45,68 +45,127 @@
         <!-- QUICK DOCK (Side-by-side with live worksheet) -->
         <aside id="ws-quick-panel" class="no-print" aria-label="Quick Setup">
             <div class="kk-qp-wrap">
+                <!-- Header -->
                 <div class="kk-qp-head">
                     <div class="kk-qp-head-row">
-                        <h2 class="kk-qp-title">Fill in The Blank</h2>
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-8 h-8 rounded-xl bg-orange text-on-orange border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0 -rotate-2">
+                                <i data-lucide="file-text" class="w-4 h-4"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <h2 class="kk-qp-title leading-none truncate">Fill in The Blank</h2>
+                                <span class="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-ink text-card text-[9px] font-heading font-bold uppercase tracking-widest">Quick Setup</span>
+                            </div>
+                        </div>
                         <button type="button" id="ws-quick-collapse-btn" class="kk-qp-collapse-btn" title="Hide Quick Dock" aria-label="Hide Quick Dock">
                             <i data-lucide="panel-left-close" class="w-4 h-4"></i>
                         </button>
                     </div>
-                    <p class="kk-qp-hint">Paste any reading text (or use [brackets] for blanks). Separate passages with ---.</p>
                 </div>
+
+                <!-- Action Strip -->
+                <div class="grid grid-cols-3 gap-1.5 shrink-0">
+                    <button type="button" id="ws-quick-new-btn" onclick="App.createQuickNewSet()" class="fi-qp-action-btn" title="Start a new blank passage set">
+                        <i data-lucide="file-plus-2" class="w-3.5 h-3.5 text-green-ink"></i><span>New Set</span>
+                    </button>
+                    <button type="button" id="ws-quick-example-btn" onclick="App.loadQuickExample()" class="fi-qp-action-btn" title="Load an example cloze passage">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-ink"></i><span>Example</span>
+                    </button>
+                    <button type="button" id="ws-quick-library-btn" onclick="App.openQuickSetsLibrary()" class="fi-qp-action-btn" title="Open Saved Sets Library">
+                        <i data-lucide="folder-heart" class="w-3.5 h-3.5 text-blue-ink"></i><span>Library</span>
+                    </button>
+                </div>
+
+                <!-- Editor Card -->
                 <div class="kk-qp-card">
                     <div class="kk-qp-bar">
-                        <div class="kk-qp-actions">
-                            <button type="button" id="ws-quick-new-btn" onclick="App.createQuickNewSet()" class="kk-qp-action-btn" title="Start a new blank passage set">
-                                <i data-lucide="file-plus-2" class="w-3.5 h-3.5 text-green-ink"></i><span>New Set</span>
-                            </button>
-                            <button type="button" id="ws-quick-library-btn" onclick="App.openQuickSetsLibrary()" class="kk-qp-action-btn" title="Open Saved Sets Library">
-                                <i data-lucide="folder-open" class="w-3.5 h-3.5 text-blue-ink"></i><span>Sets Library</span>
-                            </button>
-                            <button type="button" id="ws-quick-example-btn" onclick="App.loadQuickExample()" class="kk-qp-action-btn" title="Load an example cloze passage">
-                                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-ink"></i><span>Example</span>
-                            </button>
-                            <button type="button" onclick="App.openBulkImport()" class="kk-qp-action-btn" title="Paste List or Copy AI Template">
-                                <i data-lucide="file-up" class="w-3.5 h-3.5 text-pink-ink"></i><span>Paste List</span>
-                            </button>
-                        </div>
+                        <span id="ws-quick-count" class="kk-qp-count">0 passages · 0 blanks</span>
+                        <button type="button" onclick="App.openBulkImport()" class="fi-qp-bar-btn" title="Paste List or Copy AI Template">
+                            <i data-lucide="file-up" class="w-3 h-3 text-pink-ink"></i><span>Paste List</span>
+                        </button>
                     </div>
                     <div id="ws-quick-body">
-                        <div class="flex items-center justify-between gap-2 mb-2">
-                            <span class="kk-qp-label shrink-0">Orientation</span>
-                            <div class="inline-flex rounded-lg border-2 border-line bg-surface-muted p-0.5 gap-0.5" role="group" aria-label="Page orientation">
-                                <button type="button" data-orient-btn="portrait" onclick="App.setOrientation('portrait')" class="px-2 py-0.5 rounded-md text-[10px] font-heading font-bold uppercase tracking-wider bg-blue text-on-blue transition-colors" aria-pressed="true">Portrait</button>
-                                <button type="button" data-orient-btn="landscape" onclick="App.setOrientation('landscape')" class="px-2 py-0.5 rounded-md text-[10px] font-heading font-bold uppercase tracking-wider text-ink-muted hover:text-ink transition-colors" aria-pressed="false">Landscape</button>
-                            </div>
-                        </div>
-                        <label for="ws-quick-input" class="kk-qp-label shrink-0">
-                            Passages &amp; Blanks
-                            <span id="ws-quick-count" class="kk-qp-count">0 passages</span>
-                        </label>
-                        <textarea id="ws-quick-input" spellcheck="false" rows="8" class="kk-qp-input custom-scrollbar mt-1.5"
+                        <label for="ws-quick-input" class="sr-only">Passages and Blanks</label>
+                        <textarea id="ws-quick-input" spellcheck="false" rows="6" class="kk-qp-input custom-scrollbar mt-1.5"
                             placeholder="## Field Trip&#10;Yesterday we [went/walked|past tense] to the park.&#10;---&#10;## Lunch&#10;They [ate|past of eat] apples and [drank|past of drink] milk."></textarea>
                     </div>
                 </div>
-                <button type="button" id="ws-quick-build-btn" class="btn-chunky kk-qp-cta" title="Build Worksheet (Ctrl+Enter)">
-                    <i data-lucide="file-check-2" class="w-5 h-5"></i> <span>Build Worksheet</span>
-                </button>
+
+                <!-- Quick Sheet Controls Card -->
+                <div class="bg-card border-2 border-line rounded-2xl p-3 space-y-2.5 shadow-hard-sm shrink-0">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <span class="fi-mini-label">Page</span>
+                            <div class="fi-seg-group grid-cols-2" role="group" aria-label="Page orientation">
+                                <button type="button" data-orient-btn="portrait" onclick="App.setOrientation('portrait')" class="fi-pill-btn active" aria-pressed="true" title="Portrait A4">
+                                    <i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i><span>Port</span>
+                                </button>
+                                <button type="button" data-orient-btn="landscape" onclick="App.setOrientation('landscape')" class="fi-pill-btn" aria-pressed="false" title="Landscape A4">
+                                    <i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i><span>Land</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div>
+                            <span class="fi-mini-label">Text Size</span>
+                            <div class="fi-seg-group grid-cols-3" role="group" aria-label="Worksheet text size">
+                                <button type="button" data-size-btn="compact" onclick="App.updateSheetPref('textSize', 'compact')" class="fi-pill-btn" aria-pressed="false" title="Compact text">S</button>
+                                <button type="button" data-size-btn="standard" onclick="App.updateSheetPref('textSize', 'standard')" class="fi-pill-btn active" aria-pressed="true" title="Standard text">M</button>
+                                <button type="button" data-size-btn="large" onclick="App.updateSheetPref('textSize', 'large')" class="fi-pill-btn" aria-pressed="false" title="Large text">L</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <span class="fi-mini-label">Blank Style</span>
+                        <div class="fi-seg-group grid-cols-3" role="group" aria-label="Blank style">
+                            <button type="button" data-blank-btn="line" onclick="App.updateSheetPref('blankStyle', 'line')" class="fi-pill-btn active" aria-pressed="true">Line</button>
+                            <button type="button" data-blank-btn="box" onclick="App.updateSheetPref('blankStyle', 'box')" class="fi-pill-btn" aria-pressed="false">Box</button>
+                            <button type="button" data-blank-btn="first-letter" onclick="App.updateSheetPref('blankStyle', 'first-letter')" class="fi-pill-btn" aria-pressed="false">1st Letter</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <label class="fi-toggle-chip is-compact" title="Show Word Bank on Worksheet">
+                            <input type="checkbox" id="q-toggle-wordbank" onchange="App.updateSheetPref('showWordBank', this.checked)" class="w-3.5 h-3.5 accent-blue cursor-pointer shrink-0">
+                            <span>Bank</span>
+                        </label>
+                        <label class="fi-toggle-chip is-compact" title="Show Text Clues Box">
+                            <input type="checkbox" id="q-toggle-clues" checked onchange="App.updateSheetPref('showClues', this.checked)" class="w-3.5 h-3.5 accent-green cursor-pointer shrink-0">
+                            <span>Clues</span>
+                        </label>
+                        <label class="fi-toggle-chip is-compact" title="Show Teacher Answer Key">
+                            <input type="checkbox" id="q-toggle-key" onchange="App.updateSheetPref('answerKey', this.checked)" class="w-3.5 h-3.5 accent-orange cursor-pointer shrink-0">
+                            <span>Key</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Footer CTA -->
+                <div class="grid grid-cols-[1fr_auto] gap-2 shrink-0">
+                    <button type="button" id="ws-quick-build-btn" class="btn-chunky kk-qp-cta" title="Build Worksheet (Ctrl+Enter)">
+                        <i data-lucide="file-check-2" class="w-4 h-4"></i> <span>Build Worksheet</span>
+                    </button>
+                    <button type="button" onclick="window.print()" class="btn-chunky bg-card text-ink px-3 py-2.5 rounded-xl text-xs flex items-center justify-center" title="Print worksheet" aria-label="Print worksheet">
+                        <i data-lucide="printer" class="w-4 h-4 text-blue-ink"></i>
+                    </button>
+                </div>
             </div>
         </aside>
 
         <!-- CUSTOM STUDIO SIDEBAR -->
-        <aside id="sidebar" class="w-full md:w-[380px] lg:w-[400px] glass-panel border-b-[1px] md:border-b-0 md:border-r-[1px] border-line flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-[50%] md:h-full relative shrink-0">
+        <aside id="sidebar" class="w-full md:w-[380px] lg:w-[400px] bg-card border-b-3 md:border-b-0 md:border-r-3 border-line flex flex-col z-50 transition-all duration-300 h-[50%] md:h-full relative shrink-0">
 
             <!-- Sidebar Header -->
-            <div class="p-4 border-b-[1px] border-line bg-surface-muted flex justify-between items-center transition-colors shrink-0">
+            <div class="px-4 py-3 border-b-2 border-line bg-surface-muted flex justify-between items-center transition-colors shrink-0">
                 <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-9 h-9 rounded-xl bg-orange text-on-orange border-2 border-line shadow-hard-sm flex items-center justify-center flex-shrink-0 -rotate-2">
+                    <div class="w-9 h-9 rounded-xl bg-orange text-on-orange border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0 -rotate-2">
                         <i data-lucide="file-text" class="w-4 h-4"></i>
                     </div>
                     <div class="min-w-0">
                         <h1 class="text-xl font-heading font-bold text-ink tracking-wide leading-none truncate">
                             Fill in The Blank
                         </h1>
-                        <p class="text-[10px] text-ink-muted font-extrabold uppercase tracking-widest mt-1">Printable Worksheet · KlassKit</p>
+                        <p class="text-[10px] text-ink-muted font-extrabold uppercase tracking-widest mt-0.5">Custom Studio</p>
                     </div>
                 </div>
                 <button type="button" onclick="App.toggleControlPanel(true)" aria-label="Hide setup panel"
@@ -130,30 +189,36 @@
                 </div>
             </div>
 
-            <!-- 2-Tab Studio Switcher -->
-            <div class="px-4 pb-2 border-b-[1px] border-line grid grid-cols-2 gap-1.5 shrink-0" role="tablist" aria-label="Studio Sections">
-                <button type="button" data-fi-tab="passages" onclick="App.setStudioTab('passages')" role="tab" aria-selected="true" class="fi-tab active">
-                    <i data-lucide="pen-line" class="w-3.5 h-3.5"></i>
-                    <span>Passages</span>
-                </button>
-                <button type="button" data-fi-tab="options" onclick="App.setStudioTab('options')" role="tab" aria-selected="false" class="fi-tab">
-                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
-                    <span>Sheet Options</span>
-                </button>
+            <!-- 2-Tab Studio Switcher (Recessed Segmented Track) -->
+            <div class="px-4 pb-2.5 border-b-2 border-line shrink-0">
+                <div class="fi-seg-group grid-cols-2" role="tablist" aria-label="Studio Sections">
+                    <button type="button" data-fi-tab="passages" onclick="App.setStudioTab('passages')" role="tab" aria-selected="true" class="fi-tab active">
+                        <i data-lucide="pen-line" class="w-3.5 h-3.5"></i>
+                        <span>Passages</span>
+                    </button>
+                    <button type="button" data-fi-tab="options" onclick="App.setStudioTab('options')" role="tab" aria-selected="false" class="fi-tab">
+                        <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                        <span>Sheet Options</span>
+                    </button>
+                </div>
             </div>
 
             <!-- Scrollable Studio Body -->
-            <div class="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-4 space-y-4">
+            <div class="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-4 space-y-3.5">
 
                 <!-- TAB 1: PASSAGES -->
                 <section id="fi-panel-passages" class="space-y-3">
-                    <!-- Quick ELT Presets -->
-                    <div class="p-2.5 rounded-xl bg-surface-muted/70 border border-line-muted space-y-1.5">
-                        <span class="text-[10px] font-heading font-bold uppercase tracking-widest text-ink-muted flex items-center gap-1">
-                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange"></i>
-                            Quick Packs:
-                        </span>
-                        <div id="presetChips" class="flex flex-wrap gap-1.5"></div>
+                    <!-- Quick ELT Packs Card -->
+                    <div class="bg-card border-2 border-line rounded-2xl overflow-hidden shadow-hard-sm">
+                        <div class="px-3 py-2 bg-surface-muted border-b-2 border-line flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-orange text-on-orange border-2 border-line flex items-center justify-center shrink-0">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                            </span>
+                            <span class="font-heading text-xs font-bold uppercase tracking-wider text-ink">Quick Packs</span>
+                        </div>
+                        <div class="p-3">
+                            <div id="presetChips" class="flex flex-wrap gap-1.5"></div>
+                        </div>
                     </div>
 
                     <!-- Interactive Word-Click Editor List -->
@@ -182,87 +247,143 @@
                 </section>
 
                 <!-- TAB 2: SHEET OPTIONS -->
-                <section id="fi-panel-options" class="hidden space-y-4">
-                    <div class="p-3.5 rounded-2xl bg-card/70 border-2 border-line-muted space-y-3">
-                        <h3 class="font-heading text-xs font-bold uppercase tracking-widest text-blue flex items-center gap-1.5">
-                            <i data-lucide="file-text" class="w-4 h-4"></i> Worksheet Print Options
-                        </h3>
-                        <div class="space-y-1">
-                            <label for="sheetTitleInput" class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Worksheet Title</label>
-                            <input type="text" id="sheetTitleInput" value="" placeholder="Fill in The Blank"
-                                oninput="App.updateSheetPref('title', this.value)"
-                                class="w-full px-3 py-2 rounded-xl bg-canvas border-2 border-line-muted text-sm font-bold text-ink focus:border-blue outline-none" />
+                <section id="fi-panel-options" class="hidden space-y-3.5">
+                    <!-- Card 1: Title & Instructions -->
+                    <div class="bg-card border-2 border-line rounded-2xl overflow-hidden shadow-hard-sm">
+                        <div class="px-3 py-2 bg-surface-muted border-b-2 border-line flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-blue text-on-blue border-2 border-line flex items-center justify-center shrink-0">
+                                <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                            </span>
+                            <h3 class="font-heading text-xs font-bold uppercase tracking-wider text-ink">Worksheet Header</h3>
                         </div>
-                        <div class="space-y-1">
-                            <label for="sheetSubtitleInput" class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Instructions</label>
-                            <input type="text" id="sheetSubtitleInput" value="" placeholder="Read each passage carefully and complete the missing words."
-                                oninput="App.updateSheetPref('subtitle', this.value)"
-                                class="w-full px-3 py-2 rounded-xl bg-canvas border-2 border-line-muted text-xs font-bold text-ink focus:border-blue outline-none" />
-                        </div>
-                        <div class="space-y-1">
-                            <span class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Orientation</span>
-                            <div class="grid grid-cols-2 gap-1.5" role="group" aria-label="Worksheet orientation">
-                                <button type="button" data-orient-btn="portrait" onclick="App.setOrientation('portrait')" class="px-2.5 py-1.5 rounded-xl border-2 border-line bg-blue text-on-blue text-xs font-heading font-bold uppercase tracking-wider transition-colors" aria-pressed="true">Portrait</button>
-                                <button type="button" data-orient-btn="landscape" onclick="App.setOrientation('landscape')" class="px-2.5 py-1.5 rounded-xl border-2 border-line-muted bg-canvas text-ink-muted text-xs font-heading font-bold uppercase tracking-wider transition-colors" aria-pressed="false">Landscape</button>
-                            </div>
-                        </div>
-                        <div class="grid grid-cols-2 gap-2">
+                        <div class="p-3 space-y-2.5">
                             <div class="space-y-1">
-                                <label for="sheetBlankStyle" class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Blank Style</label>
-                                <select id="sheetBlankStyle" onchange="App.updateSheetPref('blankStyle', this.value)"
-                                    class="w-full px-2.5 py-2 rounded-xl bg-canvas border-2 border-line-muted text-xs font-bold text-ink focus:border-blue outline-none">
-                                    <option value="line">Underline</option>
-                                    <option value="box">Write-in Box</option>
-                                    <option value="first-letter">First Letter Hint</option>
-                                </select>
+                                <label for="sheetTitleInput" class="fi-mini-label">Worksheet Title</label>
+                                <input type="text" id="sheetTitleInput" value="" placeholder="Fill in The Blank"
+                                    oninput="App.updateSheetPref('title', this.value)"
+                                    class="w-full px-3 py-2 rounded-xl bg-canvas border-2 border-line text-sm font-bold text-ink focus:border-blue outline-none" />
                             </div>
                             <div class="space-y-1">
-                                <label for="sheetTextSize" class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Text Size</label>
-                                <select id="sheetTextSize" onchange="App.updateSheetPref('textSize', this.value)"
-                                    class="w-full px-2.5 py-2 rounded-xl bg-canvas border-2 border-line-muted text-xs font-bold text-ink focus:border-blue outline-none">
-                                    <option value="compact">Compact</option>
-                                    <option value="standard" selected>Standard</option>
-                                    <option value="large">Large</option>
-                                </select>
+                                <label for="sheetSubtitleInput" class="fi-mini-label">Instructions</label>
+                                <input type="text" id="sheetSubtitleInput" value="" placeholder="Read each passage carefully and complete the missing words."
+                                    oninput="App.updateSheetPref('subtitle', this.value)"
+                                    class="w-full px-3 py-2 rounded-xl bg-canvas border-2 border-line text-xs font-bold text-ink focus:border-blue outline-none" />
                             </div>
                         </div>
-                        <div class="space-y-2 pt-1">
+                    </div>
+
+                    <!-- Card 2: Layout & Style -->
+                    <div class="bg-card border-2 border-line rounded-2xl overflow-hidden shadow-hard-sm">
+                        <div class="px-3 py-2 bg-surface-muted border-b-2 border-line flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-green text-on-green border-2 border-line flex items-center justify-center shrink-0">
+                                <i data-lucide="layout-template" class="w-3.5 h-3.5"></i>
+                            </span>
+                            <h3 class="font-heading text-xs font-bold uppercase tracking-wider text-ink">Layout &amp; Blank Style</h3>
+                        </div>
+                        <div class="p-3 space-y-2.5">
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <span class="fi-mini-label">Page</span>
+                                    <div class="fi-seg-group grid-cols-2" role="group" aria-label="Worksheet orientation">
+                                        <button type="button" data-orient-btn="portrait" onclick="App.setOrientation('portrait')" class="fi-pill-btn active" aria-pressed="true">
+                                            <i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i><span>Port</span>
+                                        </button>
+                                        <button type="button" data-orient-btn="landscape" onclick="App.setOrientation('landscape')" class="fi-pill-btn" aria-pressed="false">
+                                            <i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i><span>Land</span>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div>
+                                    <span class="fi-mini-label">Text Size</span>
+                                    <div class="fi-seg-group grid-cols-3" role="group" aria-label="Text size">
+                                        <button type="button" data-size-btn="compact" onclick="App.updateSheetPref('textSize', 'compact')" class="fi-pill-btn" aria-pressed="false">S</button>
+                                        <button type="button" data-size-btn="standard" onclick="App.updateSheetPref('textSize', 'standard')" class="fi-pill-btn active" aria-pressed="true">M</button>
+                                        <button type="button" data-size-btn="large" onclick="App.updateSheetPref('textSize', 'large')" class="fi-pill-btn" aria-pressed="false">L</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <span class="fi-mini-label">Blank Style</span>
+                                <div class="fi-seg-group grid-cols-3" role="group" aria-label="Blank style">
+                                    <button type="button" data-blank-btn="line" onclick="App.updateSheetPref('blankStyle', 'line')" class="fi-pill-btn active" aria-pressed="true">Line</button>
+                                    <button type="button" data-blank-btn="box" onclick="App.updateSheetPref('blankStyle', 'box')" class="fi-pill-btn" aria-pressed="false">Box</button>
+                                    <button type="button" data-blank-btn="first-letter" onclick="App.updateSheetPref('blankStyle', 'first-letter')" class="fi-pill-btn" aria-pressed="false">1st Letter</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card 3: Clues & Answer Key -->
+                    <div class="bg-card border-2 border-line rounded-2xl overflow-hidden shadow-hard-sm">
+                        <div class="px-3 py-2 bg-surface-muted border-b-2 border-line flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-orange text-on-orange border-2 border-line flex items-center justify-center shrink-0">
+                                <i data-lucide="lightbulb" class="w-3.5 h-3.5"></i>
+                            </span>
+                            <h3 class="font-heading text-xs font-bold uppercase tracking-wider text-ink">Clues &amp; Answer Key</h3>
+                        </div>
+                        <div class="p-3 space-y-2.5">
                             <div class="space-y-1">
-                                <label for="sheetClueMode" class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Clue Mode</label>
+                                <label for="sheetClueMode" class="fi-mini-label">Clue Display</label>
                                 <select id="sheetClueMode" onchange="App.setSheetClueMode(this.value)"
-                                    class="w-full px-2.5 py-2 rounded-xl bg-canvas border-2 border-line-muted text-xs font-bold text-ink focus:border-blue outline-none">
+                                    class="w-full px-2.5 py-2 rounded-xl bg-canvas border-2 border-line text-xs font-bold text-ink focus:border-blue outline-none">
                                     <option value="clues">Text Clues Box</option>
                                     <option value="wordbank">Word Bank as Clue (No Text Clues)</option>
                                     <option value="both">Word Bank + Text Clues</option>
                                     <option value="none">No Clues (Blanks Only)</option>
                                 </select>
                             </div>
-                            <label class="flex items-center justify-between text-xs font-bold text-ink cursor-pointer">
-                                <span>Show Word Bank on Sheet</span>
-                                <input type="checkbox" id="sheetWordBankToggle" onchange="App.updateSheetPref('showWordBank', this.checked)" class="w-4 h-4 accent-blue rounded" />
-                            </label>
-                            <label class="flex items-center justify-between text-xs font-bold text-ink cursor-pointer">
-                                <span>Show Text Clues Box</span>
-                                <input type="checkbox" id="sheetCluesToggle" checked onchange="App.updateSheetPref('showClues', this.checked)" class="w-4 h-4 accent-blue rounded" />
-                            </label>
-                            <label class="flex items-center justify-between text-xs font-bold text-ink cursor-pointer">
-                                <span>Teacher Answer Key</span>
-                                <input type="checkbox" id="sheetAnswerKeyToggle" onchange="App.updateSheetPref('answerKey', this.checked)" class="w-4 h-4 accent-orange rounded" />
-                            </label>
+                            <div class="space-y-1.5">
+                                <label class="fi-toggle-chip justify-between">
+                                    <span>Show Word Bank on Sheet</span>
+                                    <input type="checkbox" id="sheetWordBankToggle" onchange="App.updateSheetPref('showWordBank', this.checked)" class="w-4 h-4 accent-blue rounded cursor-pointer" />
+                                </label>
+                                <label class="fi-toggle-chip justify-between">
+                                    <span>Show Text Clues Box</span>
+                                    <input type="checkbox" id="sheetCluesToggle" checked onchange="App.updateSheetPref('showClues', this.checked)" class="w-4 h-4 accent-green rounded cursor-pointer" />
+                                </label>
+                                <label class="fi-toggle-chip justify-between">
+                                    <span>Teacher Answer Key</span>
+                                    <input type="checkbox" id="sheetAnswerKeyToggle" onchange="App.updateSheetPref('answerKey', this.checked)" class="w-4 h-4 accent-orange rounded cursor-pointer" />
+                                </label>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="p-3.5 rounded-2xl bg-surface-muted/70 border-2 border-line-muted space-y-2">
-                        <p class="text-xs font-bold text-ink-muted leading-relaxed">
-                            Your saved passage sets are shared with the interactive <strong>Fill It</strong> classroom game.
-                        </p>
-                        <a href="../../games/fillit/index.html"
-                            class="btn-chunky bg-green text-on-green rounded-xl px-3 py-2 text-xs flex items-center justify-center gap-1.5 w-full">
-                            <i data-lucide="gamepad-2" class="w-4 h-4"></i>
-                            <span>Open in Fill It Game</span>
-                        </a>
+                    <!-- Card 4: Companion Classroom Game -->
+                    <div class="bg-card border-2 border-line rounded-2xl overflow-hidden shadow-hard-sm">
+                        <div class="px-3 py-2 bg-surface-muted border-b-2 border-line flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-pink text-on-pink border-2 border-line flex items-center justify-center shrink-0">
+                                <i data-lucide="gamepad-2" class="w-3.5 h-3.5"></i>
+                            </span>
+                            <h3 class="font-heading text-xs font-bold uppercase tracking-wider text-ink">Fill It Game</h3>
+                        </div>
+                        <div class="p-3 space-y-2">
+                            <p class="text-xs font-bold text-ink-muted leading-relaxed">
+                                Your saved passage sets are shared with the interactive <strong>Fill It</strong> classroom game.
+                            </p>
+                            <a href="../../games/fillit/index.html"
+                                class="btn-chunky bg-card text-ink rounded-xl px-3 py-2 text-xs flex items-center justify-center gap-1.5 w-full">
+                                <i data-lucide="external-link" class="w-3.5 h-3.5 text-pink-ink"></i>
+                                <span>Open in Fill It Game</span>
+                            </a>
+                        </div>
                     </div>
                 </section>
+            </div>
+
+            <!-- Sidebar Print Footer -->
+            <div class="px-4 py-3 border-t-2 border-line bg-surface-muted grid grid-cols-[1fr_auto] gap-2 shrink-0">
+                <button type="button" onclick="window.print()"
+                    class="btn-chunky bg-green text-on-green rounded-xl px-3 py-2.5 text-xs flex items-center justify-center gap-1.5">
+                    <i data-lucide="printer" class="w-4 h-4"></i>
+                    <span>Print Sheet</span>
+                </button>
+                <button type="button" id="fi-custom-key-btn" onclick="App.toggleWorksheetAnswerKey()" aria-pressed="false"
+                    class="btn-chunky bg-orange text-on-orange rounded-xl px-3 py-2.5 text-xs flex items-center justify-center gap-1.5"
+                    title="Toggle Teacher Answer Key">
+                    <i data-lucide="key-round" class="w-4 h-4"></i>
+                    <span>Key</span>
+                </button>
             </div>
         </aside>
 
@@ -335,7 +456,7 @@
                 <!-- LIVE WORKSHEET CONTROL DOCK -->
                 <div id="ws-sheet-dock" class="no-print" role="toolbar" aria-label="Worksheet layout and print controls">
                     <button type="button" id="ws-dock-edit-quick" onclick="App.openQuickEditor()" class="ws-dock-btn hidden" title="Show Quick Dock">
-                        <i data-lucide="zap" class="w-3.5 h-3.5 text-blue"></i>
+                        <i data-lucide="zap" class="w-3.5 h-3.5 text-blue-ink"></i>
                         <span>Quick</span>
                     </button>
                     <button type="button" id="ws-dock-custom" onclick="App.toggleDockQuickCustom()" class="ws-dock-btn" title="Open Custom settings &amp; control panel">
@@ -420,7 +541,7 @@
     <!-- FLOATING TOAST -->
     <div id="toastBanner" role="status" aria-live="polite"
         class="glass-surface bg-card text-ink px-4 py-2.5 rounded-xl flex items-center gap-2 text-xs sm:text-sm font-heading font-bold uppercase tracking-wide shadow-hard-md">
-        <span id="toastIconSlot" class="inline-flex items-center justify-center flex-shrink-0"><i data-lucide="info" class="w-4 h-4 text-blue"></i></span>
+        <span id="toastIconSlot" class="inline-flex items-center justify-center flex-shrink-0"><i data-lucide="info" class="w-4 h-4 text-blue-ink"></i></span>
         <span id="toastText">Notification</span>
     </div>
 

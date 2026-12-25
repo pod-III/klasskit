@@ -36,25 +36,21 @@
   background-clip: content-box;
 }
 
-/* --- Glassmorphic Chrome & Stage Surfaces --- */
+/* --- Soft Brutalism Chrome & Stage Surfaces --- */
 .glass-topbar {
   background: var(--bg-secondary);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   border-bottom: 3px solid var(--border-primary);
 }
 
 .glass-surface {
   background: var(--bg-secondary);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   border: 3px solid var(--border-primary);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-hard-md);
   border-radius: var(--radius-xl);
 }
 
 .dark .glass-surface {
-  background: rgb(var(--surface-card-rgb) / 0.88);
+  background: var(--surface-card);
 }
 
 /* --- Fullscreen Stage Mode --- */
@@ -213,7 +209,7 @@ body.is-stage-fullscreen .stage-well {
   border-radius: var(--radius-md);
   background: var(--surface-card);
   color: var(--blue-ink);
-  font-family: var(--font-body);
+  font-family: 'Nunito', sans-serif;
   font-weight: 800;
   margin: 0 0.3rem;
   padding: 0.1rem 0.55rem;
@@ -463,20 +459,16 @@ body.is-stage-fullscreen .stage-well {
 /* --- Printable Console & Sidebar Shell --- */
 .glass-panel {
   background: var(--bg-secondary);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
 }
 
 .game-console {
   background: var(--bg-secondary);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 2px solid var(--border-secondary);
+  border: 3px solid var(--border-primary);
   border-radius: 1.5rem;
   box-shadow: var(--shadow-hard-md);
   display: flex;
   overflow: hidden;
-  transition: all 0.3s ease;
+  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
 @media (min-width: 768px) {
@@ -628,30 +620,162 @@ body.is-stage-fullscreen .stage-well {
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  padding: 0.45rem 0.75rem;
-  border-radius: 0.75rem;
-  border: 2px solid var(--border-secondary);
-  background: var(--surface-card);
-  color: var(--text-secondary);
+  padding: 0.42rem 0.65rem;
+  border-radius: 0.55rem;
+  border: 2px solid transparent;
+  background: transparent;
+  color: var(--ink-muted);
   font-family: 'Fredoka', sans-serif;
   font-weight: 700;
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .fi-tab:hover:not(.active) {
   color: var(--text-primary);
-  background: var(--bg-tertiary);
+  background: color-mix(in srgb, var(--surface-card) 70%, transparent);
 }
 
 .fi-tab.active {
   background: var(--color-blue);
   color: var(--on-blue);
   border-color: var(--border-primary);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-hard-sm);
+}
+
+/* --- Quick Dock & Custom Studio Soft Brutalism Controls --- */
+.fi-mini-label {
+  display: block;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  margin-bottom: 0.25rem;
+}
+
+.fi-seg-group {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border-radius: 0.75rem;
+  background: var(--bg-tertiary);
+  border: 2px solid var(--border-primary);
+}
+
+.fi-qp-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0.45rem 0.4rem;
+  border-radius: 0.75rem;
+  border: 2px solid var(--border-primary);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  box-shadow: 2px 2px 0 var(--shadow-color);
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+}
+
+.fi-qp-action-btn:hover {
+  background: var(--bg-tertiary);
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--shadow-color);
+}
+
+.fi-qp-action-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+.fi-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.34rem 0.4rem;
+  border-radius: 0.55rem;
+  border: 2px solid transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.fi-pill-btn:hover:not(.active) {
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--surface-card) 70%, transparent);
+}
+
+.fi-pill-btn.active {
+  background: var(--color-blue);
+  color: var(--on-blue);
+  border-color: var(--border-primary);
+  box-shadow: 2px 2px 0 var(--shadow-color);
+}
+
+.fi-toggle-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.42rem 0.55rem;
+  border-radius: 0.75rem;
+  border: 2px solid var(--border-primary);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  font-size: 0.69rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.fi-toggle-chip:hover {
+  background: var(--bg-primary);
+}
+
+.fi-toggle-chip.is-compact {
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0.4rem 0.35rem;
+  font-size: 0.66rem;
+}
+
+.fi-qp-bar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.22rem 0.45rem;
+  border-radius: 0.5rem;
+  border: 2px solid var(--border-primary);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.64rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: background-color 0.12s ease, transform 0.12s ease;
+}
+
+.fi-qp-bar-btn:hover {
+  background: var(--bg-tertiary);
+  transform: translateY(-1px);
 }
 
 /* --- A4 Worksheet Screen & Print Styles --- */

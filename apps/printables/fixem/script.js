@@ -597,7 +597,32 @@
             var btn = orientButtons[i];
             var on = btn.getAttribute('data-orientation') === (isLandscape ? 'landscape' : 'portrait');
             btn.classList.toggle('is-active', on);
+            btn.classList.toggle('active', on);
             btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        }
+
+        var size = sp.textSize || 'standard';
+        document.querySelectorAll('[data-size-btn]').forEach(function (btn) {
+            var match = btn.getAttribute('data-size-btn') === size;
+            btn.classList.toggle('active', match);
+            btn.setAttribute('aria-pressed', match ? 'true' : 'false');
+        });
+
+        var errStyle = sp.errorStyle || 'natural';
+        document.querySelectorAll('[data-error-style-btn]').forEach(function (btn) {
+            var match = btn.getAttribute('data-error-style-btn') === errStyle;
+            btn.classList.toggle('active', match);
+            btn.setAttribute('aria-pressed', match ? 'true' : 'false');
+        });
+
+        if ($('q-toggle-lines')) $('q-toggle-lines').checked = Boolean(sp.showLines);
+        if ($('q-toggle-clues')) $('q-toggle-clues').checked = Boolean(sp.showClues);
+        if ($('q-toggle-key')) $('q-toggle-key').checked = Boolean(sp.answerKey);
+
+        var customKeyBtn = $('fx-custom-key-btn');
+        if (customKeyBtn) {
+            customKeyBtn.classList.toggle('is-active', Boolean(sp.answerKey));
+            customKeyBtn.setAttribute('aria-pressed', sp.answerKey ? 'true' : 'false');
         }
     }
 
@@ -614,7 +639,7 @@
             untitledLabel: 'Untitled Grammar Set',
             unsavedSessionLabel: 'Unsaved Grammar Set',
             mountBar: '#sets-library-slot',
-            inlineLibrary: true,
+            inlineLibrary: false,
             enableCtrlS: true,
             storageKey: 'kk_fix_em_ws',
             libraryKey: 'kk_fix_em_sets',

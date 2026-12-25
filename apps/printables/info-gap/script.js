@@ -2030,6 +2030,7 @@ B> What kind of muffins does he bake? (Answer: banana)`;
         el.printB.addEventListener('click', () => printDocument('studentB'));
         el.printKey.addEventListener('click', () => printDocument('teacher'));
         el.printAll.addEventListener('click', () => printDocument('all'));
+        $('ws-quick-print-btn')?.addEventListener('click', () => printDocument('all'));
         el.dockPrintA.addEventListener('click', () => printDocument('studentA'));
         el.dockPrintB.addEventListener('click', () => printDocument('studentB'));
         el.dockPrintKey.addEventListener('click', () => printDocument('teacher'));

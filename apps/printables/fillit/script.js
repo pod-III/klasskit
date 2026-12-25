@@ -528,14 +528,34 @@
         var orient = sp.orientation === 'landscape' ? 'landscape' : 'portrait';
         document.querySelectorAll('[data-orient-btn]').forEach(function (btn) {
             var isMatch = btn.getAttribute('data-orient-btn') === orient;
+            btn.classList.toggle('active', isMatch);
             btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
-            btn.classList.toggle('bg-blue', isMatch);
-            btn.classList.toggle('text-on-blue', isMatch);
-            btn.classList.toggle('border-line', isMatch);
-            btn.classList.toggle('text-ink-muted', !isMatch);
-            btn.classList.toggle('bg-canvas', !isMatch);
-            btn.classList.toggle('border-line-muted', !isMatch);
         });
+
+        var size = sp.textSize || 'standard';
+        document.querySelectorAll('[data-size-btn]').forEach(function (btn) {
+            var isMatch = btn.getAttribute('data-size-btn') === size;
+            btn.classList.toggle('active', isMatch);
+            btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+        });
+
+        var blankStyle = sp.blankStyle || 'line';
+        document.querySelectorAll('[data-blank-btn]').forEach(function (btn) {
+            var isMatch = btn.getAttribute('data-blank-btn') === blankStyle;
+            btn.classList.toggle('active', isMatch);
+            btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+        });
+
+        if ($('q-toggle-wordbank')) $('q-toggle-wordbank').checked = Boolean(sp.showWordBank);
+        if ($('q-toggle-clues')) $('q-toggle-clues').checked = Boolean(sp.showClues);
+        if ($('q-toggle-key')) $('q-toggle-key').checked = Boolean(sp.answerKey);
+
+        var customKeyBtn = $('fi-custom-key-btn');
+        if (customKeyBtn) {
+            customKeyBtn.classList.toggle('is-active', Boolean(sp.answerKey));
+            customKeyBtn.setAttribute('aria-pressed', sp.answerKey ? 'true' : 'false');
+        }
+
         applyOrientation(orient);
         var clueModeEl = $('sheetClueMode');
         if (clueModeEl) {

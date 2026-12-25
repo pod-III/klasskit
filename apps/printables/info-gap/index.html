@@ -23,7 +23,7 @@
     <link rel="stylesheet" href="../../../css/base.css?v=3" />
     <link rel="stylesheet" href="../../../css/components.css?v=3" />
     <link rel="stylesheet" href="../../../css/klasskit-print.css?v=3" />
-    <link rel="stylesheet" href="./style.css?v=1" />
+    <link rel="stylesheet" href="./style.css?v=2" />
 
     <!-- Deferred Runtime Scripts -->
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
@@ -32,7 +32,7 @@
     <script defer src="../../../components/modal-toast.js"></script>
     <script defer src="../../../components/bulk-import-modal.js"></script>
     <script defer src="../../../components/sets-library.js"></script>
-    <script defer src="./script.js?v=1"></script>
+    <script defer src="./script.js?v=2"></script>
     <script defer src="/js/analytics.js"></script>
 </head>
 
@@ -44,56 +44,71 @@
         <!-- QUICK DOCK (Side-by-side with live interactive editor & A4 preview) -->
         <aside id="ws-quick-panel" class="no-print" aria-label="Quick Setup">
             <div class="kk-qp-wrap">
+                <!-- Header -->
                 <div class="kk-qp-head">
                     <div class="kk-qp-head-row">
-                        <h2 class="kk-qp-title">Info Gap Maker</h2>
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-8 h-8 rounded-xl bg-orange text-on-orange border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0 -rotate-2">
+                                <i data-lucide="split" class="w-4 h-4"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <h2 class="kk-qp-title leading-none truncate">Info Gap Maker</h2>
+                                <span class="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-ink text-card text-[9px] font-heading font-bold uppercase tracking-widest">Quick Setup</span>
+                            </div>
+                        </div>
                         <button type="button" id="ws-quick-collapse-btn" class="kk-qp-collapse-btn" title="Hide Quick Dock" aria-label="Hide Quick Dock">
                             <i data-lucide="panel-left-close" class="w-4 h-4"></i>
                         </button>
                     </div>
-                    <p class="kk-qp-hint">Paste any passage to auto-split A/B blanks, or wrap words with <code class="font-mono font-bold">[A:word]</code> and <code class="font-mono font-bold">[B:word]</code>.</p>
                 </div>
 
+                <!-- Action Strip -->
+                <div class="grid grid-cols-3 gap-1.5 shrink-0">
+                    <button type="button" id="ws-quick-new-btn" class="ig-qp-action-btn" title="Start a new blank activity">
+                        <i data-lucide="file-plus-2" class="w-3.5 h-3.5 text-green-ink"></i><span>New Set</span>
+                    </button>
+                    <button type="button" id="ws-quick-example-btn" class="ig-qp-action-btn" title="Load a ready-to-use example activity">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-ink"></i><span>Example</span>
+                    </button>
+                    <button type="button" id="ws-quick-library-btn" class="ig-qp-action-btn" title="Open your saved activity library">
+                        <i data-lucide="folder-heart" class="w-3.5 h-3.5 text-blue-ink"></i><span>Library</span>
+                    </button>
+                </div>
+
+                <!-- Editor Card -->
                 <div class="kk-qp-card">
                     <div class="kk-qp-bar">
-                        <div class="kk-qp-actions">
-                            <button type="button" id="ws-quick-new-btn" class="kk-qp-action-btn" title="Start a new blank activity">
-                                <i data-lucide="file-plus-2" class="w-3.5 h-3.5 text-green-ink"></i><span>New</span>
-                            </button>
-                            <button type="button" id="ws-quick-library-btn" class="kk-qp-action-btn" title="Open your saved activity library">
-                                <i data-lucide="folder-open" class="w-3.5 h-3.5 text-blue-ink"></i><span>Library</span>
-                            </button>
-                            <button type="button" id="ws-quick-example-btn" class="kk-qp-action-btn" title="Load a ready-to-use example activity">
-                                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-ink"></i><span>Example</span>
-                            </button>
-                            <button type="button" id="ws-quick-import-btn" class="kk-qp-action-btn" title="Paste a formatted passage or copy AI guide">
-                                <i data-lucide="file-up" class="w-3.5 h-3.5 text-pink-ink"></i><span>Paste</span>
-                            </button>
-                        </div>
+                        <span id="ws-quick-count" class="kk-qp-count">0 words</span>
+                        <button type="button" id="ws-quick-import-btn" class="ig-qp-bar-btn" title="Paste a formatted passage or copy AI guide">
+                            <i data-lucide="file-up" class="w-3 h-3 text-pink-ink"></i><span>Paste List</span>
+                        </button>
                     </div>
 
                     <div id="ws-quick-body">
-                        <label for="ws-quick-input" class="kk-qp-label shrink-0">
-                            Reading Passage
-                            <span id="ws-quick-count" class="kk-qp-count">0 words</span>
-                        </label>
-                        <textarea id="ws-quick-input" spellcheck="false" rows="7" class="kk-qp-input custom-scrollbar mt-1.5"
+                        <label for="ws-quick-input" class="sr-only">Reading Passage</label>
+                        <textarea id="ws-quick-input" spellcheck="false" rows="6" class="kk-qp-input custom-scrollbar mt-1.5"
                             placeholder="Paste a short story or reading passage here...&#10;&#10;Optional tags:&#10;## Activity Title&#10;? Ask questions without showing your sheet.&#10;The train leaves [A:Central] Station at [B:7:45] AM."></textarea>
                     </div>
+                </div>
 
-                    <!-- Quick Essential Controls: Orientation, Text Size & Blank Amount -->
+                <!-- Quick Sheet Controls Card -->
+                <div class="bg-card border-2 border-line rounded-2xl p-3 space-y-2.5 shadow-hard-sm shrink-0">
                     <div class="ig-qp-opts">
                         <div class="ig-qp-opt-group">
-                            <span class="ig-qp-opt-label">Orientation</span>
+                            <span class="ig-qp-opt-label">Page</span>
                             <div class="ig-qp-seg ig-qp-seg-2" role="group" aria-label="Quick page orientation">
-                                <button type="button" data-quick-orient="portrait" class="ig-qp-seg-btn is-active" aria-pressed="true">Portrait</button>
-                                <button type="button" data-quick-orient="landscape" class="ig-qp-seg-btn" aria-pressed="false">Landscape</button>
+                                <button type="button" data-quick-orient="portrait" class="ig-qp-seg-btn is-active" aria-pressed="true" title="Portrait A4">
+                                    <i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i><span>Port</span>
+                                </button>
+                                <button type="button" data-quick-orient="landscape" class="ig-qp-seg-btn" aria-pressed="false" title="Landscape A4">
+                                    <i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i><span>Land</span>
+                                </button>
                             </div>
                         </div>
                         <div class="ig-qp-opt-group">
                             <span class="ig-qp-opt-label">
                                 <span>Text Size</span>
-                                <span id="quick-size-val" class="font-mono text-[10px] text-ink">16pt</span>
+                                <span id="quick-size-val" class="font-mono text-[10px] font-bold bg-blue/10 text-blue-ink border border-blue/25 px-1.5 py-0.5 rounded-md">16pt</span>
                             </span>
                             <div class="ig-qp-seg ig-qp-seg-3" role="group" aria-label="Quick text size">
                                 <button type="button" data-quick-size="small" class="ig-qp-seg-btn" aria-pressed="false">S</button>
@@ -104,22 +119,28 @@
                         <div class="ig-qp-density-row">
                             <label for="quick-density-slider" class="ig-qp-opt-label shrink-0">Blanks</label>
                             <input type="range" id="quick-density-slider" class="chunky-range flex-1" min="10" max="50" step="5" value="25" />
-                            <output id="quick-density-display" for="quick-density-slider" class="font-mono text-[11px] font-bold text-pink-ink w-9 text-right">25%</output>
+                            <output id="quick-density-display" for="quick-density-slider" class="font-mono text-[11px] font-bold bg-pink/10 text-pink-ink border border-pink/25 px-1.5 py-0.5 rounded-md min-w-[2.6rem] text-center">25%</output>
                         </div>
                     </div>
                 </div>
 
-                <button type="button" id="ws-quick-build-btn" class="btn-chunky kk-qp-cta" title="Build &amp; Split Activity (Ctrl+Enter)">
-                    <i data-lucide="wand-sparkles" class="w-5 h-5"></i> <span>Build &amp; Split</span>
-                </button>
+                <!-- Footer CTA -->
+                <div class="grid grid-cols-[1fr_auto] gap-2 shrink-0">
+                    <button type="button" id="ws-quick-build-btn" class="btn-chunky kk-qp-cta" title="Build &amp; Split Activity (Ctrl+Enter)">
+                        <i data-lucide="wand-sparkles" class="w-4 h-4"></i> <span>Build &amp; Split</span>
+                    </button>
+                    <button type="button" id="ws-quick-print-btn" class="btn-chunky bg-card text-ink px-3 py-2.5 rounded-xl text-xs flex items-center justify-center" title="Print all 3 sheets (A + B + Key)" aria-label="Print all 3 sheets">
+                        <i data-lucide="printer" class="w-4 h-4 text-blue-ink"></i>
+                    </button>
+                </div>
             </div>
         </aside>
 
         <!-- CUSTOM STUDIO SIDEBAR -->
-        <aside id="sidebar" class="w-full md:w-[380px] lg:w-[400px] glass-panel border-b-2 md:border-b-0 md:border-r-2 border-line flex flex-col z-50 transition-all duration-300 shadow-xl md:shadow-none h-full relative shrink-0 hidden-panel-desktop">
+        <aside id="sidebar" class="w-full md:w-[380px] lg:w-[400px] bg-card border-b-3 md:border-b-0 md:border-r-3 border-line flex flex-col z-50 transition-all duration-300 h-full relative shrink-0 hidden-panel-desktop">
 
             <!-- Sidebar Header -->
-            <div class="p-4 border-b-2 border-line-muted bg-surface-muted flex items-center justify-between gap-2 shrink-0">
+            <div class="px-4 py-3 border-b-2 border-line bg-surface-muted flex items-center justify-between gap-2 shrink-0">
                 <div class="flex items-center gap-2.5 min-w-0">
                     <div class="w-9 h-9 rounded-xl bg-orange text-on-orange border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0 -rotate-2">
                         <i data-lucide="split" class="w-4 h-4"></i>
@@ -128,7 +149,7 @@
                         <h1 class="text-xl font-heading font-bold text-ink tracking-wide leading-none truncate">
                             Info Gap Maker
                         </h1>
-                        <p class="text-[10px] text-ink-muted font-extrabold uppercase tracking-widest mt-1">Paired Speaking · KlassKit</p>
+                        <p class="text-[10px] text-ink-muted font-extrabold uppercase tracking-widest mt-0.5">Custom Studio</p>
                     </div>
                 </div>
                 <button type="button" id="close-sidebar-mobile-btn" aria-label="Hide setup panel"
@@ -143,16 +164,18 @@
                 <div class="grid grid-cols-2 gap-2">
                     <button id="new-set-btn" type="button"
                         class="btn-chunky bg-card text-ink py-2 rounded-xl text-xs flex items-center justify-center gap-1.5">
-                        <i data-lucide="file-plus-2" class="w-4 h-4"></i> New
+                        <i data-lucide="file-plus-2" class="w-4 h-4"></i> New Set
                     </button>
                     <button id="open-import-btn" type="button"
                         class="btn-chunky bg-pink text-on-pink py-2 rounded-xl text-xs flex items-center justify-center gap-1.5">
-                        <i data-lucide="file-up" class="w-4 h-4"></i> Paste
+                        <i data-lucide="file-up" class="w-4 h-4"></i> Paste List
                     </button>
                 </div>
+            </div>
 
-                <!-- Studio Sub-Tabs -->
-                <div class="grid grid-cols-2 gap-1.5 p-1 bg-surface-muted border-2 border-line rounded-xl">
+            <!-- Studio Sub-Tabs (Recessed Segmented Track) -->
+            <div class="px-4 pb-2.5 border-b-2 border-line shrink-0">
+                <div class="ig-seg-group grid-cols-2">
                     <button type="button" data-studio-tab="content" class="ws-studio-tab is-active py-1.5 px-2 rounded-lg text-[11px] font-heading font-bold uppercase tracking-wider flex items-center justify-center gap-1.5">
                         <i data-lucide="file-text" class="w-3.5 h-3.5"></i><span>Content</span>
                     </button>
@@ -163,154 +186,205 @@
             </div>
 
             <!-- Scrollable Controls Body -->
-            <div class="flex-1 overflow-y-auto px-4 pb-4 space-y-4 custom-scrollbar">
+            <div class="flex-1 overflow-y-auto p-4 space-y-3.5 custom-scrollbar">
 
                 <!-- TAB 1: CONTENT & HELPERS -->
-                <div id="studio-tab-content" class="space-y-4 pt-1">
+                <div id="studio-tab-content" class="space-y-3.5">
                     <div id="presets-slot"></div>
 
-                    <div class="space-y-2.5">
-                        <div>
-                            <label for="activity-title" class="text-[10px] font-bold text-ink-muted uppercase tracking-wider mb-1 block">Activity Title</label>
-                            <input id="activity-title" type="text" maxlength="80" value="" placeholder="e.g., Family Helpers"
-                                class="input-chunky py-2 text-xs" />
+                    <!-- Passage & Details Card -->
+                    <div class="bg-card border-2 border-line rounded-2xl overflow-hidden shadow-hard-sm">
+                        <div class="px-3 py-2 bg-surface-muted border-b-2 border-line flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-blue text-on-blue border-2 border-line flex items-center justify-center shrink-0">
+                                <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                            </span>
+                            <h3 class="font-heading text-xs font-bold uppercase tracking-wider text-ink">Passage &amp; Details</h3>
                         </div>
-                        <div>
-                            <label for="activity-instructions" class="text-[10px] font-bold text-ink-muted uppercase tracking-wider mb-1 block">Student Instructions</label>
-                            <textarea id="activity-instructions" rows="2" spellcheck="true"
-                                class="input-chunky py-2 text-xs resize-y"
-                                placeholder="e.g., Work in pairs. Ask questions without showing your sheet."></textarea>
-                        </div>
-                        <div>
-                            <div class="flex items-center justify-between gap-2 mb-1">
-                                <label for="source-text" class="text-[10px] font-bold text-ink-muted uppercase tracking-wider">Reading Passage</label>
-                                <div class="flex items-center gap-3">
-                                    <button type="button" id="load-example-btn" class="text-[11px] font-bold text-blue-ink hover:underline">Example</button>
-                                    <button type="button" id="clear-text-btn" class="text-[11px] font-bold text-pink-ink hover:underline">Clear</button>
-                                </div>
+                        <div class="p-3 space-y-2.5">
+                            <div>
+                                <label for="activity-title" class="ig-mini-label">Activity Title</label>
+                                <input id="activity-title" type="text" maxlength="80" value="" placeholder="e.g., Family Helpers"
+                                    class="input-chunky py-2 text-xs" />
                             </div>
-                            <textarea id="source-text" spellcheck="false" rows="5"
-                                class="input-chunky ig-dotted-area w-full min-h-[116px] p-2.5 text-sm resize-y"
-                                placeholder="Paste or type your reading passage here..."></textarea>
-                            <p id="word-count" class="text-[11px] font-bold text-ink-muted text-right mt-1" aria-live="polite"></p>
+                            <div>
+                                <label for="activity-instructions" class="ig-mini-label">Student Instructions</label>
+                                <textarea id="activity-instructions" rows="2" spellcheck="true"
+                                    class="input-chunky py-2 text-xs resize-y"
+                                    placeholder="e.g., Work in pairs. Ask questions without showing your sheet."></textarea>
+                            </div>
+                            <div>
+                                <div class="flex items-center justify-between gap-2 mb-1">
+                                    <label for="source-text" class="ig-mini-label mb-0">Reading Passage</label>
+                                    <p id="word-count" class="text-[10px] font-bold text-ink-muted" aria-live="polite"></p>
+                                </div>
+                                <div class="flex items-center gap-2 mb-1.5">
+                                    <button type="button" id="load-example-btn" class="ig-qp-bar-btn text-blue-ink">
+                                        <i data-lucide="sparkles" class="w-3 h-3"></i><span>Example</span>
+                                    </button>
+                                    <button type="button" id="clear-text-btn" class="ig-qp-bar-btn text-pink-ink">
+                                        <i data-lucide="eraser" class="w-3 h-3"></i><span>Clear</span>
+                                    </button>
+                                </div>
+                                <textarea id="source-text" spellcheck="false" rows="5"
+                                    class="input-chunky ig-dotted-area w-full min-h-[116px] p-2.5 text-sm resize-y"
+                                    placeholder="Paste or type your reading passage here..."></textarea>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- Question Helper -->
-                    <section class="border-t-2 border-line-muted pt-3.5 space-y-2.5">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="section-label">Question Helper</span>
+                    <!-- Question Helper Card -->
+                    <section class="bg-card border-2 border-line rounded-2xl overflow-hidden shadow-hard-sm">
+                        <div class="px-3 py-2 bg-surface-muted border-b-2 border-line flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-lg bg-green text-on-green border-2 border-line flex items-center justify-center shrink-0">
+                                    <i data-lucide="message-circle-question" class="w-3.5 h-3.5"></i>
+                                </span>
+                                <span class="font-heading text-xs font-bold uppercase tracking-wider text-ink">Question Helper</span>
+                            </div>
                             <button id="draft-btn" type="button"
-                                class="btn-chunky px-3 py-1.5 rounded-xl text-[11px] flex items-center gap-1 bg-green text-on-green">
-                                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Auto-Draft
+                                class="btn-chunky px-2.5 py-1 rounded-lg text-[10px] flex items-center gap-1 bg-green text-on-green">
+                                <i data-lucide="sparkles" class="w-3 h-3"></i> Auto-Draft
                             </button>
                         </div>
-                        <div id="helper-card-a" class="p-2.5 flex flex-col gap-2 rounded-xl bg-card border-2 border-line shadow-hard-sm transition-opacity">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="chip chip-a">Student A asks</span>
-                                <label class="flex items-center gap-1.5 cursor-pointer text-[11px] font-bold text-ink">
-                                    <input type="checkbox" id="helper-a-on" checked class="w-4 h-4 shrink-0 accent-pink cursor-pointer" />
-                                    Show
-                                </label>
+                        <div class="p-3 space-y-2.5">
+                            <div id="helper-card-a" class="p-2.5 flex flex-col gap-2 rounded-xl bg-surface-muted border-2 border-line transition-opacity">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="chip chip-a">Student A asks</span>
+                                    <label class="flex items-center gap-1.5 cursor-pointer text-[11px] font-bold text-ink">
+                                        <input type="checkbox" id="helper-a-on" checked class="w-4 h-4 shrink-0 accent-pink cursor-pointer" />
+                                        Show
+                                    </label>
+                                </div>
+                                <textarea id="helper-a" rows="2" spellcheck="false" aria-label="Question helper for Student A"
+                                    class="w-full p-2 rounded-lg resize-y font-body text-xs bg-card text-ink border-2 border-line-muted outline-none focus:border-blue"
+                                    placeholder="Where does Anna work? (Answer: restaurant)"></textarea>
                             </div>
-                            <textarea id="helper-a" rows="2" spellcheck="false" aria-label="Question helper for Student A"
-                                class="w-full p-2 rounded-lg resize-y font-body text-xs bg-surface-muted text-ink border-2 border-line-muted outline-none focus:border-blue"
-                                placeholder="Where does Anna work? (Answer: restaurant)"></textarea>
-                        </div>
-                        <div id="helper-card-b" class="p-2.5 flex flex-col gap-2 rounded-xl bg-card border-2 border-line shadow-hard-sm transition-opacity">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="chip chip-b">Student B asks</span>
-                                <label class="flex items-center gap-1.5 cursor-pointer text-[11px] font-bold text-ink">
-                                    <input type="checkbox" id="helper-b-on" checked class="w-4 h-4 shrink-0 accent-blue cursor-pointer" />
-                                    Show
-                                </label>
+                            <div id="helper-card-b" class="p-2.5 flex flex-col gap-2 rounded-xl bg-surface-muted border-2 border-line transition-opacity">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="chip chip-b">Student B asks</span>
+                                    <label class="flex items-center gap-1.5 cursor-pointer text-[11px] font-bold text-ink">
+                                        <input type="checkbox" id="helper-b-on" checked class="w-4 h-4 shrink-0 accent-blue cursor-pointer" />
+                                        Show
+                                    </label>
+                                </div>
+                                <textarea id="helper-b" rows="2" spellcheck="false" aria-label="Question helper for Student B"
+                                    class="w-full p-2 rounded-lg resize-y font-body text-xs bg-card text-ink border-2 border-line-muted outline-none focus:border-blue"
+                                    placeholder="Who does Bob help? (Answer: his brother)"></textarea>
                             </div>
-                            <textarea id="helper-b" rows="2" spellcheck="false" aria-label="Question helper for Student B"
-                                class="w-full p-2 rounded-lg resize-y font-body text-xs bg-surface-muted text-ink border-2 border-line-muted outline-none focus:border-blue"
-                                placeholder="Who does Bob help? (Answer: his brother)"></textarea>
                         </div>
                     </section>
                 </div>
 
                 <!-- TAB 2: SHEET OPTIONS -->
-                <div id="studio-tab-sheet" class="hidden space-y-4 pt-1">
-                    <!-- Blank Splitting -->
-                    <section class="space-y-2.5">
-                        <div class="flex justify-between items-center">
-                            <span class="section-label">Blank Amount</span>
-                            <output id="density-display" for="density-slider" class="text-[11px] font-mono font-bold text-pink-ink">25%</output>
-                        </div>
-                        <input type="range" id="density-slider" class="chunky-range" min="10" max="50" step="5" value="25" />
-                        <button id="auto-split-btn" type="button"
-                            class="btn-chunky w-full py-2 rounded-xl text-xs flex items-center justify-center gap-1.5 bg-pink text-on-pink">
-                            <i data-lucide="wand-sparkles" class="w-4 h-4"></i> Auto-Split A/B
-                        </button>
-                    </section>
-
-                    <!-- Text Size (live preview + print) -->
-                    <section class="border-t-2 border-line-muted pt-3.5 space-y-2.5">
-                        <div class="flex items-center justify-between">
-                            <span class="section-label">Text Size</span>
-                            <output id="font-size-display" for="font-size-slider" class="font-mono text-[11px] font-bold text-blue-ink">16pt</output>
-                        </div>
-                        <div class="grid grid-cols-3 gap-1.5">
-                            <label class="seg" title="13 pt"><input type="radio" name="page-size" value="small" /><span>Small</span></label>
-                            <label class="seg" title="16 pt"><input type="radio" name="page-size" value="medium" checked /><span>Medium</span></label>
-                            <label class="seg" title="20 pt"><input type="radio" name="page-size" value="large" /><span>Large</span></label>
-                        </div>
-                        <input type="range" id="font-size-slider" class="chunky-range" min="11" max="24" step="1" value="16" aria-label="Custom worksheet font size in points" />
-                    </section>
-
-                    <!-- Page Orientation -->
-                    <section class="border-t-2 border-line-muted pt-3.5 space-y-2">
-                        <span class="section-label">Page Orientation</span>
-                        <div class="grid grid-cols-2 gap-1.5">
-                            <label class="seg"><input type="radio" name="page-orient" value="portrait" checked /><span>Portrait</span></label>
-                            <label class="seg"><input type="radio" name="page-orient" value="landscape" /><span>Landscape</span></label>
-                        </div>
-                    </section>
-
-                    <!-- Blank Style -->
-                    <section class="border-t-2 border-line-muted pt-3.5 space-y-2">
-                        <span class="section-label">Blank Style</span>
-                        <div class="grid grid-cols-3 gap-1.5">
-                            <button type="button" data-blank-style-btn="line" class="ws-opt-pill is-active py-1.5 rounded-xl text-xs font-bold border-2 border-line">Line</button>
-                            <button type="button" data-blank-style-btn="dashed" class="ws-opt-pill py-1.5 rounded-xl text-xs font-bold border-2 border-line">Dashed</button>
-                            <button type="button" data-blank-style-btn="box" class="ws-opt-pill py-1.5 rounded-xl text-xs font-bold border-2 border-line">Box</button>
-                        </div>
-                    </section>
-
-                    <!-- Blank Width -->
-                    <section class="border-t-2 border-line-muted pt-3.5 space-y-2">
-                        <span class="section-label">Writing Space</span>
-                        <div class="grid grid-cols-3 gap-1.5">
-                            <button type="button" data-blank-width-btn="compact" class="ws-opt-pill py-1.5 rounded-xl text-xs font-bold border-2 border-line">Compact</button>
-                            <button type="button" data-blank-width-btn="standard" class="ws-opt-pill is-active py-1.5 rounded-xl text-xs font-bold border-2 border-line">Standard</button>
-                            <button type="button" data-blank-width-btn="wide" class="ws-opt-pill py-1.5 rounded-xl text-xs font-bold border-2 border-line">Wide</button>
-                        </div>
-                    </section>
-
-                    <!-- Toggles -->
-                    <section class="border-t-2 border-line-muted pt-3.5 space-y-2.5">
-                        <div class="p-2.5 bg-surface-muted border-2 border-line rounded-2xl flex items-center justify-between gap-2">
-                            <div>
-                                <div class="text-xs font-bold text-ink">Blank Numbers</div>
-                                <div class="text-[11px] text-ink-muted">Show 1, 2, 3 inside each gap</div>
+                <div id="studio-tab-sheet" class="hidden space-y-3.5">
+                    <!-- Blank Splitting Card -->
+                    <section class="bg-card border-2 border-line rounded-2xl overflow-hidden shadow-hard-sm">
+                        <div class="px-3 py-2 bg-surface-muted border-b-2 border-line flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-lg bg-pink text-on-pink border-2 border-line flex items-center justify-center shrink-0">
+                                    <i data-lucide="wand-sparkles" class="w-3.5 h-3.5"></i>
+                                </span>
+                                <span class="font-heading text-xs font-bold uppercase tracking-wider text-ink">Blank Splitting</span>
                             </div>
-                            <label class="ws-switch">
-                                <input type="checkbox" id="opt-show-numbers" checked />
-                                <span class="ws-slider"></span>
-                            </label>
+                            <output id="density-display" for="density-slider" class="text-[11px] font-mono font-bold bg-pink/10 text-pink-ink border border-pink/25 px-1.5 py-0.5 rounded-md">25%</output>
                         </div>
-                        <div class="p-2.5 bg-surface-muted border-2 border-line rounded-2xl flex items-center justify-between gap-2">
-                            <div>
-                                <div class="text-xs font-bold text-ink">Speaking Tips</div>
-                                <div class="text-[11px] text-ink-muted">Add helpful partner phrases on sheets</div>
+                        <div class="p-3 space-y-2.5">
+                            <input type="range" id="density-slider" class="chunky-range" min="10" max="50" step="5" value="25" />
+                            <button id="auto-split-btn" type="button"
+                                class="btn-chunky w-full py-2 rounded-xl text-xs flex items-center justify-center gap-1.5 bg-pink text-on-pink">
+                                <i data-lucide="wand-sparkles" class="w-4 h-4"></i> Auto-Split A/B
+                            </button>
+                        </div>
+                    </section>
+
+                    <!-- Text Size & Page Card -->
+                    <section class="bg-card border-2 border-line rounded-2xl overflow-hidden shadow-hard-sm">
+                        <div class="px-3 py-2 bg-surface-muted border-b-2 border-line flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-lg bg-blue text-on-blue border-2 border-line flex items-center justify-center shrink-0">
+                                    <i data-lucide="layout-template" class="w-3.5 h-3.5"></i>
+                                </span>
+                                <span class="font-heading text-xs font-bold uppercase tracking-wider text-ink">Page &amp; Text Size</span>
                             </div>
-                            <label class="ws-switch">
-                                <input type="checkbox" id="opt-show-tips" />
-                                <span class="ws-slider"></span>
-                            </label>
+                            <output id="font-size-display" for="font-size-slider" class="font-mono text-[11px] font-bold bg-blue/10 text-blue-ink border border-blue/25 px-1.5 py-0.5 rounded-md">16pt</output>
+                        </div>
+                        <div class="p-3 space-y-3">
+                            <div>
+                                <span class="ig-mini-label">Orientation</span>
+                                <div class="grid grid-cols-2 gap-1.5">
+                                    <label class="seg"><input type="radio" name="page-orient" value="portrait" checked /><span>Portrait</span></label>
+                                    <label class="seg"><input type="radio" name="page-orient" value="landscape" /><span>Landscape</span></label>
+                                </div>
+                            </div>
+                            <div>
+                                <span class="ig-mini-label">Text Size</span>
+                                <div class="grid grid-cols-3 gap-1.5 mb-2">
+                                    <label class="seg" title="13 pt"><input type="radio" name="page-size" value="small" /><span>Small</span></label>
+                                    <label class="seg" title="16 pt"><input type="radio" name="page-size" value="medium" checked /><span>Medium</span></label>
+                                    <label class="seg" title="20 pt"><input type="radio" name="page-size" value="large" /><span>Large</span></label>
+                                </div>
+                                <input type="range" id="font-size-slider" class="chunky-range" min="11" max="24" step="1" value="16" aria-label="Custom worksheet font size in points" />
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Blank Appearance Card -->
+                    <section class="bg-card border-2 border-line rounded-2xl overflow-hidden shadow-hard-sm">
+                        <div class="px-3 py-2 bg-surface-muted border-b-2 border-line flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-orange text-on-orange border-2 border-line flex items-center justify-center shrink-0">
+                                <i data-lucide="pen-line" class="w-3.5 h-3.5"></i>
+                            </span>
+                            <span class="font-heading text-xs font-bold uppercase tracking-wider text-ink">Blank Style &amp; Space</span>
+                        </div>
+                        <div class="p-3 space-y-2.5">
+                            <div>
+                                <span class="ig-mini-label">Blank Style</span>
+                                <div class="ig-seg-group grid-cols-3">
+                                    <button type="button" data-blank-style-btn="line" class="ws-opt-pill is-active py-1.5 rounded-lg text-[11px] font-heading font-bold uppercase tracking-wider">Line</button>
+                                    <button type="button" data-blank-style-btn="dashed" class="ws-opt-pill py-1.5 rounded-lg text-[11px] font-heading font-bold uppercase tracking-wider">Dashed</button>
+                                    <button type="button" data-blank-style-btn="box" class="ws-opt-pill py-1.5 rounded-lg text-[11px] font-heading font-bold uppercase tracking-wider">Box</button>
+                                </div>
+                            </div>
+                            <div>
+                                <span class="ig-mini-label">Writing Space</span>
+                                <div class="ig-seg-group grid-cols-3">
+                                    <button type="button" data-blank-width-btn="compact" class="ws-opt-pill py-1.5 rounded-lg text-[11px] font-heading font-bold uppercase tracking-wider">Compact</button>
+                                    <button type="button" data-blank-width-btn="standard" class="ws-opt-pill is-active py-1.5 rounded-lg text-[11px] font-heading font-bold uppercase tracking-wider">Standard</button>
+                                    <button type="button" data-blank-width-btn="wide" class="ws-opt-pill py-1.5 rounded-lg text-[11px] font-heading font-bold uppercase tracking-wider">Wide</button>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Extras Card -->
+                    <section class="bg-card border-2 border-line rounded-2xl overflow-hidden shadow-hard-sm">
+                        <div class="px-3 py-2 bg-surface-muted border-b-2 border-line flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-green text-on-green border-2 border-line flex items-center justify-center shrink-0">
+                                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                            </span>
+                            <span class="font-heading text-xs font-bold uppercase tracking-wider text-ink">Sheet Extras</span>
+                        </div>
+                        <div class="p-3 space-y-2">
+                            <div class="p-2.5 bg-surface-muted border-2 border-line rounded-xl flex items-center justify-between gap-2">
+                                <div>
+                                    <div class="text-xs font-bold text-ink">Blank Numbers</div>
+                                    <div class="text-[11px] text-ink-muted">Show 1, 2, 3 inside each gap</div>
+                                </div>
+                                <label class="ws-switch">
+                                    <input type="checkbox" id="opt-show-numbers" checked />
+                                    <span class="ws-slider"></span>
+                                </label>
+                            </div>
+                            <div class="p-2.5 bg-surface-muted border-2 border-line rounded-xl flex items-center justify-between gap-2">
+                                <div>
+                                    <div class="text-xs font-bold text-ink">Speaking Tips</div>
+                                    <div class="text-[11px] text-ink-muted">Add helpful partner phrases on sheets</div>
+                                </div>
+                                <label class="ws-switch">
+                                    <input type="checkbox" id="opt-show-tips" />
+                                    <span class="ws-slider"></span>
+                                </label>
+                            </div>
                         </div>
                     </section>
                 </div>
@@ -329,8 +403,8 @@
                         <i data-lucide="printer" class="w-3.5 h-3.5 text-blue-ink"></i> B
                     </button>
                     <button id="print-key-btn" type="button" title="Print Teacher Answer Key"
-                        class="btn-chunky py-1.5 rounded-xl text-[11px] flex items-center justify-center gap-1 bg-card text-ink">
-                        <i data-lucide="key-round" class="w-3.5 h-3.5 text-green-ink"></i> Key
+                        class="btn-chunky py-1.5 rounded-xl text-[11px] flex items-center justify-center gap-1 bg-orange text-on-orange">
+                        <i data-lucide="key-round" class="w-3.5 h-3.5"></i> Key
                     </button>
                 </div>
                 <button id="print-all-btn" type="button" title="Print Student A, Student B, and Teacher Answer Key"
@@ -501,7 +575,7 @@
     </div>
 
     <!-- HOW TO USE / HELP MODAL -->
-    <div id="helpModal" role="dialog" aria-modal="true" aria-labelledby="help-title" class="hidden fixed inset-0 bg-ink/60 backdrop-blur-sm z-[500] items-center justify-center p-4">
+    <div id="helpModal" role="dialog" aria-modal="true" aria-labelledby="help-title" class="hidden fixed inset-0 bg-ink/60 z-[500] items-center justify-center p-4">
         <div class="bg-card w-full max-w-2xl rounded-[2rem] border-4 border-line shadow-hard-lg overflow-hidden">
             <div class="p-5 border-b-4 border-line bg-surface-muted flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3">

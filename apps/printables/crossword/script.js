@@ -1566,7 +1566,43 @@ function syncSizeControlsUI() {
     if (cellVal) cellVal.textContent = `${CwWorksheetPreview.gridCellScale}%`;
     const printArea = document.getElementById('print-area');
     if (printArea) printArea.style.setProperty('--cw-clue-scale', String(CwWorksheetPreview.clueFontScale / 100));
+    document.querySelectorAll('[data-cw-qfont]').forEach((btn) => {
+        const active = Number(btn.dataset.cwQfont) === Number(CwWorksheetPreview.clueFontScale);
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    const qLen = document.getElementById('q-toggle-clue-lengths');
+    const cLen = document.getElementById('toggle-clue-lengths');
+    if (qLen && cLen) qLen.checked = cLen.checked;
+    const qBank = document.getElementById('q-toggle-word-bank');
+    const cBank = document.getElementById('toggle-word-bank');
+    if (qBank && cBank) qBank.checked = cBank.checked;
 }
+
+window.setQuickClueSize = function (scale) {
+    CwWorksheetPreview.clueFontScale = Number(scale) || 100;
+    syncSizeControlsUI();
+    scheduleSaveGameState();
+    window.__kkWorksheetView?.fit?.();
+    Sound.click();
+};
+
+window.setQuickPrintLayout = function (layout) {
+    if (typeof window.setWorksheetPreviewLayout === 'function') {
+        window.setWorksheetPreviewLayout(layout);
+    }
+    document.querySelectorAll('[data-cw-qlayout]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.cwQlayout === layout);
+    });
+};
+
+window.syncQuickToggle = function (targetId, checked) {
+    const target = document.getElementById(targetId);
+    if (target) target.checked = Boolean(checked);
+    saveGameState();
+    preparePrintVersion(CwWorksheetPreview.asKey);
+    Sound.click();
+};
 
 function setCwQuickCollapsed(collapsed) {
     const consoleEl = document.getElementById('game-console');
@@ -1892,6 +1928,11 @@ window.setWorksheetPreviewLayout = function (layout) {
     document.getElementById('ws-dock-1page')?.classList.toggle('is-active', CwWorksheetPreview.layout === 'combined');
     document.getElementById('ws-dock-2page')?.classList.toggle('is-active', CwWorksheetPreview.layout === 'separate');
     document.getElementById('ws-dock-grid')?.classList.toggle('is-active', CwWorksheetPreview.layout === 'grid-only');
+    document.querySelectorAll('[data-cw-qlayout]').forEach((btn) => {
+        const active = btn.dataset.cwQlayout === CwWorksheetPreview.layout;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
     preparePrintVersion(CwWorksheetPreview.asKey);
     window.__kkWorksheetView?.fit?.();
     Sound.click();
@@ -2599,6 +2640,7 @@ document.querySelectorAll('[data-cw-tab]').forEach((tabBtn) => {
 });
 ['toggle-clue-lengths', 'toggle-word-bank'].forEach((id) => {
     document.getElementById(id)?.addEventListener('change', () => {
+        syncSizeControlsUI();
         saveGameState();
         preparePrintVersion(CwWorksheetPreview.asKey);
         Sound.click();
