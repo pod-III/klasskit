@@ -291,7 +291,7 @@ function renderPlayerInitiative() {
     const combatants = state.initiative.combatants || [];
 
     if (combatants.length === 0) {
-        list.innerHTML = '<p class="text-[10px] text-stone-500 italic text-center py-1">No combatants</p>';
+        list.innerHTML = '<p class="text-[11px] text-ink-muted font-bold italic text-center py-1">No combatants</p>';
         return;
     }
 
@@ -299,10 +299,10 @@ function renderPlayerInitiative() {
     combatants.forEach((c, i) => {
         const isActive = i === state.initiative.currentIndex;
         const row = document.createElement('div');
-        row.className = `flex items-center gap-2 px-1.5 py-0.5 rounded ${isActive ? 'bg-amber-900/40 border border-amber-700/30' : 'text-stone-400'}`;
+        row.className = `flex items-center gap-2 px-2 py-1 rounded-lg ${isActive ? 'bg-orange/20 border-2 border-line' : 'text-ink-muted'}`;
         row.innerHTML = `
-            <span class="text-[10px] font-mono w-4 text-center ${isActive ? 'text-amber-400 font-bold' : 'text-stone-600'}">${c.initiative ?? '—'}</span>
-            <span class="flex-1 text-[11px] font-cinzel truncate ${isActive ? 'text-amber-300' : ''}">${isActive ? '▶ ' : ''}${escapeHtml(c.name)}</span>
+            <span class="text-[10px] font-mono font-extrabold w-5 text-center rounded ${isActive ? 'bg-orange text-on-orange' : 'text-ink-muted'}">${c.initiative ?? '—'}</span>
+            <span class="flex-1 text-[11px] font-heading font-bold truncate ${isActive ? 'text-ink' : 'text-ink'}">${isActive ? '▶ ' : ''}${escapeHtml(c.name)}</span>
         `;
         list.appendChild(row);
     });
@@ -484,22 +484,22 @@ window.addEventListener('load', async () => {
         // Show loading indicator in top-right corner (compact, non-blocking)
         const loadingEl = document.createElement('div');
         loadingEl.id = 'player-loading';
-        loadingEl.className = 'fixed top-4 right-4 z-50 flex items-center gap-3 px-4 py-2.5 bg-stone-900/95 border border-amber-600/50 rounded-full shadow-xl shadow-amber-900/20 backdrop-blur-sm';
+        loadingEl.className = 'fixed top-4 right-4 z-50 flex items-center gap-3 px-4 py-2 bg-card border-2 border-line rounded-xl shadow-hard-sm';
         loadingEl.innerHTML = `
             <div id="loading-spinner" class="flex items-center gap-2">
-                <svg class="w-5 h-5 text-amber-500 animate-spin" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg class="w-4 h-4 text-blue-ink animate-spin" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M12 2a10 10 0 1 0 10 10"/>
                 </svg>
-                <span class="text-amber-200 font-cinzel text-sm tracking-wider">Connecting...</span>
+                <span class="text-ink font-heading font-bold text-xs uppercase tracking-wider">Connecting...</span>
             </div>
             <div id="map-loading-indicator" class="hidden flex items-center gap-2">
-                <svg class="w-5 h-5 text-amber-500 animate-pulse" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg class="w-4 h-4 text-orange-ink animate-pulse" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
                     <polyline points="14 2 14 8 20 8"/>
                     <line x1="16" y1="13" x2="8" y2="13"/>
                     <line x1="16" y1="17" x2="8" y2="17"/>
                 </svg>
-                <span class="text-amber-200 font-cinzel text-sm tracking-wider">Loading Map...</span>
+                <span class="text-ink font-heading font-bold text-xs uppercase tracking-wider">Loading Map...</span>
             </div>`;
         document.body.appendChild(loadingEl);
         window._playerLoadingEl = loadingEl; // Make accessible to map-image handler

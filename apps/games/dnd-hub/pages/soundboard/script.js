@@ -117,6 +117,42 @@ const state = {
     channelPending: {} // chId -> boolean (prevents play double-click race)
 };
 
+function toggleTheme() {
+    const nextDark = !document.documentElement.classList.contains('dark');
+    if (window.KlassKitTheme && typeof window.KlassKitTheme.setDark === 'function') {
+        window.KlassKitTheme.setDark(nextDark);
+    } else {
+        document.documentElement.classList.toggle('dark', nextDark);
+        localStorage.setItem('theme_dnd', nextDark ? 'dark' : 'light');
+    }
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+
+let _previewAudio = null;
+
+function stopPreviewAudio() {
+    if (_previewAudio) {
+        try { _previewAudio.pause(); } catch (_) {}
+        _previewAudio = null;
+    }
+}
+
+function handlePreviewSlot() {
+    stopPreviewAudio();
+    const typedUrl = $('config-url').value.trim();
+    const existing = state.editingSlotId
+        ? (state.editingSlotId.startsWith('ch')
+            ? state.channels.find(c => c.id === state.editingSlotId)
+            : state.sfxPads.find(p => p.id === state.editingSlotId))
+        : null;
+    const url = state.editingLocalFileUrl || typedUrl || (existing ? existing.url : '');
+    if (!url) return;
+    const vol = Math.min(1, Math.max(0, parseFloat($('config-volume').value) || 0.7));
+    _previewAudio = new Audio(url);
+    _previewAudio.volume = vol * state.masterVolume;
+    _previewAudio.play().catch(err => console.warn('Preview play failed:', err));
+}
+
 // ==================== INITIALIZATION ====================
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -129,12 +165,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     } catch (e) {
         console.warn("Auth failed or sandbox active, proceeding as guest.");
         state.isSandbox = true;
-    }
-
-    // Initialize UI theme based on parent/local settings
-    const theme = localStorage.getItem('theme_dnd') || 'dark';
-    if (theme === 'dark') {
-        document.documentElement.classList.add('dark');
     }
 
     // Create Lucide Icons
@@ -310,37 +340,38 @@ function renderAmbientChannels() {
         const card = document.createElement('div');
         card.id = `channel-card-${ch.id}`;
         card.dataset.chId = ch.id;
-        card.className = `bg-stone-900 border-2 ${isPlaying ? 'border-amber-700 shadow-md' : 'border-stone-800'} rounded-xl p-4 flex flex-col gap-3 transition-all relative overflow-hidden group`;
+        card.className = `sb-channel-card ${isPlaying ? 'is-playing' : ''} p-3.5 flex flex-col gap-3 relative overflow-hidden`;
 
         card.innerHTML = `
-            <div id="channel-eq-${ch.id}" class="absolute inset-y-0 left-0 bg-amber-500/[0.03] transition-all pointer-events-none ${isPlaying ? 'w-full animate-pulse-slow' : 'w-0'}"></div>
-            <div class="flex items-center justify-between z-10">
-                <div class="flex items-center gap-2.5 truncate">
-                    <button id="btn-play-ch-${ch.id}" data-action="toggle-ch" data-ch-id="${ch.id}"
-                        class="w-10 h-10 rounded-lg flex items-center justify-center border-2 ${isPlaying ? 'bg-amber-600 border-amber-500 text-stone-950' : 'bg-stone-950 border-stone-800 text-amber-500 hover:bg-stone-800'} transition-all active:translate-y-[2px]"
+            <div id="channel-eq-${ch.id}" class="absolute inset-x-0 top-0 h-1 ${isPlaying ? 'bg-green' : 'bg-line-muted'} transition-colors pointer-events-none"></div>
+            <div class="flex items-center justify-between gap-2 z-10 pt-0.5">
+                <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                    <button type="button" id="btn-play-ch-${ch.id}" data-action="toggle-ch" data-ch-id="${ch.id}"
+                        class="btn-chunky w-10 h-10 rounded-xl border-2 border-line shrink-0 ${isPlaying ? 'bg-green text-on-green shadow-hard-sm' : 'bg-surface-muted text-ink hover:bg-card shadow-hard-sm'}"
                         title="${isPlaying ? 'Pause' : 'Play'} loop">
                         <i data-lucide="${isPlaying ? 'pause' : 'play'}" class="w-4 h-4 fill-current"></i>
                     </button>
-                    <div class="truncate">
-                        <h4 class="font-cinzel font-bold text-xs text-amber-500/90 tracking-wide truncate" id="label-ch-name-${ch.id}">${safeName}</h4>
-                        <p class="text-[10px] text-stone-500 truncate" id="label-ch-source-${ch.id}" title="${safeUrl}">${safeSource}</p>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5">
+                            <h4 class="font-heading font-bold text-sm text-ink leading-tight truncate" id="label-ch-name-${ch.id}">${safeName}</h4>
+                            <span class="sb-eq shrink-0" aria-hidden="true"><span></span><span></span><span></span></span>
+                        </div>
+                        <p class="text-[11px] font-bold text-ink-muted truncate mt-0.5" id="label-ch-source-${ch.id}" title="${safeUrl}">${safeSource}</p>
                     </div>
                 </div>
 
-                <div class="sb-edit-trigger flex items-center gap-1.5 shrink-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-                    <button data-action="edit-slot" data-slot-id="${ch.id}" title="Edit audio slot"
-                        class="p-1.5 bg-stone-950 border border-stone-800 text-stone-400 hover:text-amber-500 rounded hover:border-amber-900/50 transition-colors">
-                        <i data-lucide="settings" class="w-3.5 h-3.5"></i>
-                    </button>
-                </div>
+                <button type="button" data-action="edit-slot" data-slot-id="${ch.id}" title="Edit audio slot"
+                    class="sb-edit-trigger w-7 h-7 flex items-center justify-center bg-surface-muted hover:bg-card border-2 border-line text-ink-muted hover:text-blue-ink rounded-lg transition-colors shrink-0">
+                    <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+                </button>
             </div>
 
             <!-- Fader Slider Row -->
-            <div class="flex items-center gap-3 z-10">
-                <i data-lucide="${volIconName}" class="w-4 h-4 text-stone-500 shrink-0" id="icon-ch-vol-${ch.id}"></i>
+            <div class="flex items-center gap-2.5 z-10">
+                <i data-lucide="${volIconName}" class="w-4 h-4 text-ink-muted shrink-0" id="icon-ch-vol-${ch.id}"></i>
                 <input type="range" id="fader-ch-${ch.id}" data-ch-id="${ch.id}" min="0" max="1" step="0.01" value="${ch.volume}"
-                    class="flex-1 accent-amber-500 bg-stone-950 h-1 rounded-lg cursor-pointer">
-                <span id="label-ch-vol-${ch.id}" class="text-[10px] font-bold font-cinzel text-stone-500 w-8 text-right shrink-0">${volumePercent}%</span>
+                    aria-label="${safeName} volume" class="sb-slider flex-1 cursor-pointer">
+                <span id="label-ch-vol-${ch.id}" class="text-[11px] font-extrabold font-mono text-ink bg-surface-muted border border-line-muted px-1.5 py-0.5 rounded-md w-11 text-center shrink-0">${volumePercent}%</span>
             </div>
         `;
         frag.appendChild(card);
@@ -356,32 +387,38 @@ function renderSfxPads() {
     if (!container) return;
     const frag = document.createDocumentFragment();
 
-    state.sfxPads.forEach(pad => {
+    const padAccents = ['pink', 'blue', 'orange', 'green'];
+    state.sfxPads.forEach((pad, idx) => {
         const safeName = escapeHtml(pad.name);
-        const safeHotkey = escapeHtml(pad.hotkey ? pad.hotkey : 'NONE');
+        const safeHotkey = escapeHtml(pad.hotkey ? pad.hotkey : '—');
+        const accent = padAccents[idx % padAccents.length];
 
         const btn = document.createElement('div');
         btn.id = `sfx-pad-btn-${pad.id}`;
         btn.dataset.padId = pad.id;
-        btn.className = "bg-stone-950 hover:bg-stone-900/60 border border-stone-800 hover:border-amber-900/40 rounded-xl p-3 flex flex-col items-center justify-between text-center transition-all cursor-pointer relative select-none hover:shadow-sm group h-24";
+        btn.dataset.accent = accent;
+        btn.setAttribute('role', 'button');
+        btn.setAttribute('tabindex', '0');
+        btn.className = "sb-pad overflow-hidden p-2 pt-2.5 flex flex-col items-center justify-between text-center cursor-pointer relative select-none h-[6.5rem]";
 
         btn.innerHTML = `
-            <div id="sfx-pulse-${pad.id}" class="absolute inset-0 bg-amber-500/0 rounded-xl transition-all pointer-events-none duration-100 border border-transparent"></div>
-            <div class="w-full flex items-center justify-between text-stone-500 z-10">
-                <button data-action="edit-slot" data-slot-id="${pad.id}"
-                    class="sb-edit-trigger p-1 hover:text-amber-500 bg-stone-900 rounded opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity" title="Edit SFX">
+            <div class="sb-pad-stripe absolute inset-x-0 top-0 h-1.5 border-b border-line pointer-events-none"></div>
+            <div id="sfx-pulse-${pad.id}" class="absolute inset-0 rounded-[0.85rem] transition-all pointer-events-none duration-150 border-2 border-transparent"></div>
+            <div class="w-full flex items-center justify-between z-10">
+                <button type="button" data-action="edit-slot" data-slot-id="${pad.id}"
+                    class="sb-edit-trigger w-5 h-5 flex items-center justify-center text-ink-muted hover:text-blue-ink bg-surface-muted border border-line-muted rounded-md transition-colors shrink-0" title="Edit sound effect">
                     <i data-lucide="settings" class="w-3 h-3"></i>
                 </button>
-                <span class="text-[9px] font-bold font-cinzel bg-stone-900 px-1 py-0.5 border border-stone-800 rounded tracking-wider ${state.hotkeysEnabled ? '' : 'hidden'}" id="hotkey-label-${pad.id}">
+                <span class="sb-keycap text-[10px] font-extrabold font-mono px-1.5 py-0.5 rounded-md leading-none ${state.hotkeysEnabled ? '' : 'hidden'}" id="hotkey-label-${pad.id}">
                     ${safeHotkey}
                 </span>
             </div>
 
-            <div class="font-cinzel text-xs font-bold text-stone-400 group-hover:text-amber-500 leading-tight tracking-wide px-1 truncate w-full z-10" id="pad-name-label-${pad.id}" title="${safeName}">
+            <div class="font-heading text-[11px] font-bold text-ink leading-tight px-0.5 w-full z-10 break-words" id="pad-name-label-${pad.id}" title="${safeName}">
                 ${safeName}
             </div>
 
-            <div class="text-[9px] font-cinzel text-stone-600 group-hover:text-stone-500 z-10 truncate w-full" id="pad-volume-indicator-${pad.id}">
+            <div class="text-[10px] font-mono font-bold text-ink-muted bg-surface-muted px-1.5 py-0.5 rounded-md z-10 truncate max-w-full" id="pad-volume-indicator-${pad.id}">
                 Vol: ${Math.round(pad.volume * 100)}%
             </div>
         `;
@@ -415,34 +452,31 @@ function showChannelStatus(chId, status) {
     const eq = $(`channel-eq-${chId}`);
     if (!card || !btn) return;
 
-    btn.classList.remove('border-red-500', 'bg-amber-600', 'border-amber-500', 'text-stone-950', 'bg-stone-950', 'border-stone-800', 'text-amber-500', 'hover:bg-stone-800');
+    card.classList.remove('is-playing', 'is-error', 'opacity-70');
+    btn.classList.remove('bg-green', 'text-on-green', 'bg-surface-muted', 'text-ink', 'hover:bg-card', 'bg-danger', 'text-on-danger');
+    if (eq) eq.classList.remove('bg-green', 'bg-line-muted', 'bg-danger');
 
     if (status === 'playing') {
-        card.classList.remove('opacity-60', 'border-stone-800');
-        card.classList.add('border-amber-700');
-        btn.classList.add('bg-amber-600', 'border-amber-500', 'text-stone-950');
+        card.classList.add('is-playing');
+        btn.classList.add('bg-green', 'text-on-green');
         btn.title = 'Pause loop';
         btn.innerHTML = `<i data-lucide="pause" class="w-4 h-4 fill-current"></i>`;
-        if (eq) { eq.style.width = '100%'; eq.classList.add('animate-pulse-slow'); }
+        if (eq) eq.classList.add('bg-green');
     } else if (status === 'paused') {
-        card.classList.remove('opacity-60', 'border-amber-700');
-        card.classList.add('border-stone-800');
-        btn.classList.add('bg-stone-950', 'border-stone-800', 'text-amber-500', 'hover:bg-stone-800');
+        btn.classList.add('bg-surface-muted', 'text-ink', 'hover:bg-card');
         btn.title = 'Play loop';
         btn.innerHTML = `<i data-lucide="play" class="w-4 h-4 fill-current"></i>`;
-        if (eq) { eq.style.width = '0%'; eq.classList.remove('animate-pulse-slow'); }
+        if (eq) eq.classList.add('bg-line-muted');
     } else if (status === 'buffering') {
-        card.classList.remove('opacity-60');
-        btn.classList.add('bg-stone-950', 'border-stone-800', 'text-amber-500');
-        btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-amber-500"></i>`;
+        btn.classList.add('bg-surface-muted', 'text-ink');
+        btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-ink"></i>`;
+        if (eq) eq.classList.add('bg-line-muted');
     } else if (status === 'error') {
-        card.classList.add('opacity-60');
-        card.classList.remove('border-amber-700');
-        card.classList.add('border-stone-800');
-        btn.classList.add('bg-stone-950', 'border-red-500', 'text-red-500', 'hover:bg-stone-800');
+        card.classList.add('is-error', 'opacity-70');
+        btn.classList.add('bg-danger', 'text-on-danger');
         btn.title = 'Error loading audio — click to retry';
-        btn.innerHTML = `<i data-lucide="alert-triangle" class="w-4 h-4 text-red-500"></i>`;
-        if (eq) { eq.style.width = '0%'; eq.classList.remove('animate-pulse-slow'); }
+        btn.innerHTML = `<i data-lucide="alert-triangle" class="w-4 h-4"></i>`;
+        if (eq) eq.classList.add('bg-danger');
     }
 
     if (typeof lucide !== 'undefined') lucide.createIcons({ root: btn });
@@ -501,7 +535,7 @@ function handleChannelFader(chId, val) {
     if (volIcon) {
         const nextIcon = volumeFloat === 0 ? 'volume-x' : (volumeFloat < 0.5 ? 'volume-1' : 'volume-2');
         if (volIcon.getAttribute('data-lucide') !== nextIcon) {
-            setLucideIcon(volIcon, nextIcon, 'w-4 h-4 text-stone-500 shrink-0');
+            setLucideIcon(volIcon, nextIcon, 'w-4 h-4 text-ink-muted shrink-0');
         }
     }
     persistActiveSetup();
@@ -521,16 +555,20 @@ function triggerSfxPad(padId) {
     audio.currentTime = 0;
     audio.volume = pad.volume * state.masterVolume;
 
-    // Visual trigger ripple effect on pad
+    // Visual trigger press effect on pad
+    const padBtn = $(`sfx-pad-btn-${padId}`);
     const pulseNode = $(`sfx-pulse-${padId}`);
+    if (padBtn) {
+        padBtn.classList.add('is-triggered');
+        setTimeout(() => padBtn.classList.remove('is-triggered'), 140);
+    }
     if (pulseNode) {
-        pulseNode.classList.remove('bg-amber-500/0', 'border-transparent');
-        pulseNode.classList.add('bg-amber-500/20', 'border-amber-500/50');
-        
+        pulseNode.classList.add('sb-pad-pulse');
+        pulseNode.classList.remove('border-transparent');
         setTimeout(() => {
-            pulseNode.classList.remove('bg-amber-500/20', 'border-amber-500/50');
-            pulseNode.classList.add('bg-amber-500/0', 'border-transparent');
-        }, 150);
+            pulseNode.classList.remove('sb-pad-pulse');
+            pulseNode.classList.add('border-transparent');
+        }, 160);
     }
 
     audio.play().catch(err => {
@@ -654,15 +692,15 @@ function updateSfxMuteUI() {
     const btn = $('btn-mute-sfx');
 
     if (state.sfxMuted) {
-        setLucideIcon(icon, 'bell-off', 'w-4 h-4');
-        text.innerText = "UNMUTE EFFECTS";
-        btn.classList.add('bg-red-950/40', 'border-red-900', 'text-red-400');
-        btn.classList.remove('bg-stone-800', 'border-stone-700', 'text-stone-300');
+        setLucideIcon(icon, 'bell-off', 'w-4 h-4 shrink-0');
+        text.innerText = "Unmute SFX";
+        btn.classList.add('bg-danger', 'text-on-danger');
+        btn.classList.remove('bg-card', 'text-ink');
     } else {
-        setLucideIcon(icon, 'bell-ring', 'w-4 h-4');
-        text.innerText = "MUTE EFFECTS";
-        btn.classList.remove('bg-red-950/40', 'border-red-900', 'text-red-400');
-        btn.classList.add('bg-stone-800', 'border-stone-700', 'text-stone-300');
+        setLucideIcon(icon, 'bell-ring', 'w-4 h-4 shrink-0');
+        text.innerText = "Mute SFX";
+        btn.classList.remove('bg-danger', 'text-on-danger');
+        btn.classList.add('bg-card', 'text-ink');
     }
 }
 
@@ -684,18 +722,17 @@ function openConfigModal(slotId) {
     $('upload-status-text').innerText = '';
     $('config-file').value = '';
 
-    // Render presets list in modal dropdown
+    // Render starter library list in modal dropdown
     const presetSelect = $('config-preset-select');
-    presetSelect.innerHTML = '<option value="">-- Choose Preset or Keep Custom --</option>';
+    presetSelect.innerHTML = '<option value="">-- Choose a Starter Sound --</option>';
     const library = isChannel ? PRESET_AMBIENTS : PRESET_SFX;
     library.forEach((item, index) => {
         presetSelect.innerHTML += `<option value="${index}">${escapeHtml(item.name)}</option>`;
     });
 
     if (isChannel) {
-        // Channel slot setup
         const ch = state.channels.find(c => c.id === slotId);
-        $('modal-slot-desc').innerText = `Configure ambient channel loops (${slotId.toUpperCase()})`;
+        $('modal-slot-desc').innerText = `Edit ambient loop channel (${slotId.toUpperCase()})`;
         $('config-name').value = ch.name;
         $('config-url').value = ch.url.startsWith('blob:') ? '' : ch.url;
         if (ch.url.startsWith('blob:')) {
@@ -727,6 +764,7 @@ function openConfigModal(slotId) {
 }
 
 function closeConfigModal(keepBlobUrl = false) {
+    stopPreviewAudio();
     const modal = $('config-modal');
     const modalPanel = $('config-modal-panel');
 
@@ -763,7 +801,7 @@ function handleLocalAudioFile(e) {
     // Check size limit: 10MB
     const limit = 10 * 1024 * 1024;
     if (file.size > limit) {
-        $('upload-status-text').innerHTML = `<span class="text-red-500">File is too large (${Math.round(file.size / (1024*1024))}MB). Maximum size is 10MB.</span>`;
+        $('upload-status-text').innerHTML = `<span class="text-danger-ink">File is too large (${Math.round(file.size / (1024*1024))}MB). Maximum size is 10MB.</span>`;
         e.target.value = '';
         return;
     }
@@ -775,7 +813,7 @@ function handleLocalAudioFile(e) {
     state.editingLocalFileUrl = URL.createObjectURL(file);
     $('file-upload-label').innerText = `${file.name} (${Math.round(file.size / 1024)} KB)`;
     $('btn-clear-file').classList.remove('hidden');
-    $('upload-status-text').innerHTML = `<span class="text-green-500">Audio file loaded. Ready to apply!</span>`;
+    $('upload-status-text').innerHTML = `<span class="text-success-ink">Audio file loaded. Ready to apply!</span>`;
 
     // Overwrite fields
     $('config-name').value = file.name.replace(/\.[^/.]+$/, "").replace(/_/g, ' ');
@@ -865,7 +903,7 @@ function handleApplyConfig() {
                     if (other.id !== slotId && other.hotkey === hotkey) {
                         other.hotkey = null;
                         const otherLabel = $(`hotkey-label-${other.id}`);
-                        if (otherLabel) otherLabel.innerText = 'NONE';
+                        if (otherLabel) otherLabel.innerText = '—';
                     }
                 });
             }
@@ -880,7 +918,7 @@ function handleApplyConfig() {
             // Direct UI updates
             $(`pad-name-label-${slotId}`).innerText = name;
             $(`pad-name-label-${slotId}`).title = name;
-            $(`hotkey-label-${slotId}`).innerText = hotkey ? hotkey : 'NONE';
+            $(`hotkey-label-${slotId}`).innerText = hotkey ? hotkey : '—';
             const volEl = $(`pad-volume-indicator-${slotId}`);
             if (volEl) volEl.innerText = `Vol: ${Math.round(pad.volume * 100)}%`;
         }
@@ -952,6 +990,13 @@ function setupEventListeners() {
         e.preventDefault();
         openConfigModal(pad.dataset.padId);
     });
+    $('sfx-pads-container')?.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const pad = e.target.closest('[data-pad-id]');
+        if (!pad || e.target.closest('[data-action="edit-slot"]')) return;
+        e.preventDefault();
+        triggerSfxPad(pad.dataset.padId);
+    });
 
     // Revoke any local blob URLs on unload
     window.addEventListener('beforeunload', () => {
@@ -969,6 +1014,7 @@ function setupEventListeners() {
     $('modal-close').addEventListener('click', () => closeConfigModal());
     $('config-cancel').addEventListener('click', () => closeConfigModal());
     $('config-save').addEventListener('click', handleApplyConfig);
+    $('config-preview-btn')?.addEventListener('click', handlePreviewSlot);
     $('config-preset-select').addEventListener('change', handleModalPresetChange);
     $('config-file').addEventListener('change', handleLocalAudioFile);
     $('btn-clear-file').addEventListener('click', clearUploadedFile);
@@ -1221,14 +1267,14 @@ function setSyncStatus(type, msg) {
     textNode.innerText = msg;
 
     if (type === 'loading') {
-        setLucideIcon(icon, 'cloud-lightning', 'w-3.5 h-3.5 shrink-0 text-stone-500 animate-pulse');
+        setLucideIcon(icon, 'cloud-lightning', 'w-3.5 h-3.5 shrink-0 text-ink-muted animate-pulse');
     } else if (type === 'saving') {
-        setLucideIcon(icon, 'refresh-cw', 'w-3.5 h-3.5 shrink-0 text-amber-500 animate-spin');
+        setLucideIcon(icon, 'refresh-cw', 'w-3.5 h-3.5 shrink-0 text-orange-ink animate-spin');
     } else if (type === 'success') {
-        setLucideIcon(icon, 'cloud', 'w-3.5 h-3.5 shrink-0 text-green-500');
+        setLucideIcon(icon, 'cloud', 'w-3.5 h-3.5 shrink-0 text-success-ink');
     } else if (type === 'local') {
-        setLucideIcon(icon, 'database', 'w-3.5 h-3.5 shrink-0 text-stone-500');
+        setLucideIcon(icon, 'database', 'w-3.5 h-3.5 shrink-0 text-ink-muted');
     } else {
-        setLucideIcon(icon, 'cloud-off', 'w-3.5 h-3.5 shrink-0 text-red-500');
+        setLucideIcon(icon, 'cloud-off', 'w-3.5 h-3.5 shrink-0 text-danger-ink');
     }
 }

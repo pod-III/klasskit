@@ -255,7 +255,7 @@ function drawRuler(start, end) {
     }));
     label.add(new Konva.Text({
         text: `${roundedSq} sq / ${metres} m`,
-        fontFamily: 'Cinzel, serif',
+        fontFamily: 'Fredoka, sans-serif',
         fontSize: 13 * inv,
         fontStyle: 'bold',
         fill: '#fde68a',
@@ -320,7 +320,7 @@ function addWaypointNodesToLayer(layer) {
             }));
             lbl.add(new Konva.Text({
                 text: wp.label,
-                fontFamily: 'Cinzel, serif',
+                fontFamily: 'Fredoka, sans-serif',
                 fontSize: 11,
                 fontStyle: 'bold',
                 fill: '#fde68a',
@@ -350,7 +350,7 @@ function renderInitiative() {
     const combatants = state.initiative.combatants;
 
     if (combatants.length === 0) {
-        list.innerHTML = '<p class="text-xs text-stone-600 italic text-center py-3">No combatants yet.</p>';
+        list.innerHTML = '<p class="text-xs text-ink-muted font-bold italic text-center py-2">No combatants yet.</p>';
         if (dom.initControls) dom.initControls.classList.add('hidden');
         return;
     }
@@ -362,19 +362,19 @@ function renderInitiative() {
     combatants.forEach((c, i) => {
         const isActive = i === state.initiative.currentIndex;
         const row = document.createElement('div');
-        row.className = `flex items-center gap-2 px-2 py-1.5 rounded transition-all ${
+        row.className = `flex items-center gap-2 px-2 py-1.5 rounded-lg border-2 cursor-pointer transition-all ${
             isActive
-                ? 'bg-amber-900/40 border border-amber-600/60 ring-1 ring-amber-500/30'
-                : 'bg-stone-950 border border-stone-800'
+                ? 'bg-orange/15 border-line shadow-hard-sm'
+                : 'bg-surface-muted border-line-muted hover:border-line'
         }`;
 
         row.innerHTML = `
-            <span class="text-[10px] font-mono font-bold w-6 text-center shrink-0 ${isActive ? 'text-amber-400' : 'text-stone-600'}">${c.initiative ?? '—'}</span>
-            <span class="flex-1 text-xs font-cinzel font-bold truncate ${isActive ? 'text-amber-300' : 'text-stone-300'}" title="${escapeHtml(c.name)}">${isActive ? '▶ ' : ''}${escapeHtml(c.name)}</span>
-            ${c.hp !== undefined ? `<span class="text-[10px] font-mono text-stone-500">${c.hp}/${c.maxHp}</span>` : ''}
+            <span class="text-[11px] font-mono font-extrabold w-6 text-center shrink-0 rounded-md py-0.5 ${isActive ? 'bg-orange text-on-orange' : 'bg-card text-ink-muted'}">${c.initiative ?? '—'}</span>
+            <span class="flex-1 text-xs font-heading font-bold truncate ${isActive ? 'text-ink' : 'text-ink'}" title="${escapeHtml(c.name)}">${isActive ? '▶ ' : ''}${escapeHtml(c.name)}</span>
+            ${c.hp !== undefined ? `<span class="text-[10px] font-mono font-bold text-ink-muted">${c.hp}/${c.maxHp}</span>` : ''}
             <button data-id="${escapeHtml(c.id)}" data-action="init-remove"
-                class="text-stone-700 hover:text-red-400 transition-colors p-0.5 shrink-0">
-                <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                class="text-ink-muted hover:text-danger-ink transition-colors p-0.5 shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
             </button>
         `;
 
@@ -667,7 +667,7 @@ function renderTokensNow() {
                 width: 20,
                 height: 20,
                 text: sizeLabels[t.size] || '',
-                fontFamily: 'Cinzel, serif',
+                fontFamily: 'Fredoka, sans-serif',
                 fontSize: 11,
                 fontStyle: 'bold',
                 fill: '#ffffff',
@@ -688,8 +688,9 @@ function renderTokensNow() {
             }));
             lbl.add(new Konva.Text({
                 text: t.name,
-                fontFamily: 'Lora, serif',
+                fontFamily: 'Nunito, sans-serif',
                 fontSize: 12,
+                fontStyle: 'bold',
                 fill: '#fde68a',
                 padding: 4
             }));

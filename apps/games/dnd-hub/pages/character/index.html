@@ -4,396 +4,543 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Character Roster — KlassKit</title>
+    <title>Character Roster — RPG Hub | KlassKit</title>
+    <link rel="icon" type="image/x-icon" href="../../../../../media/icon.ico" />
+    <link rel="icon" type="image/webp" href="../../../../../media/icon.webp" />
+    <script src="../../../../../js/theme-init.js" data-theme-key="theme_dnd"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
     <script src="/supabase.js"></script>
     <script src="../../../../../components/media-input.js"></script>
-    <link rel="stylesheet" href="../../../../../css/tailwind.generated.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=JetBrains+Mono:wght@500;700;800&family=Nunito:wght@400;600;700;800;900&display=swap"
         rel="stylesheet">
+    <link rel="stylesheet" href="../../../../../css/tailwind.generated.css" />
+    <link rel="stylesheet" href="../../../../../css/base.css" />
+    <link rel="stylesheet" href="../../../../../css/components.css" />
     <script src="https://unpkg.com/lucide@1.16.0"></script>
     <style>
         body {
-            font-family: 'Lora', serif;
-            background-color: #0c0a09;
-            background-image: radial-gradient(rgba(217, 119, 6, 0.05) 1px, transparent 0);
-            background-size: 24px 24px;
-            color: #d6d3d1;
+            font-family: 'Nunito', sans-serif;
+            background-color: var(--bg-canvas);
+            background-image:
+                linear-gradient(var(--grid-color) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+            background-size: 32px 32px;
+            color: var(--ink-primary);
         }
 
-        h1,
-        h2,
-        h3,
-        button,
-        .font-title {
-            font-family: 'Cinzel', serif;
+        :focus-visible {
+            outline: 3px solid var(--color-blue);
+            outline-offset: 2px;
         }
 
-        .neo-card {
-            background-color: #1c1917;
-            border: 1px solid rgba(120, 53, 15, 0.5);
-            box-shadow: 0 10px 15px -3px rgba(120, 53, 15, 0.2), 0 4px 6px -2px rgba(120, 53, 15, 0.1);
-            transition: all 0.2s ease;
-        }
-
-        .neo-button {
-            transition: all 0.2s ease;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
-        }
-
-        .neo-button:hover {
-            background-color: #d97706;
-        }
-
-        .neo-button:active {
-            transform: translateY(2px);
-            box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.5);
+        .rpg-panel {
+            background: var(--surface-card);
+            border: 3px solid var(--border-primary);
+            border-radius: 1.25rem;
+            box-shadow: var(--shadow-hard-sm);
         }
 
         .stat-box {
-            border: 1px solid rgba(120, 53, 15, 0.5);
-            border-radius: 0.75rem;
-            padding: 0.5rem;
+            border: 2.5px solid var(--border-primary);
+            border-radius: 1rem;
+            padding: 0.6rem 0.4rem;
             text-align: center;
-            background-color: #1c1917;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+            background: var(--surface-card);
+            box-shadow: 3px 3px 0px var(--shadow-color);
+            transition: transform 0.14s ease, box-shadow 0.14s ease;
+        }
+
+        .stat-box:hover {
+            transform: translate(-1px, -2px);
+            box-shadow: 4px 5px 0px var(--shadow-color);
         }
 
         .editable-input {
-            background: transparent;
-            border-bottom: 2px dashed rgba(217, 119, 6, 0.5);
+            background: var(--bg-tertiary);
+            border: 2px solid var(--border-primary);
+            border-radius: 0.75rem;
+            padding: 0.35rem 0.6rem;
             width: 100%;
             outline: none;
-            color: #d6d3d1;
+            color: var(--ink-primary);
+            font-weight: 700;
         }
 
         .editable-input:focus {
-            border-bottom-color: #d97706;
+            border-color: var(--color-pink);
+            box-shadow: 2px 2px 0px var(--color-pink);
+        }
+
+        .suite-nav-link {
+            transition: transform 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+        }
+
+        .suite-nav-link:hover {
+            transform: translateY(-1px);
+        }
+
+        .hero-pill {
+            border: 2px solid var(--border-primary);
+            box-shadow: 2px 2px 0px var(--shadow-color);
+            transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+        }
+
+        .hero-pill:hover {
+            transform: translate(-1px, -1px);
+            box-shadow: 3px 3px 0px var(--shadow-color);
+        }
+
+        .hero-pill:active {
+            transform: translate(1px, 1px);
+            box-shadow: none;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: var(--bg-tertiary);
+            border-radius: 9999px;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: var(--border-primary);
+            border-radius: 9999px;
         }
     </style>
-  <script defer src="/js/analytics.js"></script>
+    <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="p-4 md:p-8 bg-stone-950 text-stone-300 transition-colors duration-300">
+<body class="min-h-screen flex flex-col">
 
-    <!-- Campaign Library Panel -->
-    <div class="max-w-4xl mx-auto mb-6">
-        <div class="neo-card bg-stone-900 border border-amber-900/50 rounded-2xl p-4">
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
-                <div class="flex items-center gap-3">
-                    <h2 class="text-lg font-bold font-title text-amber-500">Campaign Library</h2>
-                    <span id="active-campaign-badge" class="hidden text-xs font-bold bg-amber-700 text-stone-100 px-2 py-1 rounded-full"></span>
-                    <span id="auto-save-status" class="hidden text-xs text-stone-500 italic"></span>
+    <!-- UNIFIED RPG SUITE HEADER -->
+    <header class="sticky top-0 z-40 bg-card border-b-3 border-line px-3 sm:px-5 py-2.5 shadow-hard-sm">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <a href="../../index.html" title="Back to RPG Hub" aria-label="Back to RPG Hub"
+                    class="btn-chunky p-2 bg-surface-muted text-ink border-2 border-line rounded-xl shadow-hard-sm shrink-0">
+                    <i data-lucide="home" class="w-4 h-4"></i>
+                </a>
+                <div class="w-9 h-9 rounded-xl bg-pink text-on-pink border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0">
+                    <i data-lucide="swords" class="w-5 h-5"></i>
                 </div>
-                <div class="flex items-center gap-2">
-                    <select id="campaign-sort" onchange="renderCampaignLibrary()"
-                        class="neo-card bg-stone-950 border border-amber-900/30 rounded-lg px-3 py-1.5 text-sm text-stone-300 outline-none">
-                        <option value="recent">Sort: Recent</option>
-                        <option value="alpha">Sort: A-Z</option>
-                        <option value="popular">Sort: Popular</option>
-                    </select>
-                    <button onclick="createCampaign()"
-                        class="neo-button neo-card px-3 py-1.5 bg-amber-700 hover:bg-amber-600 border border-amber-900/50 rounded-lg text-sm font-bold font-title text-stone-100 transition-colors flex items-center gap-1">
-                        <i data-lucide="plus" class="w-4 h-4"></i> New
-                    </button>
-                    <button onclick="duplicateCampaign()"
-                        class="neo-button neo-card px-3 py-1.5 bg-stone-800 hover:bg-stone-700 border border-amber-900/50 rounded-lg text-sm font-bold font-title text-stone-300 transition-colors flex items-center gap-1"
-                        title="Save current campaign as a copy">
-                        <i data-lucide="copy" class="w-4 h-4"></i> Save As
-                    </button>
-                    <button onclick="loadSampleParty()"
-                        class="neo-button neo-card px-3 py-1.5 bg-stone-800 hover:bg-stone-700 border border-amber-900/50 rounded-lg text-sm font-bold font-title text-amber-400 transition-colors flex items-center gap-1"
-                        title="Load starter sample party">
-                        <i data-lucide="sparkles" class="w-4 h-4"></i> Sample
-                    </button>
-                    <button onclick="exportCampaign()"
-                        class="neo-button neo-card px-3 py-1.5 bg-stone-800 hover:bg-stone-700 border border-amber-900/50 rounded-lg text-sm font-bold font-title text-stone-300 transition-colors flex items-center gap-1"
-                        title="Export campaign backup JSON">
-                        <i data-lucide="download" class="w-4 h-4"></i> Export
-                    </button>
-                    <button onclick="document.getElementById('campaign-import').click()"
-                        class="neo-button neo-card px-3 py-1.5 bg-stone-800 hover:bg-stone-700 border border-amber-900/50 rounded-lg text-sm font-bold font-title text-stone-300 transition-colors flex items-center gap-1">
-                        <i data-lucide="upload" class="w-4 h-4"></i> Import
-                    </button>
-                </div>
-            </div>
-            <div id="campaign-library" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-            </div>
-        </div>
-    </div>
-
-    <div class="max-w-4xl mx-auto mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div class="flex-grow">
-            <div class="flex flex-col md:flex-row gap-4 items-start md:items-center mb-2">
-                <div class="flex-grow">
-                    <h2 class="text-xs font-bold text-amber-600 uppercase tracking-wider mb-1 font-title">Character:
-                    </h2>
-                    <div id="selector-container" class="flex flex-wrap gap-2">
+                <div class="min-w-0">
+                    <h1 class="font-heading font-bold text-lg sm:text-xl text-ink leading-none truncate">Character Roster</h1>
+                    <div class="flex items-center gap-2 mt-0.5">
+                        <span id="active-campaign-badge" class="hidden text-[10px] font-heading font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-pink/15 text-pink-ink border border-pink/30 truncate max-w-[180px]"></span>
+                        <span id="auto-save-status" class="hidden text-[10px] font-bold text-ink-muted"></span>
                     </div>
                 </div>
             </div>
+
+            <!-- Suite Quick-Switcher -->
+            <nav class="hidden xl:flex items-center gap-1 p-1 bg-surface-muted border-2 border-line rounded-xl" aria-label="RPG Tools">
+                <a href="../character/index.html" class="suite-nav-link px-2.5 py-1 rounded-lg bg-pink text-on-pink border border-line text-[11px] font-heading font-bold uppercase tracking-wider flex items-center gap-1.5">
+                    <i data-lucide="swords" class="w-3.5 h-3.5"></i> Roster
+                </a>
+                <a href="../dnd-map/index.html" class="suite-nav-link px-2.5 py-1 rounded-lg text-ink-muted hover:text-ink hover:bg-card text-[11px] font-heading font-bold uppercase tracking-wider flex items-center gap-1.5">
+                    <i data-lucide="map" class="w-3.5 h-3.5"></i> Map
+                </a>
+                <a href="../dnd-print/index.html" class="suite-nav-link px-2.5 py-1 rounded-lg text-ink-muted hover:text-ink hover:bg-card text-[11px] font-heading font-bold uppercase tracking-wider flex items-center gap-1.5">
+                    <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print
+                </a>
+                <a href="../soundboard/index.html" class="suite-nav-link px-2.5 py-1 rounded-lg text-ink-muted hover:text-ink hover:bg-card text-[11px] font-heading font-bold uppercase tracking-wider flex items-center gap-1.5">
+                    <i data-lucide="music" class="w-3.5 h-3.5"></i> Audio
+                </a>
+            </nav>
+
+            <!-- Actions -->
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" id="btn-toggle-library" onclick="toggleCampaignLibrary()"
+                    class="btn-chunky px-3 py-2 bg-card text-ink border-2 border-line rounded-xl shadow-hard-sm text-xs gap-1.5"
+                    aria-expanded="false" aria-controls="campaign-library-panel">
+                    <i data-lucide="library" class="w-4 h-4 text-blue-ink"></i>
+                    <span class="hidden sm:inline">Campaigns</span>
+                    <i data-lucide="chevron-down" id="library-chevron" class="w-3.5 h-3.5 transition-transform"></i>
+                </button>
+                <button type="button" onclick="addCharacter()"
+                    class="btn-chunky px-3.5 py-2 bg-pink text-on-pink border-2 border-line rounded-xl shadow-hard-sm text-xs gap-1.5">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Add Hero</span>
+                </button>
+                <button type="button" onclick="toggleTheme()" title="Toggle Light / Dark Mode" aria-label="Toggle Light / Dark Mode"
+                    class="btn-chunky p-2 bg-card text-ink border-2 border-line rounded-xl shadow-hard-sm">
+                    <i data-lucide="sun" class="w-4 h-4 text-orange-ink hidden dark:block"></i>
+                    <i data-lucide="moon" class="w-4 h-4 text-blue-ink block dark:hidden"></i>
+                </button>
+            </div>
         </div>
-        <div class="flex gap-2">
-            <a href="../../index.html" title="Back to Hub"
-                class="p-3 bg-stone-900 border-4 rounded-2xl text-amber-500 hover:translate-y-[-2px] active:translate-y-[4px] transition-all flex items-center justify-center"
-                style="border-color: #0F172A; box-shadow: 4px 4px 0px 0px #0F172A;"
-                onmouseover="this.style.boxShadow='8px 8px 0px 0px #0F172A'"
-                onmouseout="this.style.boxShadow='4px 4px 0px 0px #0F172A'"
-                onmousedown="this.style.boxShadow='0px 0px 0px 0px #0F172A'"
-                onmouseup="this.style.boxShadow='8px 8px 0px 0px #0F172A'">
-                <i data-lucide="home" class="w-5 h-5"></i>
-            </a>
+    </header>
 
-            <button onclick="addCharacter()"
-                class="neo-button neo-card px-5 py-2 bg-amber-700 hover:bg-amber-600 border border-amber-900/50 rounded-xl font-bold font-title text-stone-100  transition-colors flex items-center gap-2">
-                <i data-lucide="plus" class="w-5 h-5"></i> Add New
-            </button>
-        </div>
-    </div>
+    <!-- MAIN CONTENT -->
+    <div class="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-5 py-3.5 space-y-3.5">
 
-    <main id="character-sheet" class="max-w-4xl mx-auto hidden">
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
-
-            <div class="md:col-span-4 space-y-4">
-                <div onclick="document.getElementById('image-upload').click()"
-                    class="cursor-pointer group relative neo-card bg-stone-800 border border-amber-900/50 rounded-2xl aspect-square flex items-center justify-center overflow-hidden hover:bg-stone-700 transition-colors">
-                    <img id="char-img" src="" alt="Character" class="w-full h-full object-cover hidden z-10">
-                    <div id="upload-placeholder" class="text-amber-600 flex flex-col items-center z-0 p-4 text-center">
-                        <i data-lucide="image-plus" class="w-12 h-12 mb-2 text-amber-500"></i>
-                        <span class="font-bold font-title text-stone-300">Tap to Add Picture</span>
-                    </div>
-                </div>
-                <input type="file" id="image-upload" accept="image/*" class="hidden"
-                    onchange="handleImageUpload(event)">
-
-                <div class="neo-card bg-stone-900 border border-amber-900/50 rounded-2xl p-6 relative">
-                    <div class="absolute top-4 right-4 flex gap-1">
-                        <button id="edit-btn" onclick="isEditMode ? saveChanges() : toggleEditMode()" title="Edit character"
-                            class="p-2 text-stone-400 hover:text-amber-500 transition-colors">
-                            <i id="edit-icon" data-lucide="edit-3" class="w-5 h-5"></i>
-                        </button>
-                        <button onclick="duplicateCharacter()" title="Duplicate character"
-                            class="p-2 text-stone-400 hover:text-amber-500 transition-colors">
-                            <i data-lucide="copy" class="w-5 h-5"></i>
-                        </button>
-                        <button onclick="deleteCharacter()" title="Delete character"
-                            class="p-2 text-stone-400 hover:text-red-500 transition-colors">
-                            <i data-lucide="trash-2" class="w-5 h-5"></i>
-                        </button>
-                    </div>
-
-                    <div id="view-header">
-                        <span id="char-label"
-                            class="text-stone-100 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider font-title"></span>
-                        <h1 id="char-name" class="text-3xl font-bold text-stone-300 mt-2 font-title">
-                        </h1>
-                    </div>
-
-                    <div id="edit-header" class="hidden space-y-3 pt-4">
-                        <div class="flex gap-2">
-                            <input type="text" id="edit-name"
-                                class="editable-input text-2xl font-bold text-stone-300 font-title" placeholder="Name">
-                            <input type="number" id="edit-level" class="editable-input w-16 text-center font-bold"
-                                placeholder="Lvl">
-                        </div>
-                        <div class="flex gap-2">
-                            <input type="text" id="edit-class" class="editable-input text-sm uppercase font-bold"
-                                placeholder="Class">
-                            <input type="color" id="edit-color" class="w-8 h-8 rounded cursor-pointer border-none p-0">
+        <!-- Collapsible Campaign Library Panel -->
+        <section id="campaign-library-panel" class="hidden">
+            <div class="rpg-panel overflow-hidden">
+                <div class="bg-surface-muted border-b-2 border-line px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-7 h-7 rounded-lg bg-blue text-on-blue border-2 border-line flex items-center justify-center">
+                            <i data-lucide="book-open" class="w-4 h-4"></i>
+                        </span>
+                        <div>
+                            <h2 class="text-sm font-bold font-heading text-ink uppercase tracking-wide leading-none">Campaign Library</h2>
+                            <p class="text-[11px] font-bold text-ink-muted mt-0.5">Switch parties, load sample heroes, or save a backup</p>
                         </div>
                     </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="campaign-sort" onchange="renderCampaignLibrary()"
+                            class="bg-card border-2 border-line rounded-xl px-2.5 py-1.5 text-xs font-bold text-ink outline-none cursor-pointer">
+                            <option value="recent">Sort: Recent</option>
+                            <option value="alpha">Sort: A–Z</option>
+                            <option value="popular">Sort: Most Used</option>
+                        </select>
+                        <button type="button" onclick="createCampaign()"
+                            class="btn-chunky px-3 py-1.5 bg-blue text-on-blue border-2 border-line rounded-xl shadow-hard-sm text-[11px] gap-1">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i> New
+                        </button>
+                        <button type="button" onclick="duplicateCampaign()"
+                            class="btn-chunky px-3 py-1.5 bg-card text-ink border-2 border-line rounded-xl shadow-hard-sm text-[11px] gap-1"
+                            title="Save current campaign as a copy">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Duplicate
+                        </button>
+                        <button type="button" onclick="loadSampleParty()"
+                            class="btn-chunky px-3 py-1.5 bg-orange text-on-orange border-2 border-line rounded-xl shadow-hard-sm text-[11px] gap-1"
+                            title="Load starter sample party">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Sample
+                        </button>
+                        <button type="button" onclick="exportCampaign()"
+                            class="btn-chunky px-3 py-1.5 bg-card text-ink border-2 border-line rounded-xl shadow-hard-sm text-[11px] gap-1"
+                            title="Save campaign backup file">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i> Backup
+                        </button>
+                        <button type="button" onclick="document.getElementById('campaign-import').click()"
+                            class="btn-chunky px-3 py-1.5 bg-card text-ink border-2 border-line rounded-xl shadow-hard-sm text-[11px] gap-1"
+                            title="Load campaign from backup file">
+                            <i data-lucide="upload" class="w-3.5 h-3.5"></i> Restore
+                        </button>
+                    </div>
+                </div>
+                <div class="p-4">
+                    <div id="campaign-library" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                    </div>
+                </div>
+            </div>
+        </section>
 
-                    <div class="mt-8">
-                        <p class="text-sm text-amber-600 font-bold uppercase mb-2">Health Points</p>
-                        <div class="flex items-center gap-2 mb-3">
-                            <button onclick="updateHP(-5)" title="Damage 5 HP"
-                                class="neo-button neo-card px-2.5 h-11 bg-stone-800 hover:bg-stone-700 border border-amber-900/50 rounded-xl flex items-center justify-center text-stone-300 font-title font-bold text-sm">
-                                -5
-                            </button>
-                            <button onclick="updateHP(-1)" title="Damage 1 HP"
-                                class="neo-button neo-card w-11 h-11 bg-stone-800 hover:bg-stone-700 border border-amber-900/50 rounded-xl flex items-center justify-center text-stone-100">
-                                <i data-lucide="minus" class="w-5 h-5 stroke-[3]"></i>
-                            </button>
+        <!-- PARTY SELECTOR STRIP -->
+        <div id="party-strip" class="hidden flex items-center gap-2 overflow-x-auto pb-1 custom-scrollbar">
+            <span class="text-[10px] font-heading font-bold uppercase tracking-widest text-ink-muted shrink-0 mr-1 flex items-center gap-1">
+                <i data-lucide="users" class="w-3.5 h-3.5 text-pink-ink"></i> Party
+            </span>
+            <div id="selector-container" class="flex items-center gap-2"></div>
+        </div>
 
-                            <div
-                                class="flex-1 text-center bg-stone-950 border border-amber-900/50 rounded-xl py-2 font-title text-xl text-stone-300 relative min-w-0">
-                                <span id="hp-current"></span>
-                                <span class="text-stone-400 text-base">/
-                                    <span id="hp-max-display"></span>
-                                    <input type="number" id="edit-max-hp"
-                                        class="hidden w-14 bg-transparent text-center border-b-2 border-amber-500 outline-none ml-1">
+        <!-- ACTIVE CHARACTER SHEET (Play-first 2-column layout tuned for 1366x768) -->
+        <main id="character-sheet" class="hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+                <!-- LEFT: PORTRAIT, IDENTITY, HP CONSOLE & VITALS -->
+                <div class="lg:col-span-4 space-y-3.5">
+
+                    <!-- Identity + Portrait Card -->
+                    <div class="rpg-panel overflow-hidden">
+                        <!-- Portrait Header Area -->
+                        <div onclick="document.getElementById('image-upload').click()"
+                            class="cursor-pointer group relative bg-surface-muted border-b-2 border-line h-44 sm:h-48 flex items-center justify-center overflow-hidden hover:opacity-95 transition-opacity">
+                            <img id="char-img" src="" alt="Character" class="w-full h-full object-cover hidden z-10">
+                            <div id="upload-placeholder" class="text-ink-muted flex flex-col items-center z-0 p-4 text-center">
+                                <div class="w-12 h-12 rounded-2xl bg-card border-2 border-dashed border-line flex items-center justify-center mb-2">
+                                    <i data-lucide="image-plus" class="w-6 h-6 text-pink-ink"></i>
+                                </div>
+                                <span class="font-heading font-bold text-xs uppercase tracking-wider text-ink">Tap to Add Portrait</span>
+                                <span class="text-[10px] font-bold text-ink-muted mt-0.5">Optional hero image</span>
+                            </div>
+                            <span class="absolute bottom-2 right-2 z-20 px-2 py-1 rounded-lg bg-card border-2 border-line text-[10px] font-heading font-bold uppercase text-ink shadow-hard-sm opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1">
+                                <i data-lucide="camera" class="w-3 h-3"></i> Change
+                            </span>
+                        </div>
+                        <input type="file" id="image-upload" accept="image/*" class="hidden"
+                            onchange="handleImageUpload(event)">
+
+                        <!-- Hero Info + Controls -->
+                        <div class="p-4 space-y-4">
+                            <div class="flex items-start justify-between gap-2">
+                                <div id="view-header" class="min-w-0 flex-1">
+                                    <span id="char-label"
+                                        class="inline-block text-on-pink px-2.5 py-0.5 rounded-lg text-[10px] font-bold uppercase tracking-wider font-heading border-2 border-line shadow-hard-sm"></span>
+                                    <h2 id="char-name" class="text-2xl font-bold text-ink mt-2 font-heading leading-tight break-words"></h2>
+                                </div>
+
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <button type="button" id="edit-btn" onclick="isEditMode ? saveChanges() : toggleEditMode()" title="Edit character"
+                                        class="w-8 h-8 flex items-center justify-center bg-surface-muted hover:bg-card text-ink border-2 border-line rounded-xl transition-all hover:-translate-y-0.5 shadow-hard-sm">
+                                        <i id="edit-icon" data-lucide="edit-3" class="w-4 h-4"></i>
+                                    </button>
+                                    <button type="button" onclick="duplicateCharacter()" title="Duplicate character"
+                                        class="w-8 h-8 flex items-center justify-center bg-surface-muted hover:bg-card text-ink-muted hover:text-ink border-2 border-line rounded-xl transition-all hover:-translate-y-0.5 shadow-hard-sm">
+                                        <i data-lucide="copy" class="w-4 h-4"></i>
+                                    </button>
+                                    <button type="button" onclick="deleteCharacter()" title="Delete character"
+                                        class="w-8 h-8 flex items-center justify-center bg-surface-muted hover:bg-danger/15 text-ink-muted hover:text-danger-ink border-2 border-line rounded-xl transition-all hover:-translate-y-0.5 shadow-hard-sm">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Edit Header Fields -->
+                            <div id="edit-header" class="hidden space-y-2.5">
+                                <div class="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-orange/15 border border-orange/40 text-[10px] font-heading font-bold uppercase tracking-widest text-orange-ink">
+                                    <i data-lucide="pencil" class="w-3 h-3"></i> Editing Hero Sheet
+                                </div>
+                                <div class="grid grid-cols-[1fr_4.5rem] gap-2">
+                                    <input type="text" id="edit-name" class="editable-input font-heading text-lg" placeholder="Hero Name">
+                                    <input type="number" id="edit-level" class="editable-input text-center font-mono text-base" placeholder="Lvl" min="1">
+                                </div>
+                                <div class="grid grid-cols-[1fr_2.75rem] gap-2 items-center">
+                                    <input type="text" id="edit-class" class="editable-input text-xs uppercase tracking-wide" placeholder="Class">
+                                    <input type="color" id="edit-color" class="w-11 h-10 rounded-xl cursor-pointer border-2 border-line p-0.5 bg-card" title="Badge color">
+                                </div>
+                            </div>
+
+                            <!-- HP Console -->
+                            <div class="pt-3 border-t-2 border-line-muted space-y-2.5">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[11px] font-heading font-bold uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
+                                        <i data-lucide="heart" class="w-3.5 h-3.5 text-danger-ink"></i> Health Points
+                                    </span>
+                                    <span id="hp-pct-label" class="text-[11px] font-mono font-extrabold text-ink-muted">100%</span>
+                                </div>
+
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" onclick="updateHP(-5)" title="Damage 5 HP"
+                                        class="btn-chunky px-2.5 h-10 bg-surface-muted text-danger-ink border-2 border-line rounded-xl shadow-hard-sm font-mono text-xs">
+                                        -5
+                                    </button>
+                                    <button type="button" onclick="updateHP(-1)" title="Damage 1 HP"
+                                        class="btn-chunky w-10 h-10 bg-surface-muted text-ink border-2 border-line rounded-xl shadow-hard-sm">
+                                        <i data-lucide="minus" class="w-4 h-4"></i>
+                                    </button>
+
+                                    <div class="flex-1 text-center bg-surface-muted border-2 border-line rounded-xl py-1.5 font-mono font-extrabold text-xl text-ink min-w-0 leading-none flex items-center justify-center gap-1">
+                                        <span id="hp-current"></span>
+                                        <span class="text-ink-muted text-sm">/</span>
+                                        <span id="hp-max-display" class="text-ink-muted text-sm"></span>
+                                        <input type="number" id="edit-max-hp"
+                                            class="hidden w-14 bg-card text-center border-2 border-line rounded-lg px-1 py-0.5 text-sm outline-none text-ink font-mono">
+                                    </div>
+
+                                    <button type="button" onclick="updateHP(1)" title="Heal 1 HP"
+                                        class="btn-chunky w-10 h-10 bg-success text-on-success border-2 border-line rounded-xl shadow-hard-sm">
+                                        <i data-lucide="plus" class="w-4 h-4"></i>
+                                    </button>
+                                    <button type="button" onclick="updateHP(5)" title="Heal 5 HP"
+                                        class="btn-chunky px-2.5 h-10 bg-success text-on-success border-2 border-line rounded-xl shadow-hard-sm font-mono text-xs">
+                                        +5
+                                    </button>
+                                </div>
+
+                                <div class="w-full bg-surface-muted rounded-full h-3.5 border-2 border-line overflow-hidden">
+                                    <div id="hp-bar" class="bg-success h-full transition-all duration-300"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3 Vital Shields -->
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <div class="rpg-panel p-3 flex flex-col items-center justify-center text-center">
+                            <span class="w-7 h-7 rounded-lg bg-blue/15 text-blue-ink flex items-center justify-center mb-1">
+                                <i data-lucide="shield" class="w-4 h-4"></i>
+                            </span>
+                            <span class="text-[10px] font-heading font-bold text-ink-muted uppercase tracking-wider">Armor</span>
+                            <span id="char-ac" class="text-2xl font-bold font-mono text-ink leading-tight"></span>
+                            <input type="number" id="edit-ac"
+                                class="hidden w-full text-center bg-surface-muted text-lg font-bold font-mono text-ink border-2 border-line rounded-lg mt-1 outline-none">
+                        </div>
+                        <div class="rpg-panel p-3 flex flex-col items-center justify-center text-center">
+                            <span class="w-7 h-7 rounded-lg bg-orange/15 text-orange-ink flex items-center justify-center mb-1">
+                                <i data-lucide="zap" class="w-4 h-4"></i>
+                            </span>
+                            <span class="text-[10px] font-heading font-bold text-ink-muted uppercase tracking-wider">Init</span>
+                            <span id="char-init" class="text-2xl font-bold font-mono text-ink leading-tight"></span>
+                            <input type="text" id="edit-init"
+                                class="hidden w-full text-center bg-surface-muted text-lg font-bold font-mono text-ink border-2 border-line rounded-lg mt-1 outline-none">
+                        </div>
+                        <div class="rpg-panel p-3 flex flex-col items-center justify-center text-center">
+                            <span class="w-7 h-7 rounded-lg bg-green/15 text-green-ink flex items-center justify-center mb-1">
+                                <i data-lucide="footprints" class="w-4 h-4"></i>
+                            </span>
+                            <span class="text-[10px] font-heading font-bold text-ink-muted uppercase tracking-wider">Speed</span>
+                            <span id="char-speed" class="text-2xl font-bold font-mono text-ink leading-tight"></span>
+                            <input type="text" id="edit-speed"
+                                class="hidden w-full text-center bg-surface-muted text-lg font-bold font-mono text-ink border-2 border-line rounded-lg mt-1 outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RIGHT: STATS, RESOURCES, FEATURES, COMBAT ACTIONS, QUOTE & GEAR -->
+                <div class="lg:col-span-8 space-y-3.5">
+
+                    <!-- Ability Scores -->
+                    <div id="stats-grid" class="grid grid-cols-3 sm:grid-cols-6 gap-2.5"></div>
+
+                    <!-- Resources + Long Rest Card -->
+                    <div class="rpg-panel overflow-hidden">
+                        <div class="bg-surface-muted border-b-2 border-line px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                            <h3 class="flex items-center gap-2 text-ink font-heading font-bold text-sm uppercase tracking-wider">
+                                <span class="w-6 h-6 rounded-lg bg-orange text-on-orange border-2 border-line flex items-center justify-center">
+                                    <i data-lucide="flame" class="w-3.5 h-3.5"></i>
                                 </span>
-                            </div>
-
-                            <button onclick="updateHP(1)" title="Heal 1 HP"
-                                class="neo-button neo-card w-11 h-11 bg-amber-700 hover:bg-amber-600 border border-amber-900/50 rounded-xl flex items-center justify-center text-stone-100">
-                                <i data-lucide="plus" class="w-5 h-5 stroke-[3]"></i>
-                            </button>
-                            <button onclick="updateHP(5)" title="Heal 5 HP"
-                                class="neo-button neo-card px-2.5 h-11 bg-amber-700 hover:bg-amber-600 border border-amber-900/50 rounded-xl flex items-center justify-center text-stone-100 font-title font-bold text-sm">
-                                +5
+                                Resources &amp; Slots
+                            </h3>
+                            <button type="button" onclick="takeLongRest()"
+                                class="btn-chunky px-3 py-1.5 bg-blue text-on-blue border-2 border-line rounded-xl shadow-hard-sm text-[11px] gap-1.5">
+                                <i data-lucide="moon" class="w-3.5 h-3.5"></i> Take a Long Rest
                             </button>
                         </div>
+                        <div class="p-4">
+                            <div id="view-resources" class="flex flex-wrap gap-2"></div>
+                            <p id="resources-hint" class="mt-2 text-[11px] font-bold text-ink-muted">Tap a slot to spend 1 · Shift+click or right-click to restore 1</p>
+                            <textarea id="edit-resources"
+                                class="hidden w-full bg-surface-muted border-2 border-line p-3 rounded-xl min-h-[72px] text-ink text-sm font-bold outline-none focus:border-blue"
+                                placeholder="Comma-separated resources (e.g. Action Surge, Second Wind)..."></textarea>
+                        </div>
+                    </div>
 
-                        <div class="w-full bg-stone-800 rounded-full h-4 border border-amber-900/50 overflow-hidden">
-                            <div id="hp-bar" class="bg-amber-700 hover:bg-amber-600 h-full transition-all duration-300">
+                    <!-- Features & Combat Actions (side-by-side on desktop) -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                        <div class="rpg-panel overflow-hidden flex flex-col">
+                            <div class="bg-surface-muted border-b-2 border-line px-4 py-2.5 flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-lg bg-pink text-on-pink border-2 border-line flex items-center justify-center">
+                                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                </span>
+                                <h3 class="text-ink font-heading font-bold text-sm uppercase tracking-wider">Features</h3>
+                            </div>
+                            <div class="p-4 flex-1">
+                                <div id="view-features" class="space-y-2 text-ink text-sm font-bold leading-snug"></div>
+                                <textarea id="edit-features"
+                                    class="hidden w-full bg-surface-muted border-2 border-line p-3 rounded-xl min-h-[120px] text-ink text-sm font-bold outline-none focus:border-pink"
+                                    placeholder="One feature per line..."></textarea>
                             </div>
                         </div>
+
+                        <div class="rpg-panel overflow-hidden flex flex-col">
+                            <div class="bg-surface-muted border-b-2 border-line px-4 py-2.5 flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-lg bg-green text-on-green border-2 border-line flex items-center justify-center">
+                                    <i data-lucide="sword" class="w-3.5 h-3.5"></i>
+                                </span>
+                                <h3 class="text-ink font-heading font-bold text-sm uppercase tracking-wider">Combat Actions</h3>
+                            </div>
+                            <div class="p-4 flex-1">
+                                <div id="view-actions" class="text-ink text-sm font-bold leading-relaxed"></div>
+                                <textarea id="edit-actions"
+                                    class="hidden w-full bg-surface-muted border-2 border-line p-3 rounded-xl min-h-[120px] text-ink text-sm font-bold outline-none focus:border-green"
+                                    placeholder="Use **bold** or plain lines for attacks and spells..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quote & Gear (side-by-side when visible) -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                        <div id="section-quote" class="hidden rpg-panel overflow-hidden">
+                            <div class="bg-surface-muted border-b-2 border-line px-4 py-2 flex items-center gap-2">
+                                <i data-lucide="quote" class="w-3.5 h-3.5 text-blue-ink"></i>
+                                <h3 class="text-ink font-heading font-bold text-xs uppercase tracking-wider">Quote</h3>
+                            </div>
+                            <div class="p-3.5">
+                                <div id="view-quote" class="italic text-ink-muted text-sm font-bold pl-3 border-l-4 border-blue"></div>
+                                <input type="text" id="edit-quote"
+                                    class="hidden w-full bg-surface-muted border-2 border-line px-3 py-2 rounded-xl text-ink text-sm font-bold outline-none focus:border-blue"
+                                    placeholder="Character motto or catchphrase...">
+                            </div>
+                        </div>
+
+                        <div id="section-gear" class="hidden rpg-panel overflow-hidden">
+                            <div class="bg-surface-muted border-b-2 border-line px-4 py-2 flex items-center gap-2">
+                                <i data-lucide="backpack" class="w-3.5 h-3.5 text-orange-ink"></i>
+                                <h3 class="text-ink font-heading font-bold text-xs uppercase tracking-wider">Gear</h3>
+                            </div>
+                            <div class="p-3.5">
+                                <div id="view-gear" class="text-ink text-sm font-bold whitespace-pre-wrap leading-snug"></div>
+                                <textarea id="edit-gear"
+                                    class="hidden w-full bg-surface-muted border-2 border-line p-3 rounded-xl min-h-[70px] text-ink text-sm font-bold outline-none focus:border-orange"
+                                    placeholder="Equipment and items..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Edit Mode Save Bar -->
+                    <div id="edit-actions-bar" class="hidden flex flex-col sm:flex-row gap-2.5">
+                        <button type="button" id="cancel-edit-btn" onclick="cancelEditMode()"
+                            class="btn-chunky py-3 px-5 bg-surface-muted text-ink border-2 border-line rounded-xl shadow-hard-sm text-sm gap-2">
+                            <i data-lucide="x" class="w-4 h-4"></i> Cancel
+                        </button>
+                        <button type="button" id="save-btn" onclick="saveChanges()"
+                            class="hidden btn-chunky flex-1 py-3 px-6 bg-pink text-on-pink border-3 border-line rounded-xl shadow-hard text-base gap-2.5">
+                            <i data-lucide="save" class="w-5 h-5"></i> SAVE CHARACTER
+                        </button>
                     </div>
                 </div>
             </div>
+        </main>
 
-            <div class="md:col-span-8 space-y-4">
-                <div class="grid grid-cols-3 gap-4">
-                    <div
-                        class="neo-card bg-stone-900 border border-amber-900/50 rounded-2xl p-4 flex flex-col items-center justify-center">
-                        <i data-lucide="shield" class="w-6 h-6 text-amber-500 mb-1"></i>
-                        <span class="text-xs font-bold text-stone-400 uppercase text-center">Armor Class</span>
-                        <span id="char-ac" class="text-2xl font-bold font-title text-stone-300"></span>
-                        <input type="number" id="edit-ac"
-                            class="hidden w-full text-center bg-transparent text-2xl font-bold font-title text-stone-300 border-b-2 border-amber-500 outline-none">
-                    </div>
-                    <div
-                        class="neo-card bg-stone-900 border border-amber-900/50 rounded-2xl p-4 flex flex-col items-center justify-center">
-                        <i data-lucide="zap" class="w-6 h-6 text-amber-500 mb-1"></i>
-                        <span class="text-xs font-bold text-stone-400 uppercase text-center">Initiative</span>
-                        <span id="char-init" class="text-2xl font-bold font-title text-stone-300"></span>
-                        <input type="text" id="edit-init"
-                            class="hidden w-full text-center bg-transparent text-2xl font-bold font-title text-stone-300 border-b-2 border-amber-500 outline-none">
-                    </div>
-                    <div
-                        class="neo-card bg-stone-900 border border-amber-900/50 rounded-2xl p-4 flex flex-col items-center justify-center">
-                        <i data-lucide="footprints" class="w-6 h-6 text-amber-500 mb-1"></i>
-                        <span class="text-xs font-bold text-stone-400 uppercase text-center">Speed</span>
-                        <span id="char-speed" class="text-2xl font-bold font-title text-stone-300"></span>
-                        <input type="text" id="edit-speed"
-                            class="hidden w-full text-center bg-transparent text-2xl font-bold font-title text-stone-300 border-b-2 border-amber-500 outline-none">
-                    </div>
+        <!-- EMPTY STATE -->
+        <div id="empty-state" class="hidden max-w-3xl mx-auto mt-6">
+            <div class="rpg-panel p-8 sm:p-10 text-center space-y-6">
+                <div class="w-20 h-20 mx-auto rounded-3xl bg-pink text-on-pink border-3 border-line shadow-hard flex items-center justify-center -rotate-3">
+                    <i data-lucide="shield" class="w-10 h-10"></i>
                 </div>
-
-                <div class="neo-card bg-stone-900 border border-amber-900/50 rounded-2xl p-6 space-y-6">
-                    <div id="stats-grid" class="grid grid-cols-3 sm:grid-cols-6 gap-2"></div>
-
-                    <hr class="border-t-3 border-amber-900/50">
-
-                    <div class="space-y-4">
-                        <div>
-                            <h3 class="flex items-center gap-2 text-amber-500 font-bold text-lg mb-3">
-                                <i data-lucide="layout-grid" class="w-6 h-6 stroke-[3]"></i> Resources
-                            </h3>
-                            <div id="view-resources" class="flex flex-wrap gap-2"></div>
-                            <textarea id="edit-resources"
-                                class="hidden w-full bg-stone-950 border border-amber-900/50 p-3 rounded-xl min-h-[80px] text-stone-300 text-sm"
-                                placeholder="Comma separated resources..."></textarea>
-
-                            <button onclick="takeLongRest()"
-                                class="neo-button neo-card w-full py-3 bg-stone-800 text-stone-100 border border-amber-900/50 rounded-xl font-bold font-title flex items-center justify-center gap-2 hover:bg-stone-700 transition-colors mt-4">
-                                <i data-lucide="moon" class="w-5 h-5 stroke-[3]"></i> Take a Long Rest
-                            </button>
-                        </div>
-
-                        <div>
-                            <h3 class="flex items-center gap-2 text-amber-500 font-bold text-lg mb-3">
-                                <i data-lucide="sparkles" class="w-6 h-6 stroke-[3]"></i> Features
-                            </h3>
-                            <div id="view-features"
-                                class="space-y-2 text-stone-300 font-medium bg-stone-950 border border-amber-900/50 p-4 rounded-xl">
-                            </div>
-                            <textarea id="edit-features"
-                                class="hidden w-full bg-stone-950 border border-amber-900/50 p-3 rounded-xl min-h-[100px] text-stone-300 text-sm"
-                                placeholder="One feature per line..."></textarea>
-                        </div>
-
-                        <div id="section-quote" class="hidden">
-                            <h3
-                                class="flex items-center gap-2 text-indigo-400 font-bold text-sm mb-2 uppercase tracking-wide">
-                                <i data-lucide="quote" class="w-4 h-4"></i> Quote
-                            </h3>
-                            <div id="view-quote"
-                                class="italic text-stone-400 font-medium pl-4 border-l-4 border-amber-900/50">
-                            </div>
-                            <input type="text" id="edit-quote"
-                                class="hidden w-full bg-stone-950 border border-amber-900/50 px-3 py-2 rounded-xl text-stone-300 text-sm outline-none focus:border-amber-500"
-                                placeholder="Character motto or catchphrase...">
-                        </div>
-
-                        <div id="section-gear" class="hidden">
-                            <h3
-                                class="flex items-center gap-2 text-amber-600 font-bold text-sm mb-2 uppercase tracking-wide">
-                                <i data-lucide="backpack" class="w-4 h-4"></i> Gear
-                            </h3>
-                            <div id="view-gear"
-                                class="text-stone-300 font-medium bg-stone-950 p-3 rounded-xl text-sm whitespace-pre-wrap border border-amber-900/50">
-                            </div>
-                            <textarea id="edit-gear"
-                                class="hidden w-full bg-stone-950 border border-amber-900/50 p-3 rounded-xl min-h-[70px] text-stone-300 text-sm outline-none focus:border-amber-500"
-                                placeholder="Equipment and items..."></textarea>
-                        </div>
-
-                        <div>
-                            <h3 class="flex items-center gap-2 text-amber-500 font-bold text-lg mb-3">
-                                <i data-lucide="sword" class="w-6 h-6 stroke-[3]"></i> Combat Actions
-                            </h3>
-                            <div id="view-actions"
-                                class="bg-stone-950 border border-amber-900/50 rounded-xl p-4 text-stone-300 font-medium">
-                            </div>
-                            <textarea id="edit-actions"
-                                class="hidden w-full bg-stone-950 border border-amber-900/50 p-3 rounded-xl min-h-[100px] text-stone-300 text-sm"
-                                placeholder="HTML or Plain text for actions..."></textarea>
-                        </div>
-                    </div>
-
-                    <button id="save-btn" onclick="saveChanges()"
-                        class="hidden neo-button neo-card w-full py-4 bg-amber-700 hover:bg-amber-600 text-stone-100 border border-amber-900/50 rounded-xl font-bold font-title text-xl  transition-all flex items-center justify-center gap-3">
-                        <i data-lucide="save" class="w-6 h-6"></i> SAVE CHARACTER
+                <div class="space-y-2">
+                    <span class="inline-block px-3 py-1 rounded-lg bg-surface-muted border-2 border-line text-[10px] font-heading font-bold uppercase tracking-widest text-ink-muted">
+                        Ready to Play
+                    </span>
+                    <h2 class="text-3xl font-bold font-heading text-ink">Assemble Your Party</h2>
+                    <p class="text-ink-muted font-bold max-w-md mx-auto text-sm sm:text-base">
+                        Start right away with 4 pre-made heroes (The Lantern Wardens), build a fresh campaign, or restore a saved backup file.
+                    </p>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-3 justify-center pt-1">
+                    <button type="button" onclick="loadSampleParty()"
+                        class="btn-chunky px-6 py-3 bg-pink text-on-pink border-3 border-line rounded-xl shadow-hard text-sm gap-2">
+                        <i data-lucide="sparkles" class="w-5 h-5"></i> Load Sample Party
+                    </button>
+                    <button type="button" onclick="createCampaign()"
+                        class="btn-chunky px-5 py-3 bg-blue text-on-blue border-2 border-line rounded-xl shadow-hard-sm text-sm gap-2">
+                        <i data-lucide="plus" class="w-5 h-5"></i> New Campaign
+                    </button>
+                    <button type="button" onclick="document.getElementById('campaign-import').click()"
+                        class="btn-chunky px-5 py-3 bg-card text-ink border-2 border-line rounded-xl shadow-hard-sm text-sm gap-2">
+                        <i data-lucide="upload" class="w-5 h-5"></i> Restore Backup
                     </button>
                 </div>
-            </div>
-        </div>
-    </main>
-
-    <!-- Empty State -->
-    <div id="empty-state" class="hidden max-w-4xl mx-auto">
-        <div class="neo-card bg-stone-900 border border-amber-900/50 rounded-2xl p-12 text-center">
-            <i data-lucide="scroll-text" class="w-16 h-16 text-amber-600 mx-auto mb-6"></i>
-            <h2 class="text-2xl font-bold font-title text-stone-300 mb-2">No Campaigns Yet</h2>
-            <p class="text-stone-400 mb-8 max-w-md mx-auto">Create a new campaign or import an existing one from a backup file.</p>
-            <div class="flex flex-col sm:flex-row gap-4 justify-center">
-                <button onclick="createCampaign()"
-                    class="neo-button neo-card px-6 py-3 bg-amber-700 hover:bg-amber-600 text-stone-100 border border-amber-900/50 rounded-xl font-bold font-title transition-colors flex items-center justify-center gap-2">
-                    <i data-lucide="plus" class="w-5 h-5"></i> New Campaign
-                </button>
-                <button onclick="loadSampleParty()"
-                    class="neo-button neo-card px-6 py-3 bg-stone-800 hover:bg-stone-700 text-amber-400 border border-amber-900/50 rounded-xl font-bold font-title transition-colors flex items-center justify-center gap-2">
-                    <i data-lucide="sparkles" class="w-5 h-5"></i> Load Sample Party
-                </button>
-                <button onclick="document.getElementById('campaign-import').click()"
-                    class="neo-button neo-card px-6 py-3 bg-stone-800 hover:bg-stone-700 text-stone-100 border border-amber-900/50 rounded-xl font-bold font-title transition-colors flex items-center justify-center gap-2">
-                    <i data-lucide="upload" class="w-5 h-5"></i> Import Campaign
-                </button>
             </div>
         </div>
     </div>
 
     <input type="file" id="campaign-import" accept=".json" class="hidden" onchange="importCampaign(event)">
 
-    <!-- Custom Modal -->
+    <!-- Custom Soft Brutalism Modal -->
     <div id="custom-modal"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm hidden opacity-0 transition-opacity duration-300">
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-oled/65 hidden opacity-0 transition-opacity duration-200">
         <div
-            class="neo-card bg-stone-900 border border-amber-900/50 rounded-2xl p-6 max-w-sm w-full transform scale-95 transition-transform duration-300">
-            <h3 id="modal-title" class="text-xl font-bold font-title text-amber-500 mb-2">Notice</h3>
-            <p id="modal-message" class="text-stone-300 mb-4 font-medium"></p>
+            class="rpg-panel bg-card p-6 max-w-sm w-full transform scale-95 transition-transform duration-200 space-y-4">
+            <h3 id="modal-title" class="text-xl font-bold font-heading text-ink">Notice</h3>
+            <p id="modal-message" class="text-ink-muted text-sm font-bold leading-snug"></p>
             <input type="text" id="modal-input"
-                class="hidden w-full bg-stone-950 border border-amber-900/50 rounded-xl px-4 py-2 text-stone-300 mb-4 outline-none focus:ring-2 focus:ring-amber-500">
-            <div class="flex justify-end gap-3 font-title font-bold">
-                <button id="modal-cancel-btn"
-                    class="neo-button neo-card px-4 py-2 bg-stone-800 hover:bg-stone-700 text-stone-300 border border-stone-700 rounded-xl transition-colors hidden">
+                class="hidden w-full bg-surface-muted border-2 border-line rounded-xl px-4 py-2.5 text-ink font-bold outline-none focus:border-blue">
+            <div class="flex justify-end gap-2.5 pt-1">
+                <button type="button" id="modal-cancel-btn"
+                    class="btn-chunky px-4 py-2 bg-surface-muted text-ink border-2 border-line rounded-xl shadow-hard-sm text-xs hidden">
                     Cancel
                 </button>
-                <button id="modal-confirm-btn"
-                    class="neo-button neo-card px-4 py-2 bg-amber-700 hover:bg-amber-600 text-stone-100 border border-amber-900/50 rounded-xl transition-colors">
+                <button type="button" id="modal-confirm-btn"
+                    class="btn-chunky px-5 py-2 bg-blue text-on-blue border-2 border-line rounded-xl shadow-hard-sm text-xs">
                     Confirm
                 </button>
             </div>
@@ -402,10 +549,10 @@
 
     <script>
         let campaigns = [];
-
         let currentCampaignId = '';
         let currentCharIndex = 0;
         let isEditMode = false;
+        let isLibraryOpen = false;
         let characters = [];
         let _saveCloudTimers = {};
         let _activeModalClose = null;
@@ -419,6 +566,31 @@
             'purple': '#9333ea'
         };
 
+        function toggleTheme() {
+            const nextDark = !document.documentElement.classList.contains('dark');
+            if (window.KlassKitTheme && typeof window.KlassKitTheme.setDark === 'function') {
+                window.KlassKitTheme.setDark(nextDark);
+            } else {
+                document.documentElement.classList.toggle('dark', nextDark);
+                localStorage.setItem('theme_dnd', nextDark ? 'dark' : 'light');
+            }
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function setCampaignLibraryOpen(open) {
+            isLibraryOpen = Boolean(open);
+            const panel = document.getElementById('campaign-library-panel');
+            const btn = document.getElementById('btn-toggle-library');
+            const chevron = document.getElementById('library-chevron');
+            if (panel) panel.classList.toggle('hidden', !isLibraryOpen);
+            if (btn) btn.setAttribute('aria-expanded', String(isLibraryOpen));
+            if (chevron) chevron.style.transform = isLibraryOpen ? 'rotate(180deg)' : '';
+        }
+
+        function toggleCampaignLibrary() {
+            setCampaignLibraryOpen(!isLibraryOpen);
+        }
+
         function escapeHtml(str) {
             return String(str == null ? '' : str)
                 .replace(/&/g, '&amp;')
@@ -429,9 +601,8 @@
         }
 
         function sanitizeActionsHtml(text) {
-            if (!text) return '<p class="text-stone-400 italic">No actions listed</p>';
+            if (!text) return '<p class="text-ink-muted italic">No actions listed yet.</p>';
             let safe = escapeHtml(text);
-            // Allow only basic formatting tags safely
             safe = safe.replace(/&lt;(\/?(?:strong|em|b|i|p|br))(\s*\/?)&gt;/gi, '<$1$2>');
             safe = safe.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
             if (!/<br\s*\/?>|<p>/i.test(safe)) {
@@ -442,12 +613,21 @@
 
         function resolveHexColor(color) {
             const mapped = CHAR_COLOR_MAP[color] || color;
-            return /^#[0-9a-f]{6}$/i.test(mapped) ? mapped : '#1e293b';
+            return /^#[0-9a-f]{6}$/i.test(mapped) ? mapped : '#26468F';
+        }
+
+        function getContrastTextColor(hex) {
+            const clean = resolveHexColor(hex).slice(1);
+            const r = parseInt(clean.slice(0, 2), 16);
+            const g = parseInt(clean.slice(2, 4), 16);
+            const b = parseInt(clean.slice(4, 6), 16);
+            const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+            return luminance > 0.62 ? '#152039' : '#FFFFFF';
         }
 
         function showModal(title, message, type = 'alert', onConfirm = null, onCancel = null) {
             const modal = document.getElementById('custom-modal');
-            const modalBox = modal.querySelector('.neo-card');
+            const modalBox = modal.querySelector('.rpg-panel');
             const titleEl = document.getElementById('modal-title');
             const messageEl = document.getElementById('modal-message');
             const cancelBtn = document.getElementById('modal-cancel-btn');
@@ -457,23 +637,23 @@
             titleEl.innerText = title;
             messageEl.innerText = message;
 
-            confirmBtn.classList.remove('bg-red-600', 'hover:bg-red-500', 'bg-amber-700', 'hover:bg-amber-600');
+            confirmBtn.classList.remove('bg-danger', 'text-on-danger', 'bg-blue', 'text-on-blue');
             if (type === 'confirm') {
                 cancelBtn.classList.remove('hidden');
                 confirmBtn.innerText = 'Confirm';
-                confirmBtn.classList.add('bg-red-600', 'hover:bg-red-500');
+                confirmBtn.classList.add('bg-danger', 'text-on-danger');
                 inputEl.classList.add('hidden');
             } else if (type === 'prompt') {
                 cancelBtn.classList.remove('hidden');
                 confirmBtn.innerText = 'Create';
-                confirmBtn.classList.add('bg-amber-700', 'hover:bg-amber-600');
+                confirmBtn.classList.add('bg-blue', 'text-on-blue');
                 inputEl.classList.remove('hidden');
                 inputEl.value = '';
                 setTimeout(() => inputEl.focus(), 100);
             } else {
                 cancelBtn.classList.add('hidden');
                 confirmBtn.innerText = 'OK';
-                confirmBtn.classList.add('bg-amber-700', 'hover:bg-amber-600');
+                confirmBtn.classList.add('bg-blue', 'text-on-blue');
                 inputEl.classList.add('hidden');
             }
 
@@ -492,7 +672,7 @@
                 modalBox.classList.add('scale-95');
                 setTimeout(() => {
                     modal.classList.add('hidden');
-                }, 250);
+                }, 200);
             };
 
             const handleCancel = () => {
@@ -549,7 +729,6 @@
                     name: s.name,
                     characters: s.state_data?.characters || []
                 }));
-                console.log('Campaigns loaded from tools_dnd');
             } else {
                 const saved = localStorage.getItem('kk_dnd_campaigns');
                 if (saved) {
@@ -557,20 +736,17 @@
                         const parsed = JSON.parse(saved);
                         if (Array.isArray(parsed) && parsed.length > 0) {
                             campaigns = parsed.map(ensureCampaignMeta);
-                            console.log('Campaigns loaded from localStorage');
                         }
                     } catch (e) {
                         console.warn('Failed to parse localStorage data', e);
                     }
                 } else {
-                    // Legacy fallback: old flat characters array
                     const oldSaved = localStorage.getItem('characters');
                     if (oldSaved) {
                         try {
                             const parsed = JSON.parse(oldSaved);
                             if (Array.isArray(parsed) && parsed.length > 0) {
                                 campaigns = [ensureCampaignMeta({ id: 'local', name: 'Local Campaign', characters: parsed })];
-                                console.log('Legacy campaigns loaded from localStorage');
                             }
                         } catch (e) {
                             console.warn('Failed to parse legacy localStorage data', e);
@@ -586,6 +762,7 @@
             } else {
                 showEmptyState();
             }
+            if (typeof lucide !== 'undefined') lucide.createIcons();
         }
 
         function formatTimeAgo(timestamp) {
@@ -602,6 +779,7 @@
 
         function renderCampaignLibrary() {
             const container = document.getElementById('campaign-library');
+            if (!container) return;
             container.innerHTML = '';
 
             const sortMode = document.getElementById('campaign-sort')?.value || 'recent';
@@ -615,23 +793,29 @@
             const activeCampaign = campaigns.find(c => c.id === currentCampaignId);
             if (activeCampaign && badge) {
                 badge.classList.remove('hidden');
-                badge.textContent = `Editing: ${activeCampaign.name}`;
+                badge.textContent = activeCampaign.name;
             } else if (badge) {
                 badge.classList.add('hidden');
+            }
+
+            if (sorted.length === 0) {
+                container.innerHTML = '<p class="col-span-full text-center text-xs font-bold text-ink-muted py-4">No campaigns saved yet. Load the Sample Party or create a new one above.</p>';
+                return;
             }
 
             const frag = document.createDocumentFragment();
             sorted.forEach(c => {
                 const isActive = c.id === currentCampaignId;
                 const card = document.createElement('div');
-                card.className = `neo-card cursor-pointer rounded-xl p-3 border transition-all relative ${
+                card.className = `cursor-pointer rounded-xl p-3 border-2 transition-all relative ${
                     isActive
-                        ? 'bg-stone-800 border-amber-500 ring-1 ring-amber-500/50'
-                        : 'bg-stone-900 border-amber-900/30 hover:border-amber-900/60'
+                        ? 'bg-pink/10 border-line shadow-hard-sm'
+                        : 'bg-surface-muted border-line-muted hover:border-line hover:bg-card'
                 }`;
                 card.onclick = (e) => {
                     if (e.target.closest('.campaign-actions')) return;
                     changeCampaign(c.id);
+                    setCampaignLibraryOpen(false);
                 };
 
                 const charCount = (c.characters || []).length;
@@ -640,25 +824,25 @@
                 const safeId = escapeHtml(c.id);
 
                 card.innerHTML = `
-                    <div class="flex items-start justify-between">
+                    <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0 flex-1">
-                            <h3 class="font-bold font-title text-stone-200 text-sm truncate" title="${safeName}">${safeName}</h3>
-                            <p class="text-xs text-stone-500 mt-0.5">${charCount} character${charCount !== 1 ? 's' : ''}</p>
+                            <h3 class="font-bold font-heading text-ink text-sm truncate" title="${safeName}">${safeName}</h3>
+                            <p class="text-[11px] font-bold text-ink-muted mt-0.5">${charCount} hero${charCount !== 1 ? 'es' : ''}</p>
                         </div>
-                        <div class="campaign-actions flex gap-1 ml-2">
-                            <button class="p-1 text-stone-500 hover:text-amber-500 transition-colors" title="Duplicate"
+                        <div class="campaign-actions flex gap-1 shrink-0">
+                            <button type="button" class="p-1 text-ink-muted hover:text-blue-ink rounded-lg hover:bg-card transition-colors" title="Duplicate"
                                 data-dup-id="${safeId}">
                                 <i data-lucide="copy" class="w-3.5 h-3.5"></i>
                             </button>
-                            <button class="p-1 text-stone-500 hover:text-red-500 transition-colors" title="Delete"
+                            <button type="button" class="p-1 text-ink-muted hover:text-danger-ink rounded-lg hover:bg-card transition-colors" title="Delete"
                                 data-del-id="${safeId}">
                                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                             </button>
                         </div>
                     </div>
-                    <div class="flex items-center justify-between mt-2 pt-2 border-t border-stone-800">
-                        <span class="text-[10px] text-stone-600">${timeAgo}</span>
-                        ${isActive ? '<span class="text-[10px] font-bold text-amber-500 bg-amber-900/30 px-1.5 py-0.5 rounded">ACTIVE</span>' : ''}
+                    <div class="flex items-center justify-between mt-2.5 pt-2 border-t border-line-muted">
+                        <span class="text-[10px] font-mono font-bold text-ink-muted">${timeAgo}</span>
+                        ${isActive ? '<span class="text-[9px] font-heading font-bold uppercase tracking-wider text-on-pink bg-pink px-1.5 py-0.5 rounded-md border border-line">ACTIVE</span>' : ''}
                     </div>
                 `;
                 card.querySelector('[data-dup-id]')?.addEventListener('click', (e) => {
@@ -677,8 +861,9 @@
 
         function showEmptyState() {
             document.getElementById('character-sheet').classList.add('hidden');
+            document.getElementById('party-strip').classList.add('hidden');
             document.getElementById('empty-state').classList.remove('hidden');
-            lucide.createIcons();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
         }
 
         function hideEmptyState() {
@@ -686,7 +871,7 @@
         }
 
         function createCampaign() {
-            showModal('New Campaign', 'Enter campaign name:', 'prompt',
+            showModal('New Campaign', 'Enter a name for your party or campaign:', 'prompt',
                 (name) => {
                     if (!name || !name.trim()) return;
                     const now = Date.now();
@@ -694,7 +879,7 @@
                         id: `local_${now}`,
                         name: name.trim(),
                         characters: [{
-                            name: "New Hero", class: "Adventurer", level: 1, color: "#1e293b", customImg: null,
+                            name: "New Hero", class: "Adventurer", level: 1, color: "#26468F", customImg: null,
                             vitals: { ac: 10, init: "+0", speed: "30ft", hp: 10, maxHp: 10 },
                             stats: { STR: [10, "+0"], DEX: [10, "+0"], CON: [10, "+0"], INT: [10, "+0"], WIS: [10, "+0"], CHA: [10, "+0"] },
                             resources: [], features: [], actions: "Add actions here..."
@@ -706,6 +891,7 @@
                     renderCampaignLibrary();
                     hideEmptyState();
                     loadCampaignCharacters();
+                    setCampaignLibraryOpen(false);
                     saveToStorage();
                 }
             );
@@ -714,7 +900,7 @@
         function duplicateCampaign(sourceId) {
             const source = campaigns.find(c => c.id === (sourceId || currentCampaignId));
             if (!source) return;
-            showModal('Save As New', 'Enter name for the copy:', 'prompt',
+            showModal('Duplicate Campaign', 'Enter a name for the copy:', 'prompt',
                 (name) => {
                     if (!name || !name.trim()) return;
                     const now = Date.now();
@@ -757,7 +943,6 @@
         }
 
         function normalizeCharacter(raw) {
-            // Ensure stats are in the [score, mod] array format
             const normalizeStats = (stats) => {
                 const result = {};
                 const keyMap = { str: 'STR', dex: 'DEX', con: 'CON', int: 'INT', wis: 'WIS', cha: 'CHA' };
@@ -772,7 +957,6 @@
                         result[upperKey] = [score, modStr];
                     }
                 }
-                // Fill missing stats
                 ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'].forEach(k => {
                     if (!result[k]) result[k] = [10, "+0"];
                 });
@@ -784,7 +968,7 @@
                 class: raw.class || 'Adventurer',
                 subclass: raw.subclass || '',
                 level: parseInt(raw.level) || 1,
-                color: raw.color || '#1e293b',
+                color: raw.color || '#26468F',
                 customImg: raw.customImg || null,
                 vitals: {
                     ac: parseInt(raw.vitals?.ac) || 10,
@@ -807,7 +991,7 @@
         async function importCampaign(event) {
             const file = event.target.files[0];
             if (!file) return;
-            event.target.value = ''; // reset input
+            event.target.value = '';
 
             const reader = new FileReader();
             reader.onload = async (e) => {
@@ -818,13 +1002,11 @@
                     if (data.campaigns && Array.isArray(data.campaigns)) {
                         importedCampaigns = data.campaigns;
                     } else if (Array.isArray(data)) {
-                        // Legacy flat array of characters -> wrap in one campaign
                         importedCampaigns = [{ id: `import_${Date.now()}`, name: 'Imported Campaign', characters: data }];
                     } else if (data.characters && Array.isArray(data.characters)) {
-                        // Single campaign object without wrapper
                         importedCampaigns = [{ id: data.id || `import_${Date.now()}`, name: data.name || 'Imported Campaign', characters: data.characters }];
                     } else {
-                        showModal('Import Failed', 'This campaign backup file format is not recognized.');
+                        showModal('Restore Failed', 'This campaign backup file format is not recognized.');
                         return;
                     }
 
@@ -838,7 +1020,6 @@
                         });
                         campaigns.push(normalized);
 
-                        // Save each imported campaign to cloud
                         if (typeof saveDndSave === 'function') {
                             const result = await saveDndSave('character', normalized.name, { characters: normalized.characters });
                             if (result?.id) normalized.id = result.id;
@@ -852,11 +1033,12 @@
                         currentCampaignId = lastImportedId;
                         hideEmptyState();
                         loadCampaignCharacters();
+                        setCampaignLibraryOpen(false);
                     }
-                    showModal('Import Complete', `${importedCampaigns.length} campaign(s) imported successfully.`);
+                    showModal('Backup Restored', `${importedCampaigns.length} campaign(s) loaded successfully.`);
                 } catch (err) {
                     console.error('Import error:', err);
-                    showModal('Import Failed', 'Could not open this backup file. Please check that it is valid.');
+                    showModal('Restore Failed', 'Could not open this backup file. Please check that it is valid.');
                 }
             };
             reader.readAsText(file);
@@ -869,9 +1051,8 @@
                 campaign.usageCount = (campaign.usageCount || 0) + 1;
                 characters = campaign.characters;
                 if (characters.length === 0) {
-                    // Auto-add a default character if campaign is empty
                     characters.push({
-                        name: "New Hero", class: "Adventurer", level: 1, color: "#1e293b", customImg: null,
+                        name: "New Hero", class: "Adventurer", level: 1, color: "#26468F", customImg: null,
                         vitals: { ac: 10, init: "+0", speed: "30ft", hp: 10, maxHp: 10 },
                         stats: { STR: [10, "+0"], DEX: [10, "+0"], CON: [10, "+0"], INT: [10, "+0"], WIS: [10, "+0"], CHA: [10, "+0"] },
                         resources: [], features: [], actions: "Add actions here..."
@@ -880,6 +1061,7 @@
                 }
                 currentCharIndex = 0;
                 document.getElementById('character-sheet').classList.remove('hidden');
+                document.getElementById('party-strip').classList.remove('hidden');
                 renderCampaignLibrary();
                 renderCharacter(0);
             }
@@ -891,12 +1073,12 @@
                     "Unsaved Changes",
                     "You have unsaved changes. Discard them?",
                     "confirm",
-                    () => { // onConfirm: proceed with changing campaign
-                        toggleEditMode();
+                    () => {
+                        isEditMode = false;
                         currentCampaignId = id;
                         loadCampaignCharacters();
                     },
-                    () => { // onCancel: just re-render library to restore highlight
+                    () => {
                         renderCampaignLibrary();
                     }
                 );
@@ -905,8 +1087,6 @@
             currentCampaignId = id;
             loadCampaignCharacters();
         }
-
-
 
         async function loadSampleParty() {
             try {
@@ -925,6 +1105,7 @@
                 currentCampaignId = normalized.id;
                 hideEmptyState();
                 loadCampaignCharacters();
+                setCampaignLibraryOpen(false);
                 await saveToStorage(normalized.id);
             } catch (err) {
                 console.error('Failed to load sample party:', err);
@@ -935,7 +1116,7 @@
         function exportCampaign() {
             const active = campaigns.find(c => c.id === currentCampaignId);
             if (!active) {
-                showModal('Nothing to Export', 'Create or select a campaign first.');
+                showModal('Nothing to Backup', 'Create or select a campaign first.');
                 return;
             }
             const payload = { campaigns: [active] };
@@ -954,7 +1135,7 @@
                 localStorage.setItem('kk_dnd_campaigns', JSON.stringify(campaigns));
             } catch (e) {
                 console.warn('localStorage save failed (possibly quota exceeded):', e);
-                showModal('Storage Almost Full', 'Could not save locally. Try using smaller character portraits or exporting a backup.');
+                showModal('Storage Almost Full', 'Could not save locally. Try using smaller character portraits or saving a backup.');
             }
         }
 
@@ -971,7 +1152,7 @@
 
             if (typeof saveDndSave !== 'function') {
                 if (statusEl) {
-                    statusEl.textContent = 'Saved locally';
+                    statusEl.textContent = 'Saved on device';
                     setTimeout(() => statusEl.classList.add('hidden'), 2000);
                 }
                 return;
@@ -992,7 +1173,7 @@
                 }
                 saveLocalCampaigns();
                 if (statusEl) {
-                    statusEl.textContent = 'Saved to cloud';
+                    statusEl.textContent = 'Saved automatically';
                     setTimeout(() => statusEl.classList.add('hidden'), 2000);
                 }
                 renderCampaignLibrary();
@@ -1015,9 +1196,21 @@
             const selector = document.getElementById('selector-container');
             const frag = document.createDocumentFragment();
             characters.forEach((char, i) => {
+                const isSelected = i === currentCharIndex;
+                const dotColor = resolveHexColor(char.color);
                 const btn = document.createElement('button');
-                btn.className = `neo-button neo-card px-5 py-2 border rounded-xl font-bold font-title transition-colors ${i === currentCharIndex ? 'bg-amber-700 border-amber-500 text-stone-100' : 'bg-stone-900 border-amber-900/50 text-stone-300 hover:bg-stone-800'}`;
-                btn.innerText = char.name;
+                btn.type = 'button';
+                btn.className = `hero-pill shrink-0 px-3.5 py-2 rounded-xl font-heading font-bold text-xs flex items-center gap-2 ${
+                    isSelected
+                        ? 'bg-pink text-on-pink'
+                        : 'bg-card text-ink hover:bg-surface-muted'
+                }`;
+                const hpStr = `${Math.max(0, parseInt(char.vitals?.hp, 10) || 0)}/${Math.max(0, parseInt(char.vitals?.maxHp, 10) || 0)}`;
+                btn.innerHTML = `
+                    <span class="w-2.5 h-2.5 rounded-full border border-line shrink-0" style="background:${dotColor}"></span>
+                    <span class="whitespace-nowrap">${escapeHtml(char.name)}</span>
+                    <span class="font-mono text-[10px] px-1.5 py-0.5 rounded-md ${isSelected ? 'bg-black/15' : 'bg-surface-muted text-ink-muted'}">${hpStr}</span>
+                `;
                 btn.onclick = () => {
                     if (isEditMode) {
                         showModal(
@@ -1025,7 +1218,7 @@
                             "You have unsaved changes. Discard them?",
                             "confirm",
                             () => {
-                                toggleEditMode();
+                                isEditMode = false;
                                 renderCharacter(i);
                             }
                         );
@@ -1043,14 +1236,16 @@
             const char = characters[index];
             const sheet = document.getElementById('character-sheet');
             sheet.classList.remove('hidden');
+            document.getElementById('party-strip').classList.remove('hidden');
 
             renderSelector();
 
             document.getElementById('char-name').innerText = char.name;
-            document.getElementById('char-label').innerText = `LV ${char.level} ${char.class}`;
-
+            const labelEl = document.getElementById('char-label');
+            labelEl.innerText = `LV ${char.level} ${char.class}`;
             const charColor = resolveHexColor(char.color);
-            document.getElementById('char-label').style.backgroundColor = charColor;
+            labelEl.style.backgroundColor = charColor;
+            labelEl.style.color = getContrastTextColor(charColor);
 
             const imgEl = document.getElementById('char-img');
             const placeholder = document.getElementById('upload-placeholder');
@@ -1082,54 +1277,61 @@
                     ? val[1]
                     : (modNum >= 0 ? `+${modNum}` : String(modNum));
                 statsGrid.innerHTML += `
-                    <div class="stat-box transition-transform hover:-translate-y-1">
-                        <p class="text-[10px] font-bold text-amber-600 uppercase">${escapeHtml(key)}</p>
-                        <input type="number" value="${score}" class="edit-stat-input hidden w-full text-center bg-transparent text-xl font-bold font-title text-stone-300 outline-none">
-                        <p class="view-stat-val text-xl font-bold font-title text-stone-300">${score}</p>
-                        <p class="text-xs font-bold text-amber-500">${escapeHtml(mod)}</p>
+                    <div class="stat-box">
+                        <p class="text-[10px] font-heading font-bold text-ink-muted uppercase tracking-widest">${escapeHtml(key)}</p>
+                        <input type="number" value="${score}" class="edit-stat-input hidden w-full text-center bg-surface-muted border-2 border-line rounded-lg my-1 text-xl font-bold font-mono text-ink outline-none">
+                        <p class="view-stat-val text-2xl font-bold font-mono text-ink leading-tight my-0.5">${score}</p>
+                        <span class="inline-block px-2 py-0.5 rounded-md bg-blue/10 border border-blue/25 text-xs font-mono font-extrabold text-blue-ink">${escapeHtml(mod)}</span>
                     </div>
                 `;
             }
 
             const resContainer = document.getElementById('view-resources');
             const resFrag = document.createDocumentFragment();
-            (char.resources || []).forEach((r, idx) => {
-                const isObj = typeof r === 'object' && r !== null && Number.isFinite(r.max);
-                const label = isObj ? r.label : String(r);
-                if (!isObj) {
-                    const span = document.createElement('span');
-                    span.className = 'border border-amber-900/50 bg-stone-900 px-3 py-1 rounded-xl text-sm text-stone-300 font-bold';
-                    span.textContent = label;
-                    resFrag.appendChild(span);
-                    return;
-                }
-                const remaining = Math.max(0, r.max - (r.used || 0));
-                const depleted = remaining === 0;
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.dataset.resIdx = idx;
-                btn.title = 'Click to spend 1 · Shift+click or right-click to restore 1';
-                btn.className = `border px-3 py-1 rounded-xl text-sm font-bold transition-colors cursor-pointer ${
-                    depleted
-                        ? 'border-dashed border-stone-700 bg-stone-950 text-stone-500 line-through'
-                        : 'border-amber-700/70 bg-stone-900 hover:bg-stone-800 text-stone-200'
-                }`;
-                btn.innerHTML = `${escapeHtml(label)} <span class="${depleted ? 'text-stone-600' : 'text-amber-400'}">${remaining}/${r.max}</span>`;
-                btn.addEventListener('click', (e) => {
-                    const delta = e.shiftKey ? -1 : 1;
-                    adjustResourceUse(idx, delta);
+            if (!char.resources || char.resources.length === 0) {
+                const empty = document.createElement('p');
+                empty.className = 'text-xs font-bold text-ink-muted italic';
+                empty.textContent = 'No resources tracked. Edit this hero to add spell slots or abilities.';
+                resFrag.appendChild(empty);
+            } else {
+                char.resources.forEach((r, idx) => {
+                    const isObj = typeof r === 'object' && r !== null && Number.isFinite(r.max);
+                    const label = isObj ? r.label : String(r);
+                    if (!isObj) {
+                        const span = document.createElement('span');
+                        span.className = 'border-2 border-line bg-surface-muted px-3 py-1.5 rounded-xl text-xs text-ink font-heading font-bold';
+                        span.textContent = label;
+                        resFrag.appendChild(span);
+                        return;
+                    }
+                    const remaining = Math.max(0, r.max - (r.used || 0));
+                    const depleted = remaining === 0;
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.dataset.resIdx = idx;
+                    btn.title = 'Click to spend 1 · Shift+click or right-click to restore 1';
+                    btn.className = `border-2 px-3 py-1.5 rounded-xl text-xs font-heading font-bold transition-all cursor-pointer flex items-center gap-2 ${
+                        depleted
+                            ? 'border-dashed border-line-muted bg-surface-muted text-ink-muted line-through'
+                            : 'border-line bg-card hover:bg-orange/15 text-ink shadow-hard-sm active:translate-y-0.5 active:shadow-none'
+                    }`;
+                    btn.innerHTML = `<span>${escapeHtml(label)}</span><span class="font-mono px-1.5 py-0.5 rounded-md text-[11px] ${depleted ? 'bg-card text-ink-muted' : 'bg-orange text-on-orange'}">${remaining}/${r.max}</span>`;
+                    btn.addEventListener('click', (e) => {
+                        const delta = e.shiftKey ? -1 : 1;
+                        adjustResourceUse(idx, delta);
+                    });
+                    btn.addEventListener('contextmenu', (e) => {
+                        e.preventDefault();
+                        adjustResourceUse(idx, -1);
+                    });
+                    resFrag.appendChild(btn);
                 });
-                btn.addEventListener('contextmenu', (e) => {
-                    e.preventDefault();
-                    adjustResourceUse(idx, -1);
-                });
-                resFrag.appendChild(btn);
-            });
+            }
             resContainer.replaceChildren(resFrag);
 
             document.getElementById('view-features').innerHTML = (char.features || []).length ? char.features.map(f =>
-                `<div class="flex items-start gap-2"><i data-lucide="check-circle-2" class="w-5 h-5 text-amber-500 shrink-0 mt-0.5"></i> <span>${escapeHtml(f)}</span></div>`
-            ).join('') : '<p class="text-stone-400 italic">No features listed</p>';
+                `<div class="flex items-start gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-pink-ink shrink-0 mt-0.5"></i> <span>${escapeHtml(f)}</span></div>`
+            ).join('') : '<p class="text-ink-muted text-xs italic">No features listed yet.</p>';
 
             const quoteSection = document.getElementById('section-quote');
             if (char.quote || isEditMode) {
@@ -1153,14 +1355,13 @@
 
             document.getElementById('view-actions').innerHTML = sanitizeActionsHtml(char.actions);
 
-            // UI State Management: Update visibility based on isEditMode
             const viewElements = [
                 'view-header', 'char-ac', 'char-init', 'char-speed', 'hp-max-display',
-                'view-resources', 'view-features', 'view-actions'
+                'view-resources', 'resources-hint', 'view-features', 'view-actions'
             ];
 
             const editElements = [
-                'edit-header', 'save-btn', 'edit-ac', 'edit-init', 'edit-speed', 'edit-max-hp',
+                'edit-header', 'edit-actions-bar', 'save-btn', 'edit-ac', 'edit-init', 'edit-speed', 'edit-max-hp',
                 'edit-resources', 'edit-features', 'edit-actions'
             ];
 
@@ -1178,7 +1379,10 @@
             document.querySelectorAll('.edit-stat-input').forEach(el => el.classList.toggle('hidden', !isEditMode));
 
             const editBtn = document.getElementById('edit-btn');
-            editBtn.classList.toggle('text-amber-500', isEditMode);
+            editBtn.classList.toggle('bg-pink', isEditMode);
+            editBtn.classList.toggle('text-on-pink', isEditMode);
+            editBtn.classList.toggle('bg-surface-muted', !isEditMode);
+            editBtn.classList.toggle('text-ink', !isEditMode);
             const editIcon = document.getElementById('edit-icon');
             if (editIcon) {
                 editIcon.setAttribute('data-lucide', isEditMode ? 'check-circle' : 'edit-3');
@@ -1230,6 +1434,11 @@
             renderCharacter(currentCharIndex);
         }
 
+        function cancelEditMode() {
+            isEditMode = false;
+            renderCharacter(currentCharIndex);
+        }
+
         function saveChanges() {
             const char = characters[currentCharIndex];
             const trimmedName = document.getElementById('edit-name').value.trim();
@@ -1247,7 +1456,6 @@
 
             if (char.vitals.hp > char.vitals.maxHp) char.vitals.hp = char.vitals.maxHp;
 
-            // Preserve existing resource { label, max, used } objects when matching by label
             const existingResources = new Map();
             (char.resources || []).forEach(r => {
                 if (typeof r === 'object' && r.label) {
@@ -1294,7 +1502,7 @@
                 hideEmptyState();
             }
             const newChar = {
-                name: "New Hero", class: "Adventurer", level: 1, color: "#1e293b", customImg: null,
+                name: "New Hero", class: "Adventurer", level: 1, color: "#26468F", customImg: null,
                 vitals: { ac: 10, init: "+0", speed: "30ft", hp: 10, maxHp: 10 },
                 stats: { STR: [10, "+0"], DEX: [10, "+0"], CON: [10, "+0"], INT: [10, "+0"], WIS: [10, "+0"], CHA: [10, "+0"] },
                 resources: [], features: [], actions: "Add actions here..."
@@ -1308,15 +1516,15 @@
 
         function deleteCharacter() {
             if (characters.length <= 1) {
-                showModal("Cannot Delete", "Cannot delete the last character!");
+                showModal("Cannot Delete", "Cannot delete the last character in a campaign.");
                 return;
             }
 
             showModal(
-                "Delete Character",
+                "Delete Hero",
                 `Are you sure you want to delete ${characters[currentCharIndex].name}?`,
                 "confirm",
-                async () => { // onConfirm: proceed with deletion
+                async () => {
                     const deletedChar = characters[currentCharIndex];
                     if (deletedChar.customImg && deletedChar.customImg.includes('klasskit-media')) {
                         await deleteMediaFromUrl(deletedChar.customImg).catch(() => {});
@@ -1337,6 +1545,7 @@
             if (char.vitals.hp < 0) char.vitals.hp = 0;
             saveToStorage(currentCampaignId, 600);
             updateHPDisplay();
+            renderSelector();
         }
 
         function updateHPDisplay() {
@@ -1347,15 +1556,18 @@
             document.getElementById('hp-max-display').innerText = maxHp;
 
             const hpPercentage = maxHp > 0 ? Math.min(100, Math.max(0, (curHp / maxHp) * 100)) : 0;
+            const pctLabel = document.getElementById('hp-pct-label');
+            if (pctLabel) pctLabel.innerText = `${Math.round(hpPercentage)}%`;
+
             const hpBar = document.getElementById('hp-bar');
             hpBar.style.width = `${hpPercentage}%`;
 
             if (hpPercentage > 50) {
-                hpBar.className = "h-full transition-all duration-300 bg-amber-600";
+                hpBar.className = "h-full transition-all duration-300 bg-success";
             } else if (hpPercentage > 20) {
-                hpBar.className = "h-full transition-all duration-300 bg-orange-500";
+                hpBar.className = "h-full transition-all duration-300 bg-orange";
             } else {
-                hpBar.className = "h-full transition-all duration-300 bg-red-600";
+                hpBar.className = "h-full transition-all duration-300 bg-danger";
             }
         }
 

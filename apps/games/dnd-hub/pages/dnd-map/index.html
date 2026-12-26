@@ -4,512 +4,574 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Fantasy VTT | Game Hub</title>
+    <title>Arcane Tabletop — RPG Hub | KlassKit</title>
+    <link rel="icon" type="image/x-icon" href="../../../../../media/icon.ico" />
+    <link rel="icon" type="image/webp" href="../../../../../media/icon.webp" />
+    <script src="../../../../../js/theme-init.js" data-theme-key="theme_dnd"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
     <script src="/supabase.js"></script>
     <script src="../../../../../components/media-input.js"></script>
     <script defer src="../../../../../components/student-view.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=JetBrains+Mono:wght@500;700;800&family=Nunito:wght@400;600;700;800;900&display=swap"
+        rel="stylesheet">
     <link rel="stylesheet" href="../../../../../css/tailwind.generated.css" />
+    <link rel="stylesheet" href="../../../../../css/base.css" />
+    <link rel="stylesheet" href="../../../../../css/components.css" />
     <script src="https://unpkg.com/lucide@1.16.0"></script>
     <script src="/js/vendor/konva/konva.min.js"></script>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap"
-        rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-  <script defer src="/js/analytics.js"></script>
+    <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="text-stone-300 h-screen w-screen overflow-hidden flex flex-col selection:bg-amber-500/30">
+<body class="bg-canvas text-ink font-body h-screen w-screen overflow-hidden flex flex-col">
 
-    <header
-        class="bg-stone-900 border-b border-amber-900/50 px-4 py-2 flex justify-between items-center z-40 shrink-0 shadow-md">
-        <div class="flex items-center gap-3">
-            <a href="../../index.html" title="Back to Hub"
-                class="p-1.5 bg-stone-900 border-2 rounded-xl text-amber-500 hover:translate-y-[-1px] active:translate-y-[2px] transition-all flex items-center justify-center"
-                style="border-color: #0F172A; box-shadow: 3px 3px 0px 0px #0F172A;"
-                onmouseover="this.style.boxShadow='5px 5px 0px 0px #0F172A'"
-                onmouseout="this.style.boxShadow='3px 3px 0px 0px #0F172A'"
-                onmousedown="this.style.boxShadow='0px 0px 0px 0px #0F172A'"
-                onmouseup="this.style.boxShadow='5px 5px 0px 0px #0F172A'">
+    <!-- UNIFIED COMPACT VTT HEADER -->
+    <header class="bg-card border-b-3 border-line px-3 py-2 flex justify-between items-center z-40 shrink-0 shadow-hard-sm gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+            <a href="../../index.html" title="Back to RPG Hub" aria-label="Back to RPG Hub"
+                class="btn-chunky p-1.5 bg-surface-muted text-ink border-2 border-line rounded-xl shadow-hard-sm shrink-0">
                 <i data-lucide="home" class="w-4 h-4"></i>
             </a>
-            <h1 class="text-sm font-bold text-amber-500 flex items-center gap-2 font-cinzel tracking-wider">
-                <i data-lucide="scroll" class="w-4 h-4"></i> Arcane Tabletop
-            </h1>
-            <button id="btn-toggle-left" title="Toggle Library Sidebar"
-                class="bg-stone-800 hover:bg-stone-700 text-stone-300 px-2 py-1 rounded text-xs transition-colors flex items-center gap-1 border border-stone-700">
-                <i data-lucide="panel-left" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Library</span>
-            </button>
-            <button id="btn-toggle-right" title="Toggle Tools Sidebar"
-                class="bg-stone-800 hover:bg-stone-700 text-stone-300 px-2 py-1 rounded text-xs transition-colors flex items-center gap-1 border border-stone-700">
-                <i data-lucide="panel-right" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Tools</span>
-            </button>
+            <div class="w-8 h-8 rounded-xl bg-blue text-on-blue border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0">
+                <i data-lucide="map" class="w-4 h-4"></i>
+            </div>
+            <h1 class="text-sm sm:text-base font-bold text-ink font-heading leading-none truncate">Arcane Tabletop</h1>
+
+            <div class="flex items-center gap-1 ml-1">
+                <button type="button" id="btn-toggle-left" title="Toggle Library Sidebar"
+                    class="btn-chunky bg-surface-muted text-ink px-2 py-1 rounded-lg text-[11px] border-2 border-line shadow-hard-sm gap-1">
+                    <i data-lucide="panel-left" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Library</span>
+                </button>
+                <button type="button" id="btn-toggle-right" title="Toggle Tools Sidebar"
+                    class="btn-chunky bg-surface-muted text-ink px-2 py-1 rounded-lg text-[11px] border-2 border-line shadow-hard-sm gap-1">
+                    <i data-lucide="panel-right" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Tools</span>
+                </button>
+            </div>
         </div>
-        <div class="flex items-center gap-2">
-            <button id="btn-open-player" title="Broadcast to second monitor"
-                class="bg-stone-700 hover:bg-stone-600 text-stone-200 px-3 py-1.5 rounded text-xs font-semibold transition-colors flex items-center gap-1.5 border border-stone-600">
-                <i data-lucide="cast" class="w-3.5 h-3.5 text-green-400"></i> Broadcast
+
+        <!-- Suite Quick-Switcher -->
+        <nav class="hidden xl:flex items-center gap-1 p-0.5 bg-surface-muted border-2 border-line rounded-xl" aria-label="RPG Tools">
+            <a href="../character/index.html" class="suite-nav-link px-2 py-1 rounded-lg text-ink-muted hover:text-ink hover:bg-card text-[10px] font-heading font-bold uppercase tracking-wider flex items-center gap-1">
+                <i data-lucide="swords" class="w-3 h-3"></i> Roster
+            </a>
+            <a href="../dnd-map/index.html" class="suite-nav-link px-2 py-1 rounded-lg bg-blue text-on-blue border border-line text-[10px] font-heading font-bold uppercase tracking-wider flex items-center gap-1">
+                <i data-lucide="map" class="w-3 h-3"></i> Map
+            </a>
+            <a href="../dnd-print/index.html" class="suite-nav-link px-2 py-1 rounded-lg text-ink-muted hover:text-ink hover:bg-card text-[10px] font-heading font-bold uppercase tracking-wider flex items-center gap-1">
+                <i data-lucide="printer" class="w-3 h-3"></i> Print
+            </a>
+            <a href="../soundboard/index.html" class="suite-nav-link px-2 py-1 rounded-lg text-ink-muted hover:text-ink hover:bg-card text-[10px] font-heading font-bold uppercase tracking-wider flex items-center gap-1">
+                <i data-lucide="music" class="w-3 h-3"></i> Audio
+            </a>
+        </nav>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button type="button" id="btn-open-player" title="Broadcast player view to second screen"
+                class="btn-chunky bg-card text-ink px-2.5 py-1.5 rounded-xl text-[11px] border-2 border-line shadow-hard-sm gap-1.5">
+                <i data-lucide="cast" class="w-3.5 h-3.5 text-success-ink"></i>
+                <span class="hidden sm:inline">Broadcast</span>
             </button>
-            <button id="mode-toggle"
-                class="bg-amber-700 hover:bg-amber-600 text-stone-100 px-4 py-1.5 rounded text-sm font-semibold transition-colors shadow-lg shadow-amber-900/20 flex items-center gap-2 border border-amber-500/30 tracking-wider">
+            <button type="button" id="mode-toggle"
+                class="btn-chunky bg-blue text-on-blue px-3 py-1.5 rounded-xl text-xs border-2 border-line shadow-hard-sm gap-1.5">
                 <i data-lucide="user" class="w-3.5 h-3.5"></i> Enter Player View
+            </button>
+            <button type="button" id="btn-theme-toggle" onclick="toggleTheme()" title="Toggle Light / Dark Mode" aria-label="Toggle Light / Dark Mode"
+                class="btn-chunky w-8 h-8 bg-card text-ink border-2 border-line rounded-xl shadow-hard-sm shrink-0">
+                <i data-lucide="sun" class="w-4 h-4 text-orange-ink hidden dark:block"></i>
+                <i data-lucide="moon" class="w-4 h-4 text-blue-ink block dark:hidden"></i>
             </button>
         </div>
     </header>
 
     <div class="flex flex-1 overflow-hidden relative">
-        <aside id="dm-sidebar"
-            class="w-80 bg-stone-900 border-r border-amber-900/50 flex flex-col shadow-2xl z-30 shrink-0">
-            <div class="flex-1 overflow-y-auto p-6 space-y-8">
-                <!-- ===== CAMPAIGNS ===== -->
-                <section class="space-y-2">
-                    <h2 class="text-xs font-semibold text-amber-600 uppercase tracking-widest flex items-center gap-2 font-cinzel">
-                        <i data-lucide="book-open" class="w-4 h-4"></i> Campaigns
-                    </h2>
 
-                    <!-- Campaign selector + actions -->
-                    <div class="flex gap-1.5 items-center">
-                        <select id="campaign-select"
-                            class="flex-1 bg-stone-950 border border-amber-900/40 rounded px-2 py-1.5 text-xs text-stone-300 focus:outline-none focus:border-amber-500 font-lora truncate">
-                            <option value="">All Maps</option>
-                        </select>
-                        <button id="btn-new-campaign" title="New campaign"
-                            class="bg-amber-700 hover:bg-amber-600 transition-colors p-1.5 rounded border border-amber-500/30">
-                            <i data-lucide="plus" class="w-3.5 h-3.5 text-stone-100"></i>
-                        </button>
-                        <button id="btn-rename-campaign" title="Rename campaign"
-                            class="bg-stone-800 hover:bg-stone-700 transition-colors p-1.5 rounded border border-stone-700">
-                            <i data-lucide="pencil" class="w-3.5 h-3.5 text-stone-400"></i>
-                        </button>
-                        <button id="btn-delete-campaign" title="Delete campaign"
-                            class="bg-red-900/40 hover:bg-red-800/60 transition-colors p-1.5 rounded border border-red-900/50">
-                            <i data-lucide="trash-2" class="w-3.5 h-3.5 text-red-400"></i>
-                        </button>
+        <!-- ===== LEFT DM SIDEBAR (Organized cards + collapsible secondary tools) ===== -->
+        <aside id="dm-sidebar"
+            class="w-72 lg:w-[19.5rem] bg-card border-r-3 border-line flex flex-col z-30 shrink-0">
+
+            <!-- Quick Section Jump Chips -->
+            <div class="shrink-0 grid grid-cols-4 gap-1 p-2 bg-surface-muted border-b-2 border-line">
+                <button type="button" data-jump="sec-maps" class="vtt-jump-chip py-1 px-1 rounded-lg bg-card border border-line text-[10px] font-heading font-bold uppercase text-ink hover:bg-blue hover:text-on-blue transition-colors">Maps</button>
+                <button type="button" data-jump="sec-init" class="vtt-jump-chip py-1 px-1 rounded-lg bg-card border border-line text-[10px] font-heading font-bold uppercase text-ink hover:bg-blue hover:text-on-blue transition-colors">Turns</button>
+                <button type="button" data-jump="sec-grid" class="vtt-jump-chip py-1 px-1 rounded-lg bg-card border border-line text-[10px] font-heading font-bold uppercase text-ink hover:bg-blue hover:text-on-blue transition-colors">Grid</button>
+                <button type="button" data-jump="sec-minis" class="vtt-jump-chip py-1 px-1 rounded-lg bg-card border border-line text-[10px] font-heading font-bold uppercase text-ink hover:bg-blue hover:text-on-blue transition-colors">Minis</button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-3 space-y-2.5 custom-scrollbar">
+
+                <!-- CAMPAIGNS & MAPS (Open by default) -->
+                <section id="sec-maps" class="vtt-card overflow-hidden">
+                    <div class="vtt-card-head">
+                        <h2 class="text-[11px] font-bold text-ink uppercase tracking-wider flex items-center gap-1.5 font-heading">
+                            <span class="w-5 h-5 rounded-md bg-blue text-on-blue border border-line flex items-center justify-center">
+                                <i data-lucide="map" class="w-3 h-3"></i>
+                            </span>
+                            Campaigns &amp; Maps
+                        </h2>
+                        <span id="map-autosave-status" class="hidden text-[10px] font-bold text-ink-muted italic"></span>
                     </div>
-                    <!-- Campaign active badge -->
-                    <div id="campaign-active-badge" class="hidden items-center gap-2 px-2 py-1 bg-stone-950 border border-amber-900/20 rounded">
-                        <i data-lucide="scroll" class="w-3 h-3 text-amber-700 shrink-0"></i>
-                        <span id="campaign-active-name" class="text-[11px] text-amber-600 font-cinzel font-bold truncate"></span>
-                        <span id="campaign-map-count" class="ml-auto text-[10px] text-stone-600"></span>
+
+                    <div class="p-2.5 space-y-2.5">
+                        <!-- Campaign row -->
+                        <div class="flex gap-1 items-center">
+                            <select id="campaign-select" aria-label="Select campaign"
+                                class="flex-1 min-w-0 bg-surface-muted border-2 border-line rounded-lg px-2 py-1 text-xs font-bold text-ink focus:outline-none focus:border-blue truncate cursor-pointer">
+                                <option value="">All Maps</option>
+                            </select>
+                            <button type="button" id="btn-new-campaign" title="New campaign"
+                                class="btn-chunky w-7 h-7 bg-blue text-on-blue rounded-lg border-2 border-line shadow-hard-sm shrink-0">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" id="btn-rename-campaign" title="Rename campaign"
+                                class="w-7 h-7 bg-surface-muted hover:bg-card text-ink-muted hover:text-ink rounded-lg border-2 border-line transition-colors flex items-center justify-center shrink-0">
+                                <i data-lucide="pencil" class="w-3 h-3"></i>
+                            </button>
+                            <button type="button" id="btn-delete-campaign" title="Delete campaign"
+                                class="w-7 h-7 bg-surface-muted hover:bg-danger/15 text-ink-muted hover:text-danger-ink rounded-lg border-2 border-line transition-colors flex items-center justify-center shrink-0">
+                                <i data-lucide="trash-2" class="w-3 h-3"></i>
+                            </button>
+                        </div>
+
+                        <div id="campaign-active-badge" class="hidden items-center gap-1.5 px-2 py-1 bg-surface-muted border border-line-muted rounded-lg">
+                            <i data-lucide="scroll" class="w-3 h-3 text-blue-ink shrink-0"></i>
+                            <span id="campaign-active-name" class="text-[11px] text-ink font-heading font-bold truncate"></span>
+                            <span id="campaign-map-count" class="ml-auto text-[10px] font-mono font-bold text-ink-muted"></span>
+                        </div>
+
+                        <!-- Active Map Indicator -->
+                        <div id="map-active-indicator" class="hidden items-center justify-between bg-blue/10 border-2 border-line rounded-lg px-2.5 py-1.5">
+                            <span class="text-xs text-ink font-bold font-heading truncate" id="map-active-name"></span>
+                            <span class="text-[9px] text-on-blue bg-blue px-1.5 py-0.5 rounded font-heading font-bold ml-2 shrink-0 border border-line">ACTIVE</span>
+                        </div>
+
+                        <!-- Sort + New + Copy -->
+                        <div class="flex gap-1">
+                            <select id="map-sort" aria-label="Sort maps"
+                                class="bg-surface-muted border-2 border-line rounded-lg px-2 py-1 text-[11px] font-bold text-ink focus:outline-none focus:border-blue cursor-pointer">
+                                <option value="recent">Recent</option>
+                                <option value="alpha">A–Z</option>
+                                <option value="popular">Popular</option>
+                            </select>
+                            <button type="button" id="btn-new-map" title="Create new map"
+                                class="btn-chunky flex-1 bg-blue text-on-blue px-2 py-1 rounded-lg text-[11px] border-2 border-line shadow-hard-sm gap-1">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> New
+                            </button>
+                            <button type="button" id="btn-duplicate-map" title="Save current as a copy"
+                                class="btn-chunky bg-surface-muted text-ink px-2 py-1 rounded-lg text-[11px] border-2 border-line shadow-hard-sm gap-1">
+                                <i data-lucide="copy" class="w-3 h-3"></i> Copy
+                            </button>
+                        </div>
+
+                        <!-- Map Library Cards -->
+                        <div id="map-library" class="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto pr-0.5 custom-scrollbar"></div>
+
+                        <!-- Quick Map View Bar -->
+                        <div class="flex gap-1">
+                            <button type="button" id="btn-fit-map" title="Fit Map to Screen"
+                                class="flex-1 flex items-center justify-center gap-1 bg-surface-muted hover:bg-card h-8 px-2 rounded-lg border-2 border-line text-[11px] font-heading font-bold text-ink transition-colors">
+                                <i data-lucide="maximize" class="w-3 h-3"></i> Fit
+                            </button>
+                            <button type="button" id="btn-rotate-map" title="Rotate Map 90°"
+                                class="flex-1 flex items-center justify-center gap-1 bg-surface-muted hover:bg-card h-8 px-2 rounded-lg border-2 border-line text-[11px] font-heading font-bold text-ink transition-colors">
+                                <i data-lucide="rotate-cw" class="w-3 h-3"></i> Rotate
+                            </button>
+                            <label for="map-upload" title="Upload or Change Map Image"
+                                class="w-8 h-8 flex items-center justify-center cursor-pointer bg-surface-muted hover:bg-card rounded-lg border-2 border-line text-ink transition-colors shrink-0">
+                                <i data-lucide="image-plus" class="w-3.5 h-3.5 text-blue-ink"></i>
+                                <input type="file" id="map-upload" accept="image/*" class="sr-only">
+                            </label>
+                            <button type="button" id="btn-delete-map" title="Delete Current Map"
+                                class="w-8 h-8 flex items-center justify-center bg-surface-muted hover:bg-danger/15 rounded-lg border-2 border-line text-danger-ink transition-colors shrink-0">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
                     </div>
                 </section>
 
-                <!-- ===== MAPS (filtered by campaign) ===== -->
-                <section class="space-y-3">
-                    <div class="flex items-center justify-between">
-                        <h2 class="text-xs font-semibold text-amber-600 uppercase tracking-widest flex items-center gap-2 font-cinzel">
-                            <i data-lucide="map" class="w-4 h-4"></i> Maps
+                <!-- INITIATIVE TRACKER (Open by default) -->
+                <section id="sec-init" class="vtt-card overflow-hidden">
+                    <div class="vtt-card-head">
+                        <h2 class="text-[11px] font-bold text-ink uppercase tracking-wider flex items-center gap-1.5 font-heading">
+                            <span class="w-5 h-5 rounded-md bg-orange text-on-orange border border-line flex items-center justify-center">
+                                <i data-lucide="sword" class="w-3 h-3"></i>
+                            </span>
+                            Initiative
                         </h2>
-                        <span id="map-autosave-status" class="hidden text-[10px] text-stone-500 italic"></span>
+            <div class="flex items-center gap-1">
+                <button type="button" id="btn-init-from-tokens" title="Import tokens from map"
+                    class="text-[10px] font-heading font-bold bg-card hover:bg-orange hover:text-on-orange border border-line px-1.5 py-0.5 rounded-md text-ink transition-colors flex items-center gap-1">
+                    <i data-lucide="refresh-cw" class="w-2.5 h-2.5"></i> From Map
+                </button>
+                <button type="button" id="btn-init-clear" title="Clear initiative tracker"
+                    class="w-6 h-6 bg-card hover:bg-danger/15 border border-line rounded-md text-danger-ink transition-colors flex items-center justify-center shrink-0">
+                    <i data-lucide="trash-2" class="w-3 h-3"></i>
+                </button>
+            </div>
                     </div>
 
-                    <!-- Active Map Indicator -->
-                    <div id="map-active-indicator" class="hidden items-center justify-between bg-amber-900/20 border border-amber-700/40 rounded-lg px-3 py-2">
-                        <span class="text-xs text-amber-400 font-bold font-cinzel truncate" id="map-active-name"></span>
-                        <span class="text-[10px] text-amber-600 bg-amber-900/40 px-1.5 py-0.5 rounded font-bold ml-2 shrink-0">ACTIVE</span>
-                    </div>
+                    <div class="p-2.5 space-y-2">
+                        <div class="flex gap-1">
+                            <input type="text" id="init-name-input" placeholder="Name..." maxlength="20"
+                                class="flex-1 min-w-0 bg-surface-muted border-2 border-line rounded-lg px-2 py-1 text-xs font-bold text-ink focus:outline-none focus:border-orange">
+                            <input type="number" id="init-roll-input" placeholder="Init" min="-10" max="50"
+                                class="w-14 bg-surface-muted border-2 border-line rounded-lg px-1 py-1 text-xs font-bold text-ink text-center focus:outline-none focus:border-orange font-mono">
+                            <button type="button" id="btn-init-add" title="Add combatant"
+                                class="btn-chunky w-8 h-8 bg-orange text-on-orange rounded-lg border-2 border-line shadow-hard-sm shrink-0">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
 
-                    <!-- Action Row: Sort + New Map + Copy -->
-                    <div class="flex gap-1.5">
-                        <select id="map-sort"
-                            class="bg-stone-950 border border-amber-900/30 rounded px-2 py-1.5 text-xs text-stone-400 focus:outline-none focus:border-amber-500 font-lora">
-                            <option value="recent">Recent</option>
-                            <option value="alpha">A–Z</option>
-                            <option value="popular">Popular</option>
-                        </select>
-                        <button id="btn-new-map" title="Create new map"
-                            class="flex items-center justify-center gap-1 cursor-pointer bg-amber-700 hover:bg-amber-600 transition-colors px-2.5 py-1.5 rounded text-xs font-bold border border-amber-500/30 text-stone-100 tracking-wider">
-                            <i data-lucide="plus" class="w-3.5 h-3.5"></i> New
-                        </button>
-                        <button id="btn-duplicate-map" title="Save current as a copy"
-                            class="flex items-center justify-center gap-1 bg-stone-800 hover:bg-stone-700 transition-colors px-2.5 py-1.5 rounded text-xs font-bold border border-stone-700 text-stone-300">
-                            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy
-                        </button>
-                    </div>
+                        <div id="initiative-list" class="space-y-1 max-h-40 overflow-y-auto pr-0.5 custom-scrollbar">
+                            <p class="text-xs text-ink-muted font-bold italic text-center py-2">No combatants yet.</p>
+                        </div>
 
-                    <!-- Map Library Cards (filtered by active campaign) -->
-                    <div id="map-library" class="grid grid-cols-2 gap-2 max-h-52 overflow-y-auto pr-0.5"></div>
-
-                    <!-- View Controls for active map -->
-                    <div class="flex gap-1.5">
-                        <button id="btn-fit-map" title="Fit Map to Screen"
-                            class="flex-1 flex items-center justify-center gap-1.5 bg-stone-800 hover:bg-stone-700 transition-colors p-2 rounded border border-stone-700 text-xs text-stone-400">
-                            <i data-lucide="maximize" class="w-3.5 h-3.5"></i> Fit
-                        </button>
-                        <button id="btn-rotate-map" title="Rotate Map 90°"
-                            class="flex-1 flex items-center justify-center gap-1.5 bg-stone-800 hover:bg-stone-700 transition-colors p-2 rounded border border-stone-700 text-xs text-stone-400">
-                            <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i> Rotate
-                        </button>
-                        <button id="btn-delete-map" title="Delete Current Map"
-                            class="flex items-center justify-center bg-red-900/40 hover:bg-red-800/60 transition-colors p-2 rounded border border-red-900/50">
-                            <i data-lucide="trash-2" class="w-3.5 h-3.5 text-red-400"></i>
-                        </button>
-                        <label for="map-upload" title="Upload/Change Map Image"
-                            class="flex items-center justify-center cursor-pointer bg-stone-800 hover:bg-stone-700 transition-colors p-2 rounded border border-stone-700">
-                            <i data-lucide="image-plus" class="w-3.5 h-3.5 text-stone-400"></i>
-                            <input type="file" id="map-upload" accept="image/*" class="sr-only">
-                        </label>
+                        <div id="init-controls" class="hidden flex gap-1.5 items-center pt-1 border-t border-line-muted">
+                            <button type="button" id="btn-init-prev"
+                                class="w-7 h-7 bg-surface-muted hover:bg-card border-2 border-line rounded-lg text-ink transition-colors flex items-center justify-center shrink-0">
+                                <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <div class="flex-1 text-center">
+                                <span class="text-[10px] font-heading font-bold text-ink-muted uppercase tracking-widest">Round</span>
+                                <span id="init-round" class="ml-1 text-xs font-extrabold font-mono text-orange-ink">1</span>
+                            </div>
+                            <button type="button" id="btn-init-next"
+                                class="btn-chunky w-7 h-7 bg-orange text-on-orange border-2 border-line rounded-lg shadow-hard-sm shrink-0">
+                                <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
                     </div>
-                    <div class="bg-stone-950 border border-amber-900/30 rounded-lg p-3 space-y-3">
-                        <div class="flex items-center gap-2">
-                            <label class="text-xs text-stone-400 whitespace-nowrap">Columns</label>
-                            <input type="number" id="grid-cols-input" min="1" max="200" value="20"
-                                class="flex-1 bg-stone-900 border border-amber-900/50 rounded px-2 py-1 text-sm text-stone-300 text-center focus:outline-none focus:border-amber-500 font-mono">
-                            <label class="text-xs text-stone-400 whitespace-nowrap">Rows</label>
-                            <input type="number" id="grid-rows-input" min="1" max="200" value="15"
-                                class="flex-1 bg-stone-900 border border-amber-900/50 rounded px-2 py-1 text-sm text-stone-300 text-center focus:outline-none focus:border-amber-500 font-mono">
+                </section>
+
+                <!-- GRID & TABLE SETTINGS (Collapsible) -->
+                <details id="sec-grid" class="vtt-card overflow-hidden">
+                    <summary class="vtt-card-head cursor-pointer list-none">
+                        <span class="text-[11px] font-bold text-ink uppercase tracking-wider flex items-center gap-1.5 font-heading">
+                            <span class="w-5 h-5 rounded-md bg-green text-on-green border border-line flex items-center justify-center">
+                                <i data-lucide="grid-3x3" class="w-3 h-3"></i>
+                            </span>
+                            Grid &amp; Table Mat
+                        </span>
+                        <i data-lucide="chevron-down" class="vtt-chevron w-3.5 h-3.5 text-ink-muted"></i>
+                    </summary>
+                    <div class="p-2.5 space-y-2.5">
+                        <div class="grid grid-cols-2 gap-2">
+                            <label class="space-y-0.5">
+                                <span class="block text-[10px] font-bold text-ink-muted uppercase">Columns</span>
+                                <input type="number" id="grid-cols-input" min="1" max="200" value="20"
+                                    class="w-full bg-surface-muted border-2 border-line rounded-lg px-2 py-1 text-xs font-bold text-ink text-center focus:outline-none focus:border-blue font-mono">
+                            </label>
+                            <label class="space-y-0.5">
+                                <span class="block text-[10px] font-bold text-ink-muted uppercase">Rows</span>
+                                <input type="number" id="grid-rows-input" min="1" max="200" value="15"
+                                    class="w-full bg-surface-muted border-2 border-line rounded-lg px-2 py-1 text-xs font-bold text-ink text-center focus:outline-none focus:border-blue font-mono">
+                            </label>
                         </div>
                         <div class="flex items-center justify-between">
-                            <span class="text-[10px] text-stone-500">Cell size</span>
-                            <span id="grid-size-value" class="text-xs text-amber-500 font-mono">50 px</span>
+                            <span class="text-[10px] font-bold text-ink-muted uppercase">Cell Size</span>
+                            <span id="grid-size-value" class="text-[11px] text-blue-ink bg-blue/10 border border-blue/25 px-1.5 py-0.5 rounded font-mono font-extrabold">50 px</span>
                         </div>
-                        <div class="flex items-center gap-2">
-                            <label class="text-[10px] text-stone-500 whitespace-nowrap">m / square</label>
+                        <input type="range" id="grid-size-input" min="20" max="120" value="50"
+                            class="vtt-slider w-full cursor-pointer">
+                        <div class="flex items-center justify-between gap-2">
+                            <label for="grid-metres-input" class="text-[10px] font-bold text-ink-muted uppercase whitespace-nowrap">Scale (m / square)</label>
                             <input type="number" id="grid-metres-input" min="0.5" max="30" step="0.5" value="1.5"
-                                class="w-20 bg-stone-900 border border-amber-900/50 rounded px-2 py-1 text-sm text-stone-300 text-center focus:outline-none focus:border-amber-500 font-mono">
-                            <span class="text-[10px] text-stone-500">m</span>
+                                class="w-16 bg-surface-muted border-2 border-line rounded-lg px-2 py-1 text-xs font-bold text-ink text-center focus:outline-none focus:border-blue font-mono">
                         </div>
-                        <div class="flex items-center gap-2">
-                            <label class="text-[10px] text-stone-500 whitespace-nowrap">Fine-tune</label>
-                            <input type="range" id="grid-size-input" min="20" max="120" value="50"
-                                class="flex-1 accent-amber-600 h-1 cursor-pointer">
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <label class="text-[10px] text-stone-500 whitespace-nowrap">Canvas</label>
-                            <div class="flex-1 flex gap-1">
-                                <button type="button" data-bg="#1c1917" class="bg-color-btn w-6 h-6 rounded border border-amber-600/50 ring-2 ring-amber-500" style="background:#1c1917" title="Stone"></button>
-                                <button type="button" data-bg="#3a3a3a" class="bg-color-btn w-6 h-6 rounded border border-amber-600/50" style="background:#3a3a3a" title="Gray"></button>
-                                <button type="button" data-bg="#2d4a2d" class="bg-color-btn w-6 h-6 rounded border border-amber-600/50" style="background:#2d4a2d" title="Grass"></button>
-                                <button type="button" data-bg="#4a3a2d" class="bg-color-btn w-6 h-6 rounded border border-amber-600/50" style="background:#4a3a2d" title="Dirt"></button>
-                                <input type="color" id="bg-color-picker" value="#1c1917" class="w-8 h-6 rounded cursor-pointer bg-transparent border-0 p-0" title="Custom color">
+                        <div class="flex items-center gap-2 pt-1 border-t border-line-muted">
+                            <span class="text-[10px] font-bold text-ink-muted uppercase whitespace-nowrap">Mat</span>
+                            <div class="flex-1 flex items-center gap-1.5">
+                                <button type="button" data-bg="#1c1917" class="bg-color-btn w-6 h-6 rounded-lg border-2 border-line ring-2 ring-blue" style="background:#1c1917" title="Stone"></button>
+                                <button type="button" data-bg="#3a3a3a" class="bg-color-btn w-6 h-6 rounded-lg border-2 border-line" style="background:#3a3a3a" title="Slate"></button>
+                                <button type="button" data-bg="#2d4a2d" class="bg-color-btn w-6 h-6 rounded-lg border-2 border-line" style="background:#2d4a2d" title="Grass"></button>
+                                <button type="button" data-bg="#4a3a2d" class="bg-color-btn w-6 h-6 rounded-lg border-2 border-line" style="background:#4a3a2d" title="Dirt"></button>
+                                <input type="color" id="bg-color-picker" value="#1c1917" class="w-7 h-6 rounded-lg cursor-pointer bg-transparent border-2 border-line p-0" title="Custom color">
                             </div>
                         </div>
                     </div>
-                </section>
+                </details>
 
-                <section class="space-y-4">
-                    <h2
-                        class="text-xs font-semibold text-amber-600 uppercase tracking-widest flex items-center gap-2 font-cinzel">
-                        <i data-lucide="swords" class="w-4 h-4"></i> Miniatures
-                    </h2>
-                    <input type="text" id="token-name" placeholder="Character Name..."
-                        class="w-full bg-stone-950 border border-amber-900/50 rounded px-4 py-2 text-sm focus:outline-none focus:border-amber-500 transition-colors font-lora italic">
-                    <label for="token-upload"
-                        class="flex w-full cursor-pointer bg-amber-700 hover:bg-amber-600 transition-colors p-3 rounded text-center text-sm font-medium shadow-lg shadow-amber-900/20 items-center justify-center gap-2 border border-amber-500/30 tracking-wider">
-                        <i data-lucide="plus" class="w-4 h-4"></i> Upload & Place
-                        <input type="file" id="token-upload" accept="image/*" class="sr-only">
-                    </label>
-                </section>
-
-                <section class="space-y-4">
-                    <h2
-                        class="text-xs font-semibold text-amber-600 uppercase tracking-widest flex items-center gap-2 font-cinzel">
-                        <i data-lucide="library" class="w-4 h-4"></i> Token Library
-                    </h2>
-                    <label for="token-library-upload"
-                        class="flex w-full cursor-pointer bg-stone-800 hover:bg-stone-700 transition-colors p-2.5 rounded text-center text-sm font-medium items-center justify-center gap-2 border border-stone-700 tracking-wider">
-                        <i data-lucide="archive" class="w-4 h-4"></i> Save to Library
-                        <input type="file" id="token-library-upload" accept="image/*" class="sr-only">
-                    </label>
-                    <div id="token-library-grid" class="token-library-grid">
-                        <p id="token-library-empty"
-                            class="text-xs text-stone-500 italic col-span-full text-center py-2">No saved tokens yet</p>
-                    </div>
-                </section>
-
-                <!-- Map Template Library -->
-                <section class="space-y-3">
-                    <h2 class="text-xs font-semibold text-amber-600 uppercase tracking-widest flex items-center gap-2 font-cinzel">
-                        <i data-lucide="map" class="w-4 h-4"></i> Map Templates
-                    </h2>
-                    <p class="text-[10px] text-stone-500 italic">Reusable map layouts with walls and settings</p>
-                    <div class="flex gap-2">
-                        <button id="btn-save-map-template" title="Save current map as template"
-                            class="flex-1 bg-stone-800 hover:bg-stone-700 border border-stone-700 p-2 rounded text-xs transition-colors flex items-center justify-center gap-1">
-                            <i data-lucide="archive" class="w-4 h-4"></i> Save Template
-                        </button>
-                    </div>
-                    <div id="map-template-grid" class="map-template-grid">
-                        <p id="map-template-empty"
-                            class="text-xs text-stone-500 italic col-span-full text-center py-2">No saved templates yet</p>
-                    </div>
-                </section>
-
-                <!-- ===== INITIATIVE TRACKER ===== -->
-                <section class="space-y-3">
-                    <div class="flex items-center justify-between">
-                        <h2 class="text-xs font-semibold text-amber-600 uppercase tracking-widest flex items-center gap-2 font-cinzel">
-                            <i data-lucide="sword" class="w-4 h-4"></i> Initiative
-                        </h2>
-                        <div class="flex gap-1">
-                            <button id="btn-init-from-tokens" title="Import tokens as combatants"
-                                class="text-[10px] bg-stone-800 hover:bg-stone-700 border border-stone-700 px-2 py-1 rounded text-stone-400 transition-colors">
-                                <i data-lucide="refresh-cw" class="w-3 h-3 inline-block mr-0.5"></i> From Map
-                            </button>
-                            <button id="btn-init-clear" title="Clear tracker"
-                                class="text-[10px] bg-red-900/30 hover:bg-red-800/40 border border-red-900/40 px-2 py-1 rounded text-red-400 transition-colors">
-                                <i data-lucide="trash-2" class="w-3 h-3 inline-block"></i>
-                            </button>
+                <!-- MINIATURES & TOKEN LIBRARY (Collapsible) -->
+                <details id="sec-minis" class="vtt-card overflow-hidden">
+                    <summary class="vtt-card-head cursor-pointer list-none">
+                        <span class="text-[11px] font-bold text-ink uppercase tracking-wider flex items-center gap-1.5 font-heading">
+                            <span class="w-5 h-5 rounded-md bg-pink text-on-pink border border-line flex items-center justify-center">
+                                <i data-lucide="swords" class="w-3 h-3"></i>
+                            </span>
+                            Miniatures &amp; Tokens
+                        </span>
+                        <i data-lucide="chevron-down" class="vtt-chevron w-3.5 h-3.5 text-ink-muted"></i>
+                    </summary>
+                    <div class="p-2.5 space-y-2.5">
+                        <input type="text" id="token-name" placeholder="Character name..."
+                            class="w-full bg-surface-muted border-2 border-line rounded-lg px-2.5 py-1.5 text-xs font-bold text-ink focus:outline-none focus:border-pink">
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <label for="token-upload"
+                                class="btn-chunky cursor-pointer bg-pink text-on-pink p-2 rounded-lg text-[10px] border-2 border-line shadow-hard-sm gap-1 text-center">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Place
+                                <input type="file" id="token-upload" accept="image/*" class="sr-only">
+                            </label>
+                            <label for="token-library-upload"
+                                class="btn-chunky cursor-pointer bg-surface-muted text-ink p-2 rounded-lg text-[10px] border-2 border-line shadow-hard-sm gap-1 text-center">
+                                <i data-lucide="archive" class="w-3.5 h-3.5"></i> Save Lib
+                                <input type="file" id="token-library-upload" accept="image/*" class="sr-only">
+                            </label>
+                        </div>
+                        <div id="token-library-grid" class="token-library-grid pt-1">
+                            <p id="token-library-empty"
+                                class="text-[11px] font-bold text-ink-muted italic col-span-full text-center py-2">No saved tokens yet</p>
                         </div>
                     </div>
+                </details>
 
-                    <!-- Add combatant row -->
-                    <div class="flex gap-1.5">
-                        <input type="text" id="init-name-input" placeholder="Name..." maxlength="20"
-                            class="flex-1 bg-stone-950 border border-amber-900/30 rounded px-2 py-1.5 text-xs text-stone-300 focus:outline-none focus:border-amber-500 font-lora italic">
-                        <input type="number" id="init-roll-input" placeholder="Init" min="-10" max="50"
-                            class="w-14 bg-stone-950 border border-amber-900/30 rounded px-2 py-1.5 text-xs text-stone-300 text-center focus:outline-none focus:border-amber-500 font-mono">
-                        <button id="btn-init-add" title="Add combatant"
-                            class="bg-amber-700 hover:bg-amber-600 transition-colors px-2.5 py-1.5 rounded border border-amber-500/30 text-stone-100">
-                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <!-- MAP TEMPLATES (Collapsible) -->
+                <details class="vtt-card overflow-hidden">
+                    <summary class="vtt-card-head cursor-pointer list-none">
+                        <span class="text-[11px] font-bold text-ink uppercase tracking-wider flex items-center gap-1.5 font-heading">
+                            <span class="w-5 h-5 rounded-md bg-blue text-on-blue border border-line flex items-center justify-center">
+                                <i data-lucide="layout-template" class="w-3 h-3"></i>
+                            </span>
+                            Map Templates
+                        </span>
+                        <i data-lucide="chevron-down" class="vtt-chevron w-3.5 h-3.5 text-ink-muted"></i>
+                    </summary>
+                    <div class="p-2.5 space-y-2">
+                        <button type="button" id="btn-save-map-template" title="Save current map as reusable template"
+                            class="btn-chunky w-full bg-surface-muted text-ink p-2 rounded-lg text-[11px] border-2 border-line shadow-hard-sm gap-1.5">
+                            <i data-lucide="archive" class="w-3.5 h-3.5"></i> Save Template
                         </button>
-                    </div>
-
-                    <!-- Combatant list -->
-                    <div id="initiative-list" class="space-y-1 max-h-48 overflow-y-auto pr-0.5">
-                        <p class="text-xs text-stone-600 italic text-center py-3">No combatants yet.</p>
-                    </div>
-
-                    <!-- Turn controls -->
-                    <div id="init-controls" class="hidden flex gap-1.5 items-center">
-                        <button id="btn-init-prev"
-                            class="p-2 bg-stone-800 hover:bg-stone-700 border border-stone-700 rounded transition-colors">
-                            <i data-lucide="chevron-left" class="w-3.5 h-3.5 text-stone-400"></i>
-                        </button>
-                        <div class="flex-1 text-center">
-                            <span class="text-[10px] text-stone-500 uppercase tracking-widest">Round</span>
-                            <span id="init-round" class="ml-1 text-xs font-bold font-mono text-amber-500">1</span>
+                        <div id="map-template-grid" class="map-template-grid">
+                            <p id="map-template-empty"
+                                class="text-[11px] font-bold text-ink-muted italic col-span-full text-center py-2">No saved templates yet</p>
                         </div>
-                        <button id="btn-init-next"
-                            class="p-2 bg-amber-700 hover:bg-amber-600 border border-amber-500/30 rounded transition-colors">
-                            <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-stone-100"></i>
-                        </button>
                     </div>
-                </section>
+                </details>
 
-
-                <section class="space-y-4 pt-4 border-t border-amber-900/30">
-                    <h2
-                        class="text-xs font-semibold text-amber-600 uppercase tracking-widest flex items-center gap-2 font-cinzel">
-                        <i data-lucide="save" class="w-4 h-4"></i> Campaign Data
-                    </h2>
-                    <div class="flex gap-2">
-                        <button id="btn-export"
-                            class="flex-1 bg-stone-800 hover:bg-stone-700 border border-stone-700 p-2 rounded text-xs transition-colors flex items-center justify-center gap-1">
-                            <i data-lucide="download" class="w-3 h-3"></i> Export
+                <!-- CAMPAIGN BACKUP (Collapsible) -->
+                <details class="vtt-card overflow-hidden">
+                    <summary class="vtt-card-head cursor-pointer list-none">
+                        <span class="text-[11px] font-bold text-ink uppercase tracking-wider flex items-center gap-1.5 font-heading">
+                            <span class="w-5 h-5 rounded-md bg-surface-muted text-ink border border-line flex items-center justify-center">
+                                <i data-lucide="save" class="w-3 h-3"></i>
+                            </span>
+                            Backup &amp; Restore
+                        </span>
+                        <i data-lucide="chevron-down" class="vtt-chevron w-3.5 h-3.5 text-ink-muted"></i>
+                    </summary>
+                    <div class="p-2.5 flex gap-1.5">
+                        <button type="button" id="btn-export"
+                            class="btn-chunky flex-1 bg-surface-muted text-ink p-2 rounded-lg text-[11px] border-2 border-line shadow-hard-sm gap-1">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i> Backup
                         </button>
                         <label for="campaign-import"
-                            class="flex-1 cursor-pointer bg-stone-800 hover:bg-stone-700 border border-stone-700 p-2 rounded text-xs transition-colors flex items-center justify-center gap-1 text-center">
-                            <i data-lucide="upload" class="w-3 h-3"></i> Import
+                            class="btn-chunky flex-1 cursor-pointer bg-surface-muted text-ink p-2 rounded-lg text-[11px] border-2 border-line shadow-hard-sm gap-1 text-center">
+                            <i data-lucide="upload" class="w-3.5 h-3.5"></i> Restore
                             <input type="file" id="campaign-import" accept=".json" class="sr-only">
                         </label>
                     </div>
-                </section>
+                </details>
+
             </div>
         </aside>
 
+        <!-- ===== LIVE KONVA TABLETOP STAGE ===== -->
         <main id="canvas-wrapper">
-            <!-- Konva Stage Container -->
             <div id="konva-container" class="absolute inset-0 w-full h-full"></div>
 
-            <!-- Fantasy Map Frame Outline (positioned to wrap the active map in screen space) -->
+            <!-- Fantasy Map Frame Outline -->
             <div id="map-fantasy-frame" class="hidden absolute pointer-events-none z-30">
-                <!-- Corner ornaments -->
-                <div class="absolute -top-2 -left-2 w-16 h-16 border-l-[3px] border-t-[3px] border-amber-500/80 rounded-tl-2xl">
-                    <div class="absolute top-1.5 left-1.5 w-3 h-3 bg-amber-400 rounded-full shadow-[0_0_10px_rgba(251,191,36,0.8)]"></div>
+                <div class="absolute -top-2 -left-2 w-14 h-14 border-l-[4px] border-t-[4px] border-orange rounded-tl-2xl">
+                    <div class="absolute top-1.5 left-1.5 w-2.5 h-2.5 bg-orange border border-line rounded-full"></div>
                 </div>
-                <div class="absolute -top-2 -right-2 w-16 h-16 border-r-[3px] border-t-[3px] border-amber-500/80 rounded-tr-2xl">
-                    <div class="absolute top-1.5 right-1.5 w-3 h-3 bg-amber-400 rounded-full shadow-[0_0_10px_rgba(251,191,36,0.8)]"></div>
+                <div class="absolute -top-2 -right-2 w-14 h-14 border-r-[4px] border-t-[4px] border-orange rounded-tr-2xl">
+                    <div class="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-orange border border-line rounded-full"></div>
                 </div>
-                <div class="absolute -bottom-2 -left-2 w-16 h-16 border-l-[3px] border-b-[3px] border-amber-500/80 rounded-bl-2xl">
-                    <div class="absolute bottom-1.5 left-1.5 w-3 h-3 bg-amber-400 rounded-full shadow-[0_0_10px_rgba(251,191,36,0.8)]"></div>
+                <div class="absolute -bottom-2 -left-2 w-14 h-14 border-l-[4px] border-b-[4px] border-orange rounded-bl-2xl">
+                    <div class="absolute bottom-1.5 left-1.5 w-2.5 h-2.5 bg-orange border border-line rounded-full"></div>
                 </div>
-                <div class="absolute -bottom-2 -right-2 w-16 h-16 border-r-[3px] border-b-[3px] border-amber-500/80 rounded-br-2xl">
-                    <div class="absolute bottom-1.5 right-1.5 w-3 h-3 bg-amber-400 rounded-full shadow-[0_0_10px_rgba(251,191,36,0.8)]"></div>
+                <div class="absolute -bottom-2 -right-2 w-14 h-14 border-r-[4px] border-b-[4px] border-orange rounded-br-2xl">
+                    <div class="absolute bottom-1.5 right-1.5 w-2.5 h-2.5 bg-orange border border-line rounded-full"></div>
                 </div>
-                <!-- Inner decorative border -->
-                <div class="absolute inset-1 border border-amber-600/40 rounded-lg shadow-[inset_0_0_30px_rgba(217,119,6,0.15)]"></div>
-                <!-- Outer glow -->
-                <div class="absolute -inset-2 border border-amber-700/20 rounded-2xl"></div>
+                <div class="absolute inset-0 border-2 border-line rounded-lg"></div>
             </div>
-            <!-- Compact Zoom HUD (touch/trackpad/projector friendly) -->
-            <div id="zoom-hud" class="absolute bottom-3 right-3 z-30 flex items-center gap-1 bg-stone-900/90 border border-amber-900/50 rounded-lg p-1 shadow-lg backdrop-blur-sm">
-                <button id="btn-zoom-out" title="Zoom Out" class="p-1.5 text-stone-300 hover:text-amber-400 hover:bg-stone-800 rounded transition-colors">
+
+            <!-- Floating Soft Brutalism Zoom HUD (bottom-left clears standalone KlassKit bar) -->
+            <div id="zoom-hud" class="absolute bottom-3 left-3 z-30 flex items-center gap-0.5 bg-card border-2 border-line rounded-xl p-1 shadow-hard-sm">
+                <button type="button" id="btn-zoom-out" title="Zoom Out" class="w-7 h-7 flex items-center justify-center text-ink hover:bg-surface-muted rounded-lg transition-colors">
                     <i data-lucide="minus" class="w-3.5 h-3.5"></i>
                 </button>
-                <span id="zoom-level-label" class="text-[10px] font-mono text-amber-400 w-10 text-center select-none">100%</span>
-                <button id="btn-zoom-in" title="Zoom In" class="p-1.5 text-stone-300 hover:text-amber-400 hover:bg-stone-800 rounded transition-colors">
+                <span id="zoom-level-label" class="text-[11px] font-mono font-extrabold text-ink w-11 text-center select-none">100%</span>
+                <button type="button" id="btn-zoom-in" title="Zoom In" class="w-7 h-7 flex items-center justify-center text-ink hover:bg-surface-muted rounded-lg transition-colors">
                     <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                 </button>
-                <button id="btn-zoom-fit" title="Fit Map to Screen" class="p-1.5 text-stone-300 hover:text-amber-400 hover:bg-stone-800 rounded border-l border-stone-700 pl-2 transition-colors">
+                <div class="w-0.5 h-5 bg-line-muted mx-0.5"></div>
+                <button type="button" id="btn-zoom-fit" title="Fit Map to Screen" class="w-7 h-7 flex items-center justify-center text-blue-ink hover:bg-surface-muted rounded-lg transition-colors">
                     <i data-lucide="maximize" class="w-3.5 h-3.5"></i>
                 </button>
             </div>
-            <!-- Player Initiative Overlay (visible only in broadcast player window) -->
-            <div id="player-initiative-overlay" class="hidden absolute top-4 right-4 z-30 bg-stone-900/90 border border-amber-700/50 rounded-lg p-3 max-w-[200px] shadow-lg">
-                <h3 class="text-[10px] font-bold text-amber-500 uppercase tracking-widest font-cinzel mb-2 flex items-center gap-1">
-                    <i data-lucide="sword" class="w-3 h-3"></i> Initiative
-                    <span class="ml-auto text-stone-500 font-mono">R<span id="player-init-round">1</span></span>
+
+            <!-- Player Initiative Overlay (Broadcast window only) -->
+            <div id="player-initiative-overlay" class="hidden absolute top-4 right-4 z-30 bg-card border-3 border-line rounded-2xl p-3 min-w-[180px] max-w-[220px] shadow-hard">
+                <h3 class="text-[11px] font-bold text-ink uppercase tracking-wider font-heading mb-2 flex items-center gap-1.5 pb-1.5 border-b-2 border-line-muted">
+                    <i data-lucide="sword" class="w-3.5 h-3.5 text-orange-ink"></i> Initiative
+                    <span class="ml-auto text-orange-ink font-mono font-extrabold">R<span id="player-init-round">1</span></span>
                 </h3>
                 <div id="player-init-list" class="space-y-1 text-xs"></div>
             </div>
         </main>
 
-        <!-- ===== RIGHT TOOL SIDEBAR (DM only) ===== -->
+        <!-- ===== RIGHT TOOL SIDEBAR (Compact — fits 1366x768 without scrolling) ===== -->
         <aside id="tool-sidebar"
-            class="w-56 bg-stone-900 border-l border-amber-900/50 flex flex-col shadow-2xl z-30 shrink-0 overflow-y-auto">
-            <div class="p-3 space-y-3">
+            class="w-[13.25rem] bg-card border-l-3 border-line flex flex-col z-30 shrink-0 overflow-y-auto custom-scrollbar">
+            <div class="p-2.5 space-y-2.5">
 
-                <!-- Header: Tools label + Undo/Redo -->
-                <div class="flex items-center justify-between pt-1 pb-1">
-                    <span class="text-[10px] font-semibold text-amber-600 uppercase tracking-widest font-cinzel flex items-center gap-1.5">
-                        <i data-lucide="wand-2" class="w-3 h-3"></i> Tools
+                <!-- Header: Tools + Undo/Redo -->
+                <div class="flex items-center justify-between pb-1.5 border-b-2 border-line-muted">
+                    <span class="text-[11px] font-bold text-ink uppercase tracking-wider font-heading flex items-center gap-1.5">
+                        <i data-lucide="wand-2" class="w-3.5 h-3.5 text-blue-ink"></i> Tools
                     </span>
                     <div class="flex gap-1">
-                        <button id="btn-undo" title="Undo (Ctrl+Z)"
-                            class="p-1.5 bg-stone-800 hover:bg-stone-700 border border-stone-700 rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed flex items-center"
-                            disabled><i data-lucide="undo-2" class="w-3 h-3"></i></button>
-                        <button id="btn-redo" title="Redo (Ctrl+Y)"
-                            class="p-1.5 bg-stone-800 hover:bg-stone-700 border border-stone-700 rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed flex items-center"
-                            disabled><i data-lucide="redo-2" class="w-3 h-3"></i></button>
+                        <button type="button" id="btn-undo" title="Undo (Ctrl+Z)"
+                            class="w-7 h-7 bg-surface-muted hover:bg-card border-2 border-line rounded-lg text-ink transition-colors disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center"
+                            disabled><i data-lucide="undo-2" class="w-3.5 h-3.5"></i></button>
+                        <button type="button" id="btn-redo" title="Redo (Ctrl+Y)"
+                            class="w-7 h-7 bg-surface-muted hover:bg-card border-2 border-line rounded-lg text-ink transition-colors disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center"
+                            disabled><i data-lucide="redo-2" class="w-3.5 h-3.5"></i></button>
                     </div>
                 </div>
 
-                <!-- GROUP: Navigate -->
+                <!-- Navigate -->
                 <div class="space-y-1">
-                    <p class="text-[9px] text-stone-600 uppercase tracking-widest px-0.5">Navigate</p>
+                    <p class="text-[10px] font-heading font-bold text-ink-muted uppercase tracking-wider px-0.5">Navigate</p>
                     <div class="grid grid-cols-2 gap-1">
-                        <button id="tool-drag" title="Move Minis (D)"
-                            class="bg-stone-800 hover:bg-stone-700 border border-stone-700 p-2 rounded transition-colors flex flex-col items-center gap-1 ring-2 ring-amber-500">
-                            <i data-lucide="hand" class="w-4 h-4 text-amber-500"></i>
-                            <span class="text-[10px] text-stone-300 font-bold">Move</span>
-                            <span class="text-[9px] text-stone-600 font-mono">D</span>
+                        <button type="button" id="tool-drag" title="Move Minis (D)"
+                            class="vtt-tool-btn p-2 rounded-xl flex flex-col items-center gap-0.5 ring-2 ring-blue is-active">
+                            <i data-lucide="hand" class="w-4 h-4"></i>
+                            <span class="text-[10px] font-heading font-bold uppercase">Move</span>
+                            <kbd class="text-[9px] font-mono opacity-75">D</kbd>
                         </button>
-                        <button id="tool-pan" title="Pan Only (P)"
-                            class="bg-stone-800 hover:bg-stone-700 border border-stone-700 p-2 rounded transition-colors flex flex-col items-center gap-1">
-                            <i data-lucide="move" class="w-4 h-4 text-stone-400"></i>
-                            <span class="text-[10px] text-stone-300 font-bold">Pan</span>
-                            <span class="text-[9px] text-stone-600 font-mono">P</span>
+                        <button type="button" id="tool-pan" title="Pan Only (P)"
+                            class="vtt-tool-btn p-2 rounded-xl flex flex-col items-center gap-0.5">
+                            <i data-lucide="move" class="w-4 h-4"></i>
+                            <span class="text-[10px] font-heading font-bold uppercase">Pan</span>
+                            <kbd class="text-[9px] font-mono opacity-75">P</kbd>
                         </button>
                     </div>
-                    <button id="tool-grid-toggle" title="Toggle Grid (G)"
-                        class="w-full bg-stone-800 hover:bg-stone-700 border border-stone-700 p-2 rounded transition-colors flex items-center gap-2 text-xs">
-                        <i data-lucide="grid-3x3" class="w-3.5 h-3.5 text-stone-400"></i>
-                        <span class="flex-1 text-stone-300">Toggle Grid</span>
-                        <span class="text-[9px] text-stone-600 font-mono">G</span>
+                    <button type="button" id="tool-grid-toggle" title="Toggle Grid (G)"
+                        class="w-full bg-surface-muted hover:bg-card border-2 border-line px-2 py-1.5 rounded-xl transition-colors flex items-center gap-2 text-[11px] font-heading font-bold text-ink">
+                        <i data-lucide="grid-3x3" class="w-3.5 h-3.5 text-ink-muted"></i>
+                        <span class="flex-1 text-left">Toggle Grid</span>
+                        <kbd class="text-[9px] font-mono text-ink-muted">G</kbd>
                     </button>
                 </div>
 
-                <div class="h-px bg-amber-900/30"></div>
-
-                <!-- GROUP: LOS Settings -->
-                <div class="space-y-2">
-                    <p class="text-[9px] text-stone-600 uppercase tracking-widest px-0.5">LOS Settings</p>
-                    <button id="btn-los-dark-map" title="Toggle dark overlay on full map"
-                        class="w-full bg-stone-800 hover:bg-stone-700 border border-stone-700 p-2 rounded transition-colors flex items-center gap-2 text-xs text-stone-300">
-                        <i data-lucide="moon" class="w-3.5 h-3.5 text-indigo-400"></i>
-                        <span id="los-dark-map-label" class="flex-1 text-left">Dark Map: Off</span>
-                    </button>
-                    <div class="space-y-1 px-0.5">
-                        <div class="flex justify-between items-center">
-                            <span class="text-[9px] text-stone-500">View Distance</span>
-                            <span id="los-dist-value" class="text-[9px] text-amber-400 font-mono">30 m</span>
-                        </div>
-                        <input id="los-dist-slider" type="range" min="5" max="120" value="30" step="5"
-                            class="w-full h-1.5 accent-amber-500 cursor-pointer">
-                    </div>
-                </div>
-
-                <div class="h-px bg-amber-900/30"></div>
-
-                <!-- GROUP: Measure & Mark -->
-                <div class="space-y-1">
-                    <p class="text-[9px] text-stone-600 uppercase tracking-widest px-0.5">Measure &amp; Mark</p>
+                <!-- Measure & Mark -->
+                <div class="space-y-1 pt-1.5 border-t-2 border-line-muted">
+                    <p class="text-[10px] font-heading font-bold text-ink-muted uppercase tracking-wider px-0.5">Measure</p>
                     <div class="grid grid-cols-2 gap-1">
-                        <button id="tool-ruler" title="Ruler (M)"
-                            class="bg-stone-800 hover:bg-stone-700 border border-stone-700 p-2 rounded transition-colors flex flex-col items-center gap-1">
-                            <i data-lucide="ruler" class="w-4 h-4 text-stone-400"></i>
-                            <span class="text-[10px] text-stone-300 font-bold">Ruler</span>
-                            <span class="text-[9px] text-stone-600 font-mono">M</span>
+                        <button type="button" id="tool-ruler" title="Ruler (M)"
+                            class="vtt-tool-btn p-2 rounded-xl flex flex-col items-center gap-0.5">
+                            <i data-lucide="ruler" class="w-4 h-4"></i>
+                            <span class="text-[10px] font-heading font-bold uppercase">Ruler</span>
+                            <kbd class="text-[9px] font-mono opacity-75">M</kbd>
                         </button>
-                        <button id="tool-waypoint" title="Waypoint (W)"
-                            class="bg-stone-800 hover:bg-stone-700 border border-stone-700 p-2 rounded transition-colors flex flex-col items-center gap-1">
-                            <i data-lucide="map-pin" class="w-4 h-4 text-stone-400"></i>
-                            <span class="text-[10px] text-stone-300 font-bold">Waypoint</span>
-                            <span class="text-[9px] text-stone-600 font-mono">W</span>
+                        <button type="button" id="tool-waypoint" title="Waypoint (W)"
+                            class="vtt-tool-btn p-2 rounded-xl flex flex-col items-center gap-0.5">
+                            <i data-lucide="map-pin" class="w-4 h-4"></i>
+                            <span class="text-[10px] font-heading font-bold uppercase">Pin</span>
+                            <kbd class="text-[9px] font-mono opacity-75">W</kbd>
                         </button>
                     </div>
                 </div>
 
-                <div class="h-px bg-cyan-900/40"></div>
-
-                <!-- GROUP: Walls & LOS -->
-                <div class="space-y-1">
-                    <p class="text-[9px] text-cyan-700 uppercase tracking-widest px-0.5">Walls &amp; LOS</p>
+                <!-- Walls & Doors -->
+                <div class="space-y-1.5 pt-1.5 border-t-2 border-line-muted">
+                    <p class="text-[10px] font-heading font-bold text-blue-ink uppercase tracking-wider px-0.5">Walls &amp; Doors</p>
                     <div class="grid grid-cols-3 gap-1">
-                        <button id="tool-wall" title="Draw Wall (V)"
-                            class="bg-stone-800 hover:bg-stone-700 border border-stone-700 p-2 rounded transition-colors flex flex-col items-center gap-1">
-                            <i data-lucide="minus" class="w-4 h-4 text-cyan-500"></i>
-                            <span class="text-[10px] text-stone-300 font-bold">Wall</span>
-                            <span class="text-[9px] text-stone-600 font-mono">V</span>
+                        <button type="button" id="tool-wall" title="Draw Wall (V)"
+                            class="vtt-tool-btn p-1.5 rounded-xl flex flex-col items-center gap-0.5">
+                            <i data-lucide="minus" class="w-4 h-4"></i>
+                            <span class="text-[10px] font-heading font-bold uppercase">Wall</span>
+                            <kbd class="text-[9px] font-mono opacity-75">V</kbd>
                         </button>
-                        <button id="tool-wall-edit" title="Edit Wall (B)"
-                            class="bg-stone-800 hover:bg-stone-700 border border-stone-700 p-2 rounded transition-colors flex flex-col items-center gap-1">
-                            <i data-lucide="spline" class="w-4 h-4 text-yellow-400"></i>
-                            <span class="text-[10px] text-stone-300 font-bold">Edit</span>
-                            <span class="text-[9px] text-stone-600 font-mono">B</span>
+                        <button type="button" id="tool-wall-edit" title="Edit Wall (B)"
+                            class="vtt-tool-btn p-1.5 rounded-xl flex flex-col items-center gap-0.5">
+                            <i data-lucide="spline" class="w-4 h-4"></i>
+                            <span class="text-[10px] font-heading font-bold uppercase">Edit</span>
+                            <kbd class="text-[9px] font-mono opacity-75">B</kbd>
                         </button>
-                        <button id="tool-wall-erase" title="Erase Wall/Opening (X)"
-                            class="bg-stone-800 hover:bg-stone-700 border border-stone-700 p-2 rounded transition-colors flex flex-col items-center gap-1">
-                            <i data-lucide="eraser" class="w-4 h-4 text-red-400"></i>
-                            <span class="text-[10px] text-stone-300 font-bold">Erase</span>
-                            <span class="text-[9px] text-stone-600 font-mono">X</span>
+                        <button type="button" id="tool-wall-erase" title="Erase Wall or Opening (X)"
+                            class="vtt-tool-btn p-1.5 rounded-xl flex flex-col items-center gap-0.5">
+                            <i data-lucide="eraser" class="w-4 h-4"></i>
+                            <span class="text-[10px] font-heading font-bold uppercase">Erase</span>
+                            <kbd class="text-[9px] font-mono opacity-75">X</kbd>
                         </button>
                     </div>
                     <div class="flex gap-1">
-                        <button id="tool-opening" title="Place Door/Window (O)"
-                            class="flex-1 bg-stone-800 hover:bg-stone-700 border border-stone-700 p-2 rounded transition-colors flex items-center gap-2">
-                            <i id="opening-icon" data-lucide="door-open" class="w-4 h-4 text-amber-400"></i>
-                            <span class="flex-1">
-                                <span id="opening-label" class="block text-[10px] font-bold text-stone-300">Place Door</span>
-                                <span class="text-[9px] text-stone-600">Drag · click to toggle</span>
+                        <button type="button" id="tool-opening" title="Place Door/Window (O)"
+                            class="vtt-tool-btn flex-1 px-2 py-1.5 rounded-xl flex items-center gap-1.5">
+                            <i id="opening-icon" data-lucide="door-open" class="w-4 h-4 shrink-0"></i>
+                            <span class="flex-1 text-left min-w-0">
+                                <span id="opening-label" class="block text-[10px] font-heading font-bold uppercase leading-tight truncate">Place Door</span>
                             </span>
-                            <span class="text-[9px] text-stone-600 font-mono">O</span>
+                            <kbd class="text-[9px] font-mono opacity-75">O</kbd>
                         </button>
-                        <button id="btn-opening-type" title="Switch Door ↔ Window"
-                            class="bg-stone-700 hover:bg-stone-600 border border-stone-600 px-2 rounded transition-colors text-[10px] text-stone-400 font-mono self-stretch flex items-center">
+                        <button type="button" id="btn-opening-type" title="Switch Door / Window"
+                            class="bg-surface-muted hover:bg-card border-2 border-line px-1.5 rounded-xl transition-colors text-[10px] font-extrabold text-ink font-mono flex items-center">
                             D/W
                         </button>
                     </div>
-                    <button id="btn-los-toggle"
-                        class="w-full bg-stone-800 hover:bg-stone-700 border border-stone-700 p-2 rounded transition-colors flex items-center gap-2 text-xs text-stone-300">
-                        <i data-lucide="eye" class="w-3.5 h-3.5 text-green-400"></i>
-                        <span id="los-toggle-label" class="flex-1 text-left">LOS: Off</span>
-                    </button>
-                    <button id="btn-walls-clear"
-                        class="w-full bg-red-900/20 hover:bg-red-900/40 border border-red-900/40 p-2 rounded transition-colors flex items-center gap-2 text-xs text-red-400">
+                    <button type="button" id="btn-walls-clear"
+                        class="w-full bg-surface-muted hover:bg-danger/15 border-2 border-line px-2 py-1.5 rounded-xl transition-colors flex items-center justify-center gap-1.5 text-[10px] font-heading font-bold uppercase text-danger-ink">
                         <i data-lucide="trash-2" class="w-3 h-3"></i> Clear All Walls
                     </button>
                 </div>
 
-                <p class="text-[9px] text-stone-700 italic text-center pb-1">Esc cancels · right-click undoes</p>
+                <!-- LOS / Vision -->
+                <div class="space-y-1.5 pt-1.5 border-t-2 border-line-muted">
+                    <p class="text-[10px] font-heading font-bold text-ink-muted uppercase tracking-wider px-0.5">Vision &amp; LOS</p>
+                    <button type="button" id="btn-los-toggle"
+                        class="w-full bg-surface-muted hover:bg-card border-2 border-line px-2.5 py-1.5 rounded-xl transition-colors flex items-center gap-2 text-xs font-heading font-bold text-ink">
+                        <i data-lucide="eye" class="w-3.5 h-3.5 text-success-ink"></i>
+                        <span id="los-toggle-label" class="flex-1 text-left">LOS: Off</span>
+                    </button>
+                    <button type="button" id="btn-los-dark-map" title="Toggle dark overlay on full map"
+                        class="w-full bg-surface-muted hover:bg-card border-2 border-line px-2.5 py-1.5 rounded-xl transition-colors flex items-center gap-2 text-xs font-heading font-bold text-ink">
+                        <i data-lucide="moon" class="w-3.5 h-3.5 text-blue-ink"></i>
+                        <span id="los-dark-map-label" class="flex-1 text-left">Dark Map: Off</span>
+                    </button>
+                    <div class="space-y-1 px-0.5">
+                        <div class="flex justify-between items-center">
+                            <span class="text-[10px] font-bold text-ink-muted uppercase">View Distance</span>
+                            <span id="los-dist-value" class="text-[10px] font-extrabold text-orange-ink font-mono">30 m</span>
+                        </div>
+                        <input id="los-dist-slider" type="range" min="5" max="120" value="30" step="5"
+                            class="vtt-slider w-full cursor-pointer">
+                    </div>
+                </div>
+
+                <p class="text-[10px] font-bold text-ink-muted text-center pt-1">Esc cancels · Right-click undoes</p>
             </div>
         </aside>
     </div>
 
+    <!-- Custom Soft Brutalism Modal -->
     <div id="custom-modal"
-        class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center backdrop-blur-sm transition-opacity">
-        <div
-            class="bg-stone-900 border-2 border-amber-700 p-6 rounded-lg max-w-sm w-full shadow-[0_0_30px_rgba(217,119,6,0.2)]">
-            <h3 id="modal-title" class="text-amber-500 font-cinzel text-xl mb-4 font-bold tracking-wider">Notice</h3>
-            <p id="modal-message" class="text-stone-300 font-lora mb-4 text-sm hidden"></p>
+        class="hidden fixed inset-0 z-50 bg-oled/65 flex items-center justify-center p-4 transition-opacity">
+        <div class="bg-card border-3 border-line p-6 rounded-2xl max-w-sm w-full shadow-hard-md space-y-4">
+            <h3 id="modal-title" class="text-ink font-heading text-xl font-bold">Notice</h3>
+            <p id="modal-message" class="text-ink-muted font-bold text-sm hidden leading-snug"></p>
             <input type="text" id="modal-input"
-                class="w-full bg-stone-950 border border-amber-900/50 rounded px-3 py-2 text-stone-300 font-lora mb-5 hidden focus:outline-none focus:border-amber-500">
-            <div class="flex justify-end gap-3 font-cinzel text-sm tracking-wider">
-                <button id="modal-cancel"
-                    class="px-4 py-2 bg-stone-800 hover:bg-stone-700 border border-stone-600 rounded text-stone-300 transition-colors hidden">Cancel</button>
-                <button id="modal-confirm"
-                    class="px-4 py-2 bg-amber-700 hover:bg-amber-600 rounded text-white shadow-lg shadow-amber-900/20 transition-colors">Confirm</button>
+                class="w-full bg-surface-muted border-2 border-line rounded-xl px-3 py-2 text-ink font-bold hidden focus:outline-none focus:border-blue">
+            <div class="flex justify-end gap-2.5 pt-1">
+                <button type="button" id="modal-cancel"
+                    class="btn-chunky px-4 py-2 bg-surface-muted text-ink border-2 border-line rounded-xl shadow-hard-sm text-xs hidden">Cancel</button>
+                <button type="button" id="modal-confirm"
+                    class="btn-chunky px-5 py-2 bg-blue text-on-blue border-2 border-line rounded-xl shadow-hard-sm text-xs">Confirm</button>
             </div>
         </div>
     </div>
@@ -519,7 +581,7 @@
         <div class="ctx-item" data-action="rename"><i data-lucide="pencil" class="w-3.5 h-3.5"></i> Rename</div>
         <div class="ctx-item" data-action="duplicate"><i data-lucide="copy" class="w-3.5 h-3.5"></i> Duplicate</div>
         <div class="ctx-divider"></div>
-        <div class="ctx-item ctx-size-label" style="cursor:default; opacity:0.5; font-size:11px; padding: 4px 16px;">Size:</div>
+        <div class="ctx-item ctx-size-label" style="cursor:default; opacity:0.6; font-size:11px; padding: 4px 14px; font-weight:800;">SIZE</div>
         <div class="ctx-item" data-action="set-size-1"><i data-lucide="square" class="w-3.5 h-3.5"></i> 1×1 (Small)</div>
         <div class="ctx-item" data-action="set-size-2"><i data-lucide="square" class="w-3.5 h-3.5"></i> 2×2 (Medium)</div>
         <div class="ctx-item" data-action="set-size-3"><i data-lucide="square" class="w-3.5 h-3.5"></i> 3×3 (Large)</div>
@@ -530,47 +592,66 @@
         <div class="ctx-item danger" data-action="delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Delete</div>
     </div>
 
-    <!-- Player Toolbar (Side Panel) -->
+    <!-- Floating Player Toolbar -->
     <div id="player-toolbar"
-        class="hidden fixed left-4 top-1/2 -translate-y-1/2 z-40 flex flex-col gap-2 bg-stone-900/95 border border-amber-700/50 rounded-xl p-2 shadow-lg backdrop-blur-sm">
+        class="hidden fixed left-4 top-1/2 -translate-y-1/2 z-40 flex flex-col gap-2 bg-card border-3 border-line rounded-2xl p-2 shadow-hard">
 
-        <!-- Move Token -->
-        <button id="player-tool-move"
-            class="flex items-center justify-center w-10 h-10 rounded-lg border-2 border-amber-700/60 bg-amber-700 text-stone-100 transition-all hover:scale-105 active:scale-95 ring-2 ring-amber-400"
+        <button type="button" id="player-tool-move"
+            class="flex items-center justify-center w-10 h-10 rounded-xl border-2 border-line bg-blue text-on-blue shadow-hard-sm transition-all hover:-translate-y-0.5 active:translate-y-0.5 ring-2 ring-blue"
             title="Move Tokens">
             <i data-lucide="hand" class="w-5 h-5"></i>
         </button>
 
-        <!-- Ruler -->
-        <button id="player-tool-ruler"
-            class="flex items-center justify-center w-10 h-10 rounded-lg border-2 border-stone-600 bg-stone-800 text-stone-300 transition-all hover:scale-105 active:scale-95"
+        <button type="button" id="player-tool-ruler"
+            class="flex items-center justify-center w-10 h-10 rounded-xl border-2 border-line bg-surface-muted text-ink transition-all hover:-translate-y-0.5 active:translate-y-0.5"
             title="Ruler — drag to measure">
             <i data-lucide="ruler" class="w-5 h-5"></i>
         </button>
 
-        <!-- Ping -->
-        <button id="player-tool-ping"
-            class="flex items-center justify-center w-10 h-10 rounded-lg border-2 border-stone-600 bg-stone-800 text-stone-300 transition-all hover:scale-105 active:scale-95"
+        <button type="button" id="player-tool-ping"
+            class="flex items-center justify-center w-10 h-10 rounded-xl border-2 border-line bg-surface-muted text-ink transition-all hover:-translate-y-0.5 active:translate-y-0.5"
             title="Ping — tap to ping">
             <i data-lucide="zap" class="w-5 h-5"></i>
         </button>
 
-        <!-- Fog Reveal (Player only) -->
-        <button id="player-tool-fog"
-            class="flex items-center justify-center w-10 h-10 rounded-lg border-2 border-stone-600 bg-stone-800 text-stone-300 transition-all hover:scale-105 active:scale-95"
+        <button type="button" id="player-tool-fog"
+            class="flex items-center justify-center w-10 h-10 rounded-xl border-2 border-line bg-surface-muted text-ink transition-all hover:-translate-y-0.5 active:translate-y-0.5"
             title="Fog — tap to reveal area">
             <i data-lucide="eye" class="w-5 h-5"></i>
         </button>
 
-        <div class="w-6 h-px bg-stone-700 my-1"></div>
+        <div class="w-full h-0.5 bg-line-muted my-0.5"></div>
 
-        <!-- Fit to Screen -->
-        <button id="player-tool-fit"
-            class="flex items-center justify-center w-10 h-10 rounded-lg border-2 border-stone-600 bg-stone-800 text-stone-300 transition-all hover:scale-105 active:scale-95"
+        <button type="button" id="player-tool-fit"
+            class="flex items-center justify-center w-10 h-10 rounded-xl border-2 border-line bg-surface-muted text-ink transition-all hover:-translate-y-0.5 active:translate-y-0.5"
             title="Fit map to screen">
             <i data-lucide="maximize" class="w-5 h-5"></i>
         </button>
     </div>
+
+    <script>
+        function toggleTheme() {
+            const nextDark = !document.documentElement.classList.contains('dark');
+            if (window.KlassKitTheme && typeof window.KlassKitTheme.setDark === 'function') {
+                window.KlassKitTheme.setDark(nextDark);
+            } else {
+                document.documentElement.classList.toggle('dark', nextDark);
+                localStorage.setItem('theme_dnd', nextDark ? 'dark' : 'light');
+            }
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('.vtt-jump-chip').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const target = document.getElementById(btn.dataset.jump);
+                    if (!target) return;
+                    if (target.tagName === 'DETAILS') target.open = true;
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
+            });
+        });
+    </script>
 
     <script src="js/state.js?v=5"></script>
     <script src="js/render.js?v=5"></script>

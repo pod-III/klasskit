@@ -608,9 +608,9 @@ function renderMapLibrary() {
 
     if (sorted.length === 0) {
         const msg = state.activeCampaignId
-            ? 'No maps in this campaign yet. Upload one above.'
-            : 'No maps yet. Upload one above.';
-        dom.mapLibrary.innerHTML = `<p class="col-span-2 text-center text-xs text-stone-600 italic py-4">${msg}</p>`;
+            ? 'No maps in this campaign yet. Click New or upload an image.'
+            : 'No maps yet. Click New or upload an image.';
+        dom.mapLibrary.innerHTML = `<p class="col-span-2 text-center text-[11px] font-bold text-ink-muted italic py-3">${msg}</p>`;
         return;
     }
 
@@ -620,35 +620,35 @@ function renderMapLibrary() {
         const isActive = state.currentMapData && m.id === state.currentMapData.id;
         const card = document.createElement('div');
         card.dataset.mapId = m.id;
-        card.className = `relative rounded-lg border p-2.5 cursor-pointer transition-all group ${
+        card.className = `relative rounded-xl border-2 p-2 cursor-pointer transition-all group ${
             isActive
-                ? 'bg-stone-800 border-amber-500 ring-1 ring-amber-500/40'
-                : 'bg-stone-950 border-amber-900/20 hover:border-amber-900/50'
+                ? 'bg-blue/10 border-line shadow-hard-sm'
+                : 'bg-surface-muted border-line-muted hover:border-line hover:bg-card'
         }`;
 
         const cardCampaign = campaignById.get(String(m.campaignId || ''));
         const safeMapName = escapeHtml(m.name);
         const safeMapId = escapeHtml(m.id);
         const campaignTag = cardCampaign
-            ? `<span class="text-[9px] text-amber-700 truncate block mt-0.5">${escapeHtml(cardCampaign.name)}</span>`
-            : (state.campaignsList.length > 0 ? '<span class="text-[9px] text-stone-700 italic block mt-0.5">uncategorized</span>' : '');
+            ? `<span class="text-[9px] font-bold text-blue-ink truncate block mt-0.5">${escapeHtml(cardCampaign.name)}</span>`
+            : (state.campaignsList.length > 0 ? '<span class="text-[9px] text-ink-muted italic block mt-0.5">uncategorized</span>' : '');
 
         card.innerHTML = `
-            <p class="text-xs font-bold font-cinzel text-stone-200 truncate leading-tight pr-4" title="${safeMapName}">${safeMapName}</p>
+            <p class="text-[11px] font-bold font-heading text-ink truncate leading-tight pr-5" title="${safeMapName}">${safeMapName}</p>
             ${campaignTag}
-            <p class="text-[10px] text-stone-600 mt-0.5">${formatTimeAgo(m.lastUsed)}</p>
-            ${isActive ? '<span class="absolute top-1.5 right-1.5 text-[9px] font-bold text-amber-500 bg-amber-900/40 px-1 py-0.5 rounded">ON</span>' : ''}
-            <div class="map-card-actions absolute bottom-1.5 right-1.5 hidden group-hover:flex gap-1">
+            <p class="text-[10px] font-mono font-bold text-ink-muted mt-0.5">${formatTimeAgo(m.lastUsed)}</p>
+            ${isActive ? '<span class="absolute top-1.5 right-1.5 text-[8px] font-heading font-bold text-on-blue bg-blue px-1 py-0.5 rounded border border-line leading-none">ON</span>' : ''}
+            <div class="map-card-actions absolute bottom-1 right-1 hidden group-hover:flex gap-0.5 bg-card border border-line rounded-md p-0.5">
                 <button data-id="${safeMapId}" data-action="assign" title="Assign to campaign"
-                    class="p-0.5 text-stone-500 hover:text-amber-400 transition-colors">
+                    class="p-0.5 text-ink-muted hover:text-blue-ink transition-colors">
                     <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
                 </button>
                 <button data-id="${safeMapId}" data-action="rename" title="Rename"
-                    class="p-0.5 text-stone-500 hover:text-amber-400 transition-colors">
+                    class="p-0.5 text-ink-muted hover:text-blue-ink transition-colors">
                     <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
                 </button>
                 <button data-id="${safeMapId}" data-action="delete" title="Delete"
-                    class="p-0.5 text-stone-500 hover:text-red-400 transition-colors">
+                    class="p-0.5 text-ink-muted hover:text-danger-ink transition-colors">
                     <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
                 </button>
             </div>
@@ -1363,18 +1363,18 @@ function renderMapTemplateLibrary() {
     const frag = document.createDocumentFragment();
     for (const template of state.mapTemplateLibrary) {
         const div = document.createElement('div');
-        div.className = 'map-template-item group relative p-2 rounded-lg bg-stone-800 hover:bg-stone-700 cursor-pointer transition-colors';
+        div.className = 'map-template-item group relative p-2 rounded-xl bg-surface-muted border-2 border-line hover:bg-card cursor-pointer transition-colors shadow-hard-sm';
         div.dataset.id = template.id;
         div.title = template.name;
         const safeName = escapeHtml(template.name);
         div.innerHTML = `
-            <div class="w-full aspect-video bg-stone-900 rounded mb-2 flex items-center justify-center overflow-hidden">
-                <i data-lucide="map" class="w-8 h-8 text-stone-600"></i>
+            <div class="w-full aspect-video bg-card border border-line-muted rounded-lg mb-1.5 flex items-center justify-center overflow-hidden">
+                <i data-lucide="map" class="w-6 h-6 text-ink-muted"></i>
             </div>
-            <div class="flex items-center justify-between">
-                <span class="text-xs text-stone-300 truncate flex-1">${safeName}</span>
-                <button class="btn-delete-template opacity-0 group-hover:opacity-100 p-1 hover:bg-red-900/50 rounded transition-all" data-id="${escapeHtml(template.id)}" title="Delete template">
-                    <i data-lucide="trash-2" class="w-3 h-3 text-red-400"></i>
+            <div class="flex items-center justify-between gap-1">
+                <span class="text-[11px] font-bold text-ink truncate flex-1">${safeName}</span>
+                <button class="btn-delete-template opacity-0 group-hover:opacity-100 p-1 hover:bg-danger/15 rounded transition-all" data-id="${escapeHtml(template.id)}" title="Delete template">
+                    <i data-lucide="trash-2" class="w-3 h-3 text-danger-ink"></i>
                 </button>
             </div>
         `;

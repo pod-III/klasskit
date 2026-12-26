@@ -41,11 +41,11 @@ function showSpinner(show) {
         if (!spinner) {
             spinner = document.createElement('div');
             spinner.id = 'app-spinner';
-            spinner.className = 'fixed inset-0 z-50 flex items-center justify-center bg-stone-900/50 backdrop-blur-sm';
+            spinner.className = 'fixed inset-0 z-50 flex items-center justify-center bg-oled/60';
             spinner.innerHTML = `
-                <div class="flex flex-col items-center gap-3 p-6 bg-stone-800 border border-amber-600/30 rounded-lg shadow-xl">
-                    <div class="w-8 h-8 border-2 border-amber-600 border-t-transparent rounded-full animate-spin"></div>
-                    <span class="text-sm text-amber-500 font-cinzel">Loading...</span>
+                <div class="flex flex-col items-center gap-3 p-6 bg-card border-3 border-line rounded-2xl shadow-hard-md">
+                    <div class="w-8 h-8 border-3 border-blue border-t-transparent rounded-full animate-spin"></div>
+                    <span class="text-sm text-ink font-heading font-bold uppercase tracking-wider">Loading...</span>
                 </div>
             `;
             document.body.appendChild(spinner);
@@ -120,13 +120,17 @@ dom.modal?.addEventListener('click', (e) => {
 function syncMapSettingsUI() {
     const losLabel = $('los-toggle-label');
     if (losLabel) losLabel.textContent = state.losEnabled ? 'LOS: On' : 'LOS: Off';
-    $('btn-los-toggle')?.classList.toggle('border-green-600', Boolean(state.losEnabled));
-    $('btn-los-toggle')?.classList.toggle('text-green-400', Boolean(state.losEnabled));
+    $('btn-los-toggle')?.classList.toggle('bg-success', Boolean(state.losEnabled));
+    $('btn-los-toggle')?.classList.toggle('text-on-success', Boolean(state.losEnabled));
+    $('btn-los-toggle')?.classList.toggle('bg-surface-muted', !state.losEnabled);
+    $('btn-los-toggle')?.classList.toggle('text-ink', !state.losEnabled);
 
     const darkLabel = $('los-dark-map-label');
     if (darkLabel) darkLabel.textContent = state.losDarkMap ? 'Dark Map: On' : 'Dark Map: Off';
-    $('btn-los-dark-map')?.classList.toggle('border-indigo-600', Boolean(state.losDarkMap));
-    $('btn-los-dark-map')?.classList.toggle('text-indigo-300', Boolean(state.losDarkMap));
+    $('btn-los-dark-map')?.classList.toggle('bg-blue', Boolean(state.losDarkMap));
+    $('btn-los-dark-map')?.classList.toggle('text-on-blue', Boolean(state.losDarkMap));
+    $('btn-los-dark-map')?.classList.toggle('bg-surface-muted', !state.losDarkMap);
+    $('btn-los-dark-map')?.classList.toggle('text-ink', !state.losDarkMap);
 
     const distSlider = $('los-dist-slider');
     if (distSlider) distSlider.value = state.losViewDistance || 30;
@@ -140,8 +144,9 @@ function syncMapSettingsUI() {
     const bgPicker = $('bg-color-picker');
     if (bgPicker && /^#[0-9a-f]{6}$/i.test(bg)) bgPicker.value = bg;
     document.querySelectorAll('.bg-color-btn').forEach(btn => {
-        btn.classList.toggle('ring-2', (btn.dataset.bg || '').toLowerCase() === bg);
-        btn.classList.toggle('ring-amber-500', (btn.dataset.bg || '').toLowerCase() === bg);
+        const match = (btn.dataset.bg || '').toLowerCase() === bg;
+        btn.classList.toggle('ring-2', match);
+        btn.classList.toggle('ring-blue', match);
     });
 }
 
@@ -200,13 +205,13 @@ function setTool(tool) {
         state.wallEdit.isOpening = false;
         renderFog();
     }
-    // Remove ring from all tool buttons
+    // Remove active state from all tool buttons
     Object.values(toolButtons).forEach(id => {
-        $(id)?.classList.remove('ring-2', 'ring-amber-500');
+        $(id)?.classList.remove('ring-2', 'ring-blue', 'ring-amber-500', 'is-active');
     });
-    // Add ring to current
+    // Add active state to current
     const btnId = toolButtons[tool];
-    if (btnId) $(btnId)?.classList.add('ring-2', 'ring-amber-500');
+    if (btnId) $(btnId)?.classList.add('ring-2', 'ring-blue', 'is-active');
     // Update cursor and refresh interactive Konva layers for the active tool
     updateStageCursor(toolCursors[tool] || 'default');
     renderTokens();
@@ -226,13 +231,13 @@ function setPlayerTool(tool) {
     Object.values(playerToolButtons).forEach(id => {
         const el = $(id);
         if (!el) return;
-        el.classList.remove('ring-2', 'ring-amber-400', 'bg-amber-700', 'text-stone-100', 'border-amber-700/60');
-        el.classList.add('bg-stone-800', 'text-stone-300', 'border-stone-600');
+        el.classList.remove('ring-2', 'ring-blue', 'bg-blue', 'text-on-blue', 'shadow-hard-sm');
+        el.classList.add('bg-surface-muted', 'text-ink');
     });
     const activeEl = $(playerToolButtons[tool]);
     if (activeEl) {
-        activeEl.classList.remove('bg-stone-800', 'text-stone-300', 'border-stone-600');
-        activeEl.classList.add('ring-2', 'ring-amber-400', 'bg-amber-700', 'text-stone-100', 'border-amber-700/60');
+        activeEl.classList.remove('bg-surface-muted', 'text-ink');
+        activeEl.classList.add('ring-2', 'ring-blue', 'bg-blue', 'text-on-blue', 'shadow-hard-sm');
     }
     // Clear ruler when switching player tool away from ruler
     if (tool !== 'ruler') { state.rulerActive = false; clearRuler(); }
@@ -394,8 +399,8 @@ function showContextMenu(x, y, token) {
     dom.ctxMenu.querySelectorAll('[data-action^="set-size-"]').forEach(el => {
         const sz = parseInt(el.dataset.action.replace('set-size-', ''), 10);
         if (sz === currentSize) {
-            el.style.color = '#f59e0b';
-            el.style.fontWeight = 'bold';
+            el.style.color = 'var(--blue-ink)';
+            el.style.fontWeight = '900';
         } else {
             el.style.color = '';
             el.style.fontWeight = '';
@@ -462,21 +467,21 @@ function initUI() {
     dom.modeToggle.addEventListener('click', () => {
         state.isDMMode = !state.isDMMode;
         const btn = dom.modeToggle;
-        btn.classList.remove('bg-amber-700', 'hover:bg-amber-600', 'bg-stone-700', 'hover:bg-stone-600');
+        btn.classList.remove('bg-blue', 'text-on-blue', 'bg-orange', 'text-on-orange');
         const playerToolbar = $('player-toolbar');
 
         const toolSidebar = $('tool-sidebar');
         if (state.isDMMode) {
             dom.sidebar.style.display = 'flex';
             if (toolSidebar) toolSidebar.style.display = 'flex';
-            btn.innerHTML = `<i data-lucide="user" class="w-4 h-4"></i> Enter Player View`;
-            btn.classList.add('bg-amber-700', 'hover:bg-amber-600');
+            btn.innerHTML = `<i data-lucide="user" class="w-3.5 h-3.5"></i> Enter Player View`;
+            btn.classList.add('bg-blue', 'text-on-blue');
             if (playerToolbar) playerToolbar.classList.add('hidden');
         } else {
             dom.sidebar.style.display = 'none';
             if (toolSidebar) toolSidebar.style.display = 'none';
-            btn.innerHTML = `<i data-lucide="shield" class="w-4 h-4"></i> Enter DM View`;
-            btn.classList.add('bg-stone-700', 'hover:bg-stone-600');
+            btn.innerHTML = `<i data-lucide="shield" class="w-3.5 h-3.5"></i> Enter DM View`;
+            btn.classList.add('bg-orange', 'text-on-orange');
             fitMapToScreen(); // Auto-center when entering player view
             if (playerToolbar) playerToolbar.classList.remove('hidden');
             setPlayerTool('move'); // Reset to move tool on entering player view
@@ -515,7 +520,7 @@ function initUI() {
             const newI = document.createElement('i');
             newI.id = 'opening-icon';
             newI.setAttribute('data-lucide', isDoor ? 'door-open' : 'scan');
-            newI.className = `w-4 h-4 ${isDoor ? 'text-amber-400' : 'text-sky-400'}`;
+            newI.className = 'w-4 h-4 shrink-0';
             iconSlot.replaceWith(newI);
             lucide.createIcons();
         }
@@ -710,14 +715,14 @@ function initUI() {
             const color = btn.dataset.bg;
             setCanvasBackground(color);
             // Update active ring
-            document.querySelectorAll('.bg-color-btn').forEach(b => b.classList.remove('ring-2', 'ring-amber-500'));
-            btn.classList.add('ring-2', 'ring-amber-500');
+            document.querySelectorAll('.bg-color-btn').forEach(b => b.classList.remove('ring-2', 'ring-blue', 'ring-amber-500'));
+            btn.classList.add('ring-2', 'ring-blue');
         });
     });
 
     $('bg-color-picker')?.addEventListener('input', (e) => {
         setCanvasBackground(e.target.value);
-        document.querySelectorAll('.bg-color-btn').forEach(b => b.classList.remove('ring-2', 'ring-amber-500'));
+        document.querySelectorAll('.bg-color-btn').forEach(b => b.classList.remove('ring-2', 'ring-blue', 'ring-amber-500'));
     });
 
     // Campaign selector change

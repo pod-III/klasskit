@@ -4,48 +4,147 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dungeon Printer — KlassKit</title>
+    <title>Dungeon Printer — RPG Hub | KlassKit</title>
+    <link rel="icon" type="image/x-icon" href="../../../../../media/icon.ico" />
+    <link rel="icon" type="image/webp" href="../../../../../media/icon.webp" />
+    <script src="../../../../../js/theme-init.js" data-theme-key="theme_dnd"></script>
 
     <!-- Supabase Auth -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
     <script src="/supabase.js"></script>
 
-    <!-- Fonts: Fredoka & Nunito -->
+    <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=JetBrains+Mono:wght@500;700;800&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 
-    <!-- Tailwind CSS -->
+    <!-- Stylesheets -->
     <link rel="stylesheet" href="../../../../../css/tailwind.generated.css" />
+    <link rel="stylesheet" href="../../../../../css/base.css" />
+    <link rel="stylesheet" href="../../../../../css/components.css" />
 
-    <!-- React & ReactDOM -->
-    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-
-    <!-- Babel -->
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-
-    <!-- Lucide Icons (Vanilla) -->
+    <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@1.16.0"></script>
-
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            if (typeof requirePro === 'function') requirePro();
-        });
-    </script>
-
-    <!-- Design System Configuration -->
+    <script defer src="/js/analytics.js"></script>
 
     <style>
-        /* Dark Fantasy Background */
         body {
-            background-color: #0c0a09;
-            background-image: radial-gradient(rgba(217, 119, 6, 0.05) 1px, transparent 0);
-            background-size: 24px 24px;
-            color: #d6d3d1; /* stone-300 */
+            font-family: 'Nunito', sans-serif;
+            background-color: var(--bg-canvas);
+            background-image:
+                linear-gradient(var(--grid-color) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+            background-size: 32px 32px;
+            color: var(--ink-primary);
         }
 
-        /* Print Specific Styles */
+        :focus-visible {
+            outline: 3px solid var(--color-blue);
+            outline-offset: 2px;
+        }
+
+        .dp-panel {
+            background: var(--surface-card);
+            border: 3px solid var(--border-primary);
+            border-radius: 1.25rem;
+            box-shadow: var(--shadow-hard-sm);
+        }
+
+        .suite-nav-link {
+            transition: transform 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+        }
+
+        .suite-nav-link:hover {
+            transform: translateY(-1px);
+        }
+
+        .dp-seg-tray {
+            background: var(--bg-tertiary);
+            border: 2px solid var(--border-primary);
+            border-radius: 0.75rem;
+            padding: 0.2rem;
+            display: grid;
+            gap: 0.2rem;
+        }
+
+        .dp-seg-btn {
+            border-radius: 0.55rem;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            transition: background-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
+            border: 2px solid transparent;
+        }
+
+        .dp-seg-btn.active {
+            background: var(--color-orange);
+            color: var(--on-orange);
+            border-color: var(--border-primary);
+            box-shadow: 2px 2px 0px var(--shadow-color);
+        }
+
+        .dp-dropzone {
+            border: 3px dashed var(--border-primary);
+            background: var(--bg-tertiary);
+            transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+        }
+
+        .dp-dropzone:hover,
+        .dp-dropzone.is-dragover {
+            border-color: var(--color-orange);
+            background: color-mix(in srgb, var(--color-orange) 10%, var(--surface-card));
+        }
+
+        input[type="range"].dp-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            background: var(--bg-tertiary);
+            height: 8px;
+            border-radius: 9999px;
+            border: 2px solid var(--border-primary);
+            outline: none;
+        }
+
+        input[type="range"].dp-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 0.4rem;
+            background: var(--color-orange);
+            border: 2px solid var(--border-primary);
+            box-shadow: 2px 2px 0px var(--shadow-color);
+            cursor: pointer;
+        }
+
+        input[type="range"].dp-slider::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 0.4rem;
+            background: var(--color-orange);
+            border: 2px solid var(--border-primary);
+            box-shadow: 2px 2px 0px var(--shadow-color);
+            cursor: pointer;
+        }
+
+        /* On-screen preview stage (paper stays pinned white for print accuracy) */
+        .page-preview-card {
+            background: #ffffff;
+            color: #111827;
+            border: 2px solid var(--border-primary);
+            box-shadow: 4px 4px 0px var(--shadow-color);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .token-preview-sheet {
+            background: #ffffff;
+            color: #111827;
+            border: 2px solid var(--border-primary);
+            box-shadow: 4px 4px 0px var(--shadow-color);
+        }
+
         @media print {
             @page {
                 size: auto;
@@ -53,644 +152,909 @@
             }
 
             body {
-                background: white;
+                background: #ffffff !important;
+                background-image: none !important;
+                color: #000000 !important;
                 -webkit-print-color-adjust: exact;
                 print-color-adjust: exact;
+                margin: 0 !important;
+                padding: 0 !important;
             }
 
             .no-print {
                 display: none !important;
             }
 
-            .print-only {
+            .print-only-root {
                 display: block !important;
-            }
-
-            .print-sheet-shell {
-                background: transparent !important;
-                border: none !important;
                 padding: 0 !important;
-                gap: 0 !important;
+                margin: 0 !important;
+                max-width: none !important;
             }
 
-            .page-preview {
+            .print-page-sheet {
+                display: flex !important;
+                align-items: center;
+                justify-content: center;
                 margin: 0 !important;
                 border: none !important;
                 box-shadow: none !important;
-            }
-
-            .page-break {
+                background: #ffffff !important;
                 page-break-after: always;
                 break-after: page;
             }
 
-            .print-page-wrapper:last-child .page-break {
+            .print-page-sheet:last-child {
                 page-break-after: auto;
                 break-after: auto;
             }
         }
 
-        /* Screen Only */
         @media screen {
-            .print-only {
+            .print-only-root {
                 display: none;
             }
         }
-
-        /* A4 Simulation on Screen */
-        .page-preview {
-            background: white;
-            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
-            margin: 20px auto;
-            position: relative;
-            overflow: hidden;
-            border: 1px solid #e2e8f0;
-            transition: all 0.3s ease;
-        }
     </style>
-  <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="text-stone-300 font-body antialiased">
-    <div id="root"></div>
+<body class="min-h-screen flex flex-col">
+    <div id="root" class="flex-1 flex flex-col"></div>
 
-    <script type="text/babel">
-        const { useState, useEffect, useRef } = React;
+    <script>
+        (function () {
+            'use strict';
 
-        // --- Constants for Coin Sizes (in mm) ---
-        // Rp 100 (Aluminum) = ~23mm
-        // Rp 500 (Aluminum) = ~27.2mm
-        const SIZE_RP100 = 23;
-        const SIZE_RP500 = 27.2;
+            // Exact coin sizes (in mm)
+            const SIZE_RP100 = 23;
+            const SIZE_RP500 = 27.2;
+            const BASE_A4_SHORT = 210;
+            const BASE_A4_LONG = 297;
+            const PRINT_MARGIN = 10;
 
-        // Base Dimensions
-        const BASE_A4_SHORT = 210;
-        const BASE_A4_LONG = 297;
-        const PRINT_MARGIN = 10;
+            const appState = {
+                mode: 'map', // 'map' | 'token'
+                imageSrc: null,
+                imageName: '',
+                scaleX: 2,
+                orientation: 'portrait',
+                showGrid: true,
+                gridOpacity: 0.4,
+                showGuides: true,
+                slices: [], // { dataUrl, label }
+                dims: { rows: 0, cols: 0, widthMm: 190, heightMm: 277, totalWidthCm: 0, totalHeightCm: 0 },
+                processing: false,
+                error: '',
+                tokens: [] // { id, src, size: 'small'|'large', name }
+            };
 
-        // --- Helper: Icon Component ---
-        const Icon = ({ name, size = 24, className }) => {
-            const ref = useRef(null);
+            let sliceJobId = 0;
 
-            useEffect(() => {
-                if (ref.current && window.lucide) {
-                    const iconNode = lucide.icons ? lucide.icons[name] : lucide[name];
-                    if (iconNode) {
-                        const svg = lucide.createElement(iconNode);
-                        svg.setAttribute('width', size);
-                        svg.setAttribute('height', size);
-                        svg.setAttribute('stroke-width', 2.5);
-                        if (className) {
-                            svg.setAttribute('class', className);
+            window.toggleTheme = function () {
+                const nextDark = !document.documentElement.classList.contains('dark');
+                if (window.KlassKitTheme && typeof window.KlassKitTheme.setDark === 'function') {
+                    window.KlassKitTheme.setDark(nextDark);
+                } else {
+                    document.documentElement.classList.toggle('dark', nextDark);
+                    localStorage.setItem('theme_dnd', nextDark ? 'dark' : 'light');
+                }
+                refreshIcons();
+            };
+
+            function escapeHtml(str) {
+                return String(str == null ? '' : str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function refreshIcons(root) {
+                if (typeof lucide !== 'undefined') {
+                    lucide.createIcons(root ? { root } : undefined);
+                }
+            }
+
+            function revokeTokenUrls() {
+                appState.tokens.forEach(t => {
+                    if (t.src && t.src.startsWith('blob:')) {
+                        try { URL.revokeObjectURL(t.src); } catch (_) {}
+                    }
+                });
+            }
+
+            window.addEventListener('beforeunload', revokeTokenUrls);
+
+            // Generate a crisp ready-to-slice sample dungeon battle map on an offscreen canvas
+            function generateSampleMapDataUrl() {
+                const c = document.createElement('canvas');
+                c.width = 1200;
+                c.height = 840;
+                const ctx = c.getContext('2d');
+
+                // Stone floor background
+                ctx.fillStyle = '#e7e2d5';
+                ctx.fillRect(0, 0, c.width, c.height);
+
+                // Subtle stone tile texture
+                ctx.strokeStyle = 'rgba(87, 83, 78, 0.16)';
+                ctx.lineWidth = 2;
+                for (let x = 0; x <= c.width; x += 60) {
+                    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, c.height); ctx.stroke();
+                }
+                for (let y = 0; y <= c.height; y += 60) {
+                    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(c.width, y); ctx.stroke();
+                }
+
+                // Thick dungeon exterior wall framing
+                ctx.fillStyle = '#292524';
+                ctx.fillRect(0, 0, c.width, 48);
+                ctx.fillRect(0, c.height - 48, c.width, 48);
+                ctx.fillRect(0, 0, 48, c.height);
+                ctx.fillRect(c.width - 48, 0, 48, c.height);
+
+                // Interior walls forming 3 chambers + central hall
+                ctx.fillRect(420, 48, 36, 300);
+                ctx.fillRect(420, 492, 36, 300);
+                ctx.fillRect(744, 48, 36, 260);
+                ctx.fillRect(744, 460, 36, 332);
+                ctx.fillRect(48, 420, 220, 32);
+
+                // Doorways
+                ctx.fillStyle = '#b45309';
+                ctx.fillRect(424, 348, 28, 144);
+                ctx.fillRect(748, 308, 28, 152);
+                ctx.fillStyle = '#e7e2d5';
+                ctx.fillRect(426, 378, 24, 84);
+                ctx.fillRect(750, 344, 24, 80);
+
+                // Entry rug in central hall
+                ctx.fillStyle = '#9f1239';
+                ctx.fillRect(510, 200, 180, 440);
+                ctx.strokeStyle = '#f59e0b';
+                ctx.lineWidth = 5;
+                ctx.strokeRect(522, 212, 156, 416);
+
+                // Stone pillars
+                const pillars = [
+                    [160, 180], [310, 180], [160, 620], [310, 620],
+                    [920, 200], [1060, 200], [920, 620], [1060, 620]
+                ];
+                pillars.forEach(([px, py]) => {
+                    ctx.fillStyle = '#57534e';
+                    ctx.beginPath();
+                    ctx.arc(px, py, 30, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.lineWidth = 4;
+                    ctx.strokeStyle = '#1c1917';
+                    ctx.stroke();
+                    ctx.fillStyle = '#a8a29e';
+                    ctx.beginPath();
+                    ctx.arc(px - 6, py - 6, 12, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+
+                // Treasure altar / chest in right chamber
+                ctx.fillStyle = '#78350f';
+                ctx.fillRect(960, 375, 86, 60);
+                ctx.strokeStyle = '#1c1917';
+                ctx.lineWidth = 4;
+                ctx.strokeRect(960, 375, 86, 60);
+                ctx.fillStyle = '#f59e0b';
+                ctx.fillRect(994, 396, 18, 22);
+
+                // Campfire glow in left chamber
+                ctx.fillStyle = 'rgba(249, 115, 22, 0.25)';
+                ctx.beginPath();
+                ctx.arc(235, 290, 56, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#ea580c';
+                ctx.beginPath();
+                ctx.arc(235, 290, 20, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#facc15';
+                ctx.beginPath();
+                ctx.arc(235, 290, 10, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Room Labels
+                ctx.fillStyle = '#44403c';
+                ctx.font = 'bold 28px Fredoka, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('CAMP ROOM', 235, 115);
+                ctx.fillText('GREAT HALL', 600, 115);
+                ctx.fillText('VAULT', 990, 115);
+
+                // Compass Rose (bottom right)
+                const cx = 1095, cy = 735;
+                ctx.fillStyle = '#1c1917';
+                ctx.font = 'bold 22px sans-serif';
+                ctx.fillText('N', cx, cy - 30);
+                ctx.beginPath();
+                ctx.moveTo(cx, cy - 22);
+                ctx.lineTo(cx + 12, cy + 16);
+                ctx.lineTo(cx, cy + 6);
+                ctx.lineTo(cx - 12, cy + 16);
+                ctx.closePath();
+                ctx.fill();
+
+                return c.toDataURL('image/png');
+            }
+
+            // Generate 4 starter emblem tokens matching the sample party
+            function createSampleTokenSvgUrl(label, bg, accent) {
+                const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+                    <rect width="120" height="120" fill="${bg}"/>
+                    <circle cx="60" cy="60" r="49" fill="${accent}" opacity="0.22"/>
+                    <circle cx="60" cy="60" r="46" fill="none" stroke="${accent}" stroke-width="5"/>
+                    <text x="60" y="72" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="40" fill="#ffffff">${label}</text>
+                </svg>`;
+                return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+            }
+
+            async function sliceMapImage() {
+                const currentJob = ++sliceJobId;
+                if (!appState.imageSrc) {
+                    appState.slices = [];
+                    appState.processing = false;
+                    appState.error = '';
+                    render();
+                    return;
+                }
+
+                appState.processing = true;
+                appState.error = '';
+                renderPreviewArea();
+
+                try {
+                    const img = new Image();
+                    img.src = appState.imageSrc;
+                    await new Promise((resolve, reject) => {
+                        img.onload = resolve;
+                        img.onerror = () => reject(new Error('Could not load the selected map image.'));
+                    });
+                    if (currentJob !== sliceJobId) return;
+                    if (!img.width || !img.height) throw new Error('Image dimensions are invalid.');
+
+                    const isPortrait = appState.orientation === 'portrait';
+                    const pageFullWidth = isPortrait ? BASE_A4_SHORT : BASE_A4_LONG;
+                    const pageFullHeight = isPortrait ? BASE_A4_LONG : BASE_A4_SHORT;
+                    const usableWidth = pageFullWidth - (PRINT_MARGIN * 2);
+                    const usableHeight = pageFullHeight - (PRINT_MARGIN * 2);
+
+                    const totalPhysicalWidthMm = appState.scaleX * usableWidth;
+                    const scaleFactor = totalPhysicalWidthMm / img.width;
+                    const totalPhysicalHeightMm = img.height * scaleFactor;
+                    const scaleY = Math.ceil(totalPhysicalHeightMm / usableHeight);
+
+                    appState.dims = {
+                        rows: scaleY,
+                        cols: appState.scaleX,
+                        widthMm: usableWidth,
+                        heightMm: usableHeight,
+                        totalWidthCm: Math.round(totalPhysicalWidthMm / 10),
+                        totalHeightCm: Math.round(totalPhysicalHeightMm / 10)
+                    };
+
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    const printDpiScale = 4;
+                    canvas.width = usableWidth * printDpiScale;
+                    canvas.height = usableHeight * printDpiScale;
+
+                    const newSlices = [];
+                    for (let y = 0; y < scaleY; y++) {
+                        for (let x = 0; x < appState.scaleX; x++) {
+                            const fullSrcW = usableWidth / scaleFactor;
+                            const fullSrcH = usableHeight / scaleFactor;
+                            const sX = x * fullSrcW;
+                            const sY = y * fullSrcH;
+                            const drawW = Math.max(0, Math.min(fullSrcW, img.width - sX));
+                            const drawH = Math.max(0, Math.min(fullSrcH, img.height - sY));
+
+                            ctx.fillStyle = '#ffffff';
+                            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                            if (drawW > 0 && drawH > 0) {
+                                const dW = (drawW / fullSrcW) * canvas.width;
+                                const dH = (drawH / fullSrcH) * canvas.height;
+                                ctx.drawImage(img, sX, sY, drawW, drawH, 0, 0, dW, dH);
+                            }
+
+                            if (appState.showGrid) {
+                                const gridSizePx = SIZE_RP100 * printDpiScale;
+                                ctx.strokeStyle = `rgba(0, 0, 0, ${appState.gridOpacity})`;
+                                ctx.lineWidth = 2;
+                                ctx.beginPath();
+                                for (let gx = 0; gx <= canvas.width; gx += gridSizePx) {
+                                    ctx.moveTo(gx, 0);
+                                    ctx.lineTo(gx, canvas.height);
+                                }
+                                for (let gy = 0; gy <= canvas.height; gy += gridSizePx) {
+                                    ctx.moveTo(0, gy);
+                                    ctx.lineTo(canvas.width, gy);
+                                }
+                                ctx.stroke();
+                            }
+
+                            if (appState.showGuides) {
+                                ctx.strokeStyle = 'rgba(0, 0, 0, 0.28)';
+                                ctx.lineWidth = 2;
+                                ctx.setLineDash([8, 8]);
+                                ctx.strokeRect(1, 1, canvas.width - 2, canvas.height - 2);
+                                ctx.setLineDash([]);
+
+                                const tag = `R${y + 1} · C${x + 1}`;
+                                ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+                                ctx.fillRect(10, 10, 96, 28);
+                                ctx.fillStyle = '#111827';
+                                ctx.font = 'bold 18px sans-serif';
+                                ctx.textAlign = 'left';
+                                ctx.fillText(tag, 20, 30);
+                            }
+
+                            newSlices.push({
+                                dataUrl: canvas.toDataURL('image/png'),
+                                label: `R${y + 1} · C${x + 1}`
+                            });
                         }
-                        ref.current.innerHTML = '';
-                        ref.current.appendChild(svg);
+                    }
+
+                    if (currentJob === sliceJobId) {
+                        appState.slices = newSlices;
+                    }
+                } catch (err) {
+                    if (currentJob === sliceJobId) {
+                        console.error('Map slice error:', err);
+                        appState.error = err.message || 'Could not slice map image.';
+                        appState.slices = [];
+                    }
+                } finally {
+                    if (currentJob === sliceJobId) {
+                        appState.processing = false;
+                        render();
                     }
                 }
-            }, [name, size, className]);
+            }
 
-            return <span ref={ref} className="inline-flex items-center justify-center" />;
-        };
+            function renderPreviewArea() {
+                const preview = document.getElementById('dp-preview-area');
+                const printRoot = document.getElementById('dp-print-root');
+                if (!preview || !printRoot) return;
 
-        // --- Components ---
-
-        const Button = ({ children, onClick, color = 'blue', className = '', iconName, disabled = false }) => {
-            const colors = {
-                pink: 'bg-amber-700 text-stone-100 border-amber-900/50',
-                orange: 'bg-amber-700 text-stone-100 border-amber-900/50',
-                green: 'bg-amber-700 text-stone-100 border-amber-900/50',
-                blue: 'bg-amber-700 text-stone-100 border-amber-900/50',
-                dark: 'bg-stone-800 text-amber-500 border-amber-900/50 hover:bg-stone-700',
-                white: 'bg-stone-900 text-stone-300 border-amber-900/50',
-                gray: 'bg-stone-800 text-stone-500 border-stone-700'
-            };
-
-            const activeClass = disabled ? colors.gray : colors[color];
-            const hoverClass = disabled ? 'cursor-not-allowed opacity-50' : 'hover:-translate-y-1 active:translate-y-1 active:shadow-none';
-
-            return (
-                <button
-                    onClick={disabled ? undefined : onClick}
-                    disabled={disabled}
-                    className={`
-                        ${activeClass} 
-                        border-2 md:border-3 
-                        rounded-xl 
-                        px-6 py-3 
-                        font-heading font-bold text-lg
-                        shadow-neo 
-                        transition-all 
-                        flex items-center justify-center gap-2
-                        ${hoverClass}
-                        ${className}
-                    `}
-                >
-                    {iconName && <Icon name={iconName} size={24} />}
-                    {children}
-                </button>
-            );
-        };
-
-        const Card = ({ children, title, color = 'stone', className = '' }) => {
-            const bgClasses = {
-                dark: 'bg-stone-900',
-                stone: 'bg-stone-900',
-                white: 'bg-stone-900'
-            };
-            return (
-                <div className={`
-                    ${bgClasses[color] || 'bg-stone-900'}
-                    border-3 border-amber-900/50 
-                    rounded-2xl 
-                    shadow-neo 
-                    overflow-hidden
-                    ${className}
-                `}>
-                    {title && (
-                        <div className="bg-stone-800 border-b-3 border-amber-900/50 p-3">
-                            <h3 className="text-amber-400 font-heading font-bold text-xl">{title}</h3>
-                        </div>
-                    )}
-                    <div className="p-4 md:p-6 bg-stone-900">
-                        {children}
-                    </div>
-                </div>
-            );
-        };
-
-        // --- Map Printer Tool ---
-
-        const MapPrinter = () => {
-            const [image, setImage] = useState(null);
-            const [scaleX, setScaleX] = useState(2); // Pages wide
-            const [orientation, setOrientation] = useState('portrait'); // 'portrait' | 'landscape'
-            const [showGrid, setShowGrid] = useState(true);
-            const [gridOpacity, setGridOpacity] = useState(0.4);
-            const [slices, setSlices] = useState([]);
-            const [processing, setProcessing] = useState(false);
-            const [calculatedDimensions, setCalculatedDimensions] = useState({ rows: 0, widthMm: 0, heightMm: 0, totalWidthCm: 0, totalHeightCm: 0 });
-
-            const [error, setError] = useState('');
-
-            const handleImageUpload = (e) => {
-                const file = e.target.files[0];
-                e.target.value = '';
-                if (!file) return;
-                setError('');
-                const reader = new FileReader();
-                reader.onload = (event) => setImage(event.target.result);
-                reader.onerror = () => setError('Could not read the selected image file.');
-                reader.readAsDataURL(file);
-            };
-
-            // Logic to slice image into chunks
-            useEffect(() => {
-                if (!image) return;
-                let cancelled = false;
-
-                const processImage = async () => {
-                    setProcessing(true);
-                    setError('');
-                    try {
-                        const img = new Image();
-                        img.src = image;
-                        await new Promise((resolve, reject) => {
-                            img.onload = resolve;
-                            img.onerror = () => reject(new Error('Failed to load map image.'));
-                        });
-                        if (cancelled) return;
-                        if (!img.width || !img.height) throw new Error('Image dimensions are invalid.');
-
-                        const canvas = document.createElement('canvas');
-                        const ctx = canvas.getContext('2d');
-
-                        // 1. Determine Page Dimensions based on Orientation
-                        const isPortrait = orientation === 'portrait';
-                        const pageFullWidth = isPortrait ? BASE_A4_SHORT : BASE_A4_LONG;
-                        const pageFullHeight = isPortrait ? BASE_A4_LONG : BASE_A4_SHORT;
-
-                        const usableWidth = pageFullWidth - (PRINT_MARGIN * 2);
-                        const usableHeight = pageFullHeight - (PRINT_MARGIN * 2);
-
-                        // 2. Calculate Scale
-                        const totalPhysicalWidthMm = scaleX * usableWidth;
-                        const scaleFactor = totalPhysicalWidthMm / img.width; // mm per pixel
-                        const totalPhysicalHeightMm = img.height * scaleFactor;
-                        const scaleY = Math.ceil(totalPhysicalHeightMm / usableHeight);
-
-                        setCalculatedDimensions({
-                            rows: scaleY,
-                            widthMm: usableWidth,
-                            heightMm: usableHeight,
-                            totalWidthCm: Math.round(totalPhysicalWidthMm / 10),
-                            totalHeightCm: Math.round(totalPhysicalHeightMm / 10)
-                        });
-
-                        // 3. Create slices (clamping source rect to avoid out-of-bounds artifacts)
-                        const newSlices = [];
-                        const printDpiScale = 4;
-                        canvas.width = usableWidth * printDpiScale;
-                        canvas.height = usableHeight * printDpiScale;
-
-                        for (let y = 0; y < scaleY; y++) {
-                            for (let x = 0; x < scaleX; x++) {
-                                const fullSrcW = usableWidth / scaleFactor;
-                                const fullSrcH = usableHeight / scaleFactor;
-                                const sX = x * fullSrcW;
-                                const sY = y * fullSrcH;
-                                const drawW = Math.max(0, Math.min(fullSrcW, img.width - sX));
-                                const drawH = Math.max(0, Math.min(fullSrcH, img.height - sY));
-
-                                // Fill white first
-                                ctx.fillStyle = "white";
-                                ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-                                if (drawW > 0 && drawH > 0) {
-                                    const dW = (drawW / fullSrcW) * canvas.width;
-                                    const dH = (drawH / fullSrcH) * canvas.height;
-                                    ctx.drawImage(img, sX, sY, drawW, drawH, 0, 0, dW, dH);
-                                }
-
-                                // Draw 23mm Grid Overlay (Rp 100 coin size) when enabled
-                                if (showGrid) {
-                                    const gridSizePx = SIZE_RP100 * printDpiScale;
-                                    ctx.strokeStyle = `rgba(0, 0, 0, ${gridOpacity})`;
-                                    ctx.lineWidth = 2;
-                                    ctx.beginPath();
-                                    for (let gx = 0; gx <= canvas.width; gx += gridSizePx) {
-                                        ctx.moveTo(gx, 0);
-                                        ctx.lineTo(gx, canvas.height);
-                                    }
-                                    for (let gy = 0; gy <= canvas.height; gy += gridSizePx) {
-                                        ctx.moveTo(0, gy);
-                                        ctx.lineTo(canvas.width, gy);
-                                    }
-                                    ctx.stroke();
-                                }
-
-                                newSlices.push(canvas.toDataURL());
-                            }
-                        }
-                        if (!cancelled) setSlices(newSlices);
-                    } catch (err) {
-                        if (!cancelled) {
-                            console.error('Map slice error:', err);
-                            setError(err.message || 'Could not process map image.');
-                            setSlices([]);
-                        }
-                    } finally {
-                        if (!cancelled) setProcessing(false);
+                if (appState.mode === 'map') {
+                    if (appState.error) {
+                        preview.innerHTML = `<div class="p-4 bg-danger/15 border-2 border-danger text-danger-ink rounded-2xl text-sm font-bold">${escapeHtml(appState.error)}</div>`;
+                        printRoot.innerHTML = '';
+                        return;
                     }
-                };
-
-                processImage();
-                return () => { cancelled = true; };
-            }, [image, scaleX, orientation, showGrid, gridOpacity]);
-
-            return (
-                <div className="space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 no-print">
-                        <Card title="1. Upload Map" color="dark">
-                            <div className="flex flex-col gap-4">
-                                <label className="flex flex-col items-center justify-center w-full h-32 border-4 border-dashed border-amber-900/50 rounded-xl cursor-pointer bg-stone-800 hover:bg-stone-700 transition">
-                                    <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                                        <Icon name="Upload" className="w-8 h-8 text-amber-500 mb-2" />
-                                        <p className="text-sm text-amber-600 font-bold">Click to upload map image</p>
-                                    </div>
-                                    <input type="file" className="hidden" accept="image/*" onChange={handleImageUpload} />
-                                </label>
-
-                                {image && (
-                                    <div className="space-y-4">
-                                        {/* Page Settings Container */}
-                                        <div className="bg-stone-800 p-4 rounded-xl border-2 border-amber-900/50 flex flex-col gap-4">
-
-                                            {/* Orientation Toggle */}
-                                            <div className="flex gap-2">
-                                                <button
-                                                    onClick={() => setOrientation('portrait')}
-                                                    className={`flex-1 py-2 px-3 rounded-lg border-2 font-bold flex items-center justify-center gap-2 transition-all ${orientation === 'portrait' ? 'bg-blue text-white border-amber-900/50 shadow-neo' : 'bg-stone-900 text-slate-500 border-slate-300'}`}
-                                                >
-                                                    <Icon name="File" size={20} /> Portrait
-                                                </button>
-                                                <button
-                                                    onClick={() => setOrientation('landscape')}
-                                                    className={`flex-1 py-2 px-3 rounded-lg border-2 font-bold flex items-center justify-center gap-2 transition-all ${orientation === 'landscape' ? 'bg-blue text-white border-amber-900/50 shadow-neo' : 'bg-stone-900 text-slate-500 border-slate-300'}`}
-                                                >
-                                                    <Icon name="File" className="rotate-90" size={20} /> Landscape
-                                                </button>
-                                            </div>
-
-                                            <div className="h-px border-amber-900/50 text-amber-500"></div>
-
-                                            {/* Page Width Stepper */}
-                                            <div>
-                                                <label className="font-bold text-stone-300 block mb-2 text-sm uppercase tracking-wider">Map Width (Pages)</label>
-                                                <div className="flex items-center gap-3">
-                                                    <Button
-                                                        onClick={() => setScaleX(curr => Math.max(1, curr - 1))}
-                                                        color="white"
-                                                        className="!w-12 !h-12 !p-0 !rounded-lg"
-                                                        disabled={scaleX <= 1}
-                                                    >
-                                                        <Icon name="Minus" size={20} />
-                                                    </Button>
-
-                                                    <div className="flex-1 bg-stone-900 border-2 border-slate-300 rounded-lg h-12 flex items-center justify-center shadow-inner">
-                                                        <span className="font-heading font-bold text-2xl text-stone-300">{scaleX}</span>
-                                                        <span className="ml-2 text-stone-500 font-bold text-sm">PAGES WIDE</span>
-                                                    </div>
-
-                                                    <Button
-                                                        onClick={() => setScaleX(curr => Math.min(8, curr + 1))}
-                                                        color="white"
-                                                        className="!w-12 !h-12 !p-0 !rounded-lg"
-                                                        disabled={scaleX >= 8}
-                                                    >
-                                                        <Icon name="Plus" size={20} />
-                                                    </Button>
-                                                </div>
-                                            </div>
-
-                                            {/* Grid Overlay Options */}
-                                            <div className="pt-2 border-t border-amber-900/40 space-y-2">
-                                                <label className="flex items-center justify-between text-sm font-bold text-stone-300 cursor-pointer">
-                                                    <span>23mm Coin Grid Overlay</span>
-                                                    <input type="checkbox" checked={showGrid} onChange={(e) => setShowGrid(e.target.checked)}
-                                                        className="w-4 h-4 accent-amber-500 cursor-pointer" />
-                                                </label>
-                                                {showGrid && (
-                                                    <div className="flex items-center gap-3">
-                                                        <span className="text-xs text-stone-400">Opacity</span>
-                                                        <input type="range" min="0.1" max="0.9" step="0.1" value={gridOpacity}
-                                                            onChange={(e) => setGridOpacity(parseFloat(e.target.value))}
-                                                            className="flex-1 accent-amber-500 cursor-pointer" />
-                                                        <span className="text-xs font-mono text-amber-400 w-9 text-right">{Math.round(gridOpacity * 100)}%</span>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        </Card>
-
-                        <Card title="Instructions" color="dark">
-                            <ul className="list-disc list-inside space-y-3 text-stone-400 font-medium">
-                                <li><strong>Orientation:</strong> If you choose Landscape here, change your Printer Layout to Landscape too.</li>
-                                <li><strong>Scaling:</strong> Increase "Map Width" to split the image across more pieces of paper (zooms in).</li>
-                                <li><strong>Grid:</strong> The overlay grid is exactly <strong>23mm</strong> (Rp 100 Coin size).</li>
-                                <li><strong>Printing:</strong> Set Margins to "None" or "Minimum" for best fit.</li>
-                            </ul>
-
-                            {image && !processing && (
-                                <div className="mt-6 p-4 bg-green-100 border-2 border-green-400 text-green-800 rounded-xl">
-                                    <p className="font-bold flex items-center gap-2">
-                                        <Icon name="CheckCircle" size={20} />
-                                        Ready to Print!
-                                    </p>
-                                    <p className="text-sm mt-1">
-                                        Total: <strong>{slices.length} sheets</strong> of paper required.
-                                        <br />
-                                        (Layout: {scaleX} x {calculatedDimensions.rows} · ~{calculatedDimensions.totalWidthCm} × {calculatedDimensions.totalHeightCm} cm)
-                                    </p>
+                    if (appState.processing) {
+                        preview.innerHTML = `
+                            <div class="py-16 flex flex-col items-center justify-center gap-3 text-ink-muted">
+                                <i data-lucide="loader-2" class="w-8 h-8 animate-spin text-orange-ink"></i>
+                                <p class="font-heading font-bold text-base uppercase tracking-wider text-ink">Building A4 Sheets...</p>
+                            </div>`;
+                        refreshIcons(preview);
+                        return;
+                    }
+                    if (appState.slices.length === 0) {
+                        preview.innerHTML = `
+                            <div class="py-14 px-6 flex flex-col items-center justify-center text-center gap-4">
+                                <div class="w-16 h-16 rounded-2xl bg-surface-muted border-2 border-line shadow-hard-sm flex items-center justify-center">
+                                    <i data-lucide="map" class="w-8 h-8 text-orange-ink"></i>
                                 </div>
-                            )}
-                        </Card>
-                    </div>
+                                <div class="space-y-1 max-w-sm">
+                                    <h3 class="font-heading font-bold text-xl text-ink">No Map Loaded Yet</h3>
+                                    <p class="text-sm font-bold text-ink-muted">Upload a battle map on the left, or load our sample dungeon to preview multi-page A4 printing.</p>
+                                </div>
+                                <button type="button" id="btn-empty-sample-map"
+                                    class="btn-chunky px-5 py-2.5 bg-orange text-on-orange border-2 border-line rounded-xl shadow-hard-sm text-xs gap-2">
+                                    <i data-lucide="sparkles" class="w-4 h-4"></i> Try Sample Dungeon
+                                </button>
+                            </div>`;
+                        preview.querySelector('#btn-empty-sample-map')?.addEventListener('click', loadSampleMap);
+                        printRoot.innerHTML = '';
+                        refreshIcons(preview);
+                        return;
+                    }
 
-                    {/* Preview Area */}
-                    {error && (
-                        <div className="no-print p-4 bg-red-950/60 border border-red-800 text-red-200 rounded-xl text-sm font-bold">
-                            {error}
+                    const aspect = `${appState.dims.widthMm} / ${appState.dims.heightMm}`;
+                    const gridColsClass = appState.scaleX === 1
+                        ? 'grid-cols-1 max-w-xs mx-auto'
+                        : (appState.scaleX === 2 ? 'grid-cols-2 max-w-xl mx-auto' : (appState.scaleX === 3 ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2 sm:grid-cols-3 xl:grid-cols-4'));
+
+                    preview.innerHTML = `
+                        <div class="grid ${gridColsClass} gap-3">
+                            ${appState.slices.map((s, idx) => `
+                                <figure class="space-y-1">
+                                    <div class="page-preview-card rounded-lg overflow-hidden flex items-center justify-center" style="aspect-ratio: ${aspect};">
+                                        <img src="${s.dataUrl}" alt="Map tile ${escapeHtml(s.label)}" class="w-full h-full object-contain">
+                                    </div>
+                                    <figcaption class="flex items-center justify-between text-[10px] font-mono font-bold text-ink-muted px-0.5">
+                                        <span>Page ${idx + 1}</span>
+                                        <span>${escapeHtml(s.label)}</span>
+                                    </figcaption>
+                                </figure>
+                            `).join('')}
+                        </div>`;
+
+                    printRoot.innerHTML = appState.slices.map((s, idx) => `
+                        <div class="print-page-sheet" style="width:${appState.orientation === 'portrait' ? '210mm' : '297mm'}; height:${appState.orientation === 'portrait' ? '297mm' : '210mm'};">
+                            <img src="${s.dataUrl}" alt="Map Page ${idx + 1}" style="width:${appState.dims.widthMm}mm; height:${appState.dims.heightMm}mm; display:block;">
                         </div>
-                    )}
-                    {processing && <div className="text-center font-bold text-xl text-amber-400 animate-pulse py-12">Processing Map Slices...</div>}
-
-                    {!processing && slices.length > 0 && (
-                        <div className="print-sheet-shell flex flex-col items-center gap-8 bg-stone-900 p-8 rounded-2xl border-4 border-stone-700 border-dashed">
-                            <div className="no-print w-full flex justify-between items-center mb-4">
-                                <h3 className="text-2xl font-heading font-bold">Preview ({slices.length} Pages)</h3>
-                                <Button onClick={() => window.print()} color="green" iconName="Printer">Print Map</Button>
-                            </div>
-
-                            {/* Render Pages */}
-                            {slices.map((slice, idx) => (
-                                <div key={idx} className="print-page-wrapper relative group">
-                                    {/* Screen Preview Label */}
-                                    <div className="absolute -left-12 top-0 font-bold text-stone-500 no-print group-hover:text-blue transition-colors">P{idx + 1}</div>
-
-                                    {/* The page-preview class handles the visual border/shadow on screen */}
-                                    {/* The style block strictly sets mm dimensions for 1:1 screen preview */}
-                                    <div
-                                        className="page-preview bg-white flex items-center justify-center page-break"
-                                        style={{
-                                            width: `${calculatedDimensions.widthMm}mm`,
-                                            height: `${calculatedDimensions.heightMm}mm`
-                                        }}
-                                    >
-                                        <img src={slice} style={{
-                                            width: '100%',
-                                            height: '100%'
-                                        }} alt={`Map Slice ${idx}`} />
-                                    </div>
+                    `).join('');
+                } else {
+                    if (appState.tokens.length === 0) {
+                        preview.innerHTML = `
+                            <div class="py-14 px-6 flex flex-col items-center justify-center text-center gap-4">
+                                <div class="w-16 h-16 rounded-2xl bg-surface-muted border-2 border-line shadow-hard-sm flex items-center justify-center">
+                                    <i data-lucide="circle-dot" class="w-8 h-8 text-pink-ink"></i>
                                 </div>
-                            ))}
-                        </div>
-                    )}
-                </div>
-            );
-        };
-
-        // --- Token Tool ---
-
-        const TokenTool = () => {
-            const [tokens, setTokens] = useState([]);
-            const tokensRef = useRef(tokens);
-            tokensRef.current = tokens;
-
-            useEffect(() => {
-                return () => {
-                    tokensRef.current.forEach(t => {
-                        if (t.src && t.src.startsWith('blob:')) URL.revokeObjectURL(t.src);
-                    });
-                };
-            }, []);
-
-            const addToken = (e) => {
-                const files = Array.from(e.target.files || []);
-                e.target.value = '';
-                const newTokens = files.map(file => ({
-                    id: Math.random().toString(36).slice(2, 11),
-                    src: URL.createObjectURL(file),
-                    size: 'small' // 'small' (Rp100) or 'large' (Rp500)
-                }));
-                setTokens(prev => [...prev, ...newTokens]);
-            };
-
-            const removeToken = (id) => {
-                setTokens(prev => {
-                    const target = prev.find(t => t.id === id);
-                    if (target?.src?.startsWith('blob:')) URL.revokeObjectURL(target.src);
-                    return prev.filter(t => t.id !== id);
-                });
-            };
-
-            const toggleSize = (id) => {
-                setTokens(prev => prev.map(t =>
-                    t.id === id ? { ...t, size: t.size === 'small' ? 'large' : 'small' } : t
-                ));
-            };
-
-            return (
-                <div className="space-y-6">
-                    <div className="no-print grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <Card title="Add Tokens" color="dark">
-                            <label className="flex flex-col items-center justify-center w-full h-32 border-4 border-dashed border-amber-900/50 rounded-xl cursor-pointer bg-stone-800 hover:bg-stone-700 transition">
-                                <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                                    <Icon name="Circle" className="w-8 h-8 text-amber-500 mb-2" />
-                                    <p className="text-sm text-amber-600 font-bold">Upload Character Images</p>
+                                <div class="space-y-1 max-w-sm">
+                                    <h3 class="font-heading font-bold text-xl text-ink">No Tokens Added Yet</h3>
+                                    <p class="text-sm font-bold text-ink-muted">Upload character portraits to arrange them at exact Rp 100 (23mm) or Rp 500 (27.2mm) coin sizes.</p>
                                 </div>
-                                <input type="file" multiple className="hidden" accept="image/*" onChange={addToken} />
-                            </label>
-                        </Card>
+                                <button type="button" id="btn-empty-sample-tokens"
+                                    class="btn-chunky px-5 py-2.5 bg-pink text-on-pink border-2 border-line rounded-xl shadow-hard-sm text-xs gap-2">
+                                    <i data-lucide="sparkles" class="w-4 h-4"></i> Add Sample Party Tokens
+                                </button>
+                            </div>`;
+                        preview.querySelector('#btn-empty-sample-tokens')?.addEventListener('click', loadSampleTokens);
+                        printRoot.innerHTML = '';
+                        refreshIcons(preview);
+                        return;
+                    }
 
-                        <Card title="Token Settings" color="dark">
-                            <div className="space-y-2 text-stone-400 font-medium">
-                                <div className="flex items-center gap-2">
-                                    <div className="w-6 h-6 rounded-full bg-pink border-2 border-amber-900/50"></div>
-                                    <span>Small = Rp 100 Coin (23mm)</span>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <div className="w-8 h-8 rounded-full bg-blue border-2 border-amber-900/50"></div>
-                                    <span>Large = Rp 500 Coin (27mm)</span>
-                                </div>
-                                <p className="text-sm mt-2">Click a token in the preview to toggle size.</p>
-                            </div>
-                        </Card>
-                    </div>
-
-                    {tokens.length > 0 && (
-                        <div className="print-sheet-shell flex flex-col items-center bg-stone-900 p-8 rounded-2xl border-4 border-stone-700 border-dashed">
-                            <div className="no-print w-full flex justify-between items-center mb-4">
-                                <h3 className="text-2xl font-heading font-bold">Token Sheet Preview</h3>
-                                <div className="flex gap-2">
-                                    <Button onClick={() => {
-                                        tokens.forEach(t => { if (t.src.startsWith('blob:')) URL.revokeObjectURL(t.src); });
-                                        setTokens([]);
-                                    }} color="white" className="!px-3 !py-2"><Icon name="Trash2" size={20} /></Button>
-                                    <Button onClick={() => window.print()} color="green" iconName="Printer">Print Tokens</Button>
-                                </div>
-                            </div>
-
-                            {/* A4 Sheet for Tokens - Always Portrait for tokens to keep it simple */}
-                            <div className="page-preview bg-white flex flex-wrap content-start gap-[2mm]"
-                                style={{ width: '210mm', height: '297mm', padding: '10mm' }}>
-                                {tokens.map(token => {
-                                    const sizeMm = token.size === 'small' ? SIZE_RP100 : SIZE_RP500;
-                                    const ringColor = token.size === 'small' ? '#FF6B95' : '#2979FF';
-
-                                    return (
-                                        <div key={token.id} className="relative group">
-                                            <div
-                                                onClick={() => toggleSize(token.id)}
-                                                title="Click to toggle size (Rp 100 / Rp 500)"
-                                                className="relative rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-opacity border-2 border-dashed border-gray-300"
-                                                style={{
-                                                    width: `${sizeMm}mm`,
-                                                    height: `${sizeMm}mm`,
-                                                    backgroundImage: `url(${token.src})`,
-                                                    backgroundSize: 'cover',
-                                                    backgroundPosition: 'center',
-                                                    boxShadow: `0 0 0 2px ${ringColor} inset`
-                                                }}
-                                            >
-                                                <div className="absolute inset-0 rounded-full border border-black opacity-20"></div>
-                                            </div>
-                                            <button
-                                                type="button"
-                                                onClick={(e) => { e.stopPropagation(); removeToken(token.id); }}
-                                                title="Remove token"
-                                                className="no-print absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-700 text-white text-xs font-bold flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity"
-                                            >
+                    preview.innerHTML = `
+                        <div class="space-y-2">
+                            <p class="text-[11px] font-bold text-ink-muted text-center">Click any token to toggle between Small (Rp 100 · 23mm) and Large (Rp 500 · 27.2mm)</p>
+                            <div class="token-preview-sheet rounded-xl p-4 sm:p-5 flex flex-wrap gap-3 justify-center items-center min-h-[260px]">
+                                ${appState.tokens.map(t => {
+                                    const isSmall = t.size === 'small';
+                                    const pxSize = isSmall ? 68 : 84;
+                                    const ring = isSmall ? '#ec4899' : '#2563eb';
+                                    return `
+                                        <div class="relative group flex flex-col items-center gap-1" data-token-wrap="${escapeHtml(t.id)}">
+                                            <button type="button" data-action="toggle-token" data-token-id="${escapeHtml(t.id)}"
+                                                title="Click to toggle coin size"
+                                                class="rounded-full overflow-hidden border-2 border-dashed border-gray-400 cursor-pointer transition-transform hover:scale-105 active:scale-95"
+                                                style="width:${pxSize}px; height:${pxSize}px; background-image:url('${t.src}'); background-size:cover; background-position:center; box-shadow: 0 0 0 3px ${ring} inset;">
+                                            </button>
+                                            <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-gray-100 text-gray-800 border border-gray-300">
+                                                ${isSmall ? '23mm' : '27.2mm'}
+                                            </span>
+                                            <button type="button" data-action="remove-token" data-token-id="${escapeHtml(t.id)}"
+                                                title="Remove token" aria-label="Remove token"
+                                                class="absolute -top-1 -right-1 w-6 h-6 rounded-full bg-red-600 text-white border-2 border-white text-xs font-extrabold flex items-center justify-center shadow hover:bg-red-700 transition-colors">
                                                 ×
                                             </button>
-                                        </div>
-                                    );
-                                })}
+                                        </div>`;
+                                }).join('')}
                             </div>
-                        </div>
-                    )}
-                </div>
-            );
-        };
+                        </div>`;
 
-        // --- Main App ---
+                    preview.querySelectorAll('[data-action="toggle-token"]').forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            const id = btn.dataset.tokenId;
+                            appState.tokens = appState.tokens.map(t => t.id === id ? { ...t, size: t.size === 'small' ? 'large' : 'small' } : t);
+                            render();
+                        });
+                    });
 
-        const App = () => {
-            const [mode, setMode] = useState('map'); // 'map' or 'token'
+                    preview.querySelectorAll('[data-action="remove-token"]').forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            const id = btn.dataset.tokenId;
+                            const target = appState.tokens.find(t => t.id === id);
+                            if (target?.src?.startsWith('blob:')) {
+                                try { URL.revokeObjectURL(target.src); } catch (_) {}
+                            }
+                            appState.tokens = appState.tokens.filter(t => t.id !== id);
+                            render();
+                        });
+                    });
 
-            return (
-                <div className="min-h-screen pb-20">
-                    {/* Header - Hidden on Print */}
-                    <header className="bg-stone-800 border-b border-amber-900/50 text-white p-4 border-b-4 border-slate-700 mb-8 no-print">
-                        <div className="container mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
-                            <div className="flex items-center gap-3">
-                                <a href="../../index.html" title="Back to Hub"
-                                    className="p-3 bg-stone-900 border-4 rounded-2xl text-amber-500 hover:translate-y-[-2px] active:translate-y-[4px] transition-all flex items-center justify-center mr-2"
-                                    style={{ borderColor: '#0F172A', boxShadow: '4px 4px 0px 0px #0F172A' }}
-                                    onMouseEnter={e => e.currentTarget.style.boxShadow = '8px 8px 0px 0px #0F172A'}
-                                    onMouseLeave={e => e.currentTarget.style.boxShadow = '4px 4px 0px 0px #0F172A'}
-                                    onMouseDown={e => e.currentTarget.style.boxShadow = '0px 0px 0px 0px #0F172A'}
-                                    onMouseUp={e => e.currentTarget.style.boxShadow = '8px 8px 0px 0px #0F172A'}>
-                                    <Icon name="Home" size={20} />
+                    printRoot.innerHTML = `
+                        <div class="print-page-sheet" style="width:210mm; height:297mm; padding:10mm; display:flex; flex-wrap:wrap; align-content:flex-start; justify-content:flex-start; gap:2mm;">
+                            ${appState.tokens.map(t => {
+                                const sizeMm = t.size === 'small' ? SIZE_RP100 : SIZE_RP500;
+                                const ring = t.size === 'small' ? '#ec4899' : '#2563eb';
+                                return `<div style="width:${sizeMm}mm; height:${sizeMm}mm; border-radius:9999px; background-image:url('${t.src}'); background-size:cover; background-position:center; border:1px dashed #9ca3af; box-shadow:0 0 0 2px ${ring} inset; flex-shrink:0;"></div>`;
+                            }).join('')}
+                        </div>`;
+                }
+            }
+
+            function loadSampleMap() {
+                appState.imageSrc = generateSampleMapDataUrl();
+                appState.imageName = 'Sample Dungeon Hall';
+                appState.mode = 'map';
+                sliceMapImage();
+            }
+
+            function loadSampleTokens() {
+                const samples = [
+                    { label: 'BR', bg: '#b45309', accent: '#fde68a', name: 'Bram (Fighter)' },
+                    { label: 'MI', bg: '#1d4ed8', accent: '#bfdbfe', name: 'Mira (Wizard)' },
+                    { label: 'TE', bg: '#15803d', accent: '#bbf7d0', name: 'Tessa (Cleric)' },
+                    { label: 'PI', bg: '#be185d', accent: '#fbcfe8', name: 'Pip (Rogue)' }
+                ];
+                samples.forEach(s => {
+                    appState.tokens.push({
+                        id: Math.random().toString(36).slice(2, 11),
+                        src: createSampleTokenSvgUrl(s.label, s.bg, s.accent),
+                        size: 'small',
+                        name: s.name
+                    });
+                });
+                render();
+            }
+
+            function handleMapFile(file) {
+                if (!file || !file.type.startsWith('image/')) return;
+                appState.error = '';
+                appState.imageName = file.name.replace(/\.[^/.]+$/, '');
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    appState.imageSrc = ev.target.result;
+                    sliceMapImage();
+                };
+                reader.onerror = () => {
+                    appState.error = 'Could not read the selected image file.';
+                    renderPreviewArea();
+                };
+                reader.readAsDataURL(file);
+            }
+
+            function handleTokenFiles(fileList) {
+                const files = Array.from(fileList || []).filter(f => f.type.startsWith('image/'));
+                if (!files.length) return;
+                files.forEach(file => {
+                    appState.tokens.push({
+                        id: Math.random().toString(36).slice(2, 11),
+                        src: URL.createObjectURL(file),
+                        size: 'small',
+                        name: file.name
+                    });
+                });
+                render();
+            }
+
+            function render() {
+                const root = document.getElementById('root');
+                if (!root) return;
+
+                const isMap = appState.mode === 'map';
+                const readyCount = isMap ? appState.slices.length : appState.tokens.length;
+
+                root.innerHTML = `
+                    <!-- UNIFIED RPG SUITE HEADER -->
+                    <header class="no-print sticky top-0 z-40 bg-card border-b-3 border-line px-3 sm:px-5 py-2.5 shadow-hard-sm">
+                        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <a href="../../index.html" title="Back to RPG Hub" aria-label="Back to RPG Hub"
+                                    class="btn-chunky p-2 bg-surface-muted text-ink border-2 border-line rounded-xl shadow-hard-sm shrink-0">
+                                    <i data-lucide="home" class="w-4 h-4"></i>
                                 </a>
-                                <Icon name="Scissors" className="w-8 h-8 text-pink" />
-                                <h1 className="text-3xl font-heading font-bold tracking-wide">
-                                    Dungeon <span className="text-pink">Printer</span>
-                                </h1>
+                                <div class="w-9 h-9 rounded-xl bg-orange text-on-orange border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0">
+                                    <i data-lucide="printer" class="w-5 h-5"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <h1 class="text-lg sm:text-xl font-bold text-ink font-heading leading-none truncate">Dungeon Printer</h1>
+                                    <p class="text-[10px] text-ink-muted font-heading font-bold uppercase tracking-widest mt-0.5">A4 Battle Maps &amp; Coin Tokens</p>
+                                </div>
                             </div>
-                            <div className="flex gap-4">
-                                <Button
-                                    onClick={() => setMode('map')}
-                                    color={mode === 'map' ? 'blue' : 'dark'}
-                                    className={mode === 'map' ? '' : 'opacity-50 hover:opacity-100'}
-                                    iconName="Map"
-                                >
-                                    Map Maker
-                                </Button>
-                                <Button
-                                    onClick={() => setMode('token')}
-                                    color={mode === 'token' ? 'pink' : 'dark'}
-                                    className={mode === 'token' ? '' : 'opacity-50 hover:opacity-100'}
-                                    iconName="Circle"
-                                >
-                                    Token Maker
-                                </Button>
+
+                            <!-- Suite Quick-Switcher -->
+                            <nav class="hidden xl:flex items-center gap-1 p-1 bg-surface-muted border-2 border-line rounded-xl" aria-label="RPG Tools">
+                                <a href="../character/index.html" class="suite-nav-link px-2.5 py-1 rounded-lg text-ink-muted hover:text-ink hover:bg-card text-[11px] font-heading font-bold uppercase tracking-wider flex items-center gap-1.5">
+                                    <i data-lucide="swords" class="w-3.5 h-3.5"></i> Roster
+                                </a>
+                                <a href="../dnd-map/index.html" class="suite-nav-link px-2.5 py-1 rounded-lg text-ink-muted hover:text-ink hover:bg-card text-[11px] font-heading font-bold uppercase tracking-wider flex items-center gap-1.5">
+                                    <i data-lucide="map" class="w-3.5 h-3.5"></i> Map
+                                </a>
+                                <a href="../dnd-print/index.html" class="suite-nav-link px-2.5 py-1 rounded-lg bg-orange text-on-orange border border-line text-[11px] font-heading font-bold uppercase tracking-wider flex items-center gap-1.5">
+                                    <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print
+                                </a>
+                                <a href="../soundboard/index.html" class="suite-nav-link px-2.5 py-1 rounded-lg text-ink-muted hover:text-ink hover:bg-card text-[11px] font-heading font-bold uppercase tracking-wider flex items-center gap-1.5">
+                                    <i data-lucide="music" class="w-3.5 h-3.5"></i> Audio
+                                </a>
+                            </nav>
+
+                            <div class="flex items-center gap-2 shrink-0">
+                                <div class="dp-seg-tray grid-cols-2" role="tablist" aria-label="Printer Tool">
+                                    <button type="button" id="dp-mode-map" class="dp-seg-btn px-3 py-1.5 text-[11px] flex items-center gap-1.5 ${isMap ? 'active' : 'text-ink-muted hover:text-ink'}">
+                                        <i data-lucide="map" class="w-3.5 h-3.5"></i> Maps
+                                    </button>
+                                    <button type="button" id="dp-mode-token" class="dp-seg-btn px-3 py-1.5 text-[11px] flex items-center gap-1.5 ${!isMap ? 'active' : 'text-ink-muted hover:text-ink'}">
+                                        <i data-lucide="circle-dot" class="w-3.5 h-3.5"></i> Tokens
+                                    </button>
+                                </div>
+                                <button type="button" onclick="toggleTheme()" title="Toggle Light / Dark Mode" aria-label="Toggle Light / Dark Mode"
+                                    class="btn-chunky p-2 bg-card text-ink border-2 border-line rounded-xl shadow-hard-sm">
+                                    <i data-lucide="sun" class="w-4 h-4 text-orange-ink hidden dark:block"></i>
+                                    <i data-lucide="moon" class="w-4 h-4 text-blue-ink block dark:hidden"></i>
+                                </button>
                             </div>
                         </div>
                     </header>
 
-                    <main className="container mx-auto px-4">
-                        <div className="max-w-4xl mx-auto">
-                            {mode === 'map' ? <MapPrinter /> : <TokenTool />}
-                        </div>
+                    <!-- MAIN PRINT STUDIO -->
+                    <main class="no-print flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-3 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+                        <!-- LEFT: CONTROLS -->
+                        <aside class="lg:col-span-4 space-y-2.5">
+                            ${isMap ? `
+                                <div class="dp-panel overflow-hidden">
+                                    <div class="bg-surface-muted border-b-2 border-line px-3.5 py-2 flex items-center justify-between gap-2">
+                                        <h2 class="text-xs font-bold font-heading uppercase tracking-wider text-ink flex items-center gap-2">
+                                            <span class="w-6 h-6 rounded-lg bg-orange text-on-orange border-2 border-line flex items-center justify-center">
+                                                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                                            </span>
+                                            Map Setup
+                                        </h2>
+                                        <button type="button" id="btn-sample-map"
+                                            class="px-2.5 py-1 rounded-lg bg-card border-2 border-line text-[10px] font-heading font-bold uppercase text-orange-ink hover:bg-orange hover:text-on-orange transition-colors flex items-center gap-1">
+                                            <i data-lucide="sparkles" class="w-3 h-3"></i> Sample
+                                        </button>
+                                    </div>
+                                    <div class="p-3 space-y-2.5">
+                                        <label id="dp-map-dropzone" class="dp-dropzone rounded-2xl p-3 flex flex-col items-center justify-center text-center cursor-pointer">
+                                            <i data-lucide="image-plus" class="w-6 h-6 text-orange-ink mb-1"></i>
+                                            <span class="text-xs font-heading font-bold uppercase text-ink">${appState.imageName ? escapeHtml(appState.imageName) : 'Drop or Upload Map Image'}</span>
+                                            <span class="text-[10px] font-bold text-ink-muted mt-0.5">${appState.imageName ? 'Click to swap image' : 'PNG, JPG, or WEBP'}</span>
+                                            <input type="file" id="dp-map-file" accept="image/*" class="hidden">
+                                        </label>
+
+                                        <!-- Orientation -->
+                                        <div class="space-y-1">
+                                            <span class="block text-[10px] font-heading font-bold uppercase tracking-wider text-ink-muted">Page Orientation</span>
+                                            <div class="dp-seg-tray grid-cols-2">
+                                                <button type="button" id="btn-orient-portrait" class="dp-seg-btn py-1.5 text-[11px] flex items-center justify-center gap-1.5 ${appState.orientation === 'portrait' ? 'active' : 'text-ink-muted hover:text-ink'}">
+                                                    <i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i> Portrait
+                                                </button>
+                                                <button type="button" id="btn-orient-landscape" class="dp-seg-btn py-1.5 text-[11px] flex items-center justify-center gap-1.5 ${appState.orientation === 'landscape' ? 'active' : 'text-ink-muted hover:text-ink'}">
+                                                    <i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i> Landscape
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <!-- Width Stepper -->
+                                        <div class="space-y-1">
+                                            <span class="block text-[10px] font-heading font-bold uppercase tracking-wider text-ink-muted">Map Width (Pages Across)</span>
+                                            <div class="flex items-center gap-2">
+                                                <button type="button" id="btn-scale-minus" ${appState.scaleX <= 1 ? 'disabled' : ''}
+                                                    class="btn-chunky w-10 h-10 bg-surface-muted text-ink border-2 border-line rounded-xl shadow-hard-sm">
+                                                    <i data-lucide="minus" class="w-4 h-4"></i>
+                                                </button>
+                                                <div class="flex-1 h-10 bg-surface-muted border-2 border-line rounded-xl flex items-center justify-center gap-2">
+                                                    <span class="font-mono font-extrabold text-xl text-ink leading-none">${appState.scaleX}</span>
+                                                    <span class="text-[10px] font-heading font-bold uppercase tracking-wider text-ink-muted">pages wide</span>
+                                                </div>
+                                                <button type="button" id="btn-scale-plus" ${appState.scaleX >= 8 ? 'disabled' : ''}
+                                                    class="btn-chunky w-10 h-10 bg-surface-muted text-ink border-2 border-line rounded-xl shadow-hard-sm">
+                                                    <i data-lucide="plus" class="w-4 h-4"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <!-- Toggles -->
+                                        <div class="space-y-2 pt-1.5 border-t-2 border-line-muted">
+                                            <label class="flex items-center justify-between gap-2 px-3 py-1.5 bg-surface-muted border-2 border-line rounded-xl cursor-pointer">
+                                                <span class="text-xs font-bold text-ink">23mm Coin Grid (Rp 100)</span>
+                                                <input type="checkbox" id="chk-show-grid" ${appState.showGrid ? 'checked' : ''} class="w-4 h-4 accent-orange cursor-pointer">
+                                            </label>
+                                            ${appState.showGrid ? `
+                                                <div class="flex items-center gap-2.5 px-1">
+                                                    <span class="text-[11px] font-bold text-ink-muted">Opacity</span>
+                                                    <input type="range" id="rng-grid-opacity" min="0.1" max="0.9" step="0.1" value="${appState.gridOpacity}" class="dp-slider flex-1 cursor-pointer">
+                                                    <span class="text-[11px] font-mono font-extrabold text-ink bg-surface-muted border border-line-muted px-1.5 py-0.5 rounded-md w-10 text-center">${Math.round(appState.gridOpacity * 100)}%</span>
+                                                </div>
+                                            ` : ''}
+                                            <label class="flex items-center justify-between gap-2 px-3 py-1.5 bg-surface-muted border-2 border-line rounded-xl cursor-pointer">
+                                                <span class="text-xs font-bold text-ink">Cut Lines &amp; Tile Labels</span>
+                                                <input type="checkbox" id="chk-show-guides" ${appState.showGuides ? 'checked' : ''} class="w-4 h-4 accent-orange cursor-pointer">
+                                            </label>
+                                        </div>
+
+                                        ${appState.slices.length > 0 && !appState.processing ? `
+                                            <div class="px-3 py-2 bg-success/15 border-2 border-line rounded-xl flex items-center gap-2">
+                                                <i data-lucide="check-circle-2" class="w-4 h-4 text-success-ink shrink-0"></i>
+                                                <div class="text-[11px] font-bold text-ink leading-snug">
+                                                    Ready: <span class="font-mono">${appState.slices.length}</span> A4 sheet${appState.slices.length !== 1 ? 's' : ''} · <span class="text-ink-muted font-mono">${appState.dims.cols}×${appState.dims.rows} (~${appState.dims.totalWidthCm}×${appState.dims.totalHeightCm} cm)</span>
+                                                </div>
+                                            </div>
+                                        ` : ''}
+
+                                        <button type="button" id="btn-print-main" ${readyCount === 0 || appState.processing ? 'disabled' : ''}
+                                            class="btn-chunky w-full py-2.5 bg-orange text-on-orange border-3 border-line rounded-xl shadow-hard text-sm gap-2">
+                                            <i data-lucide="printer" class="w-4 h-4"></i> Print Map
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <details class="dp-panel overflow-hidden">
+                                    <summary class="px-3.5 py-2 bg-surface-muted cursor-pointer font-heading font-bold text-xs uppercase tracking-wider text-ink flex items-center justify-between list-none">
+                                        <span class="flex items-center gap-2"><i data-lucide="info" class="w-3.5 h-3.5 text-blue-ink"></i> Printing Tips</span>
+                                        <i data-lucide="chevron-down" class="w-4 h-4 text-ink-muted"></i>
+                                    </summary>
+                                    <ul class="p-3.5 space-y-1.5 text-xs font-bold text-ink-muted list-disc list-inside leading-snug">
+                                        <li>Match your printer layout to <strong>Portrait</strong> or <strong>Landscape</strong>.</li>
+                                        <li>Set Scale to <strong>100%</strong> and Margins to <strong>None / Minimum</strong>.</li>
+                                        <li>Use the <strong>R1 · C1</strong> corner labels to tape sheets together cleanly.</li>
+                                    </ul>
+                                </details>
+                            ` : `
+                                <div class="dp-panel overflow-hidden">
+                                    <div class="bg-surface-muted border-b-2 border-line px-4 py-2.5 flex items-center justify-between gap-2">
+                                        <h2 class="text-sm font-bold font-heading uppercase tracking-wider text-ink flex items-center gap-2">
+                                            <span class="w-6 h-6 rounded-lg bg-pink text-on-pink border-2 border-line flex items-center justify-center">
+                                                <i data-lucide="circle-dot" class="w-3.5 h-3.5"></i>
+                                            </span>
+                                            Token Setup
+                                        </h2>
+                                        <button type="button" id="btn-sample-tokens"
+                                            class="px-2.5 py-1 rounded-lg bg-card border-2 border-line text-[10px] font-heading font-bold uppercase text-pink-ink hover:bg-pink hover:text-on-pink transition-colors flex items-center gap-1">
+                                            <i data-lucide="sparkles" class="w-3 h-3"></i> Sample
+                                        </button>
+                                    </div>
+                                    <div class="p-4 space-y-4">
+                                        <label id="dp-token-dropzone" class="dp-dropzone rounded-2xl p-5 flex flex-col items-center justify-center text-center cursor-pointer">
+                                            <i data-lucide="users" class="w-7 h-7 text-pink-ink mb-1.5"></i>
+                                            <span class="text-xs font-heading font-bold uppercase text-ink">Upload Character Portraits</span>
+                                            <span class="text-[11px] font-bold text-ink-muted mt-0.5">Select multiple images at once</span>
+                                            <input type="file" id="dp-token-file" accept="image/*" multiple class="hidden">
+                                        </label>
+
+                                        <div class="space-y-2 p-3 bg-surface-muted border-2 border-line rounded-xl text-xs font-bold text-ink">
+                                            <div class="flex items-center gap-2.5">
+                                                <span class="w-6 h-6 rounded-full border-2 border-pink bg-pink/20 shrink-0"></span>
+                                                <span>Small = Rp 100 Coin (<span class="font-mono">23mm</span>)</span>
+                                            </div>
+                                            <div class="flex items-center gap-2.5">
+                                                <span class="w-7 h-7 rounded-full border-2 border-blue bg-blue/20 shrink-0"></span>
+                                                <span>Large = Rp 500 Coin (<span class="font-mono">27.2mm</span>)</span>
+                                            </div>
+                                            <p class="text-[11px] text-ink-muted pt-1">Click any token in the preview to switch size.</p>
+                                        </div>
+
+                                        <div class="flex gap-2">
+                                            <button type="button" id="btn-clear-tokens" ${appState.tokens.length === 0 ? 'disabled' : ''}
+                                                class="btn-chunky px-3.5 py-3 bg-surface-muted text-danger-ink border-2 border-line rounded-xl shadow-hard-sm text-xs">
+                                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                            </button>
+                                            <button type="button" id="btn-print-main" ${readyCount === 0 ? 'disabled' : ''}
+                                                class="btn-chunky flex-1 py-3 bg-pink text-on-pink border-3 border-line rounded-xl shadow-hard text-sm gap-2">
+                                                <i data-lucide="printer" class="w-4 h-4"></i> Print Tokens
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            `}
+                        </aside>
+
+                        <!-- RIGHT: LIVE PRINT SHEET PREVIEW -->
+                        <section class="lg:col-span-8 dp-panel overflow-hidden flex flex-col">
+                            <div class="bg-surface-muted border-b-2 border-line px-4 py-2.5 flex items-center justify-between gap-2">
+                                <h2 class="text-sm font-bold font-heading uppercase tracking-wider text-ink flex items-center gap-2">
+                                    <i data-lucide="layout-grid" class="w-4 h-4 text-orange-ink"></i>
+                                    ${isMap ? 'Print Sheet Preview' : 'A4 Token Sheet Preview'}
+                                </h2>
+                                <span class="px-2 py-0.5 rounded-lg bg-card border-2 border-line text-[11px] font-mono font-extrabold text-ink-muted">
+                                    ${isMap ? `${appState.slices.length} sheet${appState.slices.length !== 1 ? 's' : ''}` : `${appState.tokens.length} token${appState.tokens.length !== 1 ? 's' : ''}`}
+                                </span>
+                            </div>
+                            <div id="dp-preview-area" class="p-4 sm:p-5 bg-canvas/60 min-h-[420px]"></div>
+                        </section>
                     </main>
 
-                    {/* Footer / Instructions */}
-                    <footer className="no-print text-center mt-12 text-stone-500 text-sm">
-                        <p>Tabletop Print Kit • Fits Rp 100 & Rp 500 Coins</p>
-                    </footer>
-                </div>
-            );
-        };
+                    <!-- Exact A4 Print Output Container -->
+                    <div id="dp-print-root" class="print-only-root"></div>
+                `;
 
-        async function initApp() {
-            if (typeof requirePro === 'function') await requirePro();
-            const root = ReactDOM.createRoot(document.getElementById('root'));
-            root.render(<App />);
-        }
-        initApp();
+                bindControls();
+                renderPreviewArea();
+                refreshIcons(root);
+            }
+
+            function bindDropzone(el, onFiles) {
+                if (!el) return;
+                el.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    el.classList.add('is-dragover');
+                });
+                el.addEventListener('dragleave', () => el.classList.remove('is-dragover'));
+                el.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    el.classList.remove('is-dragover');
+                    if (e.dataTransfer?.files?.length) onFiles(e.dataTransfer.files);
+                });
+            }
+
+            function bindControls() {
+                document.getElementById('dp-mode-map')?.addEventListener('click', () => {
+                    appState.mode = 'map';
+                    render();
+                });
+                document.getElementById('dp-mode-token')?.addEventListener('click', () => {
+                    appState.mode = 'token';
+                    render();
+                });
+                document.getElementById('btn-print-main')?.addEventListener('click', () => window.print());
+
+                // Map controls
+                document.getElementById('btn-sample-map')?.addEventListener('click', loadSampleMap);
+                document.getElementById('dp-map-file')?.addEventListener('change', (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    handleMapFile(file);
+                });
+                bindDropzone(document.getElementById('dp-map-dropzone'), (files) => handleMapFile(files[0]));
+
+                document.getElementById('btn-orient-portrait')?.addEventListener('click', () => {
+                    if (appState.orientation !== 'portrait') {
+                        appState.orientation = 'portrait';
+                        if (appState.imageSrc) sliceMapImage(); else render();
+                    }
+                });
+                document.getElementById('btn-orient-landscape')?.addEventListener('click', () => {
+                    if (appState.orientation !== 'landscape') {
+                        appState.orientation = 'landscape';
+                        if (appState.imageSrc) sliceMapImage(); else render();
+                    }
+                });
+                document.getElementById('btn-scale-minus')?.addEventListener('click', () => {
+                    if (appState.scaleX > 1) {
+                        appState.scaleX -= 1;
+                        if (appState.imageSrc) sliceMapImage(); else render();
+                    }
+                });
+                document.getElementById('btn-scale-plus')?.addEventListener('click', () => {
+                    if (appState.scaleX < 8) {
+                        appState.scaleX += 1;
+                        if (appState.imageSrc) sliceMapImage(); else render();
+                    }
+                });
+                document.getElementById('chk-show-grid')?.addEventListener('change', (e) => {
+                    appState.showGrid = e.target.checked;
+                    if (appState.imageSrc) sliceMapImage(); else render();
+                });
+                document.getElementById('rng-grid-opacity')?.addEventListener('change', (e) => {
+                    appState.gridOpacity = parseFloat(e.target.value);
+                    if (appState.imageSrc) sliceMapImage(); else render();
+                });
+                document.getElementById('chk-show-guides')?.addEventListener('change', (e) => {
+                    appState.showGuides = e.target.checked;
+                    if (appState.imageSrc) sliceMapImage(); else render();
+                });
+
+                // Token controls
+                document.getElementById('btn-sample-tokens')?.addEventListener('click', loadSampleTokens);
+                document.getElementById('dp-token-file')?.addEventListener('change', (e) => {
+                    handleTokenFiles(e.target.files);
+                    e.target.value = '';
+                });
+                bindDropzone(document.getElementById('dp-token-dropzone'), handleTokenFiles);
+                document.getElementById('btn-clear-tokens')?.addEventListener('click', () => {
+                    revokeTokenUrls();
+                    appState.tokens = [];
+                    render();
+                });
+            }
+
+            async function initApp() {
+                if (typeof requirePro === 'function') {
+                    try { await requirePro(); } catch (_) {}
+                }
+                render();
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initApp);
+            } else {
+                initApp();
+            }
+        })();
     </script>
 </body>
 

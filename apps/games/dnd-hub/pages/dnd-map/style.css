@@ -1,43 +1,152 @@
-/* ── Base & Typography ─────────────────────────────────── */
+/* ===================================================================
+   Arcane Tabletop VTT — Soft Brutalism + 10-Theme Stylesheet
+   =================================================================== */
+
 body {
-    font-family: 'Lora', serif;
+    font-family: 'Nunito', sans-serif;
     overscroll-behavior: none;
-    background-color: #0c0a09;
-    background-image: radial-gradient(rgba(217, 119, 6, 0.05) 1px, transparent 0);
-    background-size: 24px 24px;
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
 }
 
-h1,
-h2,
-h3,
-.font-cinzel,
-button {
-    font-family: 'Cinzel', serif;
+:focus-visible {
+    outline: 3px solid var(--color-blue);
+    outline-offset: 2px;
+}
+
+.suite-nav-link {
+    transition: transform 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+}
+
+.suite-nav-link:hover {
+    transform: translateY(-1px);
+}
+
+/* ── Sidebar Cards & Accordions ───────────────────────── */
+.vtt-card {
+    background: var(--surface-card);
+    border: 2px solid var(--border-primary);
+    border-radius: 0.9rem;
+    box-shadow: 2px 2px 0px var(--shadow-color);
+}
+
+.vtt-card-head {
+    background: var(--bg-tertiary);
+    border-bottom: 2px solid var(--border-primary);
+    padding: 0.5rem 0.65rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+details.vtt-card:not([open]) > summary.vtt-card-head {
+    border-bottom: none;
+}
+
+details.vtt-card > summary::-webkit-details-marker {
+    display: none;
+}
+
+details.vtt-card[open] .vtt-chevron {
+    transform: rotate(180deg);
+}
+
+.vtt-chevron {
+    transition: transform 0.16s ease;
+}
+
+/* ── Tool Buttons ─────────────────────────────────────── */
+.vtt-tool-btn {
+    background: var(--bg-tertiary);
+    color: var(--ink-primary);
+    border: 2px solid var(--border-primary);
+    box-shadow: 2px 2px 0px var(--shadow-color);
+    transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.12s ease, color 0.12s ease;
+}
+
+.vtt-tool-btn:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0px var(--shadow-color);
+    background: var(--surface-card);
+}
+
+.vtt-tool-btn:active {
+    transform: translate(1px, 1px);
+    box-shadow: none;
+}
+
+.vtt-tool-btn.ring-2,
+.vtt-tool-btn.is-active {
+    background: var(--color-blue);
+    color: var(--on-blue);
+    border-color: var(--border-primary);
+    box-shadow: 2px 2px 0px var(--shadow-color);
+    --tw-ring-shadow: 0 0 #0000;
+}
+
+/* ── Chunky Range Sliders ─────────────────────────────── */
+input[type="range"].vtt-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    background: var(--bg-tertiary);
+    height: 7px;
+    border-radius: 9999px;
+    border: 1.5px solid var(--border-primary);
+    outline: none;
+}
+
+input[type="range"].vtt-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 15px;
+    height: 15px;
+    border-radius: 0.35rem;
+    background: var(--color-blue);
+    border: 2px solid var(--border-primary);
+    box-shadow: 1px 1px 0px var(--shadow-color);
+    cursor: pointer;
+}
+
+input[type="range"].vtt-slider::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 0.35rem;
+    background: var(--color-blue);
+    border: 2px solid var(--border-primary);
+    box-shadow: 1px 1px 0px var(--shadow-color);
+    cursor: pointer;
 }
 
 /* ── Scrollbar ────────────────────────────────────────── */
+.custom-scrollbar::-webkit-scrollbar,
 ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 7px;
+    height: 7px;
 }
 
+.custom-scrollbar::-webkit-scrollbar-track,
 ::-webkit-scrollbar-track {
-    background: #1c1917;
+    background: var(--bg-tertiary);
 }
 
+.custom-scrollbar::-webkit-scrollbar-thumb,
 ::-webkit-scrollbar-thumb {
-    background: #78350f;
-    border-radius: 4px;
+    background: var(--border-primary);
+    border-radius: 9999px;
 }
 
-/* ── Canvas Layout ────────────────────────────────────── */
+/* ── Canvas Layout (Themed Tabletop Mat) ──────────────── */
 #canvas-wrapper {
     position: relative;
     width: 100%;
     height: 100%;
     overflow: hidden;
     touch-action: none;
-    background-color: #0c0a09;
+    background-color: var(--bg-tertiary);
+    background-image:
+        radial-gradient(color-mix(in srgb, var(--border-primary) 26%, transparent) 1.5px, transparent 1.5px);
+    background-size: 24px 24px;
 }
 
 #konva-container {
@@ -47,7 +156,7 @@ button {
     height: 100%;
     touch-action: none;
     cursor: grab;
-    background-color: #0c0a09;
+    background: transparent;
 }
 
 #konva-container .konvajs-content {
@@ -64,8 +173,8 @@ button {
     position: absolute;
     width: 40px;
     height: 40px;
-    background: rgba(217, 119, 6, 0.4);
-    border: 2px solid #f59e0b;
+    background: color-mix(in srgb, var(--color-orange) 38%, transparent);
+    border: 3px solid var(--color-orange);
     border-radius: 50%;
     transform: translate(-50%, -50%) scale(0.1);
     animation: ping-anim 1s ease-out forwards;
@@ -89,44 +198,47 @@ button {
 #token-context-menu {
     position: fixed;
     z-index: 100;
-    min-width: 180px;
-    background: #1c1917;
-    border: 2px solid #78350f;
-    border-radius: 8px;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.8), 0 0 16px rgba(217, 119, 6, 0.15);
-    padding: 6px 0;
-    font-family: 'Lora', serif;
+    min-width: 185px;
+    background: var(--surface-card);
+    border: 3px solid var(--border-primary);
+    border-radius: 0.9rem;
+    box-shadow: 5px 5px 0px var(--shadow-color);
+    padding: 6px;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
 }
 
 #token-context-menu .ctx-item {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 8px 16px;
-    font-size: 13px;
-    color: #d6d3d1;
+    padding: 7px 12px;
+    border-radius: 0.5rem;
+    font-size: 12px;
+    color: var(--ink-primary);
     cursor: pointer;
-    transition: background 0.15s;
+    transition: background-color 0.12s ease, color 0.12s ease;
 }
 
 #token-context-menu .ctx-item:hover {
-    background: #292524;
-    color: #fde68a;
+    background: var(--bg-tertiary);
+    color: var(--blue-ink);
 }
 
 #token-context-menu .ctx-divider {
-    height: 1px;
-    background: #78350f44;
-    margin: 4px 0;
+    height: 2px;
+    background: var(--border-secondary);
+    margin: 4px 6px;
+    border-radius: 9999px;
 }
 
 #token-context-menu .ctx-item.danger {
-    color: #ef4444;
+    color: var(--danger-ink);
 }
 
 #token-context-menu .ctx-item.danger:hover {
-    background: #450a0a;
-    color: #fca5a5;
+    background: color-mix(in srgb, var(--color-danger) 14%, transparent);
+    color: var(--danger-ink);
 }
 
 /* ── Token Library Grid ───────────────────────────────── */
@@ -142,28 +254,11 @@ button {
     border-radius: 50%;
     overflow: visible;
     cursor: pointer;
-    transition: transform 0.15s, box-shadow 0.15s;
-}
-
-/* ── Map Template Grid ───────────────────────────────── */
-.map-template-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
-}
-
-.map-template-item {
-    position: relative;
-    cursor: pointer;
-    transition: transform 0.15s, box-shadow 0.15s;
-}
-
-.map-template-item:hover {
-    transform: translateY(-2px);
+    transition: transform 0.15s ease;
 }
 
 .token-lib-item:hover {
-    transform: scale(1.1);
+    transform: scale(1.08);
     z-index: 2;
 }
 
@@ -172,14 +267,9 @@ button {
     height: 100%;
     object-fit: cover;
     border-radius: 50%;
-    border: 2px solid #78350f;
-    transition: border-color 0.15s;
+    border: 2px solid var(--border-primary);
+    box-shadow: 2px 2px 0px var(--shadow-color);
     pointer-events: none;
-}
-
-.token-lib-item:hover img {
-    border-color: #d97706;
-    box-shadow: 0 0 12px rgba(217, 119, 6, 0.4);
 }
 
 .token-lib-item .lib-delete {
@@ -188,15 +278,15 @@ button {
     right: -4px;
     width: 18px;
     height: 18px;
-    background: #991b1b;
-    border: 1px solid #dc2626;
+    background: var(--color-danger);
+    border: 2px solid var(--border-primary);
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 11px;
     line-height: 1;
-    color: #fecaca;
+    color: var(--on-danger);
     cursor: pointer;
     opacity: 0;
     transition: opacity 0.15s;
@@ -214,10 +304,12 @@ button {
     transform: translateX(-50%);
     white-space: nowrap;
     font-size: 10px;
-    color: #fde68a;
-    background: rgba(12, 10, 9, 0.9);
+    font-weight: 800;
+    color: var(--ink-primary);
+    background: var(--surface-card);
+    border: 1.5px solid var(--border-primary);
     padding: 1px 6px;
-    border-radius: 3px;
+    border-radius: 6px;
     opacity: 0;
     transition: opacity 0.15s;
     pointer-events: none;
@@ -226,6 +318,23 @@ button {
 
 .token-lib-item:hover .lib-name {
     opacity: 1;
+}
+
+/* ── Map Template Grid ───────────────────────────────── */
+.map-template-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+}
+
+.map-template-item {
+    position: relative;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.map-template-item:hover {
+    transform: translateY(-2px);
 }
 
 @media (hover: none) {

@@ -20,7 +20,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;700;900&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=JetBrains+Mono:wght@500;700;800&family=Nunito:wght@400;600;700;800;900&display=swap"
         rel="stylesheet">
 
     <script>
@@ -36,10 +36,14 @@
         }
     </script>
 
-
     <style>
         body {
             font-family: 'Nunito', sans-serif;
+            background-color: var(--bg-canvas);
+            background-image:
+                linear-gradient(var(--grid-color) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+            background-size: 32px 32px;
             color: var(--ink-primary);
         }
 
@@ -48,167 +52,299 @@
             outline-offset: 2px;
         }
 
+        .hub-console {
+            background: var(--surface-card);
+            border: 3px solid var(--border-primary);
+            border-radius: 1.5rem;
+            box-shadow: var(--shadow-hard-md);
+        }
+
+        .hero-pattern {
+            background-image: var(--hero-pattern);
+            background-size: var(--hero-pattern-size, 24px 24px);
+        }
+
         .tool-card {
-            transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-            box-shadow: 4px 4px 0px 0px var(--shadow, var(--border-ink));
+            background: var(--surface-card);
+            border: 3px solid var(--border-primary);
+            border-radius: 1.25rem;
+            box-shadow: 4px 4px 0px 0px var(--shadow-color);
+            transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.16s ease;
         }
 
         .tool-card:hover {
-            transform: translate(-4px, -4px);
-            box-shadow: 8px 8px 0px 0px var(--shadow, var(--border-ink));
+            transform: translate(-3px, -3px);
+            box-shadow: 7px 7px 0px 0px var(--shadow-color);
         }
 
         .tool-card:active {
-            transform: translate(0px, 0px);
-            box-shadow: 0px 0px 0px 0px var(--shadow, var(--border-ink));
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0px 0px var(--shadow-color);
+        }
+
+        .tool-card .launch-bar {
+            transition: transform 0.16s ease, background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+            box-shadow: 2px 2px 0px 0px var(--shadow-color);
+        }
+
+        .tool-card:hover .launch-bar[data-accent="pink"] {
+            background: var(--color-pink);
+            color: var(--on-pink);
+            border-color: var(--border-primary);
+        }
+
+        .tool-card:hover .launch-bar[data-accent="blue"] {
+            background: var(--color-blue);
+            color: var(--on-blue);
+            border-color: var(--border-primary);
+        }
+
+        .tool-card:hover .launch-bar[data-accent="orange"] {
+            background: var(--color-orange);
+            color: var(--on-orange);
+            border-color: var(--border-primary);
+        }
+
+        .tool-card:hover .launch-bar[data-accent="green"] {
+            background: var(--color-green);
+            color: var(--on-green);
+            border-color: var(--border-primary);
+        }
+
+        .keycap {
+            background: var(--bg-tertiary);
+            border: 2px solid var(--border-primary);
+            box-shadow: 0 2px 0 0 var(--border-primary);
+            color: var(--ink-primary);
+        }
+
+        .workflow-chip {
+            background: var(--bg-tertiary);
+            border: 2px solid var(--border-primary);
         }
     </style>
     <link rel="stylesheet" href="../../../css/base.css" />
     <link rel="stylesheet" href="../../../css/components.css" />
-  <script defer src="/js/analytics.js"></script>
+    <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="min-h-screen flex flex-col items-center justify-center p-4 md:p-6">
+<body class="min-h-screen flex flex-col items-center justify-center p-3 sm:p-5 md:p-6">
 
-    <main class="w-full max-w-7xl mx-auto relative pt-10 md:pt-0">
+    <main class="w-full max-w-6xl mx-auto flex flex-col gap-4 md:gap-5">
 
-        <button onclick="toggleTheme()" title="Toggle Dark Mode" aria-label="Toggle Dark Mode"
-            class="fixed top-4 right-4 z-50 p-3 bg-card border-4 border-line rounded-2xl shadow-hard hover:translate-y-[-2px] active:translate-y-[4px] active:shadow-none transition-all group">
-            <i data-lucide="sun" class="w-6 h-6 text-orange hidden dark:block"></i>
-            <i data-lucide="moon" class="w-6 h-6 text-blue block dark:hidden"></i>
-        </button>
+        <!-- TOP CONSOLE BAR -->
+        <div class="flex items-center justify-between gap-3">
+            <a href="../../../hub.html" title="Back to KlassKit Hub"
+                class="btn-chunky px-3.5 py-2 bg-card text-ink border-2 border-line rounded-xl shadow-hard-sm text-xs gap-2">
+                <i data-lucide="arrow-left" class="w-4 h-4 text-blue-ink"></i>
+                <span class="hidden sm:inline">KlassKit Hub</span>
+                <span class="sm:hidden">Hub</span>
+            </a>
 
-        <div
-            class="bg-card dark:backdrop-blur-xl border-4 border-line rounded-2xl p-6 mb-6 shadow-hard flex flex-col md:flex-row justify-between items-center text-center md:text-left transition-colors">
-            <div>
-                <h2
-                    class="font-heading font-bold text-ink-muted tracking-widest uppercase text-sm mb-1">
-                    Fantasy Tools</h2>
-                <h1 class="font-heading font-bold text-4xl md:text-5xl text-ink uppercase">
-                    RPG <span class="text-pink">HUB</span>
-                </h1>
+            <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-card border-2 border-line rounded-xl shadow-hard-sm text-[11px] font-heading font-bold uppercase tracking-widest text-ink-muted">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-ink"></i>
+                <span>4 Tabletop Tools Ready</span>
             </div>
-            <div class="mt-4 md:mt-0 flex gap-3">
-                <div
-                    class="px-4 py-2 bg-pink text-on-pink font-heading font-bold border-2 border-line rounded-lg shadow-hard -rotate-2">
-                    Workshop
-                </div>
-                <div
-                    class="px-4 py-2 bg-orange text-on-orange font-heading font-bold border-2 border-line rounded-lg shadow-hard rotate-2">
-                    Teacher
-                </div>
-            </div>
+
+            <button onclick="toggleTheme()" title="Toggle Light / Dark Mode" aria-label="Toggle Light / Dark Mode"
+                class="btn-chunky p-2.5 bg-card text-ink border-2 border-line rounded-xl shadow-hard-sm gap-2 text-xs">
+                <i data-lucide="sun" class="w-4 h-4 text-orange-ink hidden dark:block"></i>
+                <i data-lucide="moon" class="w-4 h-4 text-blue-ink block dark:hidden"></i>
+                <span class="hidden md:inline dark:hidden">Dark</span>
+                <span class="hidden dark:md:inline">Light</span>
+            </button>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+        <!-- HERO CONSOLE BANNER -->
+        <section class="hub-console relative overflow-hidden p-5 md:p-7">
+            <div class="hero-pattern absolute inset-0 opacity-20 pointer-events-none"></div>
+            <div class="absolute -right-8 -top-10 w-44 h-44 rounded-full bg-pink/10 pointer-events-none"></div>
+            <div class="absolute -left-6 -bottom-10 w-36 h-36 rounded-full bg-blue/10 pointer-events-none"></div>
 
-            <a href="./pages/character/index.html" data-shortcut="1"
-                class="tool-card bg-card dark:backdrop-blur-xl border-4 border-line rounded-2xl p-5 relative overflow-hidden group transition-colors flex flex-col">
-                <div
-                    class="absolute top-0 right-0 w-24 h-24 bg-pink/10 rounded-bl-full -mr-4 -mt-4 transition-transform group-hover:scale-150">
+            <div class="relative z-10 flex flex-col md:flex-row justify-between items-center gap-5 text-center md:text-left">
+                <div class="flex flex-col sm:flex-row items-center gap-4">
+                    <div class="w-16 h-16 md:w-18 md:h-18 rounded-2xl bg-blue text-on-blue border-3 border-line shadow-hard flex items-center justify-center shrink-0 -rotate-3">
+                        <i data-lucide="compass" class="w-9 h-9"></i>
+                    </div>
+                    <div>
+                        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 mb-1.5 rounded-lg bg-surface-muted border-2 border-line text-[10px] font-heading font-bold uppercase tracking-widest text-ink-muted">
+                            <i data-lucide="dice-6" class="w-3 h-3 text-pink-ink"></i>
+                            <span>Fantasy Classroom Toolkit</span>
+                        </div>
+                        <h1 class="font-heading font-bold text-4xl md:text-5xl text-ink uppercase tracking-tight leading-none">
+                            RPG <span class="text-pink-ink">HUB</span>
+                        </h1>
+                        <p class="mt-2 text-sm md:text-[15px] font-bold text-ink-muted max-w-xl leading-snug">
+                            Prep hero sheets, run live battle maps with fog &amp; walls, print coin-scaled kits, and trigger session audio — all in one kit.
+                        </p>
+                    </div>
                 </div>
 
-                <div class="flex items-start justify-between mb-4">
-                    <div
-                        class="w-14 h-14 bg-pink text-on-pink border-2 border-line rounded-xl flex items-center justify-center shadow-hard">
+                <div class="flex flex-wrap justify-center md:justify-end gap-2.5 shrink-0">
+                    <span class="px-3.5 py-1.5 bg-pink text-on-pink font-heading font-bold text-xs uppercase tracking-wider border-2 border-line rounded-xl shadow-hard-sm -rotate-2">
+                        Workshop
+                    </span>
+                    <span class="px-3.5 py-1.5 bg-orange text-on-orange font-heading font-bold text-xs uppercase tracking-wider border-2 border-line rounded-xl shadow-hard-sm rotate-2">
+                        Teacher
+                    </span>
+                </div>
+            </div>
+
+            <!-- Compact Session Flow Strip -->
+            <div class="relative z-10 mt-5 pt-4 border-t-2 border-line-muted flex flex-wrap items-center justify-center md:justify-between gap-2 text-[11px] font-heading font-bold uppercase tracking-wider text-ink-muted">
+                <div class="flex flex-wrap items-center justify-center gap-2">
+                    <span class="workflow-chip px-2.5 py-1 rounded-lg inline-flex items-center gap-1.5 text-ink">
+                        <span class="text-pink-ink font-mono">1</span> Prep Party
+                    </span>
+                    <i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-60 hidden sm:inline"></i>
+                    <span class="workflow-chip px-2.5 py-1 rounded-lg inline-flex items-center gap-1.5 text-ink">
+                        <span class="text-blue-ink font-mono">2</span> Run Map
+                    </span>
+                    <i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-60 hidden sm:inline"></i>
+                    <span class="workflow-chip px-2.5 py-1 rounded-lg inline-flex items-center gap-1.5 text-ink">
+                        <span class="text-orange-ink font-mono">3</span> Print Kit
+                    </span>
+                    <i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-60 hidden sm:inline"></i>
+                    <span class="workflow-chip px-2.5 py-1 rounded-lg inline-flex items-center gap-1.5 text-ink">
+                        <span class="text-green-ink font-mono">4</span> Play Audio
+                    </span>
+                </div>
+                <span class="hidden lg:inline-flex items-center gap-1.5 text-[10px] font-mono font-bold text-ink-muted">
+                    Press <kbd class="keycap px-1.5 py-0.5 rounded-md text-[10px]">1</kbd>–<kbd class="keycap px-1.5 py-0.5 rounded-md text-[10px]">4</kbd> to launch
+                </span>
+            </div>
+        </section>
+
+        <!-- 4 TOOL CARDS -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" aria-label="RPG Tools">
+
+            <!-- 1. Character Roster -->
+            <a href="./pages/character/index.html" data-shortcut="1"
+                class="tool-card relative overflow-hidden group flex flex-col p-5">
+                <div class="absolute inset-x-0 top-0 h-2 bg-pink border-b-2 border-line"></div>
+                <div class="absolute -top-6 -right-6 w-24 h-24 rounded-full bg-pink/10 transition-transform duration-200 group-hover:scale-150 pointer-events-none"></div>
+
+                <div class="relative z-10 flex items-start justify-between mt-1 mb-3.5">
+                    <div class="w-13 h-13 w-[3.25rem] h-[3.25rem] bg-pink text-on-pink border-2 border-line rounded-xl flex items-center justify-center shadow-hard-sm">
                         <i data-lucide="swords" class="w-7 h-7"></i>
                     </div>
-                    <span class="relative z-10 text-xs font-mono font-extrabold px-2 py-0.5 rounded-md bg-surface-muted border border-line-muted  text-ink-muted">1</span>
+                    <kbd class="keycap text-xs font-mono font-extrabold px-2 py-0.5 rounded-lg">1</kbd>
                 </div>
 
-                <h3 class="font-heading font-bold text-2xl text-ink mb-2">Character Roster</h3>
-                <p class="text-ink-muted font-bold text-sm leading-tight mb-5 flex-1">
-                    Manage and browse player characters, stats, and backstories for your campaign sessions.
+                <h3 class="relative z-10 font-heading font-bold text-xl text-ink leading-tight mb-1.5">Character Roster</h3>
+                <p class="relative z-10 text-ink-muted font-bold text-[13px] leading-snug mb-3.5 flex-1">
+                    Track party stats, live HP bars, spell slots, features, and gear with a ready-to-play sample party.
                 </p>
 
-                <div
-                    class="w-full py-2.5 bg-ink text-canvas font-heading font-bold rounded-lg text-center mt-auto border-2 border-transparent group-hover:bg-pink group-hover:border-line group-hover:text-on-pink transition-colors">
-                    LAUNCH
+                <div class="relative z-10 flex flex-wrap gap-1.5 mb-4">
+                    <span class="px-2 py-0.5 rounded-md bg-surface-muted border border-line-muted text-[10px] font-extrabold uppercase tracking-wide text-pink-ink">HP &amp; Stats</span>
+                    <span class="px-2 py-0.5 rounded-md bg-surface-muted border border-line-muted text-[10px] font-extrabold uppercase tracking-wide text-ink-muted">Sample Party</span>
+                </div>
+
+                <div data-accent="pink"
+                    class="launch-bar relative z-10 w-full py-2.5 px-3 bg-surface-muted text-ink font-heading font-bold text-xs uppercase tracking-widest rounded-xl border-2 border-line flex items-center justify-center gap-1.5 mt-auto">
+                    <span>Launch</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4 transition-transform group-hover:translate-x-1"></i>
                 </div>
             </a>
 
+            <!-- 2. Arcane Tabletop -->
             <a href="./pages/dnd-map/index.html" data-shortcut="2"
-                class="tool-card bg-card dark:backdrop-blur-xl border-4 border-line rounded-2xl p-5 relative overflow-hidden group transition-colors flex flex-col">
-                <div
-                    class="absolute top-0 right-0 w-24 h-24 bg-blue/10 rounded-bl-full -mr-4 -mt-4 transition-transform group-hover:scale-150">
-                </div>
+                class="tool-card relative overflow-hidden group flex flex-col p-5">
+                <div class="absolute inset-x-0 top-0 h-2 bg-blue border-b-2 border-line"></div>
+                <div class="absolute -top-6 -right-6 w-24 h-24 rounded-full bg-blue/10 transition-transform duration-200 group-hover:scale-150 pointer-events-none"></div>
 
-                <div class="flex items-start justify-between mb-4">
-                    <div
-                        class="w-14 h-14 bg-blue text-on-blue border-2 border-line rounded-xl flex items-center justify-center shadow-hard">
+                <div class="relative z-10 flex items-start justify-between mt-1 mb-3.5">
+                    <div class="w-[3.25rem] h-[3.25rem] bg-blue text-on-blue border-2 border-line rounded-xl flex items-center justify-center shadow-hard-sm">
                         <i data-lucide="map" class="w-7 h-7"></i>
                     </div>
-                    <span class="relative z-10 text-xs font-mono font-extrabold px-2 py-0.5 rounded-md bg-surface-muted border border-line-muted  text-ink-muted">2</span>
+                    <kbd class="keycap text-xs font-mono font-extrabold px-2 py-0.5 rounded-lg">2</kbd>
                 </div>
 
-                <h3 class="font-heading font-bold text-2xl text-ink mb-2">Arcane Tabletop</h3>
-                <p class="text-ink-muted font-bold text-sm leading-tight mb-5 flex-1">
-                    Interactive fantasy VTT with fog of war, tokens, and drawing tools for immersive gameplay.
+                <h3 class="relative z-10 font-heading font-bold text-xl text-ink leading-tight mb-1.5">Arcane Tabletop</h3>
+                <p class="relative z-10 text-ink-muted font-bold text-[13px] leading-snug mb-3.5 flex-1">
+                    Interactive virtual tabletop with dynamic walls, line-of-sight, tokens, ruler, turn tracker, and broadcast view.
                 </p>
 
-                <div
-                    class="w-full py-2.5 bg-ink text-canvas font-heading font-bold rounded-lg text-center mt-auto border-2 border-transparent group-hover:bg-blue group-hover:border-line group-hover:text-on-blue transition-colors">
-                    LAUNCH
+                <div class="relative z-10 flex flex-wrap gap-1.5 mb-4">
+                    <span class="px-2 py-0.5 rounded-md bg-surface-muted border border-line-muted text-[10px] font-extrabold uppercase tracking-wide text-blue-ink">Fog &amp; Walls</span>
+                    <span class="px-2 py-0.5 rounded-md bg-surface-muted border border-line-muted text-[10px] font-extrabold uppercase tracking-wide text-ink-muted">Player View</span>
+                </div>
+
+                <div data-accent="blue"
+                    class="launch-bar relative z-10 w-full py-2.5 px-3 bg-surface-muted text-ink font-heading font-bold text-xs uppercase tracking-widest rounded-xl border-2 border-line flex items-center justify-center gap-1.5 mt-auto">
+                    <span>Launch</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4 transition-transform group-hover:translate-x-1"></i>
                 </div>
             </a>
 
+            <!-- 3. Dungeon Printer -->
             <a href="./pages/dnd-print/index.html" data-shortcut="3"
-                class="tool-card bg-card dark:backdrop-blur-xl border-4 border-line rounded-2xl p-5 relative overflow-hidden group transition-colors flex flex-col">
-                <div
-                    class="absolute top-0 right-0 w-24 h-24 bg-orange/10 rounded-bl-full -mr-4 -mt-4 transition-transform group-hover:scale-150">
-                </div>
+                class="tool-card relative overflow-hidden group flex flex-col p-5">
+                <div class="absolute inset-x-0 top-0 h-2 bg-orange border-b-2 border-line"></div>
+                <div class="absolute -top-6 -right-6 w-24 h-24 rounded-full bg-orange/10 transition-transform duration-200 group-hover:scale-150 pointer-events-none"></div>
 
-                <div class="flex items-start justify-between mb-4">
-                    <div
-                        class="w-14 h-14 bg-orange text-on-orange border-2 border-line rounded-xl flex items-center justify-center shadow-hard">
+                <div class="relative z-10 flex items-start justify-between mt-1 mb-3.5">
+                    <div class="w-[3.25rem] h-[3.25rem] bg-orange text-on-orange border-2 border-line rounded-xl flex items-center justify-center shadow-hard-sm">
                         <i data-lucide="printer" class="w-7 h-7"></i>
                     </div>
-                    <span class="relative z-10 text-xs font-mono font-extrabold px-2 py-0.5 rounded-md bg-surface-muted border border-line-muted  text-ink-muted">3</span>
+                    <kbd class="keycap text-xs font-mono font-extrabold px-2 py-0.5 rounded-lg">3</kbd>
                 </div>
 
-                <h3 class="font-heading font-bold text-2xl text-ink mb-2">Dungeon Printer</h3>
-                <p class="text-ink-muted font-bold text-sm leading-tight mb-5 flex-1">
-                    Generate and print custom dungeon tiles, character sheets, and encounter cards.
+                <h3 class="relative z-10 font-heading font-bold text-xl text-ink leading-tight mb-1.5">Dungeon Printer</h3>
+                <p class="relative z-10 text-ink-muted font-bold text-[13px] leading-snug mb-3.5 flex-1">
+                    Slice battle maps into tiled A4 posters with a 23mm coin grid and print circular character token sheets.
                 </p>
 
-                <div
-                    class="w-full py-2.5 bg-ink text-canvas font-heading font-bold rounded-lg text-center mt-auto border-2 border-transparent group-hover:bg-orange group-hover:border-line group-hover:text-on-orange transition-colors">
-                    LAUNCH
+                <div class="relative z-10 flex flex-wrap gap-1.5 mb-4">
+                    <span class="px-2 py-0.5 rounded-md bg-surface-muted border border-line-muted text-[10px] font-extrabold uppercase tracking-wide text-orange-ink">A4 Tiling</span>
+                    <span class="px-2 py-0.5 rounded-md bg-surface-muted border border-line-muted text-[10px] font-extrabold uppercase tracking-wide text-ink-muted">Coin Tokens</span>
+                </div>
+
+                <div data-accent="orange"
+                    class="launch-bar relative z-10 w-full py-2.5 px-3 bg-surface-muted text-ink font-heading font-bold text-xs uppercase tracking-widest rounded-xl border-2 border-line flex items-center justify-center gap-1.5 mt-auto">
+                    <span>Launch</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4 transition-transform group-hover:translate-x-1"></i>
                 </div>
             </a>
 
+            <!-- 4. Arcane Soundboard -->
             <a href="./pages/soundboard/index.html" data-shortcut="4"
-                class="tool-card bg-card dark:backdrop-blur-xl border-4 border-line rounded-2xl p-5 relative overflow-hidden group transition-colors flex flex-col">
-                <div
-                    class="absolute top-0 right-0 w-24 h-24 bg-green/10 rounded-bl-full -mr-4 -mt-4 transition-transform group-hover:scale-150">
-                </div>
+                class="tool-card relative overflow-hidden group flex flex-col p-5">
+                <div class="absolute inset-x-0 top-0 h-2 bg-green border-b-2 border-line"></div>
+                <div class="absolute -top-6 -right-6 w-24 h-24 rounded-full bg-green/10 transition-transform duration-200 group-hover:scale-150 pointer-events-none"></div>
 
-                <div class="flex items-start justify-between mb-4">
-                    <div
-                        class="w-14 h-14 bg-green text-on-green border-2 border-line rounded-xl flex items-center justify-center shadow-hard">
+                <div class="relative z-10 flex items-start justify-between mt-1 mb-3.5">
+                    <div class="w-[3.25rem] h-[3.25rem] bg-green text-on-green border-2 border-line rounded-xl flex items-center justify-center shadow-hard-sm">
                         <i data-lucide="music" class="w-7 h-7"></i>
                     </div>
-                    <span class="relative z-10 text-xs font-mono font-extrabold px-2 py-0.5 rounded-md bg-surface-muted border border-line-muted  text-ink-muted">4</span>
+                    <kbd class="keycap text-xs font-mono font-extrabold px-2 py-0.5 rounded-lg">4</kbd>
                 </div>
 
-                <h3 class="font-heading font-bold text-2xl text-ink mb-2">Arcane Soundboard</h3>
-                <p class="text-ink-muted font-bold text-sm leading-tight mb-5 flex-1">
-                    Multi-channel soundscape mixer and shortcut-key sound effect pads for ambient fantasy sessions.
+                <h3 class="relative z-10 font-heading font-bold text-xl text-ink leading-tight mb-1.5">Arcane Soundboard</h3>
+                <p class="relative z-10 text-ink-muted font-bold text-[13px] leading-snug mb-3.5 flex-1">
+                    Layer 6 ambient loop channels with 12 shortcut-key sound effect pads and save custom mood scenes.
                 </p>
 
-                <div
-                    class="w-full py-2.5 bg-ink text-canvas font-heading font-bold rounded-lg text-center mt-auto border-2 border-transparent group-hover:bg-green group-hover:border-line group-hover:text-on-green transition-colors">
-                    LAUNCH
+                <div class="relative z-10 flex flex-wrap gap-1.5 mb-4">
+                    <span class="px-2 py-0.5 rounded-md bg-surface-muted border border-line-muted text-[10px] font-extrabold uppercase tracking-wide text-green-ink">6-Ch Mixer</span>
+                    <span class="px-2 py-0.5 rounded-md bg-surface-muted border border-line-muted text-[10px] font-extrabold uppercase tracking-wide text-ink-muted">12 SFX Pads</span>
+                </div>
+
+                <div data-accent="green"
+                    class="launch-bar relative z-10 w-full py-2.5 px-3 bg-surface-muted text-ink font-heading font-bold text-xs uppercase tracking-widest rounded-xl border-2 border-line flex items-center justify-center gap-1.5 mt-auto">
+                    <span>Launch</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4 transition-transform group-hover:translate-x-1"></i>
                 </div>
             </a>
 
-        </div>
+        </section>
 
-        <div class="mt-6 text-center">
-            <p class="font-heading text-ink-muted font-bold text-sm uppercase tracking-widest">
-                KlassKit Workshop • Fantasy Tools • Press 1–4 to launch
+        <footer class="text-center">
+            <p class="font-heading text-ink-muted font-bold text-xs uppercase tracking-widest">
+                KlassKit Workshop • Theme &amp; dark mode sync across all 4 tools
             </p>
-        </div>
+        </footer>
 
     </main>
 

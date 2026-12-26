@@ -4,142 +4,178 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arcane Soundboard | Game Hub</title>
-    <!-- Supabase and Styles -->
+    <title>Arcane Soundboard — RPG Hub | KlassKit</title>
+    <link rel="icon" type="image/x-icon" href="../../../../../media/icon.ico" />
+    <link rel="icon" type="image/webp" href="../../../../../media/icon.webp" />
+    <script src="../../../../../js/theme-init.js" data-theme-key="theme_dnd"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
     <script src="/supabase.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=JetBrains+Mono:wght@500;700;800&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../../../../../css/tailwind.generated.css" />
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../../../../css/base.css" />
+    <link rel="stylesheet" href="../../../../../css/components.css" />
     <script src="https://unpkg.com/lucide@1.16.0"></script>
     <script src="../../../../../components/input-modal.js"></script>
     <link rel="stylesheet" href="style.css">
-  <script defer src="/js/analytics.js"></script>
+    <script defer src="/js/analytics.js"></script>
 </head>
 
-<body class="bg-stone-950 text-stone-300 font-lora min-h-screen flex flex-col selection:bg-amber-500/30 overflow-x-hidden pb-12">
+<body class="bg-canvas text-ink font-body min-h-screen flex flex-col overflow-x-hidden">
 
-    <!-- HEADER -->
-    <header class="bg-stone-900 border-b border-amber-900/50 px-6 py-4 flex flex-col sm:flex-row justify-between items-center z-40 shrink-0 gap-4 shadow-lg">
-        <div class="flex items-center gap-4">
-            <a href="../../index.html" title="Back to Hub"
-                class="p-2 bg-stone-950 border-2 rounded-xl text-amber-500 hover:translate-y-[-1px] active:translate-y-[2px] transition-all flex items-center justify-center border-stone-800 shadow-hard"
-                id="back-btn">
-                <i data-lucide="home" class="w-5 h-5"></i>
-            </a>
-            <div>
-                <h1 class="text-xl font-bold text-amber-500 flex items-center gap-2.5 font-cinzel tracking-wider">
-                    <i data-lucide="music" class="w-5 h-5 text-amber-500"></i> Arcane Soundboard
-                </h1>
-                <p class="text-[11px] text-stone-500 font-cinzel tracking-widest mt-0.5">Epic Audio Mixer &amp; Sound Effects</p>
+    <!-- UNIFIED RPG SUITE HEADER -->
+    <header class="sticky top-0 z-40 bg-card border-b-3 border-line px-3 sm:px-5 py-2.5 shadow-hard-sm shrink-0">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <a href="../../index.html" title="Back to RPG Hub" aria-label="Back to RPG Hub" id="back-btn"
+                    class="btn-chunky p-2 bg-surface-muted text-ink border-2 border-line rounded-xl shadow-hard-sm shrink-0">
+                    <i data-lucide="home" class="w-4 h-4"></i>
+                </a>
+                <div class="w-9 h-9 rounded-xl bg-green text-on-green border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0">
+                    <i data-lucide="music" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-lg sm:text-xl font-bold text-ink flex items-center gap-2 font-heading leading-none truncate">
+                        <span>Arcane Soundboard</span>
+                        <span id="active-channels-badge" class="hidden text-[10px] font-mono font-extrabold bg-green text-on-green border border-line px-2 py-0.5 rounded-full shrink-0">0 playing</span>
+                    </h1>
+                    <p class="text-[10px] text-ink-muted font-heading font-bold uppercase tracking-widest mt-0.5">6-Channel Mixer &amp; Effect Pads</p>
+                </div>
             </div>
-        </div>
 
-        <div class="flex flex-wrap items-center gap-3">
-            <!-- Panic Buttons -->
-            <button id="btn-stop-all" title="Instantly silence all playing audio"
-                class="px-4 py-2 bg-red-950 hover:bg-red-900 text-red-200 rounded-lg text-xs font-bold font-cinzel tracking-wider transition-all flex items-center gap-2 border border-red-800 shadow-sm active:translate-y-[2px]">
-                <i data-lucide="volume-x" class="w-4 h-4"></i> STOP ALL SOUNDS
-            </button>
+            <!-- Suite Quick-Switcher -->
+            <nav class="hidden xl:flex items-center gap-1 p-1 bg-surface-muted border-2 border-line rounded-xl" aria-label="RPG Tools">
+                <a href="../character/index.html" class="suite-nav-link px-2.5 py-1 rounded-lg text-ink-muted hover:text-ink hover:bg-card text-[11px] font-heading font-bold uppercase tracking-wider flex items-center gap-1.5">
+                    <i data-lucide="swords" class="w-3.5 h-3.5"></i> Roster
+                </a>
+                <a href="../dnd-map/index.html" class="suite-nav-link px-2.5 py-1 rounded-lg text-ink-muted hover:text-ink hover:bg-card text-[11px] font-heading font-bold uppercase tracking-wider flex items-center gap-1.5">
+                    <i data-lucide="map" class="w-3.5 h-3.5"></i> Map
+                </a>
+                <a href="../dnd-print/index.html" class="suite-nav-link px-2.5 py-1 rounded-lg text-ink-muted hover:text-ink hover:bg-card text-[11px] font-heading font-bold uppercase tracking-wider flex items-center gap-1.5">
+                    <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print
+                </a>
+                <a href="../soundboard/index.html" class="suite-nav-link px-2.5 py-1 rounded-lg bg-green text-on-green border border-line text-[11px] font-heading font-bold uppercase tracking-wider flex items-center gap-1.5">
+                    <i data-lucide="music" class="w-3.5 h-3.5"></i> Audio
+                </a>
+            </nav>
 
-            <button id="btn-mute-sfx" title="Mute/unmute all sound effects"
-                class="px-3 py-2 bg-stone-800 hover:bg-stone-700 text-stone-300 rounded-lg text-xs font-bold font-cinzel tracking-wider transition-all flex items-center gap-1.5 border border-stone-700">
-                <i data-lucide="bell-ring" class="w-4 h-4" id="sfx-mute-icon"></i> <span id="sfx-mute-text">MUTE EFFECTS</span>
-            </button>
+            <!-- Master Audio Controls -->
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <!-- Master Volume -->
+                <div class="flex items-center gap-2 bg-surface-muted border-2 border-line rounded-xl px-2.5 py-1.5">
+                    <i data-lucide="volume-2" class="w-4 h-4 text-green-ink shrink-0"></i>
+                    <input type="range" id="master-volume" min="0" max="1" step="0.01" value="0.8" aria-label="Master Volume"
+                        class="sb-slider w-20 sm:w-24 cursor-pointer">
+                    <span id="master-vol-label" class="text-[11px] font-extrabold font-mono text-ink w-8 text-right">80%</span>
+                </div>
 
-            <!-- Master Volume -->
-            <div class="flex items-center gap-2 bg-stone-950 border border-stone-800 rounded-lg px-3 py-1.5">
-                <i data-lucide="volume-2" class="w-4 h-4 text-amber-500"></i>
-                <input type="range" id="master-volume" min="0" max="1" step="0.01" value="0.8"
-                    class="w-24 accent-amber-500 bg-stone-800 h-1.5 rounded-lg cursor-pointer">
-                <span id="master-vol-label" class="text-xs font-bold font-cinzel text-amber-500 w-8 text-right">80%</span>
+                <button type="button" id="btn-mute-sfx" title="Mute or unmute all sound effects"
+                    class="btn-chunky px-3 py-2 bg-card text-ink border-2 border-line rounded-xl shadow-hard-sm text-[11px] gap-1.5">
+                    <i data-lucide="bell-ring" class="w-4 h-4 shrink-0" id="sfx-mute-icon"></i>
+                    <span id="sfx-mute-text" class="hidden sm:inline">Mute SFX</span>
+                </button>
+
+                <button type="button" id="btn-stop-all" title="Fade out and stop all playing audio"
+                    class="btn-chunky px-3 py-2 bg-danger text-on-danger border-2 border-line rounded-xl shadow-hard-sm text-[11px] gap-1.5">
+                    <i data-lucide="volume-x" class="w-4 h-4 shrink-0"></i>
+                    <span>Stop All</span>
+                </button>
+
+                <button type="button" onclick="toggleTheme()" title="Toggle Light / Dark Mode" aria-label="Toggle Light / Dark Mode"
+                    class="btn-chunky w-9 h-9 bg-card text-ink border-2 border-line rounded-xl shadow-hard-sm shrink-0">
+                    <i data-lucide="sun" class="w-4 h-4 text-orange-ink hidden dark:block"></i>
+                    <i data-lucide="moon" class="w-4 h-4 text-blue-ink block dark:hidden"></i>
+                </button>
             </div>
         </div>
     </header>
 
-    <!-- MAIN BODY -->
-    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        
-        <!-- LEFT: AMBIENT MIXER (6 channels) -->
-        <section class="lg:col-span-8 space-y-6">
-            <div class="flex items-center justify-between border-b border-amber-900/30 pb-2 gap-3">
-                <div class="flex items-center gap-2.5">
-                    <h2 class="text-lg font-bold font-cinzel tracking-wider text-amber-500 flex items-center gap-2">
-                        <i data-lucide="sliders-horizontal" class="w-5 h-5"></i> Soundscape Mixer
-                    </h2>
-                    <span id="active-channels-badge" class="hidden text-[10px] font-bold font-cinzel bg-amber-900/40 border border-amber-700/50 text-amber-400 px-2 py-0.5 rounded-full">0 playing</span>
+    <!-- MAIN CONSOLE -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+        <!-- LEFT: AMBIENT MIXER (6 channel decks) -->
+        <section class="lg:col-span-7 sb-panel overflow-hidden">
+            <div class="bg-surface-muted border-b-2 border-line px-4 py-3 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-7 h-7 rounded-lg bg-green text-on-green border-2 border-line flex items-center justify-center shrink-0">
+                        <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <h2 class="text-sm font-bold font-heading uppercase tracking-wider text-ink leading-none">Soundscape Mixer</h2>
+                        <p class="text-[11px] font-bold text-ink-muted mt-0.5 truncate">Layer multiple ambient loops together</p>
+                    </div>
                 </div>
-                <div class="flex items-center gap-3">
-                    <p class="hidden sm:block text-xs text-stone-500 italic">Play multiple environmental loops simultaneously</p>
-                    <button id="btn-reset-defaults" title="Reset mixer channels and pads to defaults"
-                        class="px-2 py-1 bg-stone-900 hover:bg-stone-800 border border-stone-800 rounded text-[10px] font-bold font-cinzel text-stone-400 hover:text-amber-400 transition-colors flex items-center gap-1">
-                        <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Reset
-                    </button>
-                </div>
+                <button type="button" id="btn-reset-defaults" title="Reset mixer channels and pads to starter sounds"
+                    class="btn-chunky px-2.5 py-1.5 bg-card text-ink border-2 border-line rounded-xl shadow-hard-sm text-[10px] gap-1 shrink-0">
+                    <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Reset
+                </button>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="ambient-channels">
-                <!-- 6 Ambient channels will be generated here by Javascript -->
-                <!-- Each channel acts as a loop slot that can load presets or custom links -->
+            <div class="p-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="ambient-channels">
+                    <!-- 6 Ambient channels generated by script.js -->
+                </div>
             </div>
         </section>
 
-        <!-- RIGHT: SCENES & SFX PADS (4 columns equivalent in 12-col grid) -->
-        <section class="lg:col-span-4 space-y-6">
-            
-            <!-- SCENES MANAGER -->
-            <div class="bg-stone-900 border-2 border-stone-800 rounded-xl p-5 shadow-hard flex flex-col gap-4">
-                <div class="border-b border-stone-800 pb-2">
-                    <h3 class="text-sm font-bold font-cinzel text-amber-500 flex items-center gap-2 tracking-wide">
-                        <i data-lucide="library" class="w-4 h-4"></i> Saved Scenes & Presets
+        <!-- RIGHT: SAVED SCENES & SFX LAUNCHPAD -->
+        <section class="lg:col-span-5 space-y-4">
+
+            <!-- SAVED SCENES -->
+            <div class="sb-panel overflow-hidden">
+                <div class="bg-surface-muted border-b-2 border-line px-4 py-2.5 flex items-center justify-between gap-2">
+                    <h3 class="text-sm font-bold font-heading text-ink uppercase tracking-wider flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-blue text-on-blue border-2 border-line flex items-center justify-center">
+                            <i data-lucide="library" class="w-3.5 h-3.5"></i>
+                        </span>
+                        Saved Scenes
                     </h3>
-                    <p class="text-[11px] text-stone-500">Save your custom ambient and sound settings</p>
+                    <div id="scene-cloud-status" class="text-[10px] font-bold text-ink-muted flex items-center gap-1 min-w-0">
+                        <i data-lucide="cloud" class="w-3.5 h-3.5 text-ink-muted shrink-0" id="sync-cloud-icon"></i>
+                        <span id="sync-status-text" class="truncate">Loading scenes...</span>
+                    </div>
                 </div>
 
-                <!-- Scene select/list -->
-                <div class="space-y-3">
-                    <div class="flex gap-2">
-                        <select id="scene-select"
-                            class="flex-1 bg-stone-950 border border-stone-800 rounded-lg px-3 py-2 text-xs text-stone-300 focus:outline-none focus:border-amber-500">
-                            <option value="">-- Choose a Preset Scene --</option>
-                        </select>
-                        <button id="btn-save-scene" title="Save current setup as a new scene"
-                            class="bg-amber-700 hover:bg-amber-600 border border-amber-500/30 p-2 rounded-lg text-white transition-all hover:translate-y-[-1px] active:translate-y-[1px]">
-                            <i data-lucide="save" class="w-4 h-4"></i>
-                        </button>
-                        <button id="btn-delete-scene" title="Delete selected scene"
-                            class="bg-red-950/50 hover:bg-red-900/60 border border-red-900/50 p-2 rounded-lg text-red-400 transition-all hover:translate-y-[-1px] active:translate-y-[1px]">
-                            <i data-lucide="trash-2" class="w-4 h-4"></i>
-                        </button>
-                    </div>
-
-                    <div id="scene-cloud-status" class="text-[10px] text-stone-500 flex items-center gap-1">
-                        <i data-lucide="cloud" class="w-3.5 h-3.5 text-stone-500" id="sync-cloud-icon"></i>
-                        <span id="sync-status-text">Loading soundscapes...</span>
-                    </div>
+                <div class="p-3.5 flex items-center gap-2">
+                    <select id="scene-select" aria-label="Choose a saved scene"
+                        class="flex-1 min-w-0 bg-surface-muted border-2 border-line rounded-xl px-3 py-2 text-xs font-bold text-ink focus:outline-none focus:border-blue cursor-pointer">
+                        <option value="">-- Choose a Saved Scene --</option>
+                    </select>
+                    <button type="button" id="btn-save-scene" title="Save current setup as a new scene"
+                        class="btn-chunky px-3 py-2 bg-blue text-on-blue border-2 border-line rounded-xl shadow-hard-sm text-xs gap-1.5 shrink-0">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">Save</span>
+                    </button>
+                <button type="button" id="btn-delete-scene" title="Delete selected scene" aria-label="Delete selected scene"
+                    class="btn-chunky w-9 h-9 bg-card text-danger-ink border-2 border-line rounded-xl shadow-hard-sm shrink-0">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
                 </div>
             </div>
 
-            <!-- SFX SOUND PADS -->
-            <div class="bg-stone-900 border-2 border-stone-800 rounded-xl p-5 shadow-hard space-y-4">
-                <div class="flex items-center justify-between border-b border-stone-800 pb-2">
-                    <h3 class="text-sm font-bold font-cinzel text-amber-500 flex items-center gap-2 tracking-wide">
-                        <i data-lucide="sparkles" class="w-4 h-4"></i> Sound Effect Pads
+            <!-- SFX LAUNCHPAD -->
+            <div class="sb-panel overflow-hidden">
+                <div class="bg-surface-muted border-b-2 border-line px-4 py-2.5 flex items-center justify-between gap-2">
+                    <h3 class="text-sm font-bold font-heading text-ink uppercase tracking-wider flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-orange text-on-orange border-2 border-line flex items-center justify-center">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                        </span>
+                        Sound Effect Pads
                     </h3>
-                    <div class="flex items-center gap-2">
-                        <label class="text-[10px] text-stone-400 font-cinzel flex items-center gap-1 cursor-pointer">
-                            <input type="checkbox" id="toggle-hotkeys" checked class="rounded border-stone-800 text-amber-500 bg-stone-950 focus:ring-0 accent-amber-500">
-                            Shortcut Keys
-                        </label>
+                    <label class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-card border-2 border-line text-[10px] font-heading font-bold uppercase tracking-wider text-ink cursor-pointer select-none">
+                        <input type="checkbox" id="toggle-hotkeys" checked class="accent-blue cursor-pointer">
+                        Shortcut Keys
+                    </label>
+                </div>
+
+                <div class="p-3.5 space-y-3">
+                    <div class="grid grid-cols-3 sm:grid-cols-4 gap-2.5" id="sfx-pads-container">
+                        <!-- 12 SFX pads generated by script.js -->
                     </div>
-                </div>
-
-                <!-- SFX Pads Grid -->
-                <div class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 gap-3" id="sfx-pads-container">
-                    <!-- 12 SFX pads generated here by script.js -->
-                </div>
-
-                <div class="text-[10px] text-stone-500 italic text-center">
-                    Click a pad to play a sound effect. Press its shortcut key on your keyboard, or edit to change sound source or volume.
+                    <p class="text-[11px] font-bold text-ink-muted text-center">
+                        Tap a pad or press its key to play · Tap the gear icon (or right-click) to customize
+                    </p>
                 </div>
             </div>
 
@@ -147,95 +183,104 @@
 
     </main>
 
-    <!-- CUSTOM AUDIO SLOT CONFIGURATION MODAL -->
-    <div id="config-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm opacity-0 pointer-events-none transition-all duration-200">
-        <div class="bg-stone-900 border-2 border-amber-900/50 rounded-2xl w-full max-w-md p-6 shadow-2xl relative transform scale-95 transition-all duration-200 space-y-5" id="config-modal-panel">
-            <button id="modal-close" class="absolute top-4 right-4 text-stone-400 hover:text-white p-1 rounded-full hover:bg-stone-800 transition-colors">
-                <i data-lucide="x" class="w-5 h-5"></i>
-            </button>
-
-            <div>
-                <h3 class="font-cinzel font-bold text-lg text-amber-500 tracking-wide flex items-center gap-2">
-                    <i data-lucide="settings" class="w-5 h-5"></i> Edit Sound Slot
-                </h3>
-                <p id="modal-slot-desc" class="text-xs text-stone-500">Customize loop or sound effect</p>
+    <!-- EDIT AUDIO SLOT MODAL -->
+    <div id="config-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-oled/65 opacity-0 pointer-events-none transition-all duration-200">
+        <div class="sb-panel bg-card w-full max-w-md overflow-hidden relative transform scale-95 transition-all duration-200" id="config-modal-panel">
+            <!-- Modal Header -->
+            <div class="bg-surface-muted border-b-2 border-line px-5 py-3.5 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-xl bg-orange text-on-orange border-2 border-line flex items-center justify-center">
+                        <i data-lucide="sliders" class="w-4 h-4"></i>
+                    </span>
+                    <div>
+                        <h3 class="font-heading font-bold text-base text-ink uppercase tracking-wide leading-none">Edit Sound Slot</h3>
+                        <p id="modal-slot-desc" class="text-[11px] font-bold text-ink-muted mt-0.5">Customize loop or sound effect</p>
+                    </div>
+                </div>
+                <button type="button" id="modal-close" aria-label="Close modal"
+                    class="p-1.5 rounded-xl bg-card border-2 border-line text-ink-muted hover:text-ink transition-colors">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
             </div>
 
-            <!-- Settings Form -->
-            <div class="space-y-4 text-sm">
-                <!-- Custom Name -->
+            <!-- Form Body -->
+            <div class="p-5 space-y-3.5 text-sm">
                 <div class="space-y-1">
-                    <label class="block text-xs font-bold text-stone-400 font-cinzel">Slot Title</label>
+                    <label for="config-name" class="block text-[11px] font-heading font-bold uppercase tracking-wider text-ink-muted">Slot Title</label>
                     <input type="text" id="config-name" placeholder="e.g. Scary Cave Growl"
-                        class="w-full bg-stone-950 border border-stone-800 rounded-lg px-3 py-2 text-stone-300 focus:outline-none focus:border-amber-500">
+                        class="w-full bg-surface-muted border-2 border-line rounded-xl px-3 py-2 text-ink font-bold focus:outline-none focus:border-blue">
                 </div>
 
-                <!-- Curated Presets dropdown -->
                 <div class="space-y-1">
-                    <label class="block text-xs font-bold text-stone-400 font-cinzel">Load from Presets Library</label>
+                    <label for="config-preset-select" class="block text-[11px] font-heading font-bold uppercase tracking-wider text-ink-muted">Starter Sounds Library</label>
                     <select id="config-preset-select"
-                        class="w-full bg-stone-950 border border-stone-800 rounded-lg px-3 py-2 text-stone-300 focus:outline-none focus:border-amber-500">
-                        <option value="">-- Choose Preset or Keep Custom --</option>
+                        class="w-full bg-surface-muted border-2 border-line rounded-xl px-3 py-2 text-ink font-bold focus:outline-none focus:border-blue cursor-pointer">
+                        <option value="">-- Choose a Starter Sound --</option>
                     </select>
                 </div>
 
-                <!-- Custom URL -->
                 <div class="space-y-1">
-                    <label class="block text-xs font-bold text-stone-400 font-cinzel">Or Direct Audio Link (MP3/OGG/WAV)</label>
+                    <label for="config-url" class="block text-[11px] font-heading font-bold uppercase tracking-wider text-ink-muted">Or Direct Audio Link (MP3/OGG/WAV)</label>
                     <input type="text" id="config-url" placeholder="https://example.com/audio.mp3"
-                        class="w-full bg-stone-950 border border-stone-800 rounded-lg px-3 py-2 text-stone-300 focus:outline-none focus:border-amber-500">
+                        class="w-full bg-surface-muted border-2 border-line rounded-xl px-3 py-2 text-ink font-bold text-xs font-mono focus:outline-none focus:border-blue">
                 </div>
 
-                <!-- File Upload (Supabase storage supported) -->
                 <div class="space-y-1">
-                    <label class="block text-xs font-bold text-stone-400 font-cinzel">Or Upload Local Audio File</label>
+                    <label class="block text-[11px] font-heading font-bold uppercase tracking-wider text-ink-muted">Or Upload Audio File</label>
                     <div class="flex items-center gap-2">
-                        <label class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-stone-950 border border-stone-800 hover:bg-stone-900 border-dashed rounded-lg cursor-pointer text-xs text-stone-400 font-medium">
-                            <i data-lucide="upload-cloud" class="w-4 h-4 text-amber-500"></i>
-                            <span id="file-upload-label">Choose File (max 10MB)</span>
+                        <label class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-surface-muted border-2 border-dashed border-line hover:border-blue rounded-xl cursor-pointer text-xs font-bold text-ink transition-colors">
+                            <i data-lucide="upload-cloud" class="w-4 h-4 text-blue-ink"></i>
+                            <span id="file-upload-label" class="truncate">Choose File (max 10MB)</span>
                             <input type="file" id="config-file" accept="audio/*" class="hidden">
                         </label>
-                        <button id="btn-clear-file" class="hidden px-2.5 py-2 bg-red-950 hover:bg-red-900 border border-red-900 text-red-400 rounded-lg text-xs" title="Clear uploaded file">
+                        <button type="button" id="btn-clear-file" class="hidden p-2 bg-danger/15 border-2 border-line text-danger-ink rounded-xl" title="Clear uploaded file">
                             <i data-lucide="trash-2" class="w-4 h-4"></i>
                         </button>
                     </div>
-                    <p id="upload-status-text" class="text-[10px] text-stone-500 mt-1"></p>
+                    <p id="upload-status-text" class="text-[11px] font-bold text-ink-muted"></p>
                 </div>
 
-                <!-- Slot Volume -->
-                <div class="space-y-1">
-                    <div class="flex items-center justify-between">
-                        <label for="config-volume" class="block text-xs font-bold text-stone-400 font-cinzel">Slot Volume</label>
-                        <span id="config-vol-label" class="text-xs font-bold font-cinzel text-amber-500">70%</span>
+                <!-- Volume + Preview Row -->
+                <div class="space-y-1.5 bg-surface-muted border-2 border-line rounded-xl p-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <label for="config-volume" class="text-[11px] font-heading font-bold uppercase tracking-wider text-ink">Slot Volume</label>
+                        <div class="flex items-center gap-2">
+                            <span id="config-vol-label" class="text-xs font-extrabold font-mono text-blue-ink bg-blue/10 border border-blue/25 px-1.5 py-0.5 rounded-md">70%</span>
+                            <button type="button" id="config-preview-btn" title="Test this sound before saving"
+                                class="px-2 py-0.5 bg-card border-2 border-line rounded-lg text-[10px] font-heading font-bold uppercase text-ink hover:bg-green hover:text-on-green transition-colors flex items-center gap-1">
+                                <i data-lucide="play" class="w-3 h-3"></i> Test
+                            </button>
+                        </div>
                     </div>
                     <input type="range" id="config-volume" min="0" max="1" step="0.01" value="0.7"
-                        class="w-full accent-amber-500 bg-stone-950 h-1.5 rounded-lg cursor-pointer">
+                        class="sb-slider w-full cursor-pointer">
                 </div>
 
-                <!-- Slot Hotkey (SFX only) -->
+                <!-- Hotkey (SFX only) -->
                 <div class="space-y-1 hidden" id="config-hotkey-container">
-                    <label class="block text-xs font-bold text-stone-400 font-cinzel">Shortcut Key</label>
-                    <input type="text" id="config-hotkey" maxlength="1" placeholder="e.g. Q"
-                        class="w-24 bg-stone-950 border border-stone-800 rounded-lg px-3 py-2 text-center text-stone-300 font-bold font-cinzel focus:outline-none focus:border-amber-500 uppercase">
-                    <p class="text-[10px] text-stone-500">Single key on your keyboard to trigger this sound effect</p>
+                    <label for="config-hotkey" class="block text-[11px] font-heading font-bold uppercase tracking-wider text-ink-muted">Shortcut Key</label>
+                    <div class="flex items-center gap-3">
+                        <input type="text" id="config-hotkey" maxlength="1" placeholder="Q"
+                            class="w-16 bg-surface-muted border-2 border-line rounded-xl px-3 py-2 text-center text-ink font-extrabold font-mono text-base focus:outline-none focus:border-orange uppercase">
+                        <p class="text-[11px] font-bold text-ink-muted leading-snug">Press a single keyboard key during play to trigger this effect</p>
+                    </div>
                 </div>
             </div>
 
             <!-- Actions -->
-            <div class="flex justify-end gap-3 pt-4 border-t border-stone-800">
-                <button id="config-cancel"
-                    class="px-4 py-2 bg-stone-800 hover:bg-stone-700 text-stone-400 hover:text-white rounded-lg text-xs font-bold font-cinzel tracking-wider transition-colors">
-                    CANCEL
+            <div class="flex justify-end gap-2.5 px-5 py-3.5 bg-surface-muted border-t-2 border-line">
+                <button type="button" id="config-cancel"
+                    class="btn-chunky px-4 py-2 bg-card text-ink border-2 border-line rounded-xl shadow-hard-sm text-xs">
+                    Cancel
                 </button>
-                <button id="config-save"
-                    class="px-5 py-2 bg-amber-700 hover:bg-amber-600 text-white rounded-lg text-xs font-bold font-cinzel tracking-wider transition-colors">
-                    APPLY CHANGES
+                <button type="button" id="config-save"
+                    class="btn-chunky px-5 py-2 bg-green text-on-green border-2 border-line rounded-xl shadow-hard-sm text-xs">
+                    Apply Changes
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- Script loading -->
     <script src="script.js"></script>
 </body>
 

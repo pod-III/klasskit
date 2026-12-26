@@ -1,22 +1,179 @@
 /* ===================================================================
-   Arcane Soundboard Custom Stylesheet
+   Arcane Soundboard — Soft Brutalism + 10-Theme Stylesheet
    =================================================================== */
 
-/* Base & Typography */
 body {
-    font-family: 'Lora', serif;
-    background-color: #0c0a09;
-    background-image: radial-gradient(rgba(217, 119, 6, 0.05) 1px, transparent 0);
-    background-size: 24px 24px;
+    font-family: 'Nunito', sans-serif;
+    background-color: var(--bg-canvas);
+    background-image:
+        linear-gradient(var(--grid-color) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+    background-size: 32px 32px;
+    color: var(--ink-primary);
 }
 
-h1,
-h2,
-h3,
-h4,
-.font-cinzel,
-button {
-    font-family: 'Cinzel', serif;
+:focus-visible {
+    outline: 3px solid var(--color-blue);
+    outline-offset: 2px;
+}
+
+.sb-panel {
+    background: var(--surface-card);
+    border: 3px solid var(--border-primary);
+    border-radius: 1.25rem;
+    box-shadow: var(--shadow-hard-sm);
+}
+
+.suite-nav-link {
+    transition: transform 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+}
+
+.suite-nav-link:hover {
+    transform: translateY(-1px);
+}
+
+/* Channel Deck Cards */
+.sb-channel-card {
+    background: var(--surface-card);
+    border: 2.5px solid var(--border-primary);
+    border-radius: 1rem;
+    box-shadow: 3px 3px 0px var(--shadow-color);
+    transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.sb-channel-card.is-playing {
+    background: color-mix(in srgb, var(--color-green) 11%, var(--surface-card));
+    border-color: var(--border-primary);
+    box-shadow: 4px 4px 0px var(--color-green), 4px 4px 0px 2px var(--border-primary);
+}
+
+.sb-channel-card.is-error {
+    background: color-mix(in srgb, var(--color-danger) 10%, var(--surface-card));
+}
+
+/* Subtle EQ Bars inside active channels */
+.sb-eq {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 14px;
+    width: 14px;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.sb-channel-card.is-playing .sb-eq {
+    opacity: 1;
+}
+
+.sb-eq span {
+    width: 3px;
+    height: 4px;
+    background: var(--green-ink);
+    border-radius: 2px;
+    animation: sb-eq-bounce 0.9s ease-in-out infinite;
+}
+
+.sb-eq span:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.sb-eq span:nth-child(3) {
+    animation-delay: 0.42s;
+}
+
+@keyframes sb-eq-bounce {
+    0%, 100% { height: 4px; }
+    50% { height: 14px; }
+}
+
+/* Tactile SFX Launchpad Keys */
+.sb-pad {
+    background: var(--surface-card);
+    border: 2.5px solid var(--border-primary);
+    border-radius: 1rem;
+    box-shadow: 3px 3px 0px var(--shadow-color);
+    transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.12s ease;
+}
+
+.sb-pad:hover {
+    transform: translate(-1px, -2px);
+    box-shadow: 4px 5px 0px var(--shadow-color);
+}
+
+.sb-pad:active,
+.sb-pad.is-triggered {
+    transform: translate(2px, 2px);
+    box-shadow: none;
+}
+
+.sb-pad[data-accent="pink"] .sb-pad-stripe { background: var(--color-pink); }
+.sb-pad[data-accent="blue"] .sb-pad-stripe { background: var(--color-blue); }
+.sb-pad[data-accent="orange"] .sb-pad-stripe { background: var(--color-orange); }
+.sb-pad[data-accent="green"] .sb-pad-stripe { background: var(--color-green); }
+
+.sb-keycap {
+    background: var(--bg-tertiary);
+    border: 1.5px solid var(--border-primary);
+    box-shadow: 0 2px 0 0 var(--border-primary);
+    color: var(--ink-primary);
+}
+
+/* Chunky Range Sliders */
+input[type="range"].sb-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    background: var(--bg-tertiary);
+    height: 8px;
+    border-radius: 9999px;
+    border: 2px solid var(--border-primary);
+    outline: none;
+}
+
+input[type="range"].sb-slider::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 9999px;
+    background: transparent;
+}
+
+input[type="range"].sb-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    margin-top: -7px;
+    border-radius: 0.4rem;
+    background: var(--color-green);
+    border: 2px solid var(--border-primary);
+    box-shadow: 2px 2px 0px var(--shadow-color);
+    cursor: pointer;
+    transition: transform 0.1s ease;
+}
+
+input[type="range"].sb-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.12);
+}
+
+input[type="range"].sb-slider::-moz-range-track {
+    height: 4px;
+    border-radius: 9999px;
+    background: transparent;
+}
+
+input[type="range"].sb-slider::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border-radius: 0.4rem;
+    background: var(--color-green);
+    border: 2px solid var(--border-primary);
+    box-shadow: 2px 2px 0px var(--shadow-color);
+    cursor: pointer;
+}
+
+/* Pulse highlight overlay on SFX pad trigger */
+.sb-pad-pulse {
+    background: color-mix(in srgb, var(--color-orange) 22%, transparent);
+    border-color: var(--color-orange);
 }
 
 /* Custom Scrollbar */
@@ -26,123 +183,10 @@ button {
 }
 
 ::-webkit-scrollbar-track {
-    background: #1c1917;
+    background: var(--bg-tertiary);
 }
 
 ::-webkit-scrollbar-thumb {
-    background: #78350f;
-    border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-    background: #d97706;
-}
-
-/* Hard Drop Shadows */
-.shadow-hard {
-    box-shadow: 4px 4px 0px 0px #0F172A;
-}
-
-.shadow-hard-hover:hover {
-    transform: translate(-2px, -2px);
-    box-shadow: 6px 6px 0px 0px #0F172A;
-}
-
-/* Custom Audio Slider Range Styling */
-input[type="range"] {
-    -webkit-appearance: none;
-    appearance: none;
-    background: #1c1917;
-    height: 6px;
+    background: var(--border-primary);
     border-radius: 9999px;
-    outline: none;
-    border: 1px solid rgba(120, 53, 15, 0.3);
-}
-
-/* Chrome/Safari Range Sliders */
-input[type="range"]::-webkit-slider-runnable-track {
-    width: 100%;
-    height: 6px;
-    cursor: pointer;
-    background: #1c1917;
-    border-radius: 9999px;
-    border: 1px solid rgba(120, 53, 15, 0.4);
-}
-
-input[type="range"]::-webkit-slider-thumb {
-    height: 16px;
-    width: 16px;
-    border-radius: 50%;
-    background: #d97706;
-    cursor: pointer;
-    -webkit-appearance: none;
-    margin-top: -6px; /* Offset to center */
-    border: 2px solid #f59e0b;
-    box-shadow: 0 0 6px rgba(245, 158, 11, 0.5);
-    transition: transform 0.1s, background-color 0.1s;
-}
-
-input[type="range"]::-webkit-slider-thumb:hover {
-    transform: scale(1.15);
-    background: #f59e0b;
-}
-
-/* Firefox Range Sliders */
-input[type="range"]::-moz-range-track {
-    width: 100%;
-    height: 6px;
-    cursor: pointer;
-    background: #1c1917;
-    border-radius: 9999px;
-    border: 1px solid rgba(120, 53, 15, 0.4);
-}
-
-input[type="range"]::-moz-range-thumb {
-    height: 14px;
-    width: 14px;
-    border: 2px solid #f59e0b;
-    border-radius: 50%;
-    background: #d97706;
-    cursor: pointer;
-    box-shadow: 0 0 6px rgba(245, 158, 11, 0.5);
-    transition: transform 0.1s;
-}
-
-input[type="range"]::-moz-range-thumb:hover {
-    transform: scale(1.15);
-    background: #f59e0b;
-}
-
-/* Pulse/Slow Glow Animation */
-@keyframes pulse-slow {
-    0%, 100% {
-        opacity: 0.03;
-    }
-    50% {
-        opacity: 0.12;
-    }
-}
-
-.animate-pulse-slow {
-    animation: pulse-slow 3s infinite ease-in-out;
-}
-
-/* Custom button states */
-.active-pulse {
-    animation: active-glow 0.15s ease-out;
-}
-
-@keyframes active-glow {
-    0% {
-        box-shadow: 0 0 0 0px rgba(245, 158, 11, 0.5);
-    }
-    100% {
-        box-shadow: 0 0 0 10px rgba(245, 158, 11, 0);
-    }
-}
-
-@media (hover: none) {
-    .sb-edit-trigger {
-        opacity: 1 !important;
-    }
 }
