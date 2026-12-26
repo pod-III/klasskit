@@ -1,236 +1,404 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-    <!-- Supabase Auth -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
-    <script src="/supabase.js"></script>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Story Dice — Free ESL Classroom Game | KlassKit</title>
-    <meta name="description" content="Ignite imagination with a digital dice set that generates unique story prompts. Free, ad-free ESL classroom game for teachers — projector-ready with no sign-in.">
+    <meta name="description" content="Roll sculpted 3D story dice in a tactile tabletop diorama to spark creative speaking and narrative writing. Free ESL classroom game on KlassKit.">
     <link rel="canonical" href="https://klasskit.fun/apps/games/storydice/index.html">
     <link rel="icon" type="image/x-icon" href="../../../media/icon.ico" />
     <link rel="icon" type="image/webp" href="../../../media/icon.webp" />
+
+    <!-- Pre-paint Dark Mode & 10-Theme Sync -->
     <script src="../../../js/theme-init.js" data-theme-key="theme_story-dice"></script>
-    
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
-    
+
+    <!-- Core Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+
+    <!-- Stylesheets -->
     <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
-    <script src="https://unpkg.com/lucide@1.16.0"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
-    <script defer src="../../../components/student-view.js"></script>
-    <style>
-        .sv-player-mode header,
-        .sv-player-mode footer,
-        .sv-player-mode #history-modal { display: none !important; }
-    </style>
-    <script>
-        if (new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv')) {
-            document.documentElement.classList.add('sv-player-mode');
-        }
-    </script>
-
-
-    <style>
-        body {
-            background-color: #F8FAFC;
-            background-image:
-                linear-gradient(#E2E8F0 1px, transparent 1px),
-                linear-gradient(90deg, #E2E8F0 1px, transparent 1px);
-            background-size: 24px 24px;
-            color: #1e293b;
-        }
-
-        html.dark body {
-            background-color: #0f172a;
-            background-image:
-                linear-gradient(#1e293b 1px, transparent 1px),
-                linear-gradient(90deg, #1e293b 1px, transparent 1px);
-            color: #f8fafc;
-        }
-
-        html.dark .bg-card,
-        html.dark .cube__face {
-            background-color: #1e293b;
-        }
-
-        html.dark .bg-surface-muted,
-        html.dark .bg-surface-muted {
-            background-color: #334155;
-        }
-
-        html.dark .bg-surface-muted {
-            background-color: #475569;
-        }
-
-        html.dark .text-ink {
-            color: #f8fafc;
-        }
-
-        html.dark .text-ink-muted {
-            color: #cbd5e1;
-        }
-
-        html.dark .border-line,
-        html.dark .cube__face,
-        html.dark .border-line-muted,
-        html.dark .border-line-muted,
-        html.dark .border-line-muted {
-            border-color: #64748b;
-        }
-
-        html.dark .bg-gradient-to-t {
-            background-image: linear-gradient(to top, rgb(15 23 42 / 0.9), transparent);
-        }
-
-        .scene {
-            perspective: 1000px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            margin: 20px;
-        }
-
-        .cube {
-            width: 110px;
-            height: 110px;
-            position: relative;
-            transform-style: preserve-3d;
-            transition: transform 1.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        }
-
-        @media (min-width: 768px) {
-            .cube { width: 150px; height: 150px; }
-        }
-
-        .cube__face {
-            position: absolute;
-            width: 100%;
-            height: 100%;
-            border-radius: 1.2rem;
-            border: 4px solid #1e293b;
-            background: white;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            backface-visibility: hidden;
-            box-shadow: inset 0 0 10px rgba(0,0,0,0.05);
-        }
-
-        .cube__face--front  { transform: rotateY(  0deg) translateZ(55px); }
-        .cube__face--right  { transform: rotateY( 90deg) translateZ(55px); }
-        .cube__face--back   { transform: rotateY(180deg) translateZ(55px); }
-        .cube__face--left   { transform: rotateY(-90deg) translateZ(55px); }
-        .cube__face--top    { transform: rotateX( 90deg) translateZ(55px); }
-        .cube__face--bottom { transform: rotateX(-90deg) translateZ(55px); }
-
-        @media (min-width: 768px) {
-            .cube__face--front  { transform: rotateY(  0deg) translateZ(75px); }
-            .cube__face--right  { transform: rotateY( 90deg) translateZ(75px); }
-            .cube__face--back   { transform: rotateY(180deg) translateZ(75px); }
-            .cube__face--left   { transform: rotateY(-90deg) translateZ(75px); }
-            .cube__face--top    { transform: rotateX( 90deg) translateZ(75px); }
-            .cube__face--bottom { transform: rotateX(-90deg) translateZ(75px); }
-        }
-
-        .btn-chunky {
-            border: 3px solid #1e293b;
-            box-shadow: 0 4px 0 #1e293b;
-            transition: all 0.1s;
-        }
-        .btn-chunky:active {
-            transform: translateY(4px);
-            box-shadow: 0 0 0 #1e293b;
-        }
-        .btn-chunky.active {
-            transform: translateY(4px);
-            box-shadow: 0 0 0 #1e293b;
-        }
-    </style>
     <link rel="stylesheet" href="../../../css/base.css" />
     <link rel="stylesheet" href="../../../css/components.css" />
-  
-  <script defer src="/js/analytics.js"></script>
+    <link rel="stylesheet" href="./style.css" />
+
+    <!-- Vendored Three.js (r170) -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "/js/vendor/three/three.module.min.js",
+          "three/addons/": "/js/vendor/three/examples/jsm/"
+        }
+      }
+    </script>
+
+    <!-- Player / Broadcast Pre-paint Detection -->
+    <script>
+      if (new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv')) {
+        document.documentElement.classList.add('sv-player-mode');
+      }
+    </script>
+
+    <!-- Deferred Runtime Scripts -->
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
+    <script defer src="/supabase.js"></script>
+    <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+    <script defer src="../../../components/modal-toast.js"></script>
+    <script defer src="../../../components/input-modal.js"></script>
+    <script defer src="../../../components/sets-library.js"></script>
+    <script defer src="../../../components/bulk-import-modal.js"></script>
+    <script defer src="../../../components/student-view.js"></script>
+    <script type="module" src="./script.js"></script>
+    <script defer src="/js/analytics.js"></script>
 </head>
-<body class="min-h-screen flex flex-col overflow-x-hidden selection:bg-pink selection:text-on-pink pb-32">
 
-    <header class="max-w-7xl mx-auto w-full mt-4 md:mt-6 px-4 z-40">
-        <div class="bg-card border-4 border-line rounded-3xl p-4 md:p-5 shadow-hard flex flex-col md:flex-row justify-between items-center gap-4">
-            
-            <div class="flex items-center gap-4">
-                <div class="w-16 h-16 rounded-2xl bg-orange border-3 border-line flex items-center justify-center text-canvas shadow-hard-sm transform rotate-[-3deg]">
-                    <i data-lucide="dices" class="w-9 h-9"></i>
+<body class="app-shell w-screen flex flex-col items-center justify-center p-1.5 sm:p-2.5 md:p-3 font-body text-ink">
+
+    <!-- MAIN CONSOLE -->
+    <div id="main-console" class="game-console w-full h-full relative flex-col md:flex-row">
+
+        <!-- COLLAPSIBLE SETUP & CUSTOM DECKS DRAWER (Starts collapsed so 3D stage dominates!) -->
+        <aside id="controls" class="is-collapsed w-full md:w-[376px] lg:w-[392px] border-b-4 md:border-b-0 md:border-r-4 border-line flex flex-col z-50 h-full relative shrink-0">
+
+            <!-- Drawer Header -->
+            <div class="p-3.5 border-b-3 border-line bg-surface-muted flex items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-orange text-on-orange border-2 border-line shadow-hard-sm flex items-center justify-center shrink-0 -rotate-2">
+                        <i data-lucide="dices" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h1 class="font-heading text-xl font-bold uppercase tracking-tight leading-none text-ink truncate">Story Dice 3D</h1>
+                        <p class="text-[10px] font-extrabold uppercase tracking-widest text-ink-muted mt-0.5">Creative Speaking Tabletop</p>
+                    </div>
                 </div>
-                <div>
-                    <h1 class="text-3xl font-heading font-bold text-ink leading-none tracking-tight">Story Dice</h1>
-                    <div class="flex items-center gap-2 mt-1">
-                        <span class="text-xs font-bold bg-pink text-on-pink px-2 py-0.5 rounded border border-line uppercase">KlassKit</span></div>
+                <button type="button" id="close-panel-btn" onclick="toggleControlPanel(true)" aria-label="Close Setup" title="Close Setup"
+                    class="btn-chunky bg-card text-ink w-8 h-8 rounded-xl p-0 shrink-0">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Broadcast + Tabs -->
+            <div class="px-3.5 pt-3 pb-2.5 space-y-2 border-b-2 border-line-muted shrink-0 bg-card">
+                <button type="button" data-kk-sv-broadcast data-app-id="storydice" data-app-title="Story Dice 3D" title="Open a clean 3D Broadcast window for your projector"
+                    class="w-full btn-chunky bg-green text-on-green py-2 rounded-xl text-xs sm:text-sm gap-2">
+                    <i data-lucide="cast" class="w-4 h-4"></i>
+                    <span>Broadcast</span>
+                </button>
+
+                <div class="flex gap-2" role="tablist" aria-label="Setup sections">
+                    <button type="button" role="tab" aria-selected="true" class="drawer-tab-btn is-active" data-drawer-tab="stage" onclick="switchDrawerTab('stage')">
+                        <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                        <span>Tabletop Setup</span>
+                    </button>
+                    <button type="button" role="tab" aria-selected="false" class="drawer-tab-btn" data-drawer-tab="custom" onclick="switchDrawerTab('custom')">
+                        <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+                        <span>Custom Deck</span>
+                    </button>
                 </div>
             </div>
 
-            <div class="flex flex-wrap items-center justify-center gap-3 bg-surface-muted p-2.5 rounded-2xl border-2 border-line-muted">
-                <div class="flex gap-2 mr-2">
-                    <button onclick="setDiceCount(1)" id="mode-1" class="btn-chunky bg-card px-4 py-2 rounded-xl text-sm font-bold text-ink hover:bg-pink hover:text-on-pink hover:border-line transition-colors">1</button>
-                    <button onclick="setDiceCount(3)" id="mode-3" class="btn-chunky bg-ink text-canvas px-4 py-2 rounded-xl text-sm font-bold transition-colors active">3</button>
-                    <button onclick="setDiceCount(5)" id="mode-5" class="btn-chunky bg-card px-4 py-2 rounded-xl text-sm font-bold text-ink hover:bg-blue hover:text-on-pink hover:border-line transition-colors">5</button>
+            <!-- TAB 1: TABLETOP SETUP -->
+            <div id="tab-stage" class="flex-1 p-3.5 overflow-y-auto custom-scrollbar space-y-4 bg-card">
+
+                <!-- Story Deck Selector -->
+                <section class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-heading font-bold uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-pink-ink"></i>
+                            <span>Story Deck</span>
+                        </span>
+                        <span id="deck-active-label" class="text-[11px] font-bold text-ink-muted">Classic Mix</span>
+                    </div>
+                    <div id="deck-selector" class="grid grid-cols-2 gap-1.5"></div>
+                </section>
+
+                <!-- Dice Mix Pattern -->
+                <section class="space-y-2 bg-surface-muted/80 p-3 rounded-2xl border-2 border-line-muted">
+                    <span class="text-xs font-heading font-bold uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
+                        <i data-lucide="shuffle" class="w-3.5 h-3.5 text-orange-ink"></i>
+                        <span>Die Roles</span>
+                    </span>
+                    <div id="mix-group" class="grid grid-cols-3 gap-1.5">
+                        <button type="button" class="seg-pill-btn is-active" data-mix="smart">Story Arc</button>
+                        <button type="button" class="seg-pill-btn" data-mix="action">Action+</button>
+                        <button type="button" class="seg-pill-btn" data-mix="wild">All Wild</button>
+                    </div>
+                </section>
+
+                <!-- Die Material Style -->
+                <section class="space-y-2 bg-surface-muted/80 p-3 rounded-2xl border-2 border-line-muted">
+                    <span class="text-xs font-heading font-bold uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
+                        <i data-lucide="box" class="w-3.5 h-3.5 text-blue-ink"></i>
+                        <span>Die Style</span>
+                    </span>
+                    <div id="style-selector" class="grid grid-cols-2 gap-1.5"></div>
+                </section>
+
+                <!-- 3D Tabletop Scene -->
+                <section class="space-y-2 bg-surface-muted/80 p-3 rounded-2xl border-2 border-line-muted">
+                    <span class="text-xs font-heading font-bold uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
+                        <i data-lucide="mountain" class="w-3.5 h-3.5 text-green-ink"></i>
+                        <span>3D Tabletop Scene</span>
+                    </span>
+                    <div id="scene-selector" class="grid grid-cols-2 gap-1.5"></div>
+                </section>
+
+                <!-- Classroom Options -->
+                <section class="space-y-2.5 bg-surface-muted/80 p-3 rounded-2xl border-2 border-line-muted">
+                    <span class="text-xs font-heading font-bold uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
+                        <i data-lucide="presentation" class="w-3.5 h-3.5 text-blue-ink"></i>
+                        <span>Classroom Helpers</span>
+                    </span>
+
+                    <label class="flex items-center justify-between gap-2 cursor-pointer">
+                        <span class="text-xs font-heading font-bold text-ink">Show Story Challenge</span>
+                        <input type="checkbox" id="prompt-toggle" class="w-4 h-4 accent-blue cursor-pointer" checked />
+                    </label>
+
+                    <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-line-muted">
+                        <span class="text-xs font-heading font-bold text-ink">Speaking Timer</span>
+                        <select id="timer-duration-select" aria-label="Speaking timer duration"
+                            class="px-2.5 py-1 rounded-xl border-2 border-line bg-canvas text-ink font-bold text-xs cursor-pointer">
+                            <option value="0">Off</option>
+                            <option value="30">30 sec</option>
+                            <option value="60" selected>60 sec</option>
+                            <option value="90">90 sec</option>
+                            <option value="120">2 min</option>
+                        </select>
+                    </div>
+
+                    <div class="space-y-1.5 pt-1.5 border-t border-line-muted">
+                        <label for="stage-title-input" class="block text-[10px] font-heading font-bold uppercase tracking-wider text-ink-muted">Stage Title</label>
+                        <input type="text" id="stage-title-input" value="" placeholder="Story Dice" maxlength="36"
+                            class="w-full px-2.5 py-1.5 rounded-xl border-2 border-line bg-canvas text-ink font-heading font-bold text-xs focus:outline-none focus:border-blue" />
+                        <label for="stage-subtitle-input" class="block text-[10px] font-heading font-bold uppercase tracking-wider text-ink-muted pt-1">Story Hint</label>
+                        <input type="text" id="stage-subtitle-input" value="" placeholder="Roll and weave every icon into your story!" maxlength="70"
+                            class="w-full px-2.5 py-1.5 rounded-xl border-2 border-line bg-canvas text-ink font-bold text-xs focus:outline-none focus:border-blue" />
+                    </div>
+                </section>
+
+                <!-- Quick Tip -->
+                <div class="text-[11px] font-bold text-ink-muted bg-card border-2 border-line-muted rounded-xl p-2.5 leading-snug">
+                    <span class="text-ink font-heading">Tip:</span> Click any 3D die (or its chip below) to <strong class="text-ink">Lock</strong> it so it stays put while you re-roll the rest. Drag the scene to orbit!
+                </div>
+            </div>
+
+            <!-- TAB 2: CUSTOM DECK & SAVED SETS -->
+            <div id="tab-custom" class="is-hidden flex-1 p-3.5 overflow-y-auto custom-scrollbar space-y-3.5 bg-card">
+                <div class="p-3 rounded-2xl bg-surface-muted border-2 border-line space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-heading font-bold text-sm text-ink">Custom Story Words</span>
+                        <button type="button" id="use-custom-deck-btn" class="seg-pill-btn text-[11px]" onclick="selectDeck('custom')">
+                            Use Deck
+                        </button>
+                    </div>
+                    <p class="text-[11px] font-bold text-ink-muted leading-snug">
+                        Write one item per line: <code>Word</code> or <code>Word | category</code> (<code>character</code>, <code>setting</code>, <code>object</code>, <code>action</code>, <code>twist</code>).
+                    </p>
                 </div>
 
-                <div class="w-px h-8 bg-surface-muted mx-1"></div>
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <label for="custom-words-input" class="font-heading font-bold text-xs uppercase tracking-wider text-ink-muted">
+                            Word List
+                        </label>
+                        <button type="button" id="bulk-import-btn" onclick="openBulkImport()"
+                            class="btn-chunky bg-orange text-on-orange px-2.5 py-1 rounded-lg text-[11px] gap-1">
+                            <i data-lucide="file-up" class="w-3.5 h-3.5"></i>
+                            <span>Paste List</span>
+                        </button>
+                    </div>
 
-                <button onclick="toggleHistory()" class="btn-chunky w-11 h-11 flex items-center justify-center rounded-xl bg-blue text-on-blue" title="Roll History">
-                    <i data-lucide="history" class="w-5 h-5"></i>
+                    <textarea id="custom-words-input" rows="7"
+                        class="w-full bg-canvas border-2 border-line rounded-xl p-2.5 text-sm font-bold text-ink focus:outline-none focus:border-blue resize-y font-mono"
+                        placeholder="Penguin | character&#10;Volcano | setting&#10;Golden Spoon | object&#10;Sneeze | action&#10;Power Cut | twist"></textarea>
+
+                    <div class="flex items-center justify-between gap-2">
+                        <button type="button" onclick="loadSampleCustomDeck()" class="seg-pill-btn text-[11px]">Load Sample</button>
+                        <span id="custom-count-label" class="text-[11px] font-mono font-bold text-ink-muted">0 items</span>
+                    </div>
+                </div>
+
+                <div class="space-y-1.5 pb-3">
+                    <span class="block text-[11px] font-heading font-bold uppercase tracking-wider text-ink-muted">Saved Word Sets</span>
+                    <div id="sets-library-slot" class="min-h-0"></div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 3D STAGE WORKSPACE -->
+        <main id="game-area" class="flex-1 relative overflow-hidden flex flex-col">
+
+            <!-- Top-Left Compact Controls -->
+            <div id="quick-tools" class="absolute top-2.5 left-2.5 sm:top-3 sm:left-3 z-30 flex items-center gap-1.5 flex-wrap max-w-[60%]">
+                <button type="button" id="toggle-panel-btn" onclick="toggleControlPanel()" title="Open Tabletop Setup &amp; Decks" aria-label="Open Setup"
+                    class="btn-chunky bg-card text-ink rounded-xl px-3 h-9 gap-1.5 text-xs">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4 text-orange-ink"></i>
+                    <span class="hidden sm:inline">Setup</span>
                 </button>
 
-                <button type="button" data-kk-sv-broadcast data-app-id="storydice" data-app-title="Story Dice" class="btn-chunky w-11 h-11 flex items-center justify-center rounded-xl bg-green text-on-green" title="Broadcast" aria-label="Broadcast">
-                    <i data-lucide="cast" class="w-5 h-5"></i>
-                </button>
-                <button onclick="toggleLabels()" id="btn-labels" class="btn-chunky w-11 h-11 flex items-center justify-center rounded-xl bg-green text-on-green" title="Toggle Words">
-                    <i data-lucide="type" class="w-5 h-5"></i>
+                <!-- Dice Count Selector (preserves #mode-1, #mode-3, #mode-5 IDs!) -->
+                <div class="count-bar" role="group" aria-label="Number of dice">
+                    <button type="button" onclick="setDiceCount(1)" id="mode-1" class="count-btn" title="1 die">1</button>
+                    <button type="button" onclick="setDiceCount(3)" id="mode-3" class="count-btn active" title="3 dice">3</button>
+                    <button type="button" onclick="setDiceCount(5)" id="mode-5" class="count-btn" title="5 dice">5</button>
+                    <button type="button" onclick="setDiceCount(6)" id="mode-6" class="count-btn" title="6 dice">6</button>
+                    <button type="button" onclick="setDiceCount(9)" id="mode-9" class="count-btn" title="9 dice">9</button>
+                </div>
+
+                <button type="button" id="cam-cycle-btn" onclick="cycleCameraPreset()" title="Cycle camera angle (V)" aria-label="Cycle Camera Angle"
+                    class="btn-chunky bg-card text-ink rounded-xl px-2.5 h-9 gap-1.5 text-xs">
+                    <i data-lucide="camera" class="w-4 h-4 text-blue-ink"></i>
+                    <span id="cam-cycle-label" class="hidden md:inline">Tabletop</span>
                 </button>
 
-                <button onclick="toggleSound()" id="btn-sound" class="btn-chunky w-11 h-11 flex items-center justify-center rounded-xl bg-card text-ink hover:bg-surface-muted" title="Toggle Sound">
-                    <i data-lucide="volume-2" class="w-5 h-5"></i>
+                <button type="button" id="btn-sound" onclick="toggleSound()" title="Toggle Sound (M)" aria-label="Toggle Sound" aria-pressed="true"
+                    class="btn-chunky bg-card text-ink w-9 h-9 rounded-xl p-0">
+                    <span id="sound-icon-slot" class="inline-flex items-center justify-center"><i data-lucide="volume-2" class="w-4 h-4 text-green-ink"></i></span>
                 </button>
-                <button onclick="toggleTheme()" id="theme-toggle" class="btn-chunky w-11 h-11 flex items-center justify-center rounded-xl bg-card text-ink hover:bg-surface-muted" title="Toggle Dark Mode" aria-label="Toggle dark mode">
-                    <i data-lucide="moon" class="w-5 h-5 dark:hidden"></i>
-                    <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
+
+                <button type="button" id="fullscreen-btn" onclick="toggleFullscreen()" title="Toggle Fullscreen (F)" aria-label="Toggle Fullscreen"
+                    class="btn-chunky bg-card text-ink w-9 h-9 rounded-xl p-0">
+                    <span id="fullscreen-icon-slot" class="inline-flex items-center justify-center"><i data-lucide="maximize-2" class="w-4 h-4"></i></span>
+                </button>
+
+                <button type="button" id="theme-toggle" onclick="toggleTheme()" title="Toggle Dark Mode" aria-label="Toggle dark mode"
+                    class="btn-chunky bg-card text-ink w-9 h-9 rounded-xl p-0">
+                    <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
                 </button>
             </div>
-        </div>
-    </header>
 
-    <main class="flex-grow flex flex-col items-center justify-center relative p-4">
-        <div id="legend" class="mt-8 mb-4 flex flex-wrap justify-center gap-3 text-xs font-bold uppercase tracking-widest text-ink-muted"></div>
-        <div id="dice-container" class="flex flex-wrap justify-center gap-8 md:gap-12 w-full max-w-7xl py-6"></div>
-    </main>
+            <!-- Top-Right Compact Utilities -->
+            <div id="stage-hud" class="absolute top-2.5 right-2.5 sm:top-3 sm:right-3 z-30 flex items-center gap-1.5 flex-wrap justify-end max-w-[40%]">
+                <!-- Optional Live Speaking Timer Pill -->
+                <div id="timer-pill" class="glass-pill rounded-xl px-2.5 h-9 flex items-center gap-1.5 text-xs font-mono font-bold text-ink">
+                    <button type="button" id="timer-toggle-btn" onclick="toggleSpeakingTimer()" title="Start / Pause speaking timer" aria-label="Start speaking timer"
+                        class="inline-flex items-center justify-center text-orange-ink hover:opacity-80 cursor-pointer">
+                        <span id="timer-icon-slot" class="inline-flex"><i data-lucide="timer" class="w-4 h-4"></i></span>
+                    </button>
+                    <span id="timer-display">01:00</span>
+                    <button type="button" id="timer-reset-btn" onclick="resetSpeakingTimer()" title="Reset timer" aria-label="Reset timer"
+                        class="inline-flex items-center justify-center text-ink-muted hover:text-ink cursor-pointer">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
 
-    <div class="fixed bottom-0 left-0 w-full flex justify-center z-30 p-6 pointer-events-none bg-gradient-to-t from-canvas/90 to-transparent">
-        <button onclick="rollAll()" class="pointer-events-auto btn-chunky group relative px-12 py-5 bg-blue text-on-blue rounded-2xl font-heading text-4xl tracking-widest shadow-hard-lg hover:translate-y-[-4px] active:translate-y-[2px] active:shadow-none transition-all">
-            <span class="flex items-center gap-4">
-                ROLL <i data-lucide="refresh-cw" class="w-8 h-8 group-hover:rotate-180 transition-transform duration-500"></i>
-            </span>
-        </button>
+                <button type="button" id="btn-labels" onclick="toggleLabels()" title="Toggle Word Labels (L)" aria-label="Toggle Words" aria-pressed="true"
+                    class="btn-chunky bg-green text-on-green rounded-xl px-2.5 h-9 gap-1.5 text-xs">
+                    <i data-lucide="type" class="w-4 h-4"></i>
+                    <span id="labels-btn-text" class="hidden lg:inline">Words</span>
+                </button>
+
+                <button type="button" id="btn-unlock-all" onclick="unlockAllDice()" title="Unlock all dice" aria-label="Unlock all dice"
+                    class="is-hidden btn-chunky bg-card text-ink rounded-xl px-2.5 h-9 gap-1 text-xs">
+                    <i data-lucide="lock-open" class="w-4 h-4 text-orange-ink"></i>
+                    <span id="locked-count-label">0</span>
+                </button>
+
+                <button type="button" onclick="toggleHistory()" title="Roll History (H)" aria-label="Roll History"
+                    class="btn-chunky bg-blue text-on-blue w-9 h-9 rounded-xl p-0">
+                    <i data-lucide="history" class="w-4 h-4"></i>
+                </button>
+
+                <button type="button" data-kk-sv-broadcast data-app-id="storydice" data-app-title="Story Dice 3D" title="Broadcast to second screen" aria-label="Broadcast"
+                    class="btn-chunky bg-green text-on-green w-9 h-9 rounded-xl p-0">
+                    <i data-lucide="cast" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Floating Title / Story Challenge Banner (compact, never blocks dice!) -->
+            <div id="prompt-banner" class="absolute top-14 left-3 right-3 flex justify-center z-20 pointer-events-none">
+                <div class="glass-pill prompt-card rounded-2xl px-3.5 py-1.5 pointer-events-auto flex items-center gap-2.5 max-w-2xl">
+                    <span id="stage-title-display" class="font-heading font-bold text-xs sm:text-sm uppercase tracking-wide text-pink-ink shrink-0">Story Dice</span>
+                    <span class="opacity-30 text-ink">•</span>
+                    <p id="prompt-banner-text" class="font-heading font-bold text-xs sm:text-sm text-ink leading-snug truncate">Roll and weave every icon into your story!</p>
+                    <button type="button" id="shuffle-prompt-btn" onclick="nextStoryPrompt()" title="New story challenge" aria-label="New story challenge"
+                        class="inline-flex items-center justify-center w-6 h-6 rounded-lg border-2 border-line bg-surface-muted text-ink hover:bg-card cursor-pointer shrink-0">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-ink"></i>
+                    </button>
+                    <button type="button" onclick="speakCurrentRoll()" title="Read rolled words aloud" aria-label="Read aloud"
+                        class="inline-flex items-center justify-center w-6 h-6 rounded-lg border-2 border-line bg-surface-muted text-ink hover:bg-card cursor-pointer shrink-0">
+                        <i data-lucide="volume-2" class="w-3.5 h-3.5 text-blue-ink"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- THREE.JS WEBGL MOUNT + PROJECTED 3D LOCK BADGES -->
+            <div id="three-mount" class="flex-1 w-full h-full relative overflow-hidden"></div>
+            <div id="badges-layer" class="absolute inset-0 pointer-events-none overflow-hidden z-10" aria-hidden="true"></div>
+
+            <!-- WEBGL FALLBACK -->
+            <div id="webgl-fallback" class="is-hidden absolute inset-0 z-50 flex items-center justify-center p-4 bg-canvas/95">
+                <div class="glass-pill rounded-3xl p-6 max-w-md w-full text-center space-y-3">
+                    <div class="w-12 h-12 rounded-2xl bg-orange text-on-orange border-2 border-line shadow-hard-sm flex items-center justify-center mx-auto">
+                        <i data-lucide="triangle-alert" class="w-6 h-6"></i>
+                    </div>
+                    <h2 class="font-heading font-bold text-xl text-ink">3D Tabletop Unavailable</h2>
+                    <p id="webgl-fallback-msg" class="text-sm font-bold text-ink-muted">Unable to start WebGL on this device. You can still roll using the story chips below!</p>
+                </div>
+            </div>
+
+            <!-- BOTTOM COMMAND DOCK: STORY STRIP (#dice-container) + BIG ROLL CTA -->
+            <div id="command-center" class="absolute bottom-2.5 sm:bottom-3 left-0 right-0 px-2.5 sm:px-4 flex flex-col items-center gap-1.5 z-30 pointer-events-none">
+                <div class="command-dock glass-pill rounded-2xl sm:rounded-3xl p-2 sm:px-3 sm:py-2 pointer-events-auto flex flex-wrap lg:flex-nowrap items-center justify-center gap-2.5 sm:gap-3">
+                    <!-- Active Story Chips Strip (1 chip per die — click to Lock/Unlock!) -->
+                    <div id="dice-container" class="flex flex-wrap items-center justify-center gap-1.5" aria-label="Rolled story dice"></div>
+
+                    <div class="hidden sm:block w-px h-10 bg-line-muted shrink-0"></div>
+
+                    <!-- Primary Action -->
+                    <button type="button" id="roll-btn" onclick="rollAll()"
+                        class="btn-chunky bg-blue text-on-blue px-6 sm:px-8 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl text-base sm:text-xl tracking-wider gap-2.5 shrink-0">
+                        <i data-lucide="dices" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+                        <span id="roll-btn-label">ROLL</span>
+                    </button>
+                </div>
+
+                <div id="kbd-hint" class="hidden lg:flex items-center gap-2.5 text-[10px] font-bold text-ink-muted pointer-events-none">
+                    <span><kbd class="kk-kbd">Space</kbd> Roll</span>
+                    <span><kbd class="kk-kbd">Click Die</kbd> Lock</span>
+                    <span><kbd class="kk-kbd">L</kbd> Words</span>
+                    <span><kbd class="kk-kbd">V</kbd> Camera</span>
+                    <span><kbd class="kk-kbd">H</kbd> History</span>
+                </div>
+            </div>
+        </main>
     </div>
 
-    <div id="history-modal" class="fixed inset-0 bg-ink/50 z-50 flex items-center justify-center hidden opacity-0 transition-opacity duration-200">
-        <div class="bg-card border-4 border-line rounded-3xl w-full max-w-2xl max-h-[80vh] flex flex-col shadow-[8px_8px_0px_0px_rgba(30,41,59,1)] transform scale-95 transition-transform duration-200" id="history-content">
-            <div class="flex justify-between items-center p-6 border-b-4 border-line bg-surface-muted rounded-t-2xl">
-                <h2 class="text-2xl font-heading font-bold text-ink flex items-center gap-2">
-                    <i data-lucide="history" class="w-6 h-6 text-blue"></i> Roll History
+    <!-- ROLL HISTORY MODAL -->
+    <div id="history-modal" class="fixed inset-0 bg-ink/50 z-50 flex items-center justify-center hidden opacity-0 transition-opacity duration-200 p-4">
+        <div class="bg-card border-4 border-line rounded-3xl w-full max-w-2xl max-h-[82vh] flex flex-col shadow-hard-lg transform scale-95 transition-transform duration-200" id="history-content">
+            <div class="flex justify-between items-center p-4 sm:p-5 border-b-4 border-line bg-surface-muted rounded-t-2xl gap-2">
+                <h2 class="text-xl sm:text-2xl font-heading font-bold text-ink flex items-center gap-2">
+                    <i data-lucide="history" class="w-6 h-6 text-blue-ink"></i>
+                    <span>Roll History</span>
                 </h2>
-                <button onclick="toggleHistory()" class="btn-chunky w-10 h-10 flex items-center justify-center rounded-xl bg-red-500 text-canvas">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="clear-history-btn" onclick="clearHistory()" class="btn-chunky bg-card text-ink px-3 h-9 rounded-xl text-xs gap-1.5">
+                        <i data-lucide="trash-2" class="w-4 h-4 text-danger-ink"></i>
+                        <span>Clear</span>
+                    </button>
+                    <button type="button" onclick="toggleHistory()" aria-label="Close history" class="btn-chunky w-9 h-9 rounded-xl bg-danger text-on-danger p-0">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
             </div>
-            <div class="p-6 overflow-y-auto flex-grow bg-surface-muted" id="history-list">
-                <p class="text-center font-body text-ink-muted font-bold mt-4">No rolls yet. Start rolling to build your story!</p>
+            <div class="p-4 sm:p-5 overflow-y-auto flex-grow bg-surface-muted custom-scrollbar" id="history-list">
+                <p class="text-center font-body text-ink-muted font-bold mt-4">No rolls yet. Roll the 3D dice to build your story!</p>
             </div>
         </div>
     </div>
 
-    <script src="script.js"></script>
+    <!-- BROADCAST PLAYER TOOLBAR (?player=1) -->
+    <div id="player-toolbar" class="is-hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 items-center gap-3 px-4 py-2 glass-pill rounded-2xl">
+        <span class="font-heading font-bold text-xs uppercase tracking-widest text-ink-muted">Broadcast 3D</span>
+        <div class="w-px h-5 bg-line-muted"></div>
+        <div id="player-chips" class="flex flex-wrap items-center gap-1.5"></div>
+    </div>
+
 </body>
+
 </html>
