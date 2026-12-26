@@ -1,92 +1,25 @@
 /**
- * Magic Cups 3D — Flat-Vector 3-Plane Isometric Rendering Kit
- * Implements KlassKit's 3d-app-aesthetic-approach skill:
- *   - Pure solid flat colors + stepped 3-plane directional contrast (no fuzzy gradients)
- *   - Subtle Slate-Blue (#4B5B8F) crease EdgesGeometry & BackSide thin contours
- *   - Multi-part sculpted geometry helpers (makeLathe, makeTube, makeExtrude, makeBox, makeCyl)
- *   - Radial Slate-Blue contact shadow planes & clean GPU disposal
+ * Magic Cups 3D — Lit PBR Rendering Kit with Soft Shadows & Subtle Crease Outlines
+ *   - Physically-based MeshStandardMaterial supporting real directional & hemisphere shadows
+ *   - Per-material roughness, metalness, emissive, and unlit support (skies, halos, flames)
+ *   - Subtle Slate-Blue (#4B5B8F) crease EdgesGeometry & BackSide contours (no shadow casting)
+ *   - Soft radial AO contact shadow planes & clean GPU disposal
  */
 import * as THREE from 'three';
 
 const OUTLINE_COLOR = '#4B5B8F';
 const SOFT_OUTLINE_COLOR = '#5A6B9C';
 
-const VECTOR_VERT = /* glsl */ `
-  varying vec3 vWorldNormal;
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    vWorldNormal = normalize(mat3(modelMatrix) * normal);
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
-
-const VECTOR_FRAG = /* glsl */ `
-  uniform vec3 uColor;
-  uniform vec3 uLightDir;
-  uniform vec3 uLightColor;
-  uniform float uBright;
-  uniform float uShadeMix;
-  uniform vec3 uLampTint;
-  uniform float uLampAmount;
-  uniform float uOpacity;
-  uniform float uUseMap;
-  uniform sampler2D uMap;
-  uniform float uGlowStrength;
-
-  varying vec3 vWorldNormal;
-  varying vec2 vUv;
-
-  void main() {
-    vec3 N = normalize(vWorldNormal);
-    if (!gl_FrontFacing) N = -N;
-
-    vec3 base = uColor;
-    float alpha = uOpacity;
-    if (uUseMap > 0.5) {
-      vec4 texel = texture2D(uMap, vUv);
-      base *= texel.rgb;
-      alpha *= texel.a;
-    }
-    if (alpha < 0.02) discard;
-
-    // Stepped flat 3-plane shading: bright top, crisp mid front, cool Slate-Blue shaded side
-    float ndl = dot(N, normalize(uLightDir));
-    float isTop = step(0.62, N.y);
-    float isBot = step(N.y, -0.55);
-    float isLit = step(0.22, ndl);
-
-    vec3 col = base * mix(vec3(1.0), uLightColor, 0.45) * uBright;
-    if (isTop > 0.5) {
-      col *= 1.05;
-    } else if (isBot > 0.5) {
-      col = mix(col, base * vec3(0.70, 0.76, 0.92), 0.55);
-    } else if (isLit < 0.5) {
-      col = mix(col, base * vec3(0.76, 0.81, 0.95), uShadeMix * 1.45);
-    } else {
-      col *= 0.96;
-    }
-
-    if (uGlowStrength > 0.001) {
-      col = mix(col, uLampTint, clamp(uGlowStrength * (0.18 + uLampAmount * 0.62), 0.0, 0.86));
-    }
-
-    col = clamp(col, 0.0, 1.0);
-    gl_FragColor = vec4(col, alpha);
-    #include <colorspace_fragment>
-  }
-`;
-
 export function createSoftShadowTexture() {
   const c = document.createElement('canvas');
   c.width = 128;
   c.height = 128;
   const ctx = c.getContext('2d');
-  const g = ctx.createRadialGradient(64, 64, 14, 64, 64, 62);
-  g.addColorStop(0.0, 'rgba(90, 107, 156, 0.95)');
-  g.addColorStop(0.58, 'rgba(90, 107, 156, 0.68)');
-  g.addColorStop(0.84, 'rgba(90, 107, 156, 0.22)');
-  g.addColorStop(1.0, 'rgba(90, 107, 156, 0.0)');
+  const g = ctx.createRadialGradient(64, 64, 10, 64, 64, 62);
+  g.addColorStop(0.0, 'rgba(38, 48, 76, 0.72)');
+  g.addColorStop(0.50, 'rgba(46, 58, 92, 0.42)');
+  g.addColorStop(0.82, 'rgba(58, 72, 110, 0.14)');
+  g.addColorStop(1.0, 'rgba(58, 72, 110, 0.0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 128, 128);
   const tex = new THREE.CanvasTexture(c);
@@ -98,7 +31,7 @@ export function createVectorKit() {
   const sharedUniforms = {
     uLightDir:   { value: new THREE.Vector3(0.42, 0.68, 0.72).normalize() },
     uLightColor: { value: new THREE.Color('#FFFBF2') },
-    uBright:     { value: 1.01 },
+    uBright:     { value: 1.0 },
     uShadeMix:   { value: 0.34 },
     uLampTint:   { value: new THREE.Color('#FFE6AE') },
     uLampAmount: { value: 0.0 }
@@ -110,18 +43,18 @@ export function createVectorKit() {
   const edgeLineMat = new THREE.LineBasicMaterial({
     color: OUTLINE_COLOR,
     transparent: true,
-    opacity: 0.42
+    opacity: 0.24
   });
   const edgeLineSoftMat = new THREE.LineBasicMaterial({
     color: SOFT_OUTLINE_COLOR,
     transparent: true,
-    opacity: 0.28
+    opacity: 0.14
   });
   const thinOutlineMat = new THREE.MeshBasicMaterial({
     color: OUTLINE_COLOR,
     side: THREE.BackSide,
     transparent: true,
-    opacity: 0.46,
+    opacity: 0.26,
     depthWrite: false
   });
 
@@ -132,47 +65,77 @@ export function createVectorKit() {
   function setMood(isDark) {
     if (isDark) {
       sharedUniforms.uLightColor.value.set('#E2EBFF');
-      sharedUniforms.uBright.value = 0.90;
+      sharedUniforms.uBright.value = 0.88;
       sharedUniforms.uShadeMix.value = 0.42;
-      sharedUniforms.uLampAmount.value = 0.16;
+      sharedUniforms.uLampAmount.value = 0.18;
+      edgeLineMat.opacity = 0.28;
+      edgeLineSoftMat.opacity = 0.18;
+      thinOutlineMat.opacity = 0.30;
     } else {
       sharedUniforms.uLightColor.value.set('#FFFBF2');
-      sharedUniforms.uBright.value = 1.01;
+      sharedUniforms.uBright.value = 1.0;
       sharedUniforms.uShadeMix.value = 0.34;
       sharedUniforms.uLampAmount.value = 0.0;
+      edgeLineMat.opacity = 0.24;
+      edgeLineSoftMat.opacity = 0.14;
+      thinOutlineMat.opacity = 0.26;
     }
   }
 
   function mat(color, opts = null) {
     const opacity = opts && opts.opacity !== undefined ? opts.opacity : 1.0;
     const map = opts?.map || null;
-    const glow = opts && opts.glowStrength !== undefined ? opts.glowStrength : 0.0;
     const side = opts && opts.side !== undefined ? opts.side : THREE.FrontSide;
     const transparent = Boolean(opts?.transparent) || opacity < 1;
     const depthWrite = opts && opts.depthWrite !== undefined ? opts.depthWrite : !transparent;
-    const key = `${color}|${map ? map.uuid : ''}|${opacity.toFixed(2)}|${glow.toFixed(2)}|${side}|${transparent ? 1 : 0}|${depthWrite ? 1 : 0}`;
+    const unlit = Boolean(opts?.unlit);
+    const roughness = opts && opts.roughness !== undefined ? opts.roughness : 0.72;
+    const metalness = opts && opts.metalness !== undefined ? opts.metalness : 0.04;
+    const emissive = opts?.emissive || null;
+    const emissiveIntensity = opts && opts.emissiveIntensity !== undefined ? opts.emissiveIntensity : (emissive ? 0.65 : 0.0);
+    const envMapIntensity = opts && opts.envMapIntensity !== undefined ? opts.envMapIntensity : 1.0;
+
+    const key = [
+      unlit ? 'U' : 'S',
+      color,
+      map ? map.uuid : '',
+      opacity.toFixed(2),
+      side,
+      transparent ? 1 : 0,
+      depthWrite ? 1 : 0,
+      roughness.toFixed(2),
+      metalness.toFixed(2),
+      emissive || '',
+      emissiveIntensity.toFixed(2),
+      envMapIntensity.toFixed(2)
+    ].join('|');
+
     let cached = matCache.get(key);
     if (!cached) {
-      cached = new THREE.ShaderMaterial({
-        uniforms: {
-          uColor:        { value: new THREE.Color(color) },
-          uLightDir:     sharedUniforms.uLightDir,
-          uLightColor:   sharedUniforms.uLightColor,
-          uBright:       sharedUniforms.uBright,
-          uShadeMix:     sharedUniforms.uShadeMix,
-          uLampTint:     sharedUniforms.uLampTint,
-          uLampAmount:   sharedUniforms.uLampAmount,
-          uOpacity:      { value: opacity },
-          uUseMap:       { value: map ? 1.0 : 0.0 },
-          uMap:          { value: map || texSoftShadow },
-          uGlowStrength: { value: glow }
-        },
-        vertexShader: VECTOR_VERT,
-        fragmentShader: VECTOR_FRAG,
-        transparent,
-        depthWrite,
-        side
-      });
+      if (unlit) {
+        cached = new THREE.MeshBasicMaterial({
+          color: new THREE.Color(color),
+          map,
+          opacity,
+          transparent,
+          depthWrite,
+          side
+        });
+      } else {
+        cached = new THREE.MeshStandardMaterial({
+          color: new THREE.Color(color),
+          map,
+          opacity,
+          transparent,
+          depthWrite,
+          side,
+          roughness,
+          metalness,
+          emissive: emissive ? new THREE.Color(emissive) : new THREE.Color('#000000'),
+          emissiveIntensity,
+          envMapIntensity
+        });
+      }
       matCache.set(key, cached);
     }
     return cached;
@@ -192,14 +155,18 @@ export function createVectorKit() {
     }
     const lines = new THREE.LineSegments(eGeo, strong ? edgeLineMat : edgeLineSoftMat);
     lines.raycast = () => {};
+    lines.castShadow = false;
+    lines.receiveShadow = false;
     lines.name = 'outline';
     mesh.add(lines);
   }
 
-  function addThinContour(mesh, scale = 1.045) {
+  function addThinContour(mesh, scale = 1.04) {
     const hull = new THREE.Mesh(mesh.geometry, thinOutlineMat);
     hull.scale.setScalar(scale);
     hull.raycast = () => {};
+    hull.castShadow = false;
+    hull.receiveShadow = false;
     hull.name = 'outline';
     mesh.add(hull);
   }
@@ -207,10 +174,15 @@ export function createVectorKit() {
   function addMesh(geo, color, x = 0, y = 0, z = 0, parent = null, opts = null) {
     const m = new THREE.Mesh(geo, mat(color, opts));
     m.position.set(x, y, z);
-    const skipOutline = Boolean(opts?.noEdge) || Boolean(opts?.transparent);
+    const isTransparent = Boolean(opts?.transparent) || (opts?.opacity !== undefined && opts.opacity < 1);
+    const isUnlit = Boolean(opts?.unlit);
+    m.castShadow = opts?.castShadow !== undefined ? Boolean(opts.castShadow) : (!isTransparent && !isUnlit);
+    m.receiveShadow = opts?.receiveShadow !== undefined ? Boolean(opts.receiveShadow) : (!isTransparent && !isUnlit);
+
+    const skipOutline = Boolean(opts?.noEdge) || isTransparent || isUnlit;
     if (!skipOutline) {
       if (opts?.contour || geo.type === 'SphereGeometry') {
-        addThinContour(m, opts?.contourScale || 1.045);
+        addThinContour(m, opts?.contourScale || 1.032);
       } else {
         addEdgeLines(m, Boolean(opts?.strongEdge), opts?.edgeAngle || 34);
       }

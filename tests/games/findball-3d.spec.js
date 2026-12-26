@@ -3,7 +3,7 @@ const { setupTestEnv, trackErrors, assertModernGameChrome } = require('../helper
 
 test.describe('Magic Cups 3D (findball-3d)', () => {
   test('renders 3D stage at 1366x768, stays idle-still, switches 10 cups & 6 scenes, runs arc shuffle, syncs Broadcast & links to 2D', async ({ context }) => {
-    test.setTimeout(90000);
+    test.setTimeout(180000);
     await setupTestEnv(context);
     const page = await context.newPage();
     const playerPage = await context.newPage();

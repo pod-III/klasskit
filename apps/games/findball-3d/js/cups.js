@@ -13,7 +13,9 @@ function createHollowShell(kit, outerPts, segs, outerColor, innerColor, parent, 
     map: opts.map || null,
     side: THREE.DoubleSide,
     strongEdge: Boolean(opts.strongEdge),
-    edgeAngle: opts.edgeAngle || 34
+    edgeAngle: opts.edgeAngle || 34,
+    roughness: opts.roughness,
+    metalness: opts.metalness
   });
 
   // Slightly inset dark-tinted hollow cavity so tilted peeks read clearly in 3D
@@ -29,7 +31,9 @@ function createHollowShell(kit, outerPts, segs, outerColor, innerColor, parent, 
 
   kit.makeLathe(innerPts, Math.max(16, segs - 4), innerColor, 0, 0, 0, parent, {
     side: THREE.DoubleSide,
-    noEdge: true
+    noEdge: true,
+    roughness: opts.innerRoughness ?? 0.88,
+    metalness: opts.innerMetalness ?? (opts.metalness ? opts.metalness * 0.6 : 0.02)
   });
 
   return outerMesh;
@@ -219,7 +223,9 @@ function buildFlowerPot(body, kit) {
   ];
   createHollowShell(kit, pts, 32, '#E28C78', '#B86452', body, {
     thickness: 0.065,
-    strongEdge: true
+    strongEdge: true,
+    roughness: 0.86,
+    metalness: 0.02
   });
   // Solid inverted base top face with centered drainage-hole recess
   kit.makeCyl(0.625, 0.625, 0.05, 32, '#E79A87', 0, 1.55, 0, body, { strongEdge: true });
@@ -323,7 +329,9 @@ function buildMetalBarrel(body, kit, texLib) {
   ];
   createHollowShell(kit, pts, 32, '#9EA6AD', '#636B73', body, {
     thickness: 0.05,
-    strongEdge: true
+    strongEdge: true,
+    roughness: 0.36,
+    metalness: 0.68
   });
   // Solid top drum lid with slight rim lip + tiny bung cap
   kit.makeCyl(0.71, 0.71, 0.05, 32, '#A7B0B7', 0, 1.54, 0, body, { strongEdge: true });
@@ -382,7 +390,9 @@ function buildGoldChalice(body, kit) {
   ];
   createHollowShell(kit, domePts, 32, '#F2C14E', '#B88424', body, {
     thickness: 0.055,
-    strongEdge: true
+    strongEdge: true,
+    roughness: 0.24,
+    metalness: 0.78
   });
   addRolledLip(kit, 0.86, 0.04, 0.04, '#D69C2C', body);
   addRolledLip(kit, 0.80, 0.035, 0.24, '#DCAA38', body);
@@ -398,13 +408,15 @@ function buildGoldChalice(body, kit) {
     gemGroup.position.set(gx, 0.43, gz);
     gemGroup.rotation.y = a;
     // Gold bezel ring
-    kit.makeCyl(gr * 1.18, gr * 1.18, 0.06, 16, '#C98E26', 0, 0, 0, gemGroup, { noEdge: true })
+    kit.makeCyl(gr * 1.18, gr * 1.18, 0.06, 16, '#C98E26', 0, 0, 0, gemGroup, { noEdge: true, roughness: 0.24, metalness: 0.78 })
       .rotation.x = Math.PI / 2;
     kit.makeSphere(gr, isRuby ? '#D9435A' : '#3E84D4', 0, 0, 0.03, gemGroup, {
       scale: [0.92, 1.12, 0.56],
       segs: 12,
       noEdge: false,
-      contourScale: 1.06
+      contourScale: 1.06,
+      roughness: 0.12,
+      metalness: 0.18
     });
     body.add(gemGroup);
   }
@@ -419,7 +431,7 @@ function buildGoldChalice(body, kit) {
     [0.25, 1.54],
     [0.36, 1.62]
   ];
-  kit.makeLathe(stemPts, 28, '#F2C14E', 0, 0, 0, body, { strongEdge: true });
+  kit.makeLathe(stemPts, 28, '#F2C14E', 0, 0, 0, body, { strongEdge: true, roughness: 0.24, metalness: 0.78 });
   addRolledLip(kit, 0.28, 0.032, 1.28, '#D89F2D', body);
 
   // Shallow upturned base dish on top
@@ -431,7 +443,7 @@ function buildGoldChalice(body, kit) {
     [0.50, 1.76],
     [0.08, 1.73]
   ];
-  kit.makeLathe(dishPts, 32, '#F6CC64', 0, 0, 0, body, { side: THREE.DoubleSide, strongEdge: true });
+  kit.makeLathe(dishPts, 32, '#F6CC64', 0, 0, 0, body, { side: THREE.DoubleSide, strongEdge: true, roughness: 0.24, metalness: 0.78 });
   addRolledLip(kit, 0.72, 0.034, 1.84, '#D89F2D', body);
 
   return { height: 1.90, radius: 0.90, shadowScale: [2.10, 2.10] };
@@ -450,7 +462,9 @@ function buildTeacup(body, kit, texLib) {
   const tcShell = createHollowShell(kit, pts, 32, '#FFFFFF', '#E6DBC2', body, {
     map: texLib.teacupWrap(),
     thickness: 0.055,
-    strongEdge: true
+    strongEdge: true,
+    roughness: 0.24,
+    metalness: 0.05
   });
   tcShell.rotation.y = Math.PI / 8;
   addRolledLip(kit, 0.865, 0.036, 0.036, '#C8803F', body);
@@ -504,7 +518,7 @@ export function createCup(id, styleIndex, kit, texLib) {
   const builder = BUILDERS[styleIndex] || BUILDERS[1];
   const metrics = builder(bodyGroup, kit, texLib);
 
-  // Grounded Slate-Blue contact shadow (stays on table/tray surface)
+  // Subtle grounded AO contact shadow (real directional shadow handles the cast silhouette)
   const shadowMesh = kit.makeContactShadow(
     metrics.shadowScale[0],
     metrics.shadowScale[1],
@@ -512,7 +526,7 @@ export function createCup(id, styleIndex, kit, texLib) {
     0.009,
     0,
     root,
-    0.58
+    0.22
   );
 
   // Generous invisible raycast cylinder covering full cup footprint
@@ -543,32 +557,34 @@ export function createBall(colorHex, kit) {
   root.name = 'hidden-ball';
   root.visible = false;
 
+  const ballMatOpts = { roughness: 0.18, metalness: 0.08 };
   const sphere = kit.makeSphere(r, colorHex, 0, r, 0, root, {
     segs: 24,
-    contourScale: 1.06
+    contourScale: 1.04,
+    ...ballMatOpts
   });
 
   // Crisp flat white glossy highlight cap sitting cleanly proud of sphere surface
-  const shineGeo = new THREE.CircleGeometry(r * 0.25, 16);
-  const shineMat = new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.82, depthWrite: false });
+  const shineGeo = new THREE.CircleGeometry(r * 0.22, 16);
+  const shineMat = new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.52, depthWrite: false });
   const shine = new THREE.Mesh(shineGeo, shineMat);
   const nx = -0.34;
   const ny = 0.42;
   const nz = 0.84;
   const nl = Math.hypot(nx, ny, nz);
-  const px = (nx / nl) * r * 1.045;
-  const py = r + (ny / nl) * r * 1.045;
-  const pz = (nz / nl) * r * 1.045;
+  const px = (nx / nl) * r * 1.032;
+  const py = r + (ny / nl) * r * 1.032;
+  const pz = (nz / nl) * r * 1.032;
   shine.position.set(px, py, pz);
   shine.lookAt(px * 2, r + (py - r) * 2, pz * 2);
   shine.raycast = () => {};
   root.add(shine);
 
-  const shadowMesh = kit.makeContactShadow(r * 2.55, r * 2.2, 0, 0.012, 0, root, 0.62);
+  const shadowMesh = kit.makeContactShadow(r * 2.55, r * 2.2, 0, 0.012, 0, root, 0.24);
   shadowMesh.renderOrder = 2;
 
   function setColor(nextHex) {
-    sphere.material = kit.mat(nextHex);
+    sphere.material = kit.mat(nextHex, ballMatOpts);
   }
 
   return { root, sphere, shine, shadowMesh, setColor };

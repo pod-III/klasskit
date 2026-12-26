@@ -56,13 +56,90 @@ export function createSceneController(mountEl, options = {}) {
 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.NoToneMapping;
-  renderer.shadowMap.enabled = false;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.24;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.domElement.setAttribute('aria-label', 'Interactive 3D Magic Cups stage');
   mountEl.replaceChildren(renderer.domElement);
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(36, 1, 0.2, 80);
+
+  // Bright, natural daylight & open-room lighting rig (scene- & mood-aware)
+  const SCENE_LIGHT_PRESETS = {
+    1: { keyColor: '#FFFDF7', keyInt: 2.25, keyPos: [-8.5, 14.5, 10.5], sky: '#F5FAFF', ground: '#E8DEC8', hemiInt: 1.75, fillColor: '#EBF4FF', fillInt: 0.92, accent: null }, // Classroom (bright window daylight)
+    2: { keyColor: '#FFFCF6', keyInt: 2.15, keyPos: [-7.5, 15.0, 10.5], sky: '#F0F8FF', ground: '#EEE4D6', hemiInt: 1.85, fillColor: '#FFF0F4', fillInt: 0.90, accent: null }, // Cozy Kids
+    3: { keyColor: '#FFF9E8', keyInt: 2.20, keyPos: [-6.5, 16.0, 9.5],  sky: '#EBF8FF', ground: '#F2E0BC', hemiInt: 1.52, fillColor: '#DCF3FF', fillInt: 0.80, accent: null }, // Sunny Beach
+    4: { keyColor: '#FFFBF0', keyInt: 2.35, keyPos: [7.0, 15.5, 10.0],  sky: '#EEF7FF', ground: '#C8DCA8', hemiInt: 1.80, fillColor: '#E8F4FF', fillInt: 0.90, accent: { color: '#FFEAA8', pos: [-6.2, 2.2, -4.5], int: 1.4, dist: 14 } }, // City Park
+    5: { keyColor: '#FFF0E4', keyInt: 2.15, keyPos: [-8.5, 13.0, 9.5],  sky: '#E5DCFA', ground: '#E4A886', hemiInt: 1.65, fillColor: '#DCEEF8', fillInt: 0.85, accent: { color: '#DCACFF', pos: [6.8, 1.0, -3.6], int: 1.8, dist: 12 } }, // Mars Base
+    6: { keyColor: '#FFF7E8', keyInt: 2.10, keyPos: [-7.0, 14.0, 10.5], sky: '#EEF0F5', ground: '#C9BFA9', hemiInt: 1.62, fillColor: '#E0ECFA', fillInt: 0.88, accent: { color: '#FFC670', pos: [0.45, 2.6, -5.0], int: 2.8, dist: 18 } } // Royal Castle
+  };
+
+  const hemiLight = new THREE.HemisphereLight('#F5FAFF', '#E8DEC8', 1.75);
+  scene.add(hemiLight);
+
+  const keyLight = new THREE.DirectionalLight('#FFFDF7', 2.25);
+  keyLight.position.set(-8.5, 14.5, 10.5);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(1024, 1024);
+  keyLight.shadow.camera.near = 4;
+  keyLight.shadow.camera.far = 36;
+  keyLight.shadow.camera.left = -11;
+  keyLight.shadow.camera.right = 11;
+  keyLight.shadow.camera.top = 9.5;
+  keyLight.shadow.camera.bottom = -9.5;
+  keyLight.shadow.bias = -0.0004;
+  keyLight.shadow.normalBias = 0.025;
+  keyLight.shadow.radius = 3.2;
+  scene.add(keyLight);
+  scene.add(keyLight.target);
+
+  const fillLight = new THREE.DirectionalLight('#EBF4FF', 0.92);
+  fillLight.position.set(9.0, 10.5, 6.0);
+  fillLight.castShadow = false;
+  scene.add(fillLight);
+
+  const accentLight = new THREE.PointLight('#FFC670', 0, 16, 1.6);
+  accentLight.castShadow = false;
+  scene.add(accentLight);
+
+  function updateLighting() {
+    const p = SCENE_LIGHT_PRESETS[sceneIndex] || SCENE_LIGHT_PRESETS[1];
+    const moodMul = isDarkMood ? 0.82 : 1.0;
+
+    keyLight.color.set(isDarkMood ? '#E8EFFF' : p.keyColor);
+    keyLight.intensity = p.keyInt * moodMul;
+    keyLight.position.set(p.keyPos[0], p.keyPos[1], p.keyPos[2]);
+
+    hemiLight.color.set(isDarkMood ? '#A8C0E6' : p.sky);
+    hemiLight.groundColor.set(isDarkMood ? '#727D99' : p.ground);
+    hemiLight.intensity = p.hemiInt * (isDarkMood ? 0.82 : 1.0);
+
+    fillLight.color.set(isDarkMood ? '#C2D6F5' : p.fillColor);
+    fillLight.intensity = p.fillInt * (isDarkMood ? 0.88 : 1.0);
+
+    if (p.accent) {
+      accentLight.color.set(p.accent.color);
+      accentLight.position.set(p.accent.pos[0], p.accent.pos[1], p.accent.pos[2]);
+      accentLight.distance = p.accent.dist;
+      accentLight.intensity = p.accent.int * (isDarkMood ? 1.45 : 0.65);
+    } else {
+      accentLight.intensity = 0;
+    }
+
+    renderer.toneMappingExposure = isDarkMood ? 1.08 : 1.24;
+  }
+
+  function updateShadowBounds(tableW) {
+    const halfX = Math.max(10.5, tableW * 0.56);
+    const halfY = 9.5;
+    keyLight.shadow.camera.left = -halfX;
+    keyLight.shadow.camera.right = halfX;
+    keyLight.shadow.camera.top = halfY;
+    keyLight.shadow.camera.bottom = -halfY;
+    keyLight.shadow.camera.updateProjectionMatrix();
+  }
 
   const kit = createVectorKit();
   const texLib = createTextureLibrary();
@@ -266,7 +343,7 @@ export function createSceneController(mountEl, options = {}) {
     c.bodyGroup.position.y = combinedLift;
     c.bodyGroup.rotation.x = combinedTilt;
 
-    // Grounded contact shadow shrinks & softens as cup rises
+    // Subtle AO contact shadow shrinks & softens as cup rises (real directional shadow handles the cast)
     const s = 1 - liftAmt * 0.30 - hoverAmt * 0.06;
     c.shadowMesh.scale.set(
       c.baseShadowScale[0] * s,
@@ -274,7 +351,7 @@ export function createSceneController(mountEl, options = {}) {
       1
     );
     if (c.shadowMesh.material) {
-      c.shadowMesh.material.opacity = Math.max(0.18, 0.58 - liftAmt * 0.34 - hoverAmt * 0.08);
+      c.shadowMesh.material.opacity = Math.max(0.06, 0.22 - liftAmt * 0.14 - hoverAmt * 0.04);
     }
   }
 
@@ -466,6 +543,7 @@ export function createSceneController(mountEl, options = {}) {
 
     const tableW = TABLE_METRICS.getTableWidth(formation, cupCount);
     env.setTableWidth(tableW);
+    updateShadowBounds(tableW);
 
     slotPositions = computeSlotPositions(formation, cupCount);
     env.setFormationGuides(formation, slotPositions);
@@ -503,12 +581,14 @@ export function createSceneController(mountEl, options = {}) {
   function setScene(index) {
     sceneIndex = Math.min(6, Math.max(1, parseInt(index, 10) || 1));
     env.setScene(sceneIndex);
+    updateLighting();
     renderImmediate();
   }
 
   function setMood(isDark) {
     isDarkMood = Boolean(isDark);
     env.setMood(isDarkMood);
+    updateLighting();
     renderImmediate();
   }
 
@@ -884,6 +964,7 @@ export function createSceneController(mountEl, options = {}) {
   // Initial mount
   env.setScene(sceneIndex);
   env.setMood(isDarkMood);
+  updateLighting();
   rebuildCups(cupCount, cupStyleIndex, ballColorIndex);
   resize();
 

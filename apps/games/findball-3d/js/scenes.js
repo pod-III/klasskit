@@ -77,8 +77,8 @@ function makeParkTree(kit, x, y, z, parent, scale = 1, canopyCol = '#6DA84F') {
 
 function buildClassroomScene(group, kit, texLib, sideX) {
   // Back wall & sky-blue wainscoting
-  kit.makeBox(48, 12, 0.35, '#F2ECDC', 0, 3.2, -5.8, group, { noEdge: true });
-  kit.makeBox(48, 2.3, 0.42, '#99BED1', 0, -1.35, -5.75, group, { noEdge: true });
+  kit.makeBox(48, 12, 0.35, '#F2ECDC', 0, 3.2, -5.8, group, { noEdge: true, castShadow: false, receiveShadow: true, roughness: 0.92 });
+  kit.makeBox(48, 2.3, 0.42, '#99BED1', 0, -1.35, -5.75, group, { noEdge: true, castShadow: false, receiveShadow: true, roughness: 0.85 });
   // Wood wainscot cap trim
   kit.makeBox(48, 0.14, 0.46, '#C8A57E', 0, -0.16, -5.72, group);
 
@@ -139,7 +139,8 @@ function buildClassroomScene(group, kit, texLib, sideX) {
   const sunBeam = kit.makeBox(3.4, 7.6, 0.04, '#FFF7DF', -sideX - 0.8, 1.55, -5.24, group, {
     opacity: 0.14,
     transparent: true,
-    noEdge: true
+    noEdge: true,
+    unlit: true
   });
   sunBeam.rotation.z = -0.34;
   // Baseboard molding trim along bottom of wainscoting
@@ -164,7 +165,7 @@ function buildClassroomScene(group, kit, texLib, sideX) {
 }
 
 function buildCozyKidsScene(group, kit, texLib, sideX) {
-  kit.makeBox(48, 12, 0.35, '#A9D0E5', 0, 3.2, -5.8, group, { noEdge: true });
+  kit.makeBox(48, 12, 0.35, '#A9D0E5', 0, 3.2, -5.8, group, { noEdge: true, castShadow: false, receiveShadow: true, roughness: 0.90 });
   kit.makeBox(48, 0.24, 0.44, '#F5F2EA', 0, -0.9, -5.72, group);
 
   // Hero chalkboard with cute sun & heart chalk doodles
@@ -244,11 +245,11 @@ function buildCozyKidsScene(group, kit, texLib, sideX) {
 }
 
 function buildSunnyBeachScene(group, kit, _texLib, sideX) {
-  // Bright horizon sky backing
-  kit.makeBox(48, 12, 0.3, '#BDE4F8', 0, 4.0, -14.0, group, { noEdge: true });
+  // Bright horizon sky backing (unlit so it stays crisp and never darkens)
+  kit.makeBox(48, 12, 0.3, '#BDE4F8', 0, 4.0, -14.0, group, { noEdge: true, unlit: true });
   // Crisp soft pastel sun disc & halo in upper sky
-  kit.makeSphere(1.15, '#FFF5C4', -2.6, 5.2, -13.4, group, { scale: [1, 1, 0.25], segs: 16, noEdge: true });
-  kit.makeSphere(1.85, '#FFF9DC', -2.6, 5.2, -13.5, group, { scale: [1, 1, 0.2], segs: 16, opacity: 0.32, transparent: true, noEdge: true });
+  kit.makeSphere(1.15, '#FFF5C4', -2.6, 5.2, -13.4, group, { scale: [1, 1, 0.25], segs: 16, noEdge: true, unlit: true });
+  kit.makeSphere(1.85, '#FFF9DC', -2.6, 5.2, -13.5, group, { scale: [1, 1, 0.2], segs: 16, opacity: 0.32, transparent: true, noEdge: true, unlit: true });
   // Distant tropical island headland on right horizon
   kit.makeSphere(3.4, '#88B978', 8.8, -0.78, -12.6, group, { scale: [1.75, 0.26, 0.55], segs: 14, noEdge: true });
   kit.makeSphere(2.2, '#73A662', 11.4, -0.68, -12.2, group, { scale: [1.35, 0.28, 0.50], segs: 12, noEdge: true });
@@ -322,7 +323,7 @@ function buildSunnyBeachScene(group, kit, _texLib, sideX) {
 }
 
 function buildCityParkScene(group, kit, _texLib, sideX) {
-  kit.makeBox(48, 12, 0.3, '#B7E1F4', 0, 4.0, -14.0, group, { noEdge: true });
+  kit.makeBox(48, 12, 0.3, '#B7E1F4', 0, 4.0, -14.0, group, { noEdge: true, unlit: true });
   // Distant pastel flat-vector city skyline with subtle sunlit cloud puffs
   [[-6.8, 5.2], [1.4, 5.6], [7.8, 4.9]].forEach(([cx, cy]) => {
     kit.makeSphere(0.85, '#F9FDFF', cx, cy, -13.2, group, { scale: [1.6, 0.65, 0.35], segs: 12, noEdge: true });
@@ -355,9 +356,9 @@ function buildCityParkScene(group, kit, _texLib, sideX) {
   const lx = -sideX + 0.65;
   kit.makeCyl(0.24, 0.34, 0.28, 12, '#4A5564', lx, -0.25, -4.55, group);
   kit.makeCyl(0.08, 0.12, 2.15, 10, '#4A5564', lx, 0.95, -4.55, group);
-  kit.makeCyl(0.26, 0.16, 0.42, 6, '#FAF3CB', lx, 2.22, -4.55, group, { strongEdge: true });
+  kit.makeCyl(0.26, 0.16, 0.42, 6, '#FAF3CB', lx, 2.22, -4.55, group, { strongEdge: true, emissive: '#FFE8A3', emissiveIntensity: 0.85, castShadow: false });
   // Static soft warm lantern halo
-  kit.makeSphere(0.62, '#FFF3B8', lx, 2.24, -4.55, group, { opacity: 0.26, transparent: true, segs: 12, noEdge: true });
+  kit.makeSphere(0.62, '#FFF3B8', lx, 2.24, -4.55, group, { opacity: 0.26, transparent: true, segs: 12, noEdge: true, unlit: true });
   kit.makeCyl(0.02, 0.36, 0.26, 6, '#4A5564', lx, 2.54, -4.55, group);
 
   // Right slatted wooden park bench
@@ -373,12 +374,12 @@ function buildCityParkScene(group, kit, _texLib, sideX) {
 
 function buildMarsBaseScene(group, kit, _texLib, sideX) {
   // Bright pastel lilac-peach sky + subtle flat static stars & shooting star streak
-  kit.makeBox(48, 12, 0.3, '#A699C2', 0, 4.0, -14.0, group, { noEdge: true });
-  kit.makeBox(48, 5.2, 0.28, '#D7A8BD', 0, 1.2, -13.85, group, { noEdge: true });
+  kit.makeBox(48, 12, 0.3, '#A699C2', 0, 4.0, -14.0, group, { noEdge: true, unlit: true });
+  kit.makeBox(48, 5.2, 0.28, '#D7A8BD', 0, 1.2, -13.85, group, { noEdge: true, unlit: true });
   [[-7.8, 4.8], [-5.2, 5.6], [-0.4, 5.0], [2.4, 4.3], [5.8, 5.4], [8.2, 4.5], [3.6, 5.8]].forEach(([sx, sy]) => {
-    kit.makeSphere(0.08, '#FFF7E0', sx, sy, -13.4, group, { segs: 8, noEdge: true });
+    kit.makeSphere(0.08, '#FFF7E0', sx, sy, -13.4, group, { segs: 8, noEdge: true, unlit: true });
   });
-  const streak = kit.makeBox(2.2, 0.06, 0.04, '#FFF7E0', 4.6, 4.8, -13.3, group, { opacity: 0.55, transparent: true, noEdge: true });
+  const streak = kit.makeBox(2.2, 0.06, 0.04, '#FFF7E0', 4.6, 4.8, -13.3, group, { opacity: 0.55, transparent: true, noEdge: true, unlit: true });
   streak.rotation.z = 0.28;
 
   // Ringed teal planet + coral moon framed cleanly inside upper Mars sky
@@ -429,7 +430,7 @@ function buildMarsBaseScene(group, kit, _texLib, sideX) {
   const panel = kit.makeBox(1.35, 0.07, 0.85, '#4A8EC2', hx - 2.1, 0.32, -4.4, group);
   panel.rotation.x = 0.42;
   // Soft pastel ambient glow behind crystals
-  kit.makeSphere(0.75, '#DEC0FA', hx + 1.48, 0.38, -3.65, group, { opacity: 0.28, transparent: true, segs: 12, noEdge: true });
+  kit.makeSphere(0.75, '#DEC0FA', hx + 1.48, 0.38, -3.65, group, { opacity: 0.28, transparent: true, segs: 12, noEdge: true, unlit: true });
   [[hx + 1.45, 0.45, 0.92], [hx + 1.72, 0.28, 0.62], [hx + 1.24, 0.22, 0.56]].forEach(([cx, cy, ch], i) => {
     const crys = kit.makeCyl(0.02, 0.18, ch, 6, i === 0 ? '#CE9AF0' : '#A978DE', cx, cy - 0.15, -3.55, group);
     crys.rotation.z = (i - 1) * 0.25;
@@ -440,7 +441,10 @@ function buildRoyalCastleScene(group, kit, texLib, sideX) {
   // Bright warm limestone castle wall (still crisp & readable!)
   kit.makeBox(48, 12, 0.35, '#FFFFFF', 0, 3.2, -5.8, group, {
     map: texLib.stoneWallTex(),
-    noEdge: true
+    noEdge: true,
+    castShadow: false,
+    receiveShadow: true,
+    roughness: 0.92
   });
 
   // Castle flagstone floor plinth grounding props cleanly
@@ -466,11 +470,11 @@ function buildRoyalCastleScene(group, kit, texLib, sideX) {
     group.add(cloth);
   });
 
-  // Wall sconce torch between window & red banner (static warm halo + crisp flame)
+  // Wall sconce torch between window & red banner (static warm halo + glowing flame)
   kit.makeCyl(0.06, 0.08, 0.62, 10, '#8A674A', 0.45, 2.12, -5.38, group);
-  kit.makeSphere(0.64, '#FFE39C', 0.45, 2.62, -5.38, group, { opacity: 0.26, transparent: true, segs: 12, noEdge: true });
-  kit.makeSphere(0.17, '#F7B442', 0.45, 2.58, -5.38, group, { scale: [0.85, 1.5, 0.6], segs: 12, noEdge: true });
-  kit.makeSphere(0.095, '#FFF1A6', 0.45, 2.52, -5.34, group, { scale: [0.8, 1.35, 0.5], segs: 10, noEdge: true });
+  kit.makeSphere(0.64, '#FFE39C', 0.45, 2.62, -5.38, group, { opacity: 0.26, transparent: true, segs: 12, noEdge: true, unlit: true });
+  kit.makeSphere(0.17, '#F7B442', 0.45, 2.58, -5.38, group, { scale: [0.85, 1.5, 0.6], segs: 12, noEdge: true, unlit: true });
+  kit.makeSphere(0.095, '#FFF1A6', 0.45, 2.52, -5.34, group, { scale: [0.8, 1.35, 0.5], segs: 10, noEdge: true, unlit: true });
 
   // Grounded heraldic curved shield + barrel with sword hilt
   const sx = -sideX - 0.55;
@@ -567,10 +571,17 @@ export function createSceneEnvironment(parentScene, kit, texLib) {
     // Bigger, deeper wood tabletop slab sitting strictly so top surface === y = 0
     const topGeo = new THREE.BoxGeometry(w, t, d);
     const woodTex = texLib.woodPlanks(meta.tableTop, meta.tableEdge, meta.tableApron);
+    woodTex.wrapS = THREE.RepeatWrapping;
+    woodTex.wrapT = THREE.RepeatWrapping;
     woodTex.repeat.set(Math.max(2, Math.round(w / 7)), 2);
+    woodTex.needsUpdate = true;
     kit.addMesh(topGeo, '#FFFFFF', 0, -t / 2, 0, tableGroup, {
       map: woodTex,
-      strongEdge: true
+      strongEdge: true,
+      roughness: 0.56,
+      metalness: 0.03,
+      castShadow: true,
+      receiveShadow: true
     });
 
     // Subtle crafted edge molding lip around the table perimeter
@@ -627,14 +638,20 @@ export function createSceneEnvironment(parentScene, kit, texLib) {
       // Royal Castle: brass candle & rolled parchment scroll
       kit.makeCyl(0.18, 0.24, 0.12, 14, '#D9A741', -px, 0.06, pz, tableGroup);
       kit.makeCyl(0.09, 0.09, 0.42, 12, '#FCF6E3', -px, 0.33, pz, tableGroup);
-      kit.makeSphere(0.09, '#F7B442', -px, 0.62, pz, tableGroup, { scale: [0.8, 1.5, 0.7], segs: 10, noEdge: true });
+      kit.makeSphere(0.09, '#F7B442', -px, 0.62, pz, tableGroup, { scale: [0.8, 1.5, 0.7], segs: 10, noEdge: true, unlit: true });
       kit.makeCyl(0.12, 0.12, 0.95, 12, '#F2E0B6', px, 0.12, pz, tableGroup).rotation.z = Math.PI / 2;
     }
 
     // Grounded room / outdoor floor beneath table so zero empty void shows on High/Angle
     const floorCol = FLOOR_COLORS[activeSceneIdx] || FLOOR_COLORS[1];
-    kit.makeBox(80, 0.3, 46, floorCol, 0, floorY - 0.15, -4.0, tableGroup, { noEdge: true });
-    kit.makeContactShadow(w + 1.8, d + 1.6, 0, floorY + 0.02, 0.12, tableGroup, 0.42);
+    kit.makeBox(80, 0.3, 46, floorCol, 0, floorY - 0.15, -4.0, tableGroup, {
+      noEdge: true,
+      castShadow: false,
+      receiveShadow: true,
+      roughness: 0.88,
+      metalness: 0.02
+    });
+    kit.makeContactShadow(w + 1.8, d + 1.6, 0, floorY + 0.02, 0.12, tableGroup, 0.16);
   }
 
   function rebuildBackdrop() {
