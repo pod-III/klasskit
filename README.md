@@ -1,12 +1,12 @@
 # 🍎 KlassKit: The Ultimate Classroom Command Center
 
-![Version](https://img.shields.io/badge/version-1.9.40-blue?style=for-the-badge)
-![Activities](https://img.shields.io/badge/activities-97%20Active-green?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.9.45-blue?style=for-the-badge)
+![Activities](https://img.shields.io/badge/activities-100%20Active-green?style=for-the-badge)
 ![Status](https://img.shields.io/badge/status-Active%20Development-orange?style=for-the-badge)
 ![Aesthetic](https://img.shields.io/badge/aesthetic-Soft%20Brutalism-pink?style=for-the-badge)
 ![Themes](https://img.shields.io/badge/themes-10%20Palettes%20%2B%20Dark%20Mode-purple?style=for-the-badge)
 
-KlassKit is a curated, **no-build ecosystem of 97 active interactive tools, printables, and classroom games** (plus 3 modules in active development) built for ELT (English Language Teaching) and modern classrooms. Tailored for students aged 3–18, it turns any browser into a fast, zero-installation teaching workspace optimized for classroom projectors and 1366×768 Chromebooks.
+KlassKit is a curated, **no-build ecosystem of 100 active interactive tools, printables, and classroom games** (plus 3 modules in active development) built for ELT (English Language Teaching) and modern classrooms. Tailored for students aged 3–18, it turns any browser into a fast, zero-installation teaching workspace optimized for classroom projectors and 1366×768 Chromebooks.
 
 > **Live Site:** [klasskit.fun](https://klasskit.fun) · **Catalog Registry:** [`games.json`](./games.json) · **Pattern Docs:** [`ref/`](./ref)
 
@@ -300,7 +300,7 @@ The catalog in `games.json` organizes **100 active modules** into five core zone
 | **Secret Code** `?player` | `secret-code` · [`apps/games/secret-code/`](./apps/games/secret-code/index.html) | Caesar, Number & Mirror Cipher Game |
 | **Spell It** `?player` | `spellit` · [`apps/games/spellit/`](./apps/games/spellit/index.html) | Interactive Phonics & Spelling Arena |
 | **Stop the Bus** `?player` | `stopthebus` · [`apps/games/stopthebus/`](./apps/games/stopthebus/index.html) | High-Speed Category Vocabulary Race |
-| **Story Dice** `?player` | `storydice` · [`apps/games/storydice/`](./apps/games/storydice/index.html) | Creative Speaking & Story Dice Prompts |
+| **Story Dice** `?player` | `storydice` · [`apps/games/storydice/`](./apps/games/storydice/index.html) | 3D Storytelling Dice Tabletop & Speaking Prompts |
 | **Story Order** `?player` | `story-ordering` · [`apps/games/story-ordering/`](./apps/games/story-ordering/index.html) | Interactive Story Sequencing Game |
 | **This or That** `?player` | `this-or-that` · [`apps/games/this-or-that/`](./apps/games/this-or-that/index.html) | Classroom Opinion & Movement Icebreaker |
 | **Tic-Tac-Toe** `?player` | `tictactoe` · [`apps/games/tictactoe/`](./apps/games/tictactoe/index.html) | Grid Strategy, AI & Vanishing Mode |
@@ -392,7 +392,7 @@ klasskit/
 ├── hub.html                      # Main activity hub & multi-tab workspace shell
 ├── login.html                    # Email/password auth gateway & reset flow
 ├── 404.html                      # Custom fallback page (with SW 404 detection marker)
-├── games.json                    # Central catalog registry (100 entries, 97 active)
+├── games.json                    # Central catalog registry (103 entries, 100 active)
 ├── manifest.json                 # PWA manifest
 ├── sw.js                         # Service Worker (Network-First nav, SWR assets, bypass API)
 ├── supabase.js                   # Auth, guards, Sandbox Vault, IDB isolation, sync & media APIs
@@ -412,10 +412,10 @@ klasskit/
 │
 ├── apps/                         # Self-contained activity modules (100 active)
 │   ├── printables/               # A4 printable generators & word puzzle makers (26)
-│   ├── tools/                    # Live teaching tools & classroom utilities (22)
-│   ├── games/                    # Interactive classroom games (36)
+│   ├── tools/                    # Live teaching tools & classroom utilities (23)
+│   ├── games/                    # Interactive classroom games (37)
 │   ├── workshop/                 # Text, image, PDF, & lesson parser utilities (4)
-│   ├── worlds/                   # Interactive 2D/3D rooms, houses, & town maps (4)
+│   ├── worlds/                   # Interactive 2D/3D rooms, houses, & town maps (5)
 │   ├── my-space/                 # Teacher productivity suite (5, Pro/Admin) + shared/sync.js
 │   └── wip/                      # Work-in-progress prototypes under active development (3)
 │
@@ -503,7 +503,7 @@ npm run docs:build
 Keep version numbers and catalog counts synchronized across `games.json`, `README.md`, `sw.js`, `package.json`, and `package-lock.json`:
 
 ```bash
-node bump.js 1.9.40          # Explicit version (or: patch | minor | major)
+node bump.js 1.9.45          # Explicit version (or: patch | minor | major)
 node bump.js patch --dry-run
 ```
 
@@ -520,4 +520,4 @@ node bump.js patch --dry-run
 Built with ❤️ by **Fahrul Ahyan**.
 KlassKit is a passion project dedicated to teachers everywhere. It is, and always will be, **100% Free**.
 
-*Current Version: 1.9.40 — Active Development.*
+*Current Version: 1.9.45 — Active Development.*
