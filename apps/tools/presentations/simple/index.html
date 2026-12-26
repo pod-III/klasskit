@@ -37,16 +37,23 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="../../../../css/tailwind.generated.css?v=4" />
     <script src="https://unpkg.com/lucide@1.16.0"></script>
     <script src="../../../../components/input-modal.js"></script>
     <script src="../../../../components/sets-library.js"></script>
+    <script src="../../../../js/vendor/konva/konva.min.js"></script>
+    <script defer src="../../../../components/student-view.js"></script>
+    <script>
+        if (new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv')) {
+            document.documentElement.classList.add('player-mode');
+        }
+    </script>
 
     <link rel="stylesheet" href="../../../../css/base.css" />
     <link rel="stylesheet" href="../../../../css/components.css" />
-    <link rel="stylesheet" href="./style.css?v=4" />
+    <link rel="stylesheet" href="./style.css?v=5" />
     <script defer src="/js/analytics.js"></script>
 </head>
 
@@ -138,7 +145,17 @@
                         <button type="button" onclick="app.insertMultiLineExample()"
                             class="px-2 py-0.5 rounded-lg bg-pink/10 border border-pink/30 text-[10px] font-title font-bold text-pink uppercase hover:bg-pink/20 transition-colors flex items-center gap-1"
                             title="Click to append a multi-line slide example (use | between lines)">
-                            <i data-lucide="rows-3" class="w-3 h-3"></i> Line 1 | Line 2 = Multi-line
+                            <i data-lucide="rows-3" class="w-3 h-3"></i> | Multi-line
+                        </button>
+                        <button type="button" onclick="app.insertQAExample()"
+                            class="px-2 py-0.5 rounded-lg bg-blue/10 border border-blue/30 text-[10px] font-title font-bold text-blue uppercase hover:bg-blue/20 transition-colors flex items-center gap-1"
+                            title="Click to append a Q :: A reveal flashcard">
+                            <i data-lucide="help-circle" class="w-3 h-3"></i> :: Reveal
+                        </button>
+                        <button type="button" onclick="app.insertHighlightExample()"
+                            class="px-2 py-0.5 rounded-lg bg-orange/10 border border-orange/30 text-[10px] font-title font-bold text-orange uppercase hover:bg-orange/20 transition-colors flex items-center gap-1"
+                            title="Click to append a slide with **highlighted** target text">
+                            <i data-lucide="highlighter" class="w-3 h-3"></i> **Mark**
                         </button>
                     </div>
 
@@ -268,21 +285,37 @@
                                 class="bg-white dark:bg-slate-900 border-2 border-dark/25 dark:border-slate-500 rounded-lg text-[10px] font-title font-bold py-0.5 px-1.5 text-dark dark:text-white cursor-pointer">
                                 <option value="pop">Pop</option>
                                 <option value="slide">Slide</option>
+                                <option value="flip">3D Flip</option>
+                                <option value="zoom">Zoom</option>
+                                <option value="rise">Rise</option>
+                                <option value="drop">Stamp</option>
+                                <option value="fade">Fade</option>
                                 <option value="instant">Instant</option>
                             </select>
                         </div>
 
-                        <!-- Loop & Auto-Speak Toggles -->
+                        <!-- Font Family -->
+                        <div class="flex items-center gap-1">
+                            <label for="setting-font" class="text-[10px] font-title font-bold uppercase text-dark/60 dark:text-white/60">Font:</label>
+                            <select id="setting-font" onchange="app.setSetting('fontFamily', this.value)"
+                                class="bg-white dark:bg-slate-900 border-2 border-dark/25 dark:border-slate-500 rounded-lg text-[10px] font-title font-bold py-0.5 px-1.5 text-dark dark:text-white cursor-pointer">
+                                <option value="fredoka">Rounded</option>
+                                <option value="nunito">Clean</option>
+                                <option value="mono">Mono</option>
+                            </select>
+                        </div>
+
+                        <!-- Loop & Reset Options -->
                         <div class="flex items-center gap-1 ml-auto">
                             <button type="button" id="setting-loop-btn" onclick="app.toggleSetting('loop')"
                                 class="px-2 py-1 rounded-lg border-2 border-dark/25 dark:border-slate-500 bg-white dark:bg-slate-900 text-[10px] font-title font-bold uppercase flex items-center gap-1 transition-all"
                                 title="Loop back to slide 1 at end">
                                 <i data-lucide="repeat" class="w-3 h-3"></i> Loop
                             </button>
-                            <button type="button" id="setting-autospeak-btn" onclick="app.toggleSetting('autoSpeak')"
-                                class="px-2 py-1 rounded-lg border-2 border-dark/25 dark:border-slate-500 bg-white dark:bg-slate-900 text-[10px] font-title font-bold uppercase flex items-center gap-1 transition-all"
-                                title="Auto-pronounce each slide when displayed">
-                                <i data-lucide="volume-2" class="w-3 h-3"></i> Speak
+                            <button type="button" onclick="app.resetSettings()"
+                                class="px-2 py-1 rounded-lg border-2 border-dark/25 dark:border-slate-500 bg-white dark:bg-slate-900 hover:bg-pink/10 hover:border-pink text-[10px] font-title font-bold uppercase flex items-center gap-1 transition-all"
+                                title="Reset presentation options to default">
+                                <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Reset
                             </button>
                         </div>
                     </div>
@@ -396,6 +429,13 @@
 
             <!-- Launchpad Card -->
             <div class="bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border-[3px] sm:border-4 border-dark dark:border-slate-500 rounded-2xl shadow-hard dark:shadow-hard-dark p-3 space-y-2 shrink-0">
+                <button type="button" id="btn-open-player" title="Broadcast" aria-label="Broadcast"
+                    class="w-full py-2.5 px-3 rounded-xl text-xs sm:text-sm font-title font-bold tracking-widest uppercase flex items-center justify-center gap-2 transition-all hover:brightness-105 active:translate-y-0.5 shrink-0"
+                    style="background:#16a34a;color:#ffffff;border:2px solid #15803d;box-shadow:0 4px 0 #14532d;">
+                    <i data-lucide="cast" class="w-4 h-4"></i>
+                    <span>Broadcast</span>
+                </button>
+
                 <div class="grid grid-cols-2 gap-2.5">
                     <button type="button" onclick="app.startPresentation(false)"
                         class="btn-chunky bg-green text-white font-title font-bold text-base py-2.5 px-3 rounded-xl flex items-center justify-center gap-2"
@@ -419,7 +459,128 @@
     </div>
 
     <!-- PRESENTATION STAGE -->
-    <div id="presentation-mode" data-stage-theme="vivid" tabindex="0">
+    <div id="presentation-mode" data-stage-theme="vivid" data-stage-font="fredoka" tabindex="0">
+        <!-- Ambient Animated Backdrop Pattern -->
+        <div id="stage-ambient-bg" class="pointer-events-none absolute inset-0 overflow-hidden z-0" aria-hidden="true">
+            <span class="stage-orb stage-orb-1"></span>
+            <span class="stage-orb stage-orb-2"></span>
+            <span class="stage-orb stage-orb-3"></span>
+        </div>
+
+        <!-- Confetti Celebration Layer (shown on deck complete) -->
+        <div id="deck-confetti-layer" class="pointer-events-none fixed inset-0 overflow-hidden z-[38]" aria-hidden="true"></div>
+
+        <!-- Laser Pointer / Spotlight Cursor -->
+        <div id="stage-laser-dot" class="hidden pointer-events-none fixed z-[48]" aria-hidden="true"></div>
+
+        <!-- Blank Whiteboard Layer (behind Draw Canvas) -->
+        <div id="stage-whiteboard-layer" class="hidden fixed inset-0 z-[33] pointer-events-none" aria-hidden="true"></div>
+
+        <!-- Focus Spotlight Band / Reading Ruler -->
+        <div id="stage-focus-band" class="hidden fixed inset-0 z-[36] pointer-events-none" aria-hidden="true">
+            <div id="focus-shade-top" class="absolute top-0 left-0 right-0 bg-slate-950/75 backdrop-blur-[2px] pointer-events-auto cursor-ns-resize"></div>
+            <div id="focus-clear-band" class="absolute left-0 right-0 border-y-2 border-yellow-300/90 shadow-[0_0_24px_rgba(250,204,21,0.3)] pointer-events-none"></div>
+            <div id="focus-shade-bottom" class="absolute bottom-0 left-0 right-0 bg-slate-950/75 backdrop-blur-[2px] pointer-events-auto cursor-ns-resize"></div>
+        </div>
+
+        <!-- Floating Classroom Countdown Timer Widget -->
+        <div id="stage-timer-widget" onclick="event.stopPropagation()"
+            class="hidden fixed top-16 right-4 z-[47] w-60 bg-dark/90 backdrop-blur-md text-white border-[3px] border-white/25 rounded-2xl shadow-[5px_5px_0px_0px_#000] p-3 animate-slide-down">
+            <div class="flex items-center justify-between mb-2">
+                <span class="font-title font-bold text-[11px] uppercase tracking-wider text-yellow-300 flex items-center gap-1.5">
+                    <i data-lucide="hourglass" class="w-3.5 h-3.5"></i> Timer
+                </span>
+                <button type="button" onclick="app.toggleTimerWidget(false)" class="p-0.5 rounded-lg hover:bg-white/15 text-white/75" aria-label="Close timer">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+            <div id="stage-timer-display" class="text-center font-heading font-bold text-4xl tracking-wider tabular-nums text-white mb-2">00:30</div>
+            <div class="w-full h-2 rounded-full bg-white/15 overflow-hidden mb-2.5">
+                <div id="stage-timer-bar" class="h-full bg-yellow-300 transition-all duration-100" style="width: 100%;"></div>
+            </div>
+            <div class="grid grid-cols-5 gap-1 mb-2">
+                <button type="button" onclick="app.setTimerDuration(10)" class="py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-title font-bold">10s</button>
+                <button type="button" onclick="app.setTimerDuration(30)" class="py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-title font-bold">30s</button>
+                <button type="button" onclick="app.setTimerDuration(60)" class="py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-title font-bold">1m</button>
+                <button type="button" onclick="app.setTimerDuration(120)" class="py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-title font-bold">2m</button>
+                <button type="button" onclick="app.setTimerDuration(180)" class="py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-title font-bold">3m</button>
+            </div>
+            <div class="flex gap-1.5">
+                <button type="button" id="stage-timer-start-btn" onclick="app.toggleTimerRun()"
+                    class="flex-1 py-1.5 rounded-xl bg-green text-white text-xs font-title font-bold uppercase hover:brightness-110 transition-all">Start</button>
+                <button type="button" onclick="app.resetTimer()"
+                    class="px-3 py-1.5 rounded-xl bg-white/15 text-white text-xs font-title font-bold uppercase hover:bg-white/25 transition-all">Reset</button>
+            </div>
+        </div>
+
+        <!-- Floating Teacher Note Card (// note syntax) -->
+        <div id="stage-note-card" onclick="event.stopPropagation()"
+            class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-[44] max-w-[min(88vw,640px)] bg-yellow-100 text-slate-900 border-[3px] border-dark rounded-2xl shadow-[5px_5px_0px_0px_#0f172a] px-4 py-2.5 animate-slide-down">
+            <div class="flex items-start gap-2.5">
+                <i data-lucide="sticky-note" class="w-4 h-4 text-orange shrink-0 mt-0.5"></i>
+                <div class="min-w-0 flex-1">
+                    <div class="text-[9px] font-title font-bold uppercase tracking-wider text-orange mb-0.5">Slide Note</div>
+                    <div id="stage-note-text" class="text-sm font-bold leading-snug break-words"></div>
+                </div>
+                <button type="button" onclick="app.toggleSlideNote(false)" class="p-0.5 rounded-lg hover:bg-dark/10 text-dark/60" aria-label="Hide slide note">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Konva.js Stage for Pen Tool & Whiteboard -->
+        <div id="stage-konva-container" class="hidden fixed inset-0 w-full h-full z-[34]"></div>
+
+        <!-- Floating Draw Toolbar (Konva.js) -->
+        <div id="draw-toolbar" onclick="event.stopPropagation()"
+            class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[46] flex-wrap justify-center items-center gap-1.5 bg-dark/90 backdrop-blur-md text-white border-[3px] border-white/25 px-2.5 py-1.5 rounded-2xl shadow-[4px_4px_0px_0px_#000] animate-slide-down max-w-[94vw]">
+            <div class="inline-flex items-center rounded-xl bg-white/10 p-0.5 gap-0.5">
+                <button type="button" data-draw-tool="pen" onclick="app.setDrawTool('pen')"
+                    class="draw-tool-btn px-2 py-1 rounded-lg text-[10px] font-title font-bold uppercase flex items-center gap-1 transition-all"
+                    title="Pen Tool" aria-label="Pen tool">
+                    <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Pen</span>
+                </button>
+                <button type="button" data-draw-tool="highlighter" onclick="app.setDrawTool('highlighter')"
+                    class="draw-tool-btn px-2 py-1 rounded-lg text-[10px] font-title font-bold uppercase flex items-center gap-1 transition-all"
+                    title="Highlighter Marker" aria-label="Highlighter tool">
+                    <i data-lucide="highlighter" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Mark</span>
+                </button>
+                <button type="button" data-draw-tool="eraser" onclick="app.setDrawTool('eraser')"
+                    class="draw-tool-btn px-2 py-1 rounded-lg text-[10px] font-title font-bold uppercase flex items-center gap-1 transition-all"
+                    title="Eraser" aria-label="Eraser tool">
+                    <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+            <span class="h-4 w-px bg-white/20"></span>
+            <div class="inline-flex items-center gap-1">
+                <button type="button" data-pen-color="#f43f5e" onclick="app.setPenColor('#f43f5e')" class="pen-swatch w-5 h-5 rounded-full border-2 border-white bg-rose-500 transition-transform" title="Red / Pink" aria-label="Red ink"></button>
+                <button type="button" data-pen-color="#38bdf8" onclick="app.setPenColor('#38bdf8')" class="pen-swatch w-5 h-5 rounded-full border-2 border-white/50 bg-sky-400 transition-transform" title="Blue" aria-label="Blue ink"></button>
+                <button type="button" data-pen-color="#facc15" onclick="app.setPenColor('#facc15')" class="pen-swatch w-5 h-5 rounded-full border-2 border-white/50 bg-yellow-400 transition-transform" title="Yellow" aria-label="Yellow ink"></button>
+                <button type="button" data-pen-color="#4ade80" onclick="app.setPenColor('#4ade80')" class="pen-swatch w-5 h-5 rounded-full border-2 border-white/50 bg-green-400 transition-transform" title="Green" aria-label="Green ink"></button>
+                <button type="button" data-pen-color="#ffffff" onclick="app.setPenColor('#ffffff')" class="pen-swatch w-5 h-5 rounded-full border-2 border-white/50 bg-white transition-transform" title="White" aria-label="White ink"></button>
+                <button type="button" data-pen-color="#0f172a" onclick="app.setPenColor('#0f172a')" class="pen-swatch w-5 h-5 rounded-full border-2 border-white/75 bg-slate-900 transition-transform" title="Black / Dark" aria-label="Black ink"></button>
+            </div>
+            <span class="h-4 w-px bg-white/20"></span>
+            <div class="inline-flex items-center rounded-xl bg-white/10 p-0.5 gap-0.5" title="Stroke Size">
+                <button type="button" data-pen-size="4" onclick="app.setPenSize(4)" class="pen-size-btn px-1.5 py-0.5 rounded-md text-[10px] font-title font-bold">S</button>
+                <button type="button" data-pen-size="8" onclick="app.setPenSize(8)" class="pen-size-btn px-1.5 py-0.5 rounded-md text-[10px] font-title font-bold">M</button>
+                <button type="button" data-pen-size="14" onclick="app.setPenSize(14)" class="pen-size-btn px-1.5 py-0.5 rounded-md text-[10px] font-title font-bold">L</button>
+            </div>
+            <span class="h-4 w-px bg-white/20"></span>
+            <button type="button" onclick="app.undoStroke()" class="p-1.5 rounded-lg hover:bg-white/15 transition-colors" title="Undo Stroke" aria-label="Undo stroke">
+                <i data-lucide="undo-2" class="w-4 h-4"></i>
+            </button>
+            <button type="button" onclick="app.clearDrawing()" class="p-1.5 rounded-lg hover:bg-white/15 transition-colors" title="Clear All Strokes" aria-label="Clear drawing">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+            <button type="button" onclick="app.exitDrawOrWhiteboard()" class="px-2 py-1 rounded-lg bg-pink text-white text-[10px] font-title font-bold uppercase hover:brightness-110 transition-all" title="Exit Draw Mode (D / X)">
+                Done
+            </button>
+        </div>
+
+        <!-- Slide Review Flag Status Badge (Top Center when not drawing) -->
+        <div id="stage-flag-badge" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[39] px-3 py-1 rounded-full font-title font-bold text-[11px] uppercase tracking-wider border-2 shadow-hard-sm pointer-events-none"></div>
+
         <!-- Top Progress Rail -->
         <div class="absolute top-0 left-0 w-full h-1.5 bg-black/20 z-50 pointer-events-none">
             <div id="slide-progress" class="h-full bg-chalk/90 transition-all duration-300" style="width: 0%;"></div>
@@ -460,6 +621,11 @@
 
         <!-- Top-Right HUD -->
         <div id="stage-hud-top-right" class="absolute top-4 right-4 flex items-center gap-2 z-40 pointer-events-auto">
+            <button type="button" id="stage-fs-toggle-btn" onclick="event.stopPropagation(); app.toggleBrowserFullscreen()"
+                class="btn-chunky bg-chalk/95 dark:bg-slate-800/95 text-dark dark:text-white rounded-xl p-2.5"
+                title="Toggle Fullscreen" aria-label="Toggle fullscreen">
+                <i data-lucide="maximize-2" class="w-5 h-5"></i>
+            </button>
             <button type="button" onclick="event.stopPropagation(); app.openShortcutsModal()"
                 class="btn-chunky bg-chalk/95 dark:bg-slate-800/95 text-dark dark:text-white rounded-xl p-2.5"
                 title="Keyboard Shortcuts (?)" aria-label="Keyboard shortcuts">
@@ -521,6 +687,10 @@
                         <i data-lucide="shuffle" class="w-4 h-4"></i> Shuffle
                     </button>
                 </div>
+                <button type="button" id="deck-review-flagged-btn" onclick="app.startReviewFlagged()"
+                    class="hidden btn-chunky w-full mt-2.5 bg-orange text-white py-2.5 px-4 rounded-xl text-xs items-center justify-center gap-1.5">
+                    <i data-lucide="flag" class="w-4 h-4"></i> <span id="deck-review-flagged-label">Review Flagged (0)</span>
+                </button>
                 <button type="button" onclick="app.stopPresentation()"
                     class="btn-chunky w-full mt-2.5 bg-slate-100 dark:bg-slate-800 text-dark dark:text-white py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-1.5">
                     <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to Editor
@@ -607,15 +777,20 @@
                         <span id="stage-autoplay-label">Off</span>
                     </button>
                 </div>
-                <button type="button" id="stage-speak-btn" onclick="app.speakCurrentSlide()"
+                <button type="button" id="stage-timer-btn" onclick="app.toggleTimerWidget()"
                     class="p-1.5 rounded-xl hover:bg-white/15 text-white transition-colors"
-                    title="Read Aloud (S)" aria-label="Read slide aloud">
-                    <i data-lucide="volume-2" class="w-4 h-4"></i>
+                    title="Countdown Timer (W)" aria-label="Toggle countdown timer">
+                    <i data-lucide="hourglass" class="w-4 h-4"></i>
                 </button>
                 <button type="button" id="stage-blur-btn" onclick="app.toggleBlur()"
                     class="p-1.5 rounded-xl hover:bg-white/15 text-white transition-colors"
                     title="Blur / Peek Mode (H)" aria-label="Toggle blur mode">
                     <i data-lucide="eye" class="w-4 h-4" id="stage-blur-icon"></i>
+                </button>
+                <button type="button" id="stage-focus-btn" onclick="app.toggleFocusBand()"
+                    class="p-1.5 rounded-xl hover:bg-white/15 text-white transition-colors"
+                    title="Spotlight Reading Band (C)" aria-label="Toggle spotlight band">
+                    <i data-lucide="scan-line" class="w-4 h-4"></i>
                 </button>
                 <button type="button" id="stage-blackout-btn" onclick="app.toggleBlackout()"
                     class="p-1.5 rounded-xl hover:bg-white/15 text-white transition-colors"
@@ -626,6 +801,39 @@
                     class="p-1.5 rounded-xl hover:bg-white/15 text-white transition-colors"
                     title="Shuffle Deck Live (R)" aria-label="Shuffle live deck">
                     <i data-lucide="shuffle" class="w-4 h-4"></i>
+                </button>
+
+                <span class="h-5 w-px bg-white/20 mx-0.5"></span>
+
+                <button type="button" id="stage-laser-btn" onclick="app.toggleLaser()"
+                    class="p-1.5 rounded-xl hover:bg-white/15 text-white transition-colors"
+                    title="Laser Pointer / Spotlight (L)" aria-label="Toggle laser pointer">
+                    <i data-lucide="crosshair" class="w-4 h-4"></i>
+                </button>
+                <button type="button" id="stage-draw-btn" onclick="app.toggleDrawMode()"
+                    class="p-1.5 rounded-xl hover:bg-white/15 text-white transition-colors"
+                    title="Draw on Slide (D)" aria-label="Toggle drawing pen">
+                    <i data-lucide="pen-tool" class="w-4 h-4"></i>
+                </button>
+                <button type="button" id="stage-whiteboard-btn" onclick="app.toggleWhiteboard()"
+                    class="p-1.5 rounded-xl hover:bg-white/15 text-white transition-colors"
+                    title="Blank Whiteboard (X)" aria-label="Toggle blank whiteboard">
+                    <i data-lucide="presentation" class="w-4 h-4"></i>
+                </button>
+                <button type="button" id="stage-note-btn" onclick="app.toggleSlideNote()"
+                    class="p-1.5 rounded-xl hover:bg-white/15 text-white transition-colors hidden"
+                    title="Show Slide Note (N)" aria-label="Toggle slide note">
+                    <i data-lucide="sticky-note" class="w-4 h-4"></i>
+                </button>
+                <button type="button" id="stage-flag-btn" onclick="app.toggleSlideFlag('review')"
+                    class="p-1.5 rounded-xl hover:bg-white/15 text-white transition-colors"
+                    title="Flag Slide to Review Again (U)" aria-label="Flag slide for review">
+                    <i data-lucide="flag" class="w-4 h-4"></i>
+                </button>
+                <button type="button" id="stage-edit-btn" onclick="app.openQuickEditSlide()"
+                    class="p-1.5 rounded-xl hover:bg-white/15 text-white transition-colors"
+                    title="Quick Edit Slide Text (E)" aria-label="Edit current slide">
+                    <i data-lucide="pencil" class="w-4 h-4"></i>
                 </button>
 
                 <span class="hidden sm:inline-block h-5 w-px bg-white/20 mx-0.5"></span>
@@ -732,8 +940,10 @@
                     <div class="pt-2 border-t border-dark/10 dark:border-slate-700 space-y-1 text-dark/75 dark:text-white/75 font-semibold">
                         <p><strong class="text-pink">Multi-line Slides:</strong> Use <code class="px-1 bg-slate-100 dark:bg-slate-700 rounded">Line 1 | Line 2 | Line 3</code></p>
                         <p><strong class="text-blue">Reveal Flashcards:</strong> Write <code class="px-1 bg-slate-100 dark:bg-slate-700 rounded">Question :: Answer</code></p>
-                        <p><strong class="text-green">Quick Lists:</strong> Separate slides with new lines or semicolons (<code class="px-1 bg-slate-100 dark:bg-slate-700 rounded">;</code>)</p>
-                        <p><strong class="text-orange">Options Panel:</strong> Click <em>Options</em> in the header to style multi-line layouts &amp; playback.</p>
+                        <p><strong class="text-orange">Highlight Text:</strong> Wrap key words in <code class="px-1 bg-slate-100 dark:bg-slate-700 rounded">**stars**</code></p>
+                        <p><strong class="text-green">Teacher Notes:</strong> End any line with <code class="px-1 bg-slate-100 dark:bg-slate-700 rounded">// note</code></p>
+                        <p><strong class="text-pink">Quick Lists:</strong> Separate slides with new lines or semicolons (<code class="px-1 bg-slate-100 dark:bg-slate-700 rounded">;</code>)</p>
+                        <p><strong class="text-blue">Options Panel:</strong> Click <em>Options</em> for 8 transitions, fonts &amp; layouts.</p>
                     </div>
                 </div>
 
@@ -746,20 +956,31 @@
                     <div class="flex justify-between items-center gap-2"><span class="font-bold">Jump Grid Overview</span><kbd class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 border border-dark/20 font-title">G</kbd></div>
                     <div class="flex justify-between items-center gap-2"><span class="font-bold">Cycle Multi-Line Style</span><kbd class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 border border-dark/20 font-title">M</kbd></div>
                     <div class="flex justify-between items-center gap-2"><span class="font-bold">Toggle Auto-Play</span><kbd class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 border border-dark/20 font-title">P</kbd></div>
-                    <div class="flex justify-between items-center gap-2"><span class="font-bold">Read Aloud (TTS)</span><kbd class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 border border-dark/20 font-title">S</kbd></div>
-                    <div class="flex justify-between items-center gap-2"><span class="font-bold">Blur / Peek Mode</span><kbd class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 border border-dark/20 font-title">H</kbd></div>
-                    <div class="flex justify-between items-center gap-2"><span class="font-bold">Blackout Curtain</span><kbd class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 border border-dark/20 font-title">B</kbd></div>
+                    <div class="flex justify-between items-center gap-2"><span class="font-bold">Countdown Timer</span><kbd class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 border border-dark/20 font-title">W</kbd></div>
+                    <div class="flex justify-between items-center gap-2"><span class="font-bold">Spotlight Band / Blur</span><kbd class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 border border-dark/20 font-title">C / H</kbd></div>
+                    <div class="flex justify-between items-center gap-2"><span class="font-bold">Blackout / Whiteboard</span><kbd class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 border border-dark/20 font-title">B / X</kbd></div>
                     <div class="flex justify-between items-center gap-2"><span class="font-bold">Shuffle Live / Theme</span><kbd class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 border border-dark/20 font-title">R / T</kbd></div>
+                    <div class="flex justify-between items-center gap-2"><span class="font-bold">Laser / Draw Pen</span><kbd class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 border border-dark/20 font-title">L / D</kbd></div>
+                    <div class="flex justify-between items-center gap-2"><span class="font-bold">Slide Note / Reveal All</span><kbd class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 border border-dark/20 font-title">N / A</kbd></div>
+                    <div class="flex justify-between items-center gap-2"><span class="font-bold">Flag Review / Known</span><kbd class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 border border-dark/20 font-title">U / K</kbd></div>
+                    <div class="flex justify-between items-center gap-2"><span class="font-bold">Quick Edit Slide</span><kbd class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 border border-dark/20 font-title">E</kbd></div>
                     <div class="flex justify-between items-center gap-2"><span class="font-bold">Text Scale / Img Full</span><kbd class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 border border-dark/20 font-title">+ - / F</kbd></div>
                 </div>
             </div>
         </div>
     </div>
 
+    <!-- Broadcast-Only Minimal Status Pill (hidden in Host mode) -->
+    <div id="player-toolbar"
+        class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[65] items-center gap-2 bg-dark/90 backdrop-blur-md text-white border-2 border-white/25 px-3.5 py-1.5 rounded-full text-xs font-title font-bold uppercase tracking-wider shadow-[4px_4px_0px_0px_#000]">
+        <i data-lucide="cast" class="w-3.5 h-3.5 text-green"></i>
+        <span>Broadcast</span>
+    </div>
+
     <!-- Toast Container -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2.5 pointer-events-none"></div>
 
-    <script src="script.js?v=5"></script>
+    <script src="script.js?v=7"></script>
 </body>
 
 </html>

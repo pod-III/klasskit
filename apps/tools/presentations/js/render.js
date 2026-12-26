@@ -11,13 +11,15 @@ Object.assign(app, {
             const lenClass = len > 110 ? 'text-len-long' : (len > 42 ? 'text-len-medium' : 'text-len-short');
 
             const fallbackLabel = mode === 'present' ? '' : 'Your slide text here';
-            const displaySafeText = trimmed ? escapeHTML(trimmed) : `<span class="opacity-45">${fallbackLabel}</span>`;
+            const displaySafeText = trimmed ? renderRichText(trimmed) : `<span class="opacity-45">${fallbackLabel}</span>`;
 
             const renderMediaSlot = (emptyText) => {
                 if (safeSlide.image) {
                     const cached = this.getCachedMediaSrc(safeSlide.image);
                     const srcAttr = cached ? ` src="${escapeHTML(cached)}" class="is-loaded"` : '';
-                    return `<div class="stage-media-frame"><img data-media-src="${escapeHTML(safeSlide.image)}"${srcAttr} alt="Slide visual" /></div>`;
+                    const imgStyle = getSlideImageStyle(safeSlide);
+                    const styleAttr = imgStyle ? ` style="${escapeHTML(imgStyle)}"` : '';
+                    return `<div class="stage-media-frame"><img data-media-src="${escapeHTML(safeSlide.image)}"${srcAttr}${styleAttr} alt="Slide visual" /></div>`;
                 }
                 return `
                     <div class="stage-media-frame">
@@ -35,13 +37,19 @@ Object.assign(app, {
                 const lines = rawText.split('\n').map((l) => l.trim()).filter(Boolean);
                 const heading = lines[0] || (mode === 'present' ? '' : 'Heading Line 1');
                 const bulletLines = lines.slice(1).map((l) => l.replace(/^[-*•]+\s*/, ''));
+                const isStepBuild = mode === 'present' && this.presentPrefs?.bulletBuild === 'step';
+                const shouldCascade = mode === 'present' && this.presentPrefs?.bulletBuild !== 'step' && this.presentPrefs?.transition !== 'instant';
                 const bulletsHtml = bulletLines.length
-                    ? bulletLines.map((item) => `
-                        <li class="stage-bullet-item">
+                    ? bulletLines.map((item, bIdx) => {
+                        const hiddenCls = (isStepBuild && bIdx >= this.visibleBullets) ? ' bullet-step-hidden' : '';
+                        const cascadeCls = shouldCascade ? ' bullet-cascade-in' : '';
+                        const delayAttr = shouldCascade ? ` style="animation-delay:${Math.min(bIdx * 65, 390)}ms;"` : '';
+                        return `
+                        <li class="stage-bullet-item${hiddenCls}${cascadeCls}" data-bullet-idx="${bIdx}"${delayAttr}>
                             <span class="stage-bullet-dot"></span>
-                            <span>${escapeHTML(item)}</span>
-                        </li>
-                    `).join('')
+                            <span>${renderRichText(item)}</span>
+                        </li>`;
+                    }).join('')
                     : (mode === 'present' ? '' : `
                         <li class="stage-bullet-item opacity-50">
                             <span class="stage-bullet-dot"></span>
@@ -51,7 +59,7 @@ Object.assign(app, {
 
                 innerHTML = `
                     <div class="stage-layout-bullets">
-                        <div class="stage-bullets-title">${escapeHTML(heading)}</div>
+                        <div class="stage-bullets-title">${renderRichText(heading)}</div>
                         <ul class="stage-bullets-list">${bulletsHtml}</ul>
                     </div>
                 `;
@@ -73,7 +81,7 @@ Object.assign(app, {
                 innerHTML = `
                     <div class="stage-layout-full">
                         ${renderMediaSlot(mode === 'present' ? 'No Full Image' : 'Upload Full Image')}
-                        ${trimmed ? `<div class="stage-full-label">${escapeHTML(trimmed)}</div>` : ''}
+                        ${trimmed ? `<div class="stage-full-label">${renderRichText(trimmed)}</div>` : ''}
                     </div>
                 `;
             } else {
@@ -213,12 +221,24 @@ Object.assign(app, {
                         class="theme-dot ${slide.theme === t.id ? 'is-selected' : ''}"></button>
                 `).join('');
 
+                const imgStyle = slide.image ? getSlideImageStyle(slide) : '';
+                const imgStyleAttr = imgStyle ? ` style="${escapeHTML(imgStyle)}"` : '';
+                const fitLabel = slide.imageFit === 'contain' ? 'Fit' : (slide.imageFit === 'cover' ? 'Fill' : 'Auto');
+                const posLabelMap = { center: 'Center', top: 'Top', bottom: 'Bot', left: 'Left', right: 'Right' };
+                const posLabel = posLabelMap[slide.imagePos || 'center'] || 'Center';
+                const zoomPct = Math.round((slide.imageZoom || 1) * 100);
+                const hasCustomImgHandle = (slide.imageFit && slide.imageFit !== 'auto')
+                    || (slide.imagePos && slide.imagePos !== 'center')
+                    || (slide.imageZoom && slide.imageZoom !== 1)
+                    || (slide.imageRotate && slide.imageRotate !== 0)
+                    || Boolean(slide.imageFlip);
+
                 const mediaHtml = showMediaColumn ? `
-                    <div class="w-full md:w-56 flex-shrink-0 flex flex-col gap-2">
+                    <div class="w-full md:w-56 flex-shrink-0 flex flex-col gap-1.5">
                         <div class="slide-dropzone flex-1 flex flex-col items-center justify-center" data-slide-index="${index}">
                             ${slide.image ? `
                                 <div class="slide-thumb">
-                                    <img data-media-src="${escapeHTML(slide.image)}"${this.getCachedMediaSrc(slide.image) ? ` src="${escapeHTML(this.getCachedMediaSrc(slide.image))}" class="is-loaded"` : ''} alt="Slide ${index + 1} visual" />
+                                    <img data-media-src="${escapeHTML(slide.image)}"${this.getCachedMediaSrc(slide.image) ? ` src="${escapeHTML(this.getCachedMediaSrc(slide.image))}" class="is-loaded"` : ''}${imgStyleAttr} alt="Slide ${index + 1} visual" />
                                     <div class="absolute top-2 right-2 flex items-center gap-1">
                                         <button type="button" data-action="pick-img" title="Swap image from Image Manager" aria-label="Swap image from Image Manager"
                                             class="px-2 h-7 rounded-lg bg-white/90 dark:bg-slate-800/90 text-dark dark:text-white border-2 border-dark shadow-hard-sm flex items-center gap-1 text-[10px] font-black uppercase cursor-pointer hover:border-blue">
@@ -252,6 +272,22 @@ Object.assign(app, {
                                 </div>
                             `}
                         </div>
+                        ${slide.image ? `
+                            <div class="img-handles-bar" title="Image framing handles">
+                                <button type="button" data-action="img-fit" class="img-handle-btn${slide.imageFit && slide.imageFit !== 'auto' ? ' is-active' : ''}" title="Toggle Fill / Fit / Auto">${fitLabel}</button>
+                                <button type="button" data-action="img-pos" class="img-handle-btn${slide.imagePos && slide.imagePos !== 'center' ? ' is-active' : ''}" title="Crop focal point">${posLabel}</button>
+                                <button type="button" data-action="img-zoom-out" class="img-handle-btn" title="Zoom out" aria-label="Zoom out">-</button>
+                                <span class="text-[9px] font-black text-slate-500 dark:text-slate-300 tabular-nums">${zoomPct}%</span>
+                                <button type="button" data-action="img-zoom-in" class="img-handle-btn" title="Zoom in" aria-label="Zoom in">+</button>
+                                <button type="button" data-action="img-rotate" class="img-handle-btn${slide.imageRotate ? ' is-active' : ''}" title="Rotate 90 degrees" aria-label="Rotate image">
+                                    <i data-lucide="rotate-cw" class="w-3 h-3"></i>
+                                </button>
+                                <button type="button" data-action="img-flip" class="img-handle-btn${slide.imageFlip ? ' is-active' : ''}" title="Flip horizontally" aria-label="Flip image">
+                                    <i data-lucide="flip-horizontal-2" class="w-3 h-3"></i>
+                                </button>
+                                ${hasCustomImgHandle ? `<button type="button" data-action="img-reset" class="img-handle-btn text-pink" title="Reset image framing" aria-label="Reset image"><i data-lucide="rotate-ccw" class="w-3 h-3"></i></button>` : ''}
+                            </div>
+                        ` : ''}
                     </div>
                 ` : '';
 

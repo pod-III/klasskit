@@ -402,6 +402,42 @@ Object.assign(app, {
             this.render();
         },
 
+        updateSlideImageHandle(index, action, value) {
+            const slide = this.slides[index];
+            if (!slide || !slide.image) return;
+            this.pushHistory('image-handle');
+            if (action === 'fit') {
+                const cur = slide.imageFit || 'auto';
+                const next = value || (cur === 'cover' ? 'contain' : cur === 'contain' ? 'auto' : 'cover');
+                slide.imageFit = sanitizeImageFit(next);
+            } else if (action === 'pos') {
+                const order = ['center', 'top', 'bottom', 'left', 'right'];
+                const next = value || order[(order.indexOf(slide.imagePos || 'center') + 1) % order.length];
+                slide.imagePos = sanitizeImagePos(next);
+            } else if (action === 'zoom-in') {
+                slide.imageZoom = sanitizeImageZoom((slide.imageZoom || 1) + 0.25);
+            } else if (action === 'zoom-out') {
+                slide.imageZoom = sanitizeImageZoom((slide.imageZoom || 1) - 0.25);
+            } else if (action === 'rotate') {
+                slide.imageRotate = sanitizeImageRotate(((slide.imageRotate || 0) + 90) % 360);
+            } else if (action === 'flip') {
+                slide.imageFlip = !slide.imageFlip;
+            } else if (action === 'reset') {
+                slide.imageFit = 'auto';
+                slide.imagePos = 'center';
+                slide.imageZoom = 1;
+                slide.imageRotate = 0;
+                slide.imageFlip = false;
+            }
+            this.activeSlideIndex = index;
+            this.saveWorkspace();
+            if (this.isPresenting) {
+                this.renderShowSlide(false);
+            } else {
+                this.render();
+            }
+        },
+
         moveSlide(index, delta) {
             const target = index + delta;
             if (target < 0 || target >= this.slides.length) return;

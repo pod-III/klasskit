@@ -67,10 +67,18 @@
     <script src="https://unpkg.com/lucide@1.16.0"></script>
     <script src="../../../components/bulk-import-modal.js"></script>
     <script src="../../../components/sets-library.js"></script>
+    <script src="../../../js/vendor/konva/konva.min.js"></script>
     <script defer src="../../../components/student-view.js"></script>
     <style>
         .sv-player-mode #present-notes-banner,
-        .sv-player-mode #hud-exit { display: none !important; }
+        .sv-player-mode #hud-exit,
+        .sv-player-mode #stage-img-handles-pill,
+        .sv-player-mode #present-controls-popover,
+        .sv-player-mode #draw-toolbar,
+        .sv-player-mode #stage-timer-widget,
+        .sv-player-mode #stage-overview-grid,
+        .sv-player-mode #present-quick-edit-modal,
+        .sv-player-mode #present-hud { display: none !important; }
     </style>
     <script>
         if (new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv')) {
@@ -79,13 +87,13 @@
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
 
-    <!-- Styles (Cache-busted ?v=7) -->
-    <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=7" />
-    <link rel="stylesheet" href="../../../css/base.css?v=7" />
-    <link rel="stylesheet" href="../../../css/components.css?v=7" />
-    <link rel="stylesheet" href="./style.css?v=7" />
+    <!-- Styles (Cache-busted ?v=8) -->
+    <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=8" />
+    <link rel="stylesheet" href="../../../css/base.css?v=8" />
+    <link rel="stylesheet" href="../../../css/components.css?v=8" />
+    <link rel="stylesheet" href="./style.css?v=8" />
     <script defer src="/js/analytics.js"></script>
 </head>
 
@@ -235,6 +243,12 @@
                     </div>
 
                     <div class="flex items-center gap-2 flex-shrink-0">
+                        <button type="button" id="btn-editor-present-prefs" onclick="app.openEditorPresentPrefs()"
+                            title="Presentation Settings (Transitions, Font, Timer, Loop)"
+                            class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-blue/15 text-dark dark:text-white border-2 border-dark dark:border-slate-500 text-xs font-heading font-bold uppercase tracking-wide flex items-center gap-1.5 transition-colors cursor-pointer">
+                            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-blue"></i>
+                            <span class="hidden sm:inline">Stage FX</span>
+                        </button>
                         <div class="flex bg-slate-100 dark:bg-slate-900 rounded-xl border-2 border-dark dark:border-slate-500 p-0.5">
                             <button type="button" id="view-list" onclick="app.setView('list')" title="List View" aria-label="List View"
                                 class="p-1.5 rounded-lg bg-blue text-white transition-colors cursor-pointer">
@@ -608,15 +622,17 @@
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border-2 border-slate-200 dark:border-slate-700 space-y-2.5">
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border-2 border-slate-200 dark:border-slate-700 space-y-2">
                     <h3 class="font-heading font-bold uppercase text-pink tracking-wider text-[11px]">Presentation Mode</h3>
-                    <div class="flex items-center justify-between gap-2"><span class="font-bold text-slate-600 dark:text-slate-300">Next Slide</span><span class="key-badge">Space / ArrowRight</span></div>
-                    <div class="flex items-center justify-between gap-2"><span class="font-bold text-slate-600 dark:text-slate-300">Previous Slide</span><span class="key-badge">ArrowLeft</span></div>
-                    <div class="flex items-center justify-between gap-2"><span class="font-bold text-slate-600 dark:text-slate-300">First / Last</span><span class="key-badge">Home / End</span></div>
-                    <div class="flex items-center justify-between gap-2"><span class="font-bold text-slate-600 dark:text-slate-300">Blackout Curtain</span><span class="key-badge">B</span></div>
-                    <div class="flex items-center justify-between gap-2"><span class="font-bold text-slate-600 dark:text-slate-300">Teacher Notes</span><span class="key-badge">N</span></div>
-                    <div class="flex items-center justify-between gap-2"><span class="font-bold text-slate-600 dark:text-slate-300">Fullscreen</span><span class="key-badge">F</span></div>
-                    <div class="flex items-center justify-between gap-2"><span class="font-bold text-slate-600 dark:text-slate-300">Exit Stage</span><span class="key-badge">Esc</span></div>
+                    <div class="flex items-center justify-between gap-2"><span class="font-bold text-slate-600 dark:text-slate-300">Next / Bullet Step</span><span class="key-badge">Space / &rarr;</span></div>
+                    <div class="flex items-center justify-between gap-2"><span class="font-bold text-slate-600 dark:text-slate-300">Previous / Reveal All</span><span class="key-badge">&larr; / A</span></div>
+                    <div class="flex items-center justify-between gap-2"><span class="font-bold text-slate-600 dark:text-slate-300">Overview Grid / Controls</span><span class="key-badge">G / O</span></div>
+                    <div class="flex items-center justify-between gap-2"><span class="font-bold text-slate-600 dark:text-slate-300">Auto-Play / Timer</span><span class="key-badge">P / W</span></div>
+                    <div class="flex items-center justify-between gap-2"><span class="font-bold text-slate-600 dark:text-slate-300">Spotlight Band / Blackout</span><span class="key-badge">C / B</span></div>
+                    <div class="flex items-center justify-between gap-2"><span class="font-bold text-slate-600 dark:text-slate-300">Laser / Pen / Whiteboard</span><span class="key-badge">L / D / X</span></div>
+                    <div class="flex items-center justify-between gap-2"><span class="font-bold text-slate-600 dark:text-slate-300">Notes / Quick Edit</span><span class="key-badge">N / E</span></div>
+                    <div class="flex items-center justify-between gap-2"><span class="font-bold text-slate-600 dark:text-slate-300">Flag Review / Known</span><span class="key-badge">U / K</span></div>
+                    <div class="flex items-center justify-between gap-2"><span class="font-bold text-slate-600 dark:text-slate-300">Shuffle / Scale / Exit</span><span class="key-badge">R / + - / Esc</span></div>
                 </div>
 
                 <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border-2 border-slate-200 dark:border-slate-700 space-y-2.5">
@@ -627,7 +643,7 @@
                     <div class="flex items-center justify-between gap-2"><span class="font-bold text-slate-600 dark:text-slate-300">Reorder Slide</span><span class="key-badge">Alt + Up / Down</span></div>
                     <div class="flex items-center justify-between gap-2"><span class="font-bold text-slate-600 dark:text-slate-300">Undo / Redo</span><span class="key-badge">Ctrl + Z / Y</span></div>
                     <p class="pt-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 leading-relaxed">
-                        Uploaded photos stay in your <strong>Image Manager</strong> even if you delete slides—reuse them anytime!
+                        Wrap key words in <code class="px-1 rounded bg-slate-200/80 dark:bg-slate-700">**stars**</code> to highlight them on slides! Uploaded photos stay safe in your <strong>Image Manager</strong>.
                     </p>
                 </div>
             </div>
@@ -661,12 +677,136 @@
         </div>
     </div>
 
+    <!-- EDITOR STAGE FX POPOVER MODAL -->
+    <div id="stage-fx-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="stage-fx-title"
+        onclick="if (event.target === this) app.closeModal('stage-fx-modal')">
+        <div class="modal-card w-full max-w-md bg-white/95 dark:bg-slate-800/95 backdrop-blur-xl border-4 border-dark dark:border-slate-500 rounded-[2rem] shadow-hard-lg overflow-hidden p-6">
+            <div class="flex items-center justify-between gap-3 mb-4 pb-3 border-b-2 border-slate-200 dark:border-slate-700">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-blue text-white border-2 border-dark dark:border-slate-500 shadow-hard-sm flex items-center justify-center">
+                        <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 id="stage-fx-title" class="font-heading font-bold text-lg uppercase tracking-tight text-dark dark:text-white leading-none">Stage FX &amp; Controls</h2>
+                        <p class="text-[11px] font-bold text-slate-500 dark:text-slate-300 mt-1">Default settings for presentation mode</p>
+                    </div>
+                </div>
+                <button type="button" onclick="app.closeModal('stage-fx-modal')" aria-label="Close stage settings"
+                    class="btn-chunky bg-white dark:bg-slate-700 text-dark dark:text-white w-9 h-9 p-0">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="space-y-3 text-xs">
+                <div class="flex items-center justify-between gap-3">
+                    <label for="fx-transition" class="font-heading font-bold uppercase text-dark dark:text-white">Transition</label>
+                    <select id="fx-transition" onchange="app.setPresentPref('transition', this.value)"
+                        class="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-900 border-2 border-dark/70 dark:border-slate-500 font-extrabold text-dark dark:text-white">
+                        <option value="pop">Bouncy Pop</option>
+                        <option value="slide">Directional Slide</option>
+                        <option value="flip">3D Flip</option>
+                        <option value="zoom">Focus Zoom</option>
+                        <option value="rise">Elastic Rise</option>
+                        <option value="drop">Stamp Drop</option>
+                        <option value="fade">Soft Fade</option>
+                        <option value="instant">Instant Cut</option>
+                    </select>
+                </div>
+                <div class="flex items-center justify-between gap-3">
+                    <label for="fx-font" class="font-heading font-bold uppercase text-dark dark:text-white">Stage Font</label>
+                    <select id="fx-font" onchange="app.setPresentPref('fontFamily', this.value)"
+                        class="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-900 border-2 border-dark/70 dark:border-slate-500 font-extrabold text-dark dark:text-white">
+                        <option value="fredoka">Rounded (Fredoka)</option>
+                        <option value="nunito">Clean (Nunito)</option>
+                        <option value="mono">Mono (JetBrains)</option>
+                    </select>
+                </div>
+                <div class="flex items-center justify-between gap-3">
+                    <label for="fx-bullets" class="font-heading font-bold uppercase text-dark dark:text-white">Bullet Reveal</label>
+                    <select id="fx-bullets" onchange="app.setPresentPref('bulletBuild', this.value)"
+                        class="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-900 border-2 border-dark/70 dark:border-slate-500 font-extrabold text-dark dark:text-white">
+                        <option value="all">Show All at Once</option>
+                        <option value="step">Build 1-by-1</option>
+                    </select>
+                </div>
+                <div class="flex items-center justify-between gap-3">
+                    <label for="fx-autoplay" class="font-heading font-bold uppercase text-dark dark:text-white">Auto-Play Pace</label>
+                    <select id="fx-autoplay" onchange="app.setPresentPref('autoPlaySec', Number(this.value))"
+                        class="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-900 border-2 border-dark/70 dark:border-slate-500 font-extrabold text-dark dark:text-white">
+                        <option value="0">Off</option>
+                        <option value="3">3 seconds</option>
+                        <option value="5">5 seconds</option>
+                        <option value="8">8 seconds</option>
+                        <option value="12">12 seconds</option>
+                        <option value="20">20 seconds</option>
+                    </select>
+                </div>
+                <div class="flex items-center justify-between gap-3">
+                    <span class="font-heading font-bold uppercase text-dark dark:text-white">Text Scale</span>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="app.adjustPresentScale(-0.1)" class="btn-chunky w-8 h-8 p-0 bg-slate-100 dark:bg-slate-700 text-dark dark:text-white">-</button>
+                        <span id="fx-scale-label" class="w-12 text-center font-heading font-bold text-sm">100%</span>
+                        <button type="button" onclick="app.adjustPresentScale(0.1)" class="btn-chunky w-8 h-8 p-0 bg-slate-100 dark:bg-slate-700 text-dark dark:text-white">+</button>
+                    </div>
+                </div>
+                <label class="flex items-center justify-between gap-3 pt-1 cursor-pointer select-none">
+                    <span class="font-heading font-bold uppercase text-dark dark:text-white">Loop Deck at End</span>
+                    <input id="fx-loop" type="checkbox" onchange="app.setPresentPref('loop', this.checked)" class="w-4 h-4 accent-green cursor-pointer">
+                </label>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 mt-5">
+                <button type="button" onclick="app.resetPresentPrefs()"
+                    class="btn-chunky bg-slate-100 dark:bg-slate-700 text-dark dark:text-white py-2.5 text-xs font-heading font-bold uppercase tracking-wider">
+                    Reset Defaults
+                </button>
+                <button type="button" onclick="app.closeModal('stage-fx-modal')"
+                    class="btn-chunky bg-green text-white py-2.5 text-xs font-heading font-bold uppercase tracking-wider">
+                    Done
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- FULLSCREEN PRESENTATION MODE -->
-    <div id="presentation-mode" class="presentation-overlay" aria-hidden="true">
+    <div id="presentation-mode" class="presentation-overlay" data-stage-font="fredoka" aria-hidden="true">
         <div id="present-progress-track" class="present-progress-track">
             <div id="present-progress-bar" class="present-progress-bar"></div>
         </div>
+        <div id="present-autoplay-track" class="is-hidden present-autoplay-track">
+            <div id="present-autoplay-bar" class="present-autoplay-bar"></div>
+        </div>
 
+        <!-- Confetti Burst Layer -->
+        <div id="deck-confetti-layer" class="present-confetti-layer" aria-hidden="true"></div>
+
+        <!-- Flag Status Badge -->
+        <div id="stage-flag-badge" class="is-hidden stage-flag-badge"></div>
+
+        <!-- Live Stage Image Handles Pill (shown only when current slide has an image) -->
+        <div id="stage-img-handles-pill" onclick="event.stopPropagation()" class="is-hidden stage-img-handles-pill" title="Adjust slide image framing live">
+            <button type="button" onclick="app.adjustActiveStageImage('fit')" class="hud-icon-btn !w-7 !h-7 !text-[10px] font-heading font-bold uppercase" title="Fit / Fill / Auto">
+                <i data-lucide="crop" class="w-3.5 h-3.5"></i>
+            </button>
+            <button type="button" onclick="app.adjustActiveStageImage('pos')" class="hud-icon-btn !w-7 !h-7" title="Cycle Crop Focal Point">
+                <i data-lucide="move" class="w-3.5 h-3.5"></i>
+            </button>
+            <button type="button" onclick="app.adjustActiveStageImage('zoom-out')" class="hud-icon-btn !w-7 !h-7" title="Zoom Out Image">
+                <i data-lucide="zoom-out" class="w-3.5 h-3.5"></i>
+            </button>
+            <button type="button" onclick="app.adjustActiveStageImage('zoom-in')" class="hud-icon-btn !w-7 !h-7" title="Zoom In Image">
+                <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
+            </button>
+            <button type="button" onclick="app.adjustActiveStageImage('rotate')" class="hud-icon-btn !w-7 !h-7" title="Rotate Image 90°">
+                <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+            </button>
+            <button type="button" onclick="app.adjustActiveStageImage('flip')" class="hud-icon-btn !w-7 !h-7" title="Flip Image Horizontally">
+                <i data-lucide="flip-horizontal-2" class="w-3.5 h-3.5"></i>
+            </button>
+            <button type="button" onclick="app.adjustActiveStageImage('reset')" class="hud-icon-btn !w-7 !h-7" title="Reset Image Framing">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            </button>
+        </div>
+
+        <!-- Teacher Notes Banner -->
         <div id="present-notes-banner" class="is-hidden present-notes-banner" onclick="event.stopPropagation()">
             <div class="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-orange mb-1">
                 <i data-lucide="sticky-note" class="w-3.5 h-3.5"></i>
@@ -675,11 +815,51 @@
             <p id="present-notes-content" class="text-sm font-bold leading-snug text-white"></p>
         </div>
 
-        <div id="stage-container" class="flex-1 min-h-0 w-full h-full flex items-center justify-center overflow-hidden cursor-pointer"
+        <!-- Main Slide Stage -->
+        <div id="stage-container" class="flex-1 min-h-0 w-full h-full flex items-center justify-center overflow-hidden cursor-pointer relative"
             onclick="app.handleStageClick(event)">
             <div id="stage-content" class="w-full h-full flex items-center justify-center"></div>
+
+            <!-- Deck Complete Card (when Loop is OFF) -->
+            <div id="present-complete-card" onclick="event.stopPropagation()" class="is-hidden present-complete-card">
+                <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-green/15 border-[3px] border-green flex items-center justify-center -rotate-3">
+                    <i data-lucide="trophy" class="w-8 h-8 text-green"></i>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-heading font-bold uppercase tracking-tight text-dark dark:text-white mb-1">Deck Complete!</h2>
+                <p id="present-complete-stats" class="text-xs sm:text-sm font-bold text-slate-500 dark:text-slate-300 mb-5">0 slides reviewed</p>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" onclick="app.restartPresentation(false)"
+                        class="btn-chunky bg-green text-white py-2.5 px-3 text-xs font-heading font-bold uppercase gap-1.5">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i><span>Restart</span>
+                    </button>
+                    <button type="button" onclick="app.restartPresentation(true)"
+                        class="btn-chunky bg-blue text-white py-2.5 px-3 text-xs font-heading font-bold uppercase gap-1.5">
+                        <i data-lucide="shuffle" class="w-4 h-4"></i><span>Shuffle</span>
+                    </button>
+                </div>
+                <button type="button" id="present-review-flagged-btn" onclick="app.startReviewFlagged()"
+                    class="is-hidden btn-chunky w-full mt-2.5 bg-orange text-white py-2.5 px-3 text-xs font-heading font-bold uppercase gap-1.5">
+                    <i data-lucide="flag" class="w-4 h-4"></i>
+                    <span id="present-review-flagged-label">Review Flagged (0)</span>
+                </button>
+                <button type="button" onclick="app.exitPresentation()"
+                    class="btn-chunky w-full mt-2.5 bg-slate-100 dark:bg-slate-700 text-dark dark:text-white py-2.5 px-3 text-xs font-heading font-bold uppercase gap-1.5">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i><span>Back to Editor</span>
+                </button>
+            </div>
         </div>
 
+        <!-- Konva.js Stage for Pen Tool & Whiteboard -->
+        <div id="stage-konva-container" class="is-hidden stage-konva-container"></div>
+
+        <!-- Spotlight Reading Band -->
+        <div id="stage-focus-band" class="is-hidden stage-focus-band" aria-hidden="true">
+            <div id="focus-shade-top" class="focus-shade focus-shade-top"></div>
+            <div id="focus-clear-band" class="focus-clear-band"></div>
+            <div id="focus-shade-bottom" class="focus-shade focus-shade-bottom"></div>
+        </div>
+
+        <!-- Blackout Curtain -->
         <div id="present-blackout" class="blackout-curtain" onclick="app.toggleBlackout(false)">
             <div class="px-5 py-3 rounded-2xl bg-slate-900/90 border-2 border-slate-700 text-slate-300 text-xs font-heading font-bold uppercase tracking-widest flex items-center gap-2.5">
                 <i data-lucide="eye-off" class="w-4 h-4 text-orange"></i>
@@ -687,19 +867,233 @@
             </div>
         </div>
 
+        <!-- Floating Konva Draw Toolbar -->
+        <div id="draw-toolbar" onclick="event.stopPropagation()" class="is-hidden present-draw-toolbar">
+            <div class="inline-flex items-center rounded-xl bg-white/10 p-0.5 gap-0.5">
+                <button type="button" data-draw-tool="pen" onclick="app.setDrawTool('pen')"
+                    class="draw-tool-btn px-2 py-1 rounded-lg text-[10px] font-heading font-bold uppercase flex items-center gap-1 cursor-pointer" title="Pen">
+                    <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Pen</span>
+                </button>
+                <button type="button" data-draw-tool="highlighter" onclick="app.setDrawTool('highlighter')"
+                    class="draw-tool-btn px-2 py-1 rounded-lg text-[10px] font-heading font-bold uppercase flex items-center gap-1 cursor-pointer" title="Highlighter">
+                    <i data-lucide="highlighter" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Mark</span>
+                </button>
+                <button type="button" data-draw-tool="eraser" onclick="app.setDrawTool('eraser')"
+                    class="draw-tool-btn px-2 py-1 rounded-lg text-[10px] font-heading font-bold uppercase flex items-center gap-1 cursor-pointer" title="Eraser">
+                    <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+            <span class="w-[1px] h-4 bg-white/25"></span>
+            <div class="inline-flex items-center gap-1">
+                <button type="button" data-pen-color="#f43f5e" onclick="app.setPenColor('#f43f5e')" class="pen-swatch" style="background:#f43f5e" title="Pink / Red"></button>
+                <button type="button" data-pen-color="#38bdf8" onclick="app.setPenColor('#38bdf8')" class="pen-swatch" style="background:#38bdf8" title="Blue"></button>
+                <button type="button" data-pen-color="#facc15" onclick="app.setPenColor('#facc15')" class="pen-swatch" style="background:#facc15" title="Yellow"></button>
+                <button type="button" data-pen-color="#4ade80" onclick="app.setPenColor('#4ade80')" class="pen-swatch" style="background:#4ade80" title="Green"></button>
+                <button type="button" data-pen-color="#ffffff" onclick="app.setPenColor('#ffffff')" class="pen-swatch" style="background:#ffffff" title="White"></button>
+                <button type="button" data-pen-color="#0f172a" onclick="app.setPenColor('#0f172a')" class="pen-swatch" style="background:#0f172a;border-color:rgba(255,255,255,0.75)" title="Dark Ink"></button>
+            </div>
+            <span class="w-[1px] h-4 bg-white/25"></span>
+            <div class="inline-flex items-center rounded-xl bg-white/10 p-0.5 gap-0.5">
+                <button type="button" data-pen-size="4" onclick="app.setPenSize(4)" class="pen-size-btn">S</button>
+                <button type="button" data-pen-size="8" onclick="app.setPenSize(8)" class="pen-size-btn">M</button>
+                <button type="button" data-pen-size="14" onclick="app.setPenSize(14)" class="pen-size-btn">L</button>
+            </div>
+            <span class="w-[1px] h-4 bg-white/25"></span>
+            <button type="button" onclick="app.undoStroke()" class="hud-icon-btn !w-7 !h-7" title="Undo Stroke">
+                <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+            </button>
+            <button type="button" onclick="app.clearDrawing()" class="hud-icon-btn !w-7 !h-7" title="Clear Drawing">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+            <button type="button" onclick="app.exitDrawOrWhiteboard()" class="hud-exit-btn !h-7 !px-2.5 !text-[10px]" title="Exit (D / X)">
+                Done
+            </button>
+        </div>
+
+        <!-- Floating Classroom Countdown Timer -->
+        <div id="stage-timer-widget" onclick="event.stopPropagation()" class="is-hidden present-timer-widget">
+            <div class="flex items-center justify-between mb-2">
+                <span class="font-heading font-bold text-[11px] uppercase tracking-wider text-yellow-300 flex items-center gap-1.5">
+                    <i data-lucide="hourglass" class="w-3.5 h-3.5"></i> Timer
+                </span>
+                <button type="button" onclick="app.toggleTimerWidget(false)" class="hud-icon-btn !w-6 !h-6" aria-label="Close timer">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+            <div id="stage-timer-display" class="text-center font-heading font-bold text-4xl tracking-wider tabular-nums text-white mb-2">00:30</div>
+            <div class="w-full h-2 rounded-full bg-white/15 overflow-hidden mb-2.5">
+                <div id="stage-timer-bar" class="h-full bg-yellow-300 transition-all duration-100" style="width: 100%;"></div>
+            </div>
+            <div class="grid grid-cols-5 gap-1 mb-2">
+                <button type="button" onclick="app.setTimerDuration(10)" class="timer-chip">10s</button>
+                <button type="button" onclick="app.setTimerDuration(30)" class="timer-chip">30s</button>
+                <button type="button" onclick="app.setTimerDuration(60)" class="timer-chip">1m</button>
+                <button type="button" onclick="app.setTimerDuration(120)" class="timer-chip">2m</button>
+                <button type="button" onclick="app.setTimerDuration(180)" class="timer-chip">3m</button>
+            </div>
+            <div class="flex gap-1.5">
+                <button type="button" id="stage-timer-start-btn" onclick="app.toggleTimerRun()"
+                    class="flex-1 py-1.5 rounded-xl bg-green text-white text-xs font-heading font-bold uppercase cursor-pointer">Start</button>
+                <button type="button" onclick="app.resetTimer()"
+                    class="px-3 py-1.5 rounded-xl bg-white/15 text-white text-xs font-heading font-bold uppercase cursor-pointer">Reset</button>
+            </div>
+        </div>
+
+        <!-- Live Presenter Controls Popover -->
+        <div id="present-controls-popover" onclick="event.stopPropagation()" class="is-hidden present-controls-popover">
+            <div class="flex items-center justify-between mb-2.5">
+                <span class="font-heading font-bold text-[11px] uppercase tracking-wider text-blue flex items-center gap-1.5">
+                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> Stage Controls
+                </span>
+                <button type="button" onclick="app.toggleControlsPopover(false)" class="hud-icon-btn !w-6 !h-6" aria-label="Close controls">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+            <div class="space-y-2 text-[11px] font-bold">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-white/80">FX</span>
+                    <select id="hud-fx-select" onchange="app.setPresentPref('transition', this.value)" class="hud-select">
+                        <option value="pop">Pop</option>
+                        <option value="slide">Slide</option>
+                        <option value="flip">3D Flip</option>
+                        <option value="zoom">Zoom</option>
+                        <option value="rise">Rise</option>
+                        <option value="drop">Stamp</option>
+                        <option value="fade">Fade</option>
+                        <option value="instant">Instant</option>
+                    </select>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-white/80">Font</span>
+                    <select id="hud-font-select" onchange="app.setPresentPref('fontFamily', this.value)" class="hud-select">
+                        <option value="fredoka">Rounded</option>
+                        <option value="nunito">Clean</option>
+                        <option value="mono">Mono</option>
+                    </select>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-white/80">Bullets</span>
+                    <select id="hud-bullets-select" onchange="app.setPresentPref('bulletBuild', this.value)" class="hud-select">
+                        <option value="all">All at Once</option>
+                        <option value="step">1-by-1</option>
+                    </select>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-white/80">Auto-Play</span>
+                    <select id="hud-autoplay-select" onchange="app.setPresentPref('autoPlaySec', Number(this.value))" class="hud-select">
+                        <option value="0">Off</option>
+                        <option value="3">3s</option>
+                        <option value="5">5s</option>
+                        <option value="8">8s</option>
+                        <option value="12">12s</option>
+                        <option value="20">20s</option>
+                    </select>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-white/80">Scale</span>
+                    <div class="flex items-center gap-1">
+                        <button type="button" onclick="app.adjustPresentScale(-0.1)" class="timer-chip !px-2">-</button>
+                        <span id="hud-scale-label" class="w-10 text-center text-white">100%</span>
+                        <button type="button" onclick="app.adjustPresentScale(0.1)" class="timer-chip !px-2">+</button>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-1">
+                    <label class="flex items-center gap-1.5 cursor-pointer text-white/85">
+                        <input id="hud-loop-checkbox" type="checkbox" onchange="app.setPresentPref('loop', this.checked)" class="accent-green">
+                        <span>Loop Deck</span>
+                    </label>
+                    <button type="button" onclick="app.resetPresentPrefs()" class="text-[10px] uppercase text-pink hover:underline cursor-pointer">Reset</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Overview Jump Grid Overlay -->
+        <div id="stage-overview-grid" onclick="event.stopPropagation()" class="is-hidden stage-overview-grid">
+            <div class="flex items-center justify-between mb-4 flex-none">
+                <h2 class="text-xl sm:text-2xl font-heading font-bold text-white uppercase tracking-wide flex items-center gap-2.5">
+                    <i data-lucide="layout-grid" class="w-6 h-6 text-blue"></i> Jump to Slide
+                </h2>
+                <button type="button" onclick="app.toggleOverviewGrid(false)" class="hud-exit-btn" aria-label="Close overview grid">
+                    <i data-lucide="x" class="w-4 h-4"></i> Close
+                </button>
+            </div>
+            <div id="stage-overview-list" class="flex-1 overflow-y-auto custom-scrollbar grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 pb-8 content-start"></div>
+        </div>
+
+        <!-- In-Stage Quick Edit Modal -->
+        <div id="present-quick-edit-modal" onclick="if (event.target === this) app.closeQuickEditSlide()" class="is-hidden present-quick-edit-modal">
+            <div class="w-full max-w-lg bg-white dark:bg-slate-800 border-4 border-dark dark:border-slate-500 rounded-[2rem] shadow-hard-lg p-5 space-y-3" onclick="event.stopPropagation()">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-heading font-bold text-lg uppercase text-dark dark:text-white flex items-center gap-2">
+                        <i data-lucide="pencil" class="w-4 h-4 text-blue"></i> Quick Edit Slide
+                    </h3>
+                    <button type="button" onclick="app.closeQuickEditSlide()" class="btn-chunky w-8 h-8 p-0 bg-slate-100 dark:bg-slate-700 text-dark dark:text-white">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <textarea id="quick-edit-text" rows="5" placeholder="Slide text (use **stars** to highlight)..."
+                    class="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border-2 border-dark dark:border-slate-500 focus:border-blue text-sm font-bold text-dark dark:text-white outline-none resize-y"></textarea>
+                <input id="quick-edit-notes" type="text" placeholder="Optional teacher note..."
+                    class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600 focus:border-blue text-xs font-bold text-dark dark:text-white outline-none">
+                <div class="grid grid-cols-2 gap-2.5 pt-1">
+                    <button type="button" onclick="app.closeQuickEditSlide()" class="btn-chunky py-2 bg-slate-100 dark:bg-slate-700 text-dark dark:text-white text-xs font-heading font-bold uppercase">Cancel</button>
+                    <button type="button" onclick="app.saveQuickEditSlide()" class="btn-chunky py-2 bg-green text-white text-xs font-heading font-bold uppercase">Update Slide</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Laser Pointer Cursor Dot -->
+        <div id="stage-laser-dot" class="is-hidden stage-laser-dot" aria-hidden="true"></div>
+
+        <!-- Upgraded Presenter Floating Dock -->
         <div id="present-hud" class="present-hud" onclick="event.stopPropagation()">
             <button type="button" id="hud-prev" onclick="app.prevSlide()" title="Previous Slide (ArrowLeft)"
                 aria-label="Previous Slide" class="hud-icon-btn">
                 <i data-lucide="chevron-left" class="w-5 h-5"></i>
             </button>
-            <span id="slide-counter" class="px-2.5 text-sm font-heading font-bold tracking-wide text-white select-none">1 / 1</span>
+            <button type="button" id="slide-counter-btn" onclick="app.toggleOverviewGrid()" title="Overview Jump Grid (G)"
+                class="px-2 py-1 rounded-full hover:bg-white/15 transition-colors text-sm font-heading font-bold tracking-wide text-white select-none cursor-pointer">
+                <span id="slide-counter">1 / 1</span>
+            </button>
             <button type="button" id="hud-next" onclick="app.nextSlide()" title="Next Slide (ArrowRight / Space)"
                 aria-label="Next Slide" class="hud-icon-btn">
                 <i data-lucide="chevron-right" class="w-5 h-5"></i>
             </button>
 
-            <div class="w-[1px] h-5 bg-white/25 mx-1"></div>
+            <div class="w-[1px] h-5 bg-white/25 mx-0.5"></div>
 
+            <button type="button" id="hud-grid" onclick="app.toggleOverviewGrid()" title="Slide Grid (G)"
+                aria-label="Slide Grid" class="hud-icon-btn">
+                <i data-lucide="layout-grid" class="w-4 h-4"></i>
+            </button>
+            <button type="button" id="hud-timer" onclick="app.toggleTimerWidget()" title="Countdown Timer (W)"
+                aria-label="Countdown Timer" class="hud-icon-btn">
+                <i data-lucide="hourglass" class="w-4 h-4"></i>
+            </button>
+            <button type="button" id="hud-focus" onclick="app.toggleFocusBand()" title="Spotlight Reading Band (C)"
+                aria-label="Spotlight Reading Band" class="hud-icon-btn">
+                <i data-lucide="scan-line" class="w-4 h-4"></i>
+            </button>
+            <button type="button" id="hud-laser" onclick="app.toggleLaser()" title="Laser Pointer (L)"
+                aria-label="Laser Pointer" class="hud-icon-btn">
+                <i data-lucide="crosshair" class="w-4 h-4"></i>
+            </button>
+            <button type="button" id="hud-draw" onclick="app.toggleDrawMode()" title="Pen Tool (D)"
+                aria-label="Pen Tool" class="hud-icon-btn">
+                <i data-lucide="pen-tool" class="w-4 h-4"></i>
+            </button>
+            <button type="button" id="hud-whiteboard" onclick="app.toggleWhiteboard()" title="Whiteboard (X)"
+                aria-label="Whiteboard" class="hud-icon-btn">
+                <i data-lucide="presentation" class="w-4 h-4"></i>
+            </button>
+            <button type="button" id="hud-flag" onclick="app.toggleSlideFlag('review')" title="Flag for Review (U)"
+                aria-label="Flag Slide" class="hud-icon-btn">
+                <i data-lucide="flag" class="w-4 h-4"></i>
+            </button>
+            <button type="button" id="hud-edit" onclick="app.openQuickEditSlide()" title="Quick Edit Slide (E)"
+                aria-label="Quick Edit Slide" class="hud-icon-btn">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+            </button>
             <button type="button" id="hud-blackout" onclick="app.toggleBlackout()" title="Pause / Blackout Screen (B)"
                 aria-label="Blackout Screen" class="hud-icon-btn">
                 <i data-lucide="eye-off" class="w-4 h-4"></i>
@@ -708,6 +1102,10 @@
                 aria-label="Toggle Teacher Notes" class="hud-icon-btn relative">
                 <i data-lucide="sticky-note" class="w-4 h-4"></i>
                 <span id="hud-notes-dot" class="is-hidden absolute top-1 right-1 w-2 h-2 rounded-full bg-orange"></span>
+            </button>
+            <button type="button" id="hud-controls" onclick="app.toggleControlsPopover()" title="Stage Controls (O)"
+                aria-label="Stage Controls" class="hud-icon-btn">
+                <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
             </button>
             <button type="button" id="hud-fullscreen" onclick="app.toggleFullScreen()" title="Toggle Fullscreen (F)"
                 aria-label="Toggle Fullscreen" class="hud-icon-btn">
@@ -726,11 +1124,11 @@
     <input type="file" id="bulkImagesInput" accept="image/*" multiple class="sr-only">
     <div id="toast-container" aria-live="polite" class="toast-stack"></div>
 
-    <script src="./js/state.js?v=8"></script>
+    <script src="./js/state.js?v=9"></script>
     <script src="./js/storage.js?v=9"></script>
-    <script src="./js/render.js?v=8"></script>
-    <script src="./js/present.js?v=8"></script>
-    <script src="./script.js?v=8"></script>
+    <script src="./js/render.js?v=9"></script>
+    <script src="./js/present.js?v=9"></script>
+    <script src="./script.js?v=9"></script>
     <script>
         (function () {
             var IS_PLAYER = document.documentElement.classList.contains('sv-player-mode');
@@ -743,25 +1141,84 @@
                     bc.postMessage({
                         type: 'state-update',
                         slides: window.app.slides || [],
+                        order: Array.isArray(window.app.presentOrder) ? window.app.presentOrder : null,
                         index: idx,
                         deckTitle: window.app.currentDeckTitle || 'Presentations',
-                        blackout: !!window.app.isBlackout
+                        blackout: !!window.app.isBlackout,
+                        visibleBullets: window.app.visibleBullets,
+                        slideDirection: window.app.slideDirection || 'next',
+                        presentPrefs: window.app.presentPrefs || null
                     });
                 } catch (_) {}
             }
+            window.__broadcastSlides = broadcastSlides;
 
             window.addEventListener('load', function () {
                 if (!window.app) return;
 
                 if (IS_PLAYER) {
+                    // Forward stage clicks and keyboard controls back to Host so both stay synced
+                    var sendControl = function (action, payload) {
+                        if (bc) bc.postMessage({ type: 'control', action: action, payload: payload || null });
+                    };
+                    var stageContainer = document.getElementById('stage-container');
+                    if (stageContainer) {
+                        stageContainer.onclick = function (e) {
+                            if (window.app.isBlackout) {
+                                sendControl('toggle-blackout', false);
+                                return;
+                            }
+                            if (window.getSelection && window.getSelection().toString().trim().length > 0) return;
+                            var rect = stageContainer.getBoundingClientRect();
+                            var relX = (e.clientX - rect.left) / Math.max(1, rect.width);
+                            sendControl(relX < 0.22 ? 'prev' : 'next');
+                        };
+                    }
+                    document.getElementById('present-blackout')?.addEventListener('click', function () {
+                        sendControl('toggle-blackout', false);
+                    });
+                    document.addEventListener('keydown', function (e) {
+                        var k = e.key;
+                        var lower = k.toLowerCase();
+                        if (k === 'ArrowRight' || k === 'ArrowDown' || k === ' ' || k === 'PageDown' || k === 'Enter') {
+                            e.preventDefault();
+                            if (window.app.isBlackout) sendControl('toggle-blackout', false);
+                            else sendControl('next');
+                        } else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp' || k === 'Backspace') {
+                            e.preventDefault();
+                            if (window.app.isBlackout) sendControl('toggle-blackout', false);
+                            else sendControl('prev');
+                        } else if (k === 'Home') {
+                            e.preventDefault();
+                            sendControl('jump', 0);
+                        } else if (k === 'End') {
+                            e.preventDefault();
+                            var len = (Array.isArray(window.app.presentOrder) && window.app.presentOrder.length) || (window.app.slides ? window.app.slides.length : 1);
+                            sendControl('jump', Math.max(0, len - 1));
+                        } else if (lower === 'b') {
+                            e.preventDefault();
+                            sendControl('toggle-blackout');
+                        } else if (lower === 'a') {
+                            e.preventDefault();
+                            sendControl('reveal-all');
+                        }
+                    }, true);
+
                     if (bc) {
                         bc.onmessage = function (evt) {
                             var d = evt && evt.data;
                             if (!d || d.type !== 'state-update') return;
                             if (Array.isArray(d.slides)) window.app.slides = d.slides;
+                            window.app.presentOrder = Array.isArray(d.order) ? d.order : null;
                             window.app.currentDeckTitle = d.deckTitle || window.app.currentDeckTitle;
                             window.app.presentIndex = Math.max(0, Math.min(Number(d.index) || 0, Math.max(0, window.app.slides.length - 1)));
                             window.app.isBlackout = !!d.blackout;
+                            if (typeof d.visibleBullets === 'number') window.app.visibleBullets = d.visibleBullets;
+                            if (d.slideDirection) window.app.slideDirection = d.slideDirection;
+                            if (d.presentPrefs && typeof d.presentPrefs === 'object') {
+                                window.app.presentPrefs = Object.assign({}, window.app.presentPrefs, d.presentPrefs);
+                                if (typeof window.app.applyPresentPrefsToUI === 'function') window.app.applyPresentPrefsToUI();
+                            }
                             var overlay = document.getElementById('presentation-mode');
                             if (overlay && window.app.slides.length) {
                                 overlay.classList.add('is-open');
@@ -784,7 +1241,7 @@
                     return;
                 }
 
-                // HOST: wrap slide navigation & render hooks to push live updates
+                // HOST: wrap slide navigation, settings & render hooks to push live updates
                 if (typeof window.app.renderShowSlide === 'function') {
                     var origRenderShow = window.app.renderShowSlide.bind(window.app);
                     window.app.renderShowSlide = function () {
@@ -801,9 +1258,56 @@
                         return res;
                     };
                 }
+                if (typeof window.app.setPresentPref === 'function') {
+                    var origSetPref = window.app.setPresentPref.bind(window.app);
+                    window.app.setPresentPref = function () {
+                        var res = origSetPref.apply(this, arguments);
+                        broadcastSlides();
+                        return res;
+                    };
+                }
+                if (typeof window.app.resetPresentPrefs === 'function') {
+                    var origResetPrefs = window.app.resetPresentPrefs.bind(window.app);
+                    window.app.resetPresentPrefs = function () {
+                        var res = origResetPrefs.apply(this, arguments);
+                        broadcastSlides();
+                        return res;
+                    };
+                }
                 if (bc) {
                     bc.onmessage = function (evt) {
-                        if (evt.data && evt.data.type === 'player-ready') broadcastSlides();
+                        var d = evt && evt.data;
+                        if (!d) return;
+                        if (d.type === 'player-ready') {
+                            broadcastSlides();
+                            return;
+                        }
+                        if (d.type === 'control') {
+                            if (d.action === 'next') {
+                                if (window.app.isPresenting) window.app.nextSlide();
+                                else if (window.app.activeSlideIndex < window.app.slides.length - 1) {
+                                    window.app.activeSlideIndex++;
+                                    window.app.render();
+                                }
+                            } else if (d.action === 'prev') {
+                                if (window.app.isPresenting) window.app.prevSlide();
+                                else if (window.app.activeSlideIndex > 0) {
+                                    window.app.activeSlideIndex--;
+                                    window.app.render();
+                                }
+                            } else if (d.action === 'jump' && typeof d.payload === 'number') {
+                                if (window.app.isPresenting) window.app.jumpToSlide(d.payload);
+                                else {
+                                    window.app.activeSlideIndex = Math.max(0, Math.min(d.payload, window.app.slides.length - 1));
+                                    window.app.render();
+                                }
+                            } else if (d.action === 'toggle-blackout') {
+                                window.app.toggleBlackout(typeof d.payload === 'boolean' ? d.payload : undefined);
+                            } else if (d.action === 'reveal-all') {
+                                window.app.revealAllOnSlide();
+                            }
+                            broadcastSlides();
+                        }
                     };
                 }
                 document.getElementById('btn-broadcast-sv')?.addEventListener('click', function () {

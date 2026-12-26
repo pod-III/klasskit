@@ -5,6 +5,7 @@ Object.assign(app, {
         async init() {
             this.syncThemeIcons();
             this.restoreViewPreference();
+            this.loadPresentPrefs();
             await LocalDB.init();
 
             this.loadImageLibraryLocal();
@@ -179,6 +180,20 @@ Object.assign(app, {
                             this.openImageUrlModal(idx);
                         } else if (action === 'remove-img') {
                             this.removeImage(idx);
+                        } else if (action === 'img-fit') {
+                            this.updateSlideImageHandle(idx, 'fit');
+                        } else if (action === 'img-pos') {
+                            this.updateSlideImageHandle(idx, 'pos');
+                        } else if (action === 'img-zoom-in') {
+                            this.updateSlideImageHandle(idx, 'zoom-in');
+                        } else if (action === 'img-zoom-out') {
+                            this.updateSlideImageHandle(idx, 'zoom-out');
+                        } else if (action === 'img-rotate') {
+                            this.updateSlideImageHandle(idx, 'rotate');
+                        } else if (action === 'img-flip') {
+                            this.updateSlideImageHandle(idx, 'flip');
+                        } else if (action === 'img-reset') {
+                            this.updateSlideImageHandle(idx, 'reset');
                         }
                         return;
                     }
@@ -344,6 +359,26 @@ Object.assign(app, {
 
             // Fullscreen change listener
             document.addEventListener('fullscreenchange', () => this.syncFullscreenIcon());
+
+            // Global pointer tracking for accurate laser pointer dot
+            window.addEventListener('pointermove', (e) => {
+                this.lastPointerX = e.clientX;
+                this.lastPointerY = e.clientY;
+                if (this.isLaserOn && this.isPresenting) {
+                    this.moveLaserDot(e.clientX, e.clientY);
+                }
+            }, { passive: true });
+            document.documentElement.addEventListener('mouseleave', () => {
+                if (this.isLaserOn) {
+                    document.getElementById('stage-laser-dot')?.classList.add('is-hidden');
+                }
+            });
+            window.addEventListener('resize', () => {
+                if (this.konvaStage && (this.isDrawMode || this.isWhiteboardOn)) {
+                    this.resizeKonvaStage();
+                }
+            });
+            this.bindFocusBandEvents();
 
             // Flush unsaved workspace cleanly on tab close
             window.addEventListener('beforeunload', () => this.flushPendingSaves());

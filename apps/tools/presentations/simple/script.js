@@ -1,3 +1,149 @@
+// ==================== BROADCAST CHANNEL ====================
+const BROADCAST_CHANNEL = 'speedy-slides-sync';
+const IS_PLAYER_WINDOW = new URLSearchParams(location.search).has('player') || new URLSearchParams(location.search).has('sv');
+const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(BROADCAST_CHANNEL) : null;
+
+let _broadcastThrottle = null;
+let _lastBroadcastTime = 0;
+let _assetCacheSent = new Set();
+
+function broadcastState(options = {}) {
+    if (!bc || IS_PLAYER_WINDOW) return; // Host-only guard
+
+    const now = performance.now();
+    const minInterval = options.immediate ? 0 : 16; // 60fps cap
+
+    if (_broadcastThrottle) clearTimeout(_broadcastThrottle);
+
+    const doBroadcast = () => {
+        _lastBroadcastTime = performance.now();
+        _performBroadcast(options);
+    };
+
+    const elapsed = now - _lastBroadcastTime;
+    if (elapsed >= minInterval) {
+        doBroadcast();
+    } else {
+        _broadcastThrottle = setTimeout(doBroadcast, minInterval - elapsed);
+    }
+}
+
+function _performBroadcast(options = {}) {
+    if (!bc || IS_PLAYER_WINDOW || typeof app === 'undefined') return;
+
+    const presenting = app.isPresenting();
+    const activeDeck = (presenting && app.deck && app.deck.length) ? app.deck : app.buildSlides();
+
+    // Delta-optimize slide payloads: omit image src if already sent, never leak teacher notes
+    const slidesPayload = activeDeck.map((s, idx) => {
+        const key = `${idx}:${s.src || ''}`;
+        const hasSrc = Boolean(s.src);
+        const isNew = hasSrc && !_assetCacheSent.has(key);
+        if (isNew) _assetCacheSent.add(key);
+        return {
+            type: s.type || 'text',
+            front: s.front || '',
+            back: s.back || '',
+            frontLines: Array.isArray(s.frontLines) ? s.frontLines : undefined,
+            backLines: Array.isArray(s.backLines) ? s.backLines : undefined,
+            caption: s.caption || '',
+            srcKey: hasSrc ? key : undefined,
+            src: isNew ? s.src : undefined
+        };
+    });
+
+    bc.postMessage({
+        type: 'state-update',
+        presenting,
+        slides: slidesPayload,
+        currentIndex: app.currentIndex || 0,
+        slideDirection: app.slideDirection || 'next',
+        visibleLineCount: app.visibleLineCount || 1,
+        isRevealed: Boolean(app.isRevealed),
+        isBlurred: Boolean(app.isBlurred),
+        isBlackout: Boolean(app.isBlackout),
+        isComplete: Boolean(app.isComplete),
+        imageFullscreen: Boolean(app.imageFullscreen),
+        imageFitMode: app.imageFitMode || 'contain',
+        settings: {
+            theme: app.settings.theme,
+            textCase: app.settings.textCase,
+            transition: app.settings.transition,
+            fontFamily: app.settings.fontFamily,
+            fontScale: app.settings.fontScale,
+            multiLineStyle: app.settings.multiLineStyle,
+            multiLineReveal: app.settings.multiLineReveal,
+            textAlign: app.settings.textAlign
+        }
+    });
+}
+
+function broadcastFullState() {
+    _assetCacheSent.clear();
+    broadcastState({ immediate: true });
+}
+
+// Broadcast Window receiver
+if (bc && IS_PLAYER_WINDOW) {
+    window._playerSlideSrcCache = new Map();
+
+    bc.onmessage = async ({ data }) => {
+        if (!data || data.type !== 'state-update') return;
+
+        if (window._playerRetryInterval) {
+            clearInterval(window._playerRetryInterval);
+            window._playerRetryInterval = null;
+        }
+        window._playerLoadingEl?.remove();
+        window._playerLoadingEl = null;
+
+        if (data.settings && typeof data.settings === 'object') {
+            app.settings = sanitizeSettings({ ...app.settings, ...data.settings });
+        }
+
+        const srcCache = window._playerSlideSrcCache;
+        const incomingDeck = Array.isArray(data.slides) ? data.slides.map((s) => {
+            if (s.srcKey && s.src) {
+                srcCache.set(s.srcKey, s.src);
+            }
+            const resolvedRef = s.src || (s.srcKey ? srcCache.get(s.srcKey) : '') || '';
+            return {
+                type: s.type || 'text',
+                front: s.front || '',
+                back: s.back || '',
+                frontLines: Array.isArray(s.frontLines) ? s.frontLines : undefined,
+                backLines: Array.isArray(s.backLines) ? s.backLines : undefined,
+                caption: s.caption || '',
+                src: resolvedRef
+            };
+        }) : [];
+
+        app.deck = incomingDeck;
+        app.currentIndex = Math.max(0, Math.min(Number(data.currentIndex) || 0, Math.max(0, incomingDeck.length - 1)));
+        app.slideDirection = data.slideDirection === 'prev' ? 'prev' : 'next';
+        app.visibleLineCount = Math.max(1, Number(data.visibleLineCount) || 1);
+        app.isRevealed = Boolean(data.isRevealed);
+        app.isBlurred = Boolean(data.isBlurred);
+        app.isBlackout = Boolean(data.isBlackout);
+        app.isComplete = Boolean(data.isComplete);
+        app.imageFullscreen = Boolean(data.imageFullscreen);
+        app.imageFitMode = data.imageFitMode === 'cover' ? 'cover' : 'contain';
+
+        const overlay = document.getElementById('presentation-mode');
+        if (overlay) overlay.style.display = 'flex';
+
+        const curtain = document.getElementById('blackout-overlay');
+        if (curtain) {
+            curtain.classList.toggle('hidden', !app.isBlackout);
+            curtain.classList.toggle('flex', app.isBlackout);
+        }
+
+        if (app.deck.length > 0) {
+            await app.renderSlide();
+        }
+    };
+}
+
 // Initialize Lucide Icons
 function refreshIcons() {
     if (window.lucide && typeof window.lucide.createIcons === 'function') {
@@ -13,6 +159,11 @@ function escapeHtml(str) {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+}
+
+function renderRichText(str) {
+    const escaped = escapeHtml(str);
+    return escaped.replace(/\*\*([^*\n]+)\*\*/g, '<mark class="ss-mark">$1</mark>');
 }
 
 function showToast(message, type = 'info') {
@@ -62,15 +213,45 @@ const DEFAULT_SETTINGS = {
     textCase: 'original',    // original | upper | lower
     imageOrder: 'after',     // after | before | interleave | pair
     autoPlaySec: 0,          // 0 | 2 | 3 | 5 | 10
-    transition: 'pop',       // pop | slide | instant
+    transition: 'pop',       // pop | slide | flip | zoom | rise | drop | fade | instant
+    fontFamily: 'fredoka',   // fredoka | nunito | mono
     loop: true,
-    autoSpeak: false,
     fontScale: 1,
     showAdvanced: false,     // false = Simple look, true = Options panel visible
     multiLineStyle: 'hero',  // hero | stacked | cards | contrast | bullets
     multiLineReveal: 'all',  // all | step
     textAlign: 'center'      // center | left
 };
+
+const VALID_SETTINGS_ENUMS = {
+    theme: ['vivid', 'chalkboard', 'paper', 'contrast'],
+    textCase: ['original', 'upper', 'lower'],
+    imageOrder: ['after', 'before', 'interleave', 'pair'],
+    transition: ['pop', 'slide', 'flip', 'zoom', 'rise', 'drop', 'fade', 'instant'],
+    fontFamily: ['fredoka', 'nunito', 'mono'],
+    multiLineStyle: ['hero', 'stacked', 'cards', 'contrast', 'bullets'],
+    multiLineReveal: ['all', 'step'],
+    textAlign: ['center', 'left']
+};
+
+function sanitizeSettings(raw) {
+    const out = { ...DEFAULT_SETTINGS };
+    if (!raw || typeof raw !== 'object') return out;
+    for (const [k, allowed] of Object.entries(VALID_SETTINGS_ENUMS)) {
+        if (typeof raw[k] === 'string' && allowed.includes(raw[k])) {
+            out[k] = raw[k];
+        }
+    }
+    if (typeof raw.loop === 'boolean') out.loop = raw.loop;
+    if (typeof raw.showAdvanced === 'boolean') out.showAdvanced = raw.showAdvanced;
+    if (Number.isFinite(Number(raw.autoPlaySec)) && Number(raw.autoPlaySec) >= 0) {
+        out.autoPlaySec = Number(raw.autoPlaySec);
+    }
+    if (Number.isFinite(Number(raw.fontScale))) {
+        out.fontScale = Math.max(0.7, Math.min(1.4, Number(raw.fontScale)));
+    }
+    return out;
+}
 
 const PACK_STYLE_MAP = {
     pink: {
@@ -384,7 +565,7 @@ function applySpeedyWorkspaceData(data, ctx = {}) {
 
         if (data.settings && typeof data.settings === 'object') {
             const localAdv = localStorage.getItem('speedy_show_advanced');
-            app.settings = { ...DEFAULT_SETTINGS, ...data.settings };
+            app.settings = sanitizeSettings(data.settings);
             if (localAdv === 'true' || localAdv === 'false') {
                 app.settings.showAdvanced = localAdv === 'true';
             }
@@ -602,12 +783,37 @@ const app = {
 
     // Stage runtime state
     currentIndex: 0,
+    slideDirection: 'next',
     visibleLineCount: 1,
     isRevealed: false,
     isBlurred: false,
     isBlackout: false,
     isGridOpen: false,
     isComplete: false,
+    isLaserOn: false,
+    isDrawMode: false,
+    isWhiteboardOn: false,
+    isFocusBandOn: false,
+    focusBandCenterPct: 50,
+    focusBandHeightPct: 26,
+    isNoteOpen: false,
+    isTimerOpen: false,
+    timerDurationSec: 30,
+    timerRemainingSec: 30,
+    timerInterval: null,
+    timerRunning: false,
+    penColor: '#f43f5e',
+    penSize: 4,
+    drawTool: 'pen',         // pen | highlighter | eraser
+    konvaStage: null,
+    konvaBgLayer: null,
+    konvaDrawLayer: null,
+    konvaStrokes: [],
+    currentKonvaLine: null,
+    isDrawingNow: false,
+    lastPointerX: null,
+    lastPointerY: null,
+    slideFlags: {},          // { [slideIndex]: 'review' | 'known' }
     imageFullscreen: false,
     imageFitMode: 'contain',
     colors: ['var(--color-pink)', 'var(--color-orange)', 'var(--color-green)', 'var(--color-blue)'],
@@ -643,7 +849,7 @@ const app = {
             if (rawLsSettings) {
                 const parsedLs = JSON.parse(rawLsSettings);
                 if (parsedLs && typeof parsedLs === 'object') {
-                    this.settings = { ...DEFAULT_SETTINGS, ...parsedLs };
+                    this.settings = sanitizeSettings(parsedLs);
                 }
             }
         } catch (_) {}
@@ -787,7 +993,7 @@ const app = {
 
         // Presentation Click to Advance
         stage.addEventListener('click', (e) => {
-            if (e.target.closest('button') || e.target.closest('#stage-dock') || e.target.closest('#stage-grid-overlay') || e.target.closest('#deck-complete-card')) {
+            if (this.isDrawMode || e.target.closest('button') || e.target.closest('#stage-dock') || e.target.closest('#draw-toolbar') || e.target.closest('#stage-grid-overlay') || e.target.closest('#deck-complete-card')) {
                 return;
             }
             this.resetDockIdle();
@@ -796,7 +1002,7 @@ const app = {
 
         // Presentation Touch Swipe Support
         stage.addEventListener('touchstart', (e) => {
-            if (e.target.closest('#stage-grid-overlay') || e.target.closest('#stage-dock') || e.target.closest('#deck-complete-card')) {
+            if (this.isDrawMode || e.target.closest('#stage-grid-overlay') || e.target.closest('#stage-dock') || e.target.closest('#draw-toolbar') || e.target.closest('#deck-complete-card')) {
                 this.touchStartX = null;
                 this.touchStartY = null;
                 return;
@@ -819,9 +1025,36 @@ const app = {
             }
         }, { passive: true });
 
-        // Dock Idle Awakening
+        // Dock Idle Awakening & Accurate Global Laser Pointer Tracking
         stage.addEventListener('mousemove', () => this.resetDockIdle());
-        stage.addEventListener('pointerdown', () => this.resetDockIdle());
+        stage.addEventListener('pointerdown', (e) => {
+            this.resetDockIdle();
+            this.lastPointerX = e.clientX;
+            this.lastPointerY = e.clientY;
+            if (this.isLaserOn && this.isPresenting()) {
+                this.moveLaserDot(e.clientX, e.clientY);
+            }
+        });
+        window.addEventListener('pointermove', (e) => {
+            this.lastPointerX = e.clientX;
+            this.lastPointerY = e.clientY;
+            if (this.isLaserOn && this.isPresenting()) {
+                this.moveLaserDot(e.clientX, e.clientY);
+            }
+        }, { passive: true });
+        document.documentElement.addEventListener('mouseleave', () => {
+            if (this.isLaserOn) {
+                document.getElementById('stage-laser-dot')?.classList.add('hidden');
+            }
+        });
+        window.addEventListener('resize', () => {
+            if (this.konvaStage && (this.isDrawMode || this.isWhiteboardOn)) {
+                this.resizeKonvaStage();
+            }
+        });
+
+        // Focus Band Drag
+        this.bindFocusBandEvents();
 
         // Refit text on window resize or fullscreen toggle
         let resizeTimer = null;
@@ -896,6 +1129,12 @@ const app = {
                     this.toggleOverviewGrid(false);
                 } else if (this.isBlackout) {
                     this.toggleBlackout(false);
+                } else if (this.isWhiteboardOn) {
+                    this.toggleWhiteboard(false);
+                } else if (this.isDrawMode) {
+                    this.toggleDrawMode(false);
+                } else if (this.isFocusBandOn) {
+                    this.toggleFocusBand(false);
                 } else {
                     this.stopPresentation();
                 }
@@ -956,9 +1195,24 @@ const app = {
             } else if (lower === 'p') {
                 e.preventDefault();
                 this.toggleAutoPlay(e);
-            } else if (lower === 's') {
+            } else if (lower === 'w') {
                 e.preventDefault();
-                this.speakCurrentSlide();
+                this.toggleTimerWidget();
+            } else if (lower === 'c') {
+                e.preventDefault();
+                this.toggleFocusBand();
+            } else if (lower === 'x') {
+                e.preventDefault();
+                this.toggleWhiteboard();
+            } else if (lower === 'n') {
+                e.preventDefault();
+                this.toggleSlideNote();
+            } else if (lower === 'a') {
+                e.preventDefault();
+                this.revealAllOnSlide();
+            } else if (this.isFocusBandOn && (key === 'ArrowUp' || key === 'ArrowDown')) {
+                e.preventDefault();
+                this.nudgeFocusBand(key === 'ArrowUp' ? -5 : 5);
             } else if (lower === 'h') {
                 e.preventDefault();
                 this.toggleBlur();
@@ -974,6 +1228,21 @@ const app = {
             } else if (lower === 'f') {
                 e.preventDefault();
                 this.toggleImageFullscreen();
+            } else if (lower === 'l') {
+                e.preventDefault();
+                this.toggleLaser();
+            } else if (lower === 'd') {
+                e.preventDefault();
+                this.toggleDrawMode();
+            } else if (lower === 'e') {
+                e.preventDefault();
+                this.openQuickEditSlide();
+            } else if (lower === 'u') {
+                e.preventDefault();
+                this.toggleSlideFlag('review');
+            } else if (lower === 'k') {
+                e.preventDefault();
+                this.toggleSlideFlag('known');
             } else if (key === '+' || key === '=') {
                 e.preventDefault();
                 this.adjustFontScale(0.1);
@@ -1057,12 +1326,21 @@ const app = {
             this.settings.imageOrder !== DEFAULT_SETTINGS.imageOrder ||
             this.settings.autoPlaySec !== DEFAULT_SETTINGS.autoPlaySec ||
             this.settings.transition !== DEFAULT_SETTINGS.transition ||
+            this.settings.fontFamily !== DEFAULT_SETTINGS.fontFamily ||
             this.settings.loop !== DEFAULT_SETTINGS.loop ||
-            this.settings.autoSpeak !== DEFAULT_SETTINGS.autoSpeak ||
             this.settings.multiLineStyle !== DEFAULT_SETTINGS.multiLineStyle ||
             this.settings.multiLineReveal !== DEFAULT_SETTINGS.multiLineReveal ||
             this.settings.textAlign !== DEFAULT_SETTINGS.textAlign
         );
+    },
+
+    resetSettings() {
+        const keepAdv = this.settings.showAdvanced;
+        this.settings = { ...DEFAULT_SETTINGS, showAdvanced: keepAdv };
+        this.applySettingsToUI();
+        this.persistSettings();
+        this.updateCount();
+        showToast('Presentation options reset to default', 'info');
     },
 
     setSetting(key, value) {
@@ -1086,6 +1364,7 @@ const app = {
         if (this.isPresenting()) {
             this.renderSlide();
         }
+        broadcastState({ immediate: true });
     },
 
     toggleSetting(key) {
@@ -1164,12 +1443,12 @@ const app = {
         const transSel = document.getElementById('setting-transition');
         if (transSel) transSel.value = this.settings.transition;
 
-        // Loop & Auto-Speak toggles
+        const fontSel = document.getElementById('setting-font');
+        if (fontSel) fontSel.value = this.settings.fontFamily || 'fredoka';
+
+        // Loop toggle
         const loopBtn = document.getElementById('setting-loop-btn');
         if (loopBtn) loopBtn.classList.toggle('btn-pill-active-green', Boolean(this.settings.loop));
-
-        const speakBtn = document.getElementById('setting-autospeak-btn');
-        if (speakBtn) speakBtn.classList.toggle('btn-pill-active-orange', Boolean(this.settings.autoSpeak));
 
         this.updateStageDockUI();
     },
@@ -1254,12 +1533,21 @@ const app = {
     },
 
     parseLine(rawLine) {
-        let frontRaw = rawLine;
+        let contentRaw = rawLine;
+        let note = '';
+        // Split optional teacher note after " //" (keep URLs like https:// safe)
+        const noteMatch = contentRaw.match(/\s\/\/\s*(.*)$/);
+        if (noteMatch) {
+            note = noteMatch[1].trim();
+            contentRaw = contentRaw.slice(0, noteMatch.index).trim();
+        }
+
+        let frontRaw = contentRaw;
         let backRaw = '';
-        if (rawLine.includes('::')) {
-            const idx = rawLine.indexOf('::');
-            const candidateFront = rawLine.slice(0, idx).trim();
-            const candidateBack = rawLine.slice(idx + 2).trim();
+        if (contentRaw.includes('::')) {
+            const idx = contentRaw.indexOf('::');
+            const candidateFront = contentRaw.slice(0, idx).trim();
+            const candidateBack = contentRaw.slice(idx + 2).trim();
             if (candidateFront) {
                 frontRaw = candidateFront;
                 backRaw = candidateBack;
@@ -1275,10 +1563,11 @@ const app = {
         const backLines = backRaw ? splitPipe(backRaw) : [];
 
         return {
-            frontLines: frontLines.length > 0 ? frontLines : [rawLine.trim()],
+            frontLines: frontLines.length > 0 ? frontLines : [contentRaw.trim() || rawLine.trim()],
             backLines,
-            front: frontLines.join(' | ') || rawLine.trim(),
+            front: frontLines.join(' | ') || contentRaw.trim() || rawLine.trim(),
             back: backLines.join(' | '),
+            note,
             raw: rawLine
         };
     },
@@ -1298,7 +1587,8 @@ const app = {
                 front: parsed.front,
                 back: parsed.back,
                 frontLines: parsed.frontLines,
-                backLines: parsed.backLines
+                backLines: parsed.backLines,
+                note: parsed.note
             };
         });
 
@@ -1338,6 +1628,7 @@ const app = {
                         back: t.back,
                         frontLines: t.frontLines,
                         backLines: t.backLines,
+                        note: t.note,
                         src: im.src,
                         imageIndex: im.imageIndex,
                         caption: im.caption
@@ -1371,6 +1662,34 @@ const app = {
 
     insertRevealExample() {
         this.insertMultiLineExample();
+    },
+
+    insertQAExample() {
+        const textarea = document.getElementById('word-input');
+        if (!textarea) return;
+        const example = 'go :: went';
+        const cur = textarea.value.trim();
+        textarea.value = cur ? `${cur}\n${example}` : example;
+        textarea.focus();
+        textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+        localStorage.setItem('kk_rapid_text', textarea.value);
+        this.updateCount();
+        this.scheduleTextPersist(textarea.value);
+        showToast('Added Q :: A reveal card — tap or press Space to reveal', 'info');
+    },
+
+    insertHighlightExample() {
+        const textarea = document.getElementById('word-input');
+        if (!textarea) return;
+        const example = 'I **went** to school yesterday.';
+        const cur = textarea.value.trim();
+        textarea.value = cur ? `${cur}\n${example}` : example;
+        textarea.focus();
+        textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+        localStorage.setItem('kk_rapid_text', textarea.value);
+        this.updateCount();
+        this.scheduleTextPersist(textarea.value);
+        showToast('Added **highlight** slide — wrap key words in **stars**', 'info');
     },
 
     cleanText() {
@@ -1525,11 +1844,11 @@ const app = {
         if (lines.length === 1) {
             if (isGrid) {
                 return `<div class="w-full h-full p-2.5 flex flex-col items-center justify-center text-center font-title font-bold text-sm leading-tight overflow-hidden break-words" style="color:${textColor};">
-                    <span>${escapeHtml(this.formatCase(lines[0]))}</span>
-                    ${backText ? `<span class="mt-1 text-[10px] opacity-75 border-t border-current/30 pt-0.5">${escapeHtml(backText)}</span>` : ''}
+                    <span>${renderRichText(this.formatCase(lines[0]))}</span>
+                    ${backText ? `<span class="mt-1 text-[10px] opacity-75 border-t border-current/30 pt-0.5">${renderRichText(backText)}</span>` : ''}
                 </div>`;
             }
-            return `<div class="strip-text w-full h-full flex items-center justify-center p-1.5 font-title font-bold text-center leading-tight overflow-hidden break-words" style="font-size: 12px; color: ${textColor};">${escapeHtml(this.formatCase(lines[0]))}</div>`;
+            return `<div class="strip-text w-full h-full flex items-center justify-center p-1.5 font-title font-bold text-center leading-tight overflow-hidden break-words" style="font-size: 12px; color: ${textColor};">${renderRichText(this.formatCase(lines[0]))}</div>`;
         }
 
         const style = this.settings.multiLineStyle || 'hero';
@@ -1973,13 +2292,28 @@ const app = {
 
         this.deck = shuffle ? this.shuffleArray([...slides]) : slides;
         this.currentIndex = Math.max(0, Math.min(startIndex, this.deck.length - 1));
+        this.slideDirection = 'next';
         this.visibleLineCount = 1;
         this.isRevealed = false;
         this.isBlurred = false;
         this.isBlackout = false;
         this.isGridOpen = false;
         this.isComplete = false;
+        this.isLaserOn = false;
+        this.isDrawMode = false;
+        this.isWhiteboardOn = false;
+        this.isFocusBandOn = false;
+        this.isNoteOpen = false;
+        this.slideFlags = {};
         this.imageFullscreen = false;
+        this.clearDrawing();
+        this.toggleLaser(false);
+        this.toggleDrawMode(false);
+        this.toggleWhiteboard(false);
+        this.toggleFocusBand(false);
+        this.toggleTimerWidget(false);
+        this.stopTimerInterval();
+        this.clearConfetti();
 
         const overlay = document.getElementById('presentation-mode');
         overlay.style.display = 'flex';
@@ -1998,9 +2332,9 @@ const app = {
 
     stopPresentation() {
         this.stopAutoPlayTimer();
+        this.stopTimerInterval();
         clearTimeout(this.dockIdleTimer);
         clearTimeout(this.stageToastTimer);
-        this.cancelSpeech();
 
         const overlay = document.getElementById('presentation-mode');
         if (overlay) overlay.style.display = 'none';
@@ -2010,6 +2344,16 @@ const app = {
         this.isBlackout = false;
         this.isBlurred = false;
         this.isComplete = false;
+        this.isNoteOpen = false;
+        this.toggleLaser(false);
+        this.toggleDrawMode(false);
+        this.toggleWhiteboard(false);
+        this.toggleFocusBand(false);
+        this.toggleTimerWidget(false);
+        this.updateSlideNoteUI();
+        this.clearDrawing();
+        this.clearConfetti();
+        this.updateFlagBadgeUI();
         this.updateImageFullscreenUI();
 
         const displayLines = document.getElementById('display-lines');
@@ -2050,7 +2394,7 @@ const app = {
             this.toggleBlackout(false);
             return;
         }
-        if (this.isGridOpen || this.isComplete) return;
+        if (this.isGridOpen || this.isComplete || this.isDrawMode) return;
 
         const slide = this.deck[this.currentIndex];
         const hideTextBehindFs = Boolean(this.imageFullscreen && slide?.type === 'pair');
@@ -2063,11 +2407,8 @@ const app = {
                 nextLineEl.classList.add('reveal-pop');
             }
             this.updateRevealPromptUI(slide);
-            if (this.settings.autoSpeak && !this.isBlurred && !this.isBlackout) {
-                const spokenLine = slide.frontLines[this.visibleLineCount - 1];
-                if (spokenLine) this.speakText(spokenLine);
-            }
             this.resetAutoPlayTimer();
+            broadcastState();
             return;
         }
 
@@ -2077,19 +2418,28 @@ const app = {
         }
 
         if (this.currentIndex < this.deck.length - 1) {
+            this.slideDirection = 'next';
             this.currentIndex++;
             this.visibleLineCount = 1;
             this.isRevealed = false;
+            this.isNoteOpen = false;
+            this.clearDrawing();
             this.renderSlide();
         } else if (this.settings.loop) {
+            this.slideDirection = 'next';
             this.currentIndex = 0;
             this.visibleLineCount = 1;
             this.isRevealed = false;
+            this.isNoteOpen = false;
+            this.clearDrawing();
             this.renderSlide();
         } else {
             this.isComplete = true;
+            this.isNoteOpen = false;
             this.stopAutoPlayTimer();
+            this.clearDrawing();
             this.renderSlide();
+            this.spawnConfetti();
         }
     },
 
@@ -2141,8 +2491,11 @@ const app = {
         } else {
             return;
         }
+        this.slideDirection = 'prev';
         this.visibleLineCount = 1;
         this.isRevealed = false;
+        this.isNoteOpen = false;
+        this.clearDrawing();
         this.renderSlide();
     },
 
@@ -2151,10 +2504,36 @@ const app = {
             this.deck = this.shuffleArray([...this.deck]);
         }
         this.currentIndex = 0;
+        this.slideDirection = 'next';
         this.visibleLineCount = 1;
         this.isRevealed = false;
+        this.isNoteOpen = false;
         this.isComplete = false;
+        this.clearDrawing();
+        this.clearConfetti();
         this.renderSlide();
+    },
+
+    startReviewFlagged() {
+        const flaggedIndices = Object.keys(this.slideFlags)
+            .filter(k => this.slideFlags[k] === 'review')
+            .map(Number)
+            .sort((a, b) => a - b);
+        if (flaggedIndices.length === 0) return;
+        const flaggedSlides = flaggedIndices.map(i => this.deck[i]).filter(Boolean);
+        if (flaggedSlides.length === 0) return;
+        this.deck = flaggedSlides;
+        this.slideFlags = {};
+        this.currentIndex = 0;
+        this.slideDirection = 'next';
+        this.visibleLineCount = 1;
+        this.isRevealed = false;
+        this.isNoteOpen = false;
+        this.isComplete = false;
+        this.clearDrawing();
+        this.clearConfetti();
+        this.renderSlide();
+        this.showStageToast(`Reviewing ${flaggedSlides.length} flagged slide${flaggedSlides.length !== 1 ? 's' : ''}`);
     },
 
     updateRevealPromptUI(slide) {
@@ -2186,7 +2565,7 @@ const app = {
                 promptBtn.classList.add('hidden');
                 promptBtn.classList.remove('inline-flex');
                 backEl.innerHTML = backLines
-                    .map(line => `<div class="leading-snug">${escapeHtml(this.formatCase(line))}</div>`)
+                    .map(line => `<div class="leading-snug">${renderRichText(this.formatCase(line))}</div>`)
                     .join('');
                 backEl.classList.remove('hidden', 'reveal-pop');
                 void backEl.offsetWidth;
@@ -2221,16 +2600,38 @@ const app = {
         this.updateRevealPromptUI(slide);
 
         requestAnimationFrame(() => this.fitCurrentSlideText());
-
-        if (this.settings.autoSpeak && !this.isBlurred && !this.isBlackout) {
-            this.speakText(slide.backLines.join('. '));
-        }
         this.resetAutoPlayTimer();
+        broadcastState();
+    },
+
+    revealAllOnSlide() {
+        if (!this.isPresenting() || this.isComplete) return;
+        const slide = this.deck[this.currentIndex];
+        if (!slide) return;
+        let changed = false;
+        const frontCount = slide.frontLines ? slide.frontLines.length : 1;
+        if (this.settings.multiLineReveal === 'step' && frontCount > 1 && this.visibleLineCount < frontCount) {
+            this.visibleLineCount = frontCount;
+            document.querySelectorAll('#display-lines .ml-line-hidden').forEach(el => {
+                el.classList.remove('ml-line-hidden');
+                el.classList.add('reveal-pop');
+            });
+            changed = true;
+        }
+        if (slide.backLines?.length > 0 && !this.isRevealed) {
+            this.isRevealed = true;
+            changed = true;
+        }
+        if (changed) {
+            this.updateRevealPromptUI(slide);
+            requestAnimationFrame(() => this.fitCurrentSlideText());
+            this.showStageToast('All Revealed');
+            broadcastState();
+        }
     },
 
     async renderSlide() {
         const token = ++this.slideRenderToken;
-        this.cancelSpeech();
 
         const overlay = document.getElementById('presentation-mode');
         const contentWrap = document.getElementById('slide-content');
@@ -2249,13 +2650,16 @@ const app = {
 
         if (!overlay || !contentWrap) return;
 
-        // Stage Theme
+        // Stage Theme & Font Family
         overlay.setAttribute('data-stage-theme', this.settings.theme);
+        overlay.setAttribute('data-stage-font', this.settings.fontFamily || 'fredoka');
         if (this.settings.theme === 'vivid') {
             overlay.style.backgroundColor = this.colors[this.currentIndex % this.colors.length];
         } else {
             overlay.style.backgroundColor = '';
         }
+
+        this.updateFlagBadgeUI();
 
         // Complete Card state
         if (this.isComplete) {
@@ -2282,7 +2686,20 @@ const app = {
             completeCard?.classList.remove('hidden');
             completeCard?.classList.add('flex');
             if (completeStats) {
-                completeStats.textContent = `${this.deck.length} slide${this.deck.length !== 1 ? 's' : ''} reviewed`;
+                const flaggedCount = Object.values(this.slideFlags).filter(v => v === 'review').length;
+                const knownCount = Object.values(this.slideFlags).filter(v => v === 'known').length;
+                const extra = (flaggedCount || knownCount)
+                    ? ` • ${knownCount} known, ${flaggedCount} to review`
+                    : '';
+                completeStats.textContent = `${this.deck.length} slide${this.deck.length !== 1 ? 's' : ''} reviewed${extra}`;
+            }
+            const reviewBtn = document.getElementById('deck-review-flagged-btn');
+            const reviewLbl = document.getElementById('deck-review-flagged-label');
+            const flaggedCount = Object.values(this.slideFlags).filter(v => v === 'review').length;
+            if (reviewBtn && reviewLbl) {
+                reviewBtn.classList.toggle('hidden', flaggedCount === 0);
+                reviewBtn.classList.toggle('flex', flaggedCount > 0);
+                reviewLbl.textContent = `Review Flagged (${flaggedCount})`;
             }
             this.updateImageFullscreenUI();
             this.applyBlurUI();
@@ -2316,11 +2733,19 @@ const app = {
             }
         }
 
-        // Transition animation
-        contentWrap.classList.remove('anim-pop', 'anim-slide', 'anim-instant');
-        if (this.settings.transition !== 'instant') {
+        // Transition animation (8 expressive modes with directional slide)
+        const transClasses = ['anim-pop', 'anim-slide', 'anim-slide-next', 'anim-slide-prev', 'anim-flip', 'anim-zoom', 'anim-rise', 'anim-drop', 'anim-fade', 'anim-instant'];
+        contentWrap.classList.remove(...transClasses);
+        const fx = this.settings.transition || 'pop';
+        if (fx !== 'instant') {
             void contentWrap.offsetWidth;
-            contentWrap.classList.add(this.settings.transition === 'slide' ? 'anim-slide' : 'anim-pop');
+            if (fx === 'slide') {
+                contentWrap.classList.add(this.slideDirection === 'prev' ? 'anim-slide-prev' : 'anim-slide-next');
+            } else if (transClasses.includes(`anim-${fx}`)) {
+                contentWrap.classList.add(`anim-${fx}`);
+            } else {
+                contentWrap.classList.add('anim-pop');
+            }
         } else {
             contentWrap.classList.add('anim-instant');
         }
@@ -2347,13 +2772,17 @@ const app = {
                     ? Math.min(this.visibleLineCount, frontLines.length)
                     : frontLines.length;
 
+                const shouldCascade = this.settings.multiLineReveal === 'all' && fx !== 'instant';
+
                 displayLines.innerHTML = frontLines.map((rawLine, idx) => {
-                    const safeLine = escapeHtml(this.formatCase(rawLine));
+                    const safeLine = renderRichText(this.formatCase(rawLine));
                     const hiddenCls = idx >= shownCount ? ' ml-line-hidden' : '';
+                    const cascadeCls = shouldCascade ? ' ml-line-cascade' : '';
+                    const delayAttr = shouldCascade ? ` style="animation-delay: ${Math.min(idx * 65, 390)}ms;"` : '';
                     const content = this.settings.multiLineStyle === 'bullets' && idx > 0
                         ? `<span class="ml-bullet-dot"></span><span>${safeLine}</span>`
                         : safeLine;
-                    return `<div class="ml-line${hiddenCls}" data-line-idx="${idx}">${content}</div>`;
+                    return `<div class="ml-line${hiddenCls}${cascadeCls}" data-line-idx="${idx}"${delayAttr}>${content}</div>`;
                 }).join('');
             } else {
                 if (displayLines) {
@@ -2363,7 +2792,7 @@ const app = {
                 }
                 displayWord.classList.remove('hidden');
                 mlineBtn?.classList.add('hidden');
-                displayWord.innerText = this.formatCase(frontLines[0]);
+                displayWord.innerHTML = renderRichText(this.formatCase(frontLines[0]));
             }
 
             this.updateRevealPromptUI(slide);
@@ -2450,22 +2879,9 @@ const app = {
             }
         });
 
-        if (this.settings.autoSpeak && !this.isBlurred && !this.isBlackout) {
-            const frontCount = slide.frontLines ? slide.frontLines.length : 1;
-            let toSpeak = '';
-            if (slide.type === 'image') {
-                toSpeak = slide.caption;
-            } else if (this.isRevealed && slide.backLines?.length > 0) {
-                toSpeak = slide.backLines.join('. ');
-            } else if (this.settings.multiLineReveal === 'step' && frontCount > 1) {
-                toSpeak = slide.frontLines.slice(0, this.visibleLineCount).join('. ');
-            } else {
-                toSpeak = (slide.frontLines || [slide.front]).join('. ');
-            }
-            if (toSpeak) this.speakText(toSpeak);
-        }
-
+        this.updateSlideNoteUI();
         this.resetAutoPlayTimer();
+        broadcastState();
     },
 
     fitCurrentSlideText() {
@@ -2563,12 +2979,14 @@ const app = {
         if (!slide || (slide.type !== 'image' && slide.type !== 'pair') || this.isComplete) return;
         this.imageFullscreen = !this.imageFullscreen;
         this.updateImageFullscreenUI();
+        broadcastState();
     },
 
     toggleImageFitMode() {
         this.imageFitMode = this.imageFitMode === 'contain' ? 'cover' : 'contain';
         this.updateImageFullscreenUI();
         this.showStageToast(this.imageFitMode === 'cover' ? 'Image: Fill Screen' : 'Image: Fit Full');
+        broadcastState();
     },
 
     updateImageFullscreenUI() {
@@ -2685,49 +3103,553 @@ const app = {
         }, 60);
     },
 
-    cancelSpeech() {
-        if ('speechSynthesis' in window) {
-            try { window.speechSynthesis.cancel(); } catch (_) { }
-        }
-    },
-
-    speakText(text) {
-        if (!text || !('speechSynthesis' in window)) return;
+    // --- Browser Fullscreen Toggle ---
+    toggleBrowserFullscreen() {
         try {
-            window.speechSynthesis.cancel();
-            const utter = new SpeechSynthesisUtterance(text);
-            utter.lang = 'en-US';
-            utter.rate = 0.94;
-            window.speechSynthesis.speak(utter);
-        } catch (e) {
-            console.warn('Speech synthesis failed:', e);
+            if (document.fullscreenElement) {
+                document.exitFullscreen?.().catch(() => {});
+            } else {
+                document.documentElement.requestFullscreen?.().catch(() => {});
+            }
+        } catch (_) {}
+    },
+
+    // --- Focus Spotlight Band / Reading Ruler ---
+    toggleFocusBand(forceState) {
+        this.isFocusBandOn = typeof forceState === 'boolean' ? forceState : !this.isFocusBandOn;
+        if (this.isFocusBandOn && this.isWhiteboardOn) this.toggleWhiteboard(false);
+        const wrap = document.getElementById('stage-focus-band');
+        wrap?.classList.toggle('hidden', !this.isFocusBandOn);
+        if (this.isFocusBandOn) {
+            this.updateFocusBandUI();
+        }
+        this.updateStageDockUI();
+        if (typeof forceState !== 'boolean') {
+            this.showStageToast(this.isFocusBandOn ? 'Spotlight Band On (↑↓ move)' : 'Spotlight Band Off');
         }
     },
 
-    speakCurrentSlide() {
-        if (!this.isPresenting() || this.isComplete) return;
-        if (!('speechSynthesis' in window)) {
-            this.showStageToast('Voice not supported in this browser');
+    nudgeFocusBand(deltaPct) {
+        this.focusBandCenterPct = Math.max(12, Math.min(88, this.focusBandCenterPct + deltaPct));
+        this.updateFocusBandUI();
+    },
+
+    updateFocusBandUI() {
+        const topEl = document.getElementById('focus-shade-top');
+        const bandEl = document.getElementById('focus-clear-band');
+        const botEl = document.getElementById('focus-shade-bottom');
+        if (!topEl || !bandEl || !botEl) return;
+        const half = this.focusBandHeightPct / 2;
+        const topPct = Math.max(0, this.focusBandCenterPct - half);
+        const botPct = Math.max(0, 100 - (this.focusBandCenterPct + half));
+        topEl.style.height = `${topPct}%`;
+        bandEl.style.top = `${topPct}%`;
+        bandEl.style.height = `${this.focusBandHeightPct}%`;
+        botEl.style.height = `${botPct}%`;
+    },
+
+    bindFocusBandEvents() {
+        const wrap = document.getElementById('stage-focus-band');
+        if (!wrap || wrap.dataset.bound === '1') return;
+        wrap.dataset.bound = '1';
+        let dragging = false;
+
+        const moveFromClientY = (clientY) => {
+            const pct = (clientY / Math.max(1, window.innerHeight)) * 100;
+            this.focusBandCenterPct = Math.max(12, Math.min(88, pct));
+            this.updateFocusBandUI();
+        };
+
+        wrap.addEventListener('pointerdown', (e) => {
+            if (!this.isFocusBandOn) return;
+            dragging = true;
+            moveFromClientY(e.clientY);
+        });
+        window.addEventListener('pointermove', (e) => {
+            if (!dragging || !this.isFocusBandOn) return;
+            moveFromClientY(e.clientY);
+        });
+        window.addEventListener('pointerup', () => { dragging = false; });
+        wrap.addEventListener('wheel', (e) => {
+            if (!this.isFocusBandOn) return;
+            e.preventDefault();
+            this.focusBandHeightPct = Math.max(10, Math.min(60, this.focusBandHeightPct + (e.deltaY > 0 ? -3 : 3)));
+            this.updateFocusBandUI();
+        }, { passive: false });
+    },
+
+    // --- Built-in Classroom Countdown Timer ---
+    toggleTimerWidget(forceState) {
+        this.isTimerOpen = typeof forceState === 'boolean' ? forceState : !this.isTimerOpen;
+        const widget = document.getElementById('stage-timer-widget');
+        widget?.classList.toggle('hidden', !this.isTimerOpen);
+        if (this.isTimerOpen) this.updateTimerUI();
+        this.updateStageDockUI();
+    },
+
+    setTimerDuration(sec) {
+        this.stopTimerInterval();
+        this.timerDurationSec = Math.max(5, Number(sec) || 30);
+        this.timerRemainingSec = this.timerDurationSec;
+        this.updateTimerUI();
+    },
+
+    toggleTimerRun() {
+        if (this.timerRunning) {
+            this.stopTimerInterval();
+            this.updateTimerUI();
             return;
         }
+        if (this.timerRemainingSec <= 0) {
+            this.timerRemainingSec = this.timerDurationSec;
+        }
+        this.timerRunning = true;
+        this.updateTimerUI();
+        this.timerInterval = setInterval(() => {
+            this.timerRemainingSec = Math.max(0, this.timerRemainingSec - 1);
+            this.updateTimerUI();
+            if (this.timerRemainingSec <= 0) {
+                this.stopTimerInterval();
+                this.updateTimerUI();
+                this.showStageToast("Time's up!");
+            }
+        }, 1000);
+    },
+
+    stopTimerInterval() {
+        clearInterval(this.timerInterval);
+        this.timerInterval = null;
+        this.timerRunning = false;
+    },
+
+    resetTimer() {
+        this.stopTimerInterval();
+        this.timerRemainingSec = this.timerDurationSec;
+        this.updateTimerUI();
+    },
+
+    updateTimerUI() {
+        const display = document.getElementById('stage-timer-display');
+        const bar = document.getElementById('stage-timer-bar');
+        const startBtn = document.getElementById('stage-timer-start-btn');
+        const s = Math.max(0, this.timerRemainingSec);
+        const mm = String(Math.floor(s / 60)).padStart(2, '0');
+        const ss = String(s % 60).padStart(2, '0');
+        if (display) {
+            display.textContent = `${mm}:${ss}`;
+            display.classList.toggle('timer-urgent', s > 0 && s <= 5 && this.timerRunning);
+        }
+        if (bar) {
+            const pct = this.timerDurationSec > 0 ? (s / this.timerDurationSec) * 100 : 0;
+            bar.style.width = `${pct.toFixed(1)}%`;
+        }
+        if (startBtn) {
+            startBtn.textContent = this.timerRunning ? 'Pause' : (s === 0 ? 'Restart' : 'Start');
+            startBtn.classList.toggle('bg-orange', this.timerRunning);
+            startBtn.classList.toggle('bg-green', !this.timerRunning);
+        }
+    },
+
+    // --- Konva Whiteboard Mode ---
+    toggleWhiteboard(forceState) {
+        this.isWhiteboardOn = typeof forceState === 'boolean' ? forceState : !this.isWhiteboardOn;
+        if (this.isWhiteboardOn) {
+            if (this.isFocusBandOn) this.toggleFocusBand(false);
+            if (this.isLaserOn) this.toggleLaser(false);
+            this.isDrawMode = true;
+            const isDarkBoard = this.settings.theme === 'chalkboard' || this.settings.theme === 'contrast';
+            if ((isDarkBoard && this.penColor === '#0f172a') || (!isDarkBoard && this.penColor === '#ffffff')) {
+                this.penColor = isDarkBoard ? '#ffffff' : '#0f172a';
+            }
+        } else if (forceState === false) {
+            this.isDrawMode = false;
+        }
+        this.syncKonvaOverlayUI();
+        if (typeof forceState !== 'boolean') {
+            this.showStageToast(this.isWhiteboardOn ? 'Whiteboard On (Konva)' : 'Back to Slide');
+        }
+    },
+
+    // --- Teacher Slide Notes (// note) ---
+    toggleSlideNote(forceState) {
         const slide = this.deck[this.currentIndex];
-        if (!slide) return;
-        const frontCount = slide.frontLines ? slide.frontLines.length : 1;
-        let text = '';
-        if (slide.type === 'image') {
-            text = slide.caption;
-        } else if (this.isRevealed && slide.backLines?.length > 0) {
-            text = slide.backLines.join('. ');
-        } else if (this.settings.multiLineReveal === 'step' && frontCount > 1) {
-            text = slide.frontLines.slice(0, this.visibleLineCount).join('. ');
-        } else {
-            text = (slide.frontLines || [slide.front]).join('. ');
-        }
-        if (!text) {
-            this.showStageToast('No text to speak on this slide');
+        if (!slide || !slide.note) {
+            if (forceState !== false) this.showStageToast('No note on this slide (add // note)');
+            this.isNoteOpen = false;
+            this.updateSlideNoteUI();
             return;
         }
-        this.speakText(text);
+        this.isNoteOpen = typeof forceState === 'boolean' ? forceState : !this.isNoteOpen;
+        this.updateSlideNoteUI();
+        this.updateStageDockUI();
+    },
+
+    updateSlideNoteUI() {
+        const card = document.getElementById('stage-note-card');
+        const textEl = document.getElementById('stage-note-text');
+        const noteBtn = document.getElementById('stage-note-btn');
+        const slide = this.deck[this.currentIndex];
+        const hasNote = Boolean(slide && slide.note && !this.isComplete);
+        if (noteBtn) noteBtn.classList.toggle('hidden', !hasNote);
+        if (card && textEl) {
+            const show = hasNote && this.isNoteOpen;
+            card.classList.toggle('hidden', !show);
+            if (show) textEl.textContent = slide.note;
+        }
+    },
+
+    // --- Confetti Celebration Burst ---
+    spawnConfetti() {
+        const layer = document.getElementById('deck-confetti-layer');
+        if (!layer) return;
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        this.clearConfetti();
+
+        const palette = ['#ff4b8b', '#1ea7fd', '#10b981', '#f59e0b', '#facc15', '#a855f7'];
+        const frag = document.createDocumentFragment();
+        for (let i = 0; i < 36; i++) {
+            const p = document.createElement('span');
+            p.className = 'ss-confetti-piece';
+            const size = 7 + Math.random() * 7;
+            p.style.left = `${Math.random() * 100}%`;
+            p.style.width = `${size}px`;
+            p.style.height = `${size * (Math.random() > 0.45 ? 0.6 : 1.15)}px`;
+            p.style.backgroundColor = palette[i % palette.length];
+            p.style.setProperty('--dur', `${1.9 + Math.random() * 1.4}s`);
+            p.style.setProperty('--delay', `${Math.random() * 0.45}s`);
+            p.style.setProperty('--drift', `${(Math.random() - 0.5) * 140}px`);
+            p.style.setProperty('--spin', `${(Math.random() > 0.5 ? 1 : -1) * (360 + Math.random() * 480)}deg`);
+            frag.appendChild(p);
+        }
+        layer.appendChild(frag);
+        setTimeout(() => this.clearConfetti(), 3800);
+    },
+
+    clearConfetti() {
+        const layer = document.getElementById('deck-confetti-layer');
+        if (layer) layer.innerHTML = '';
+    },
+
+    // --- Laser Pointer / Spotlight ---
+    toggleLaser(forceState) {
+        this.isLaserOn = typeof forceState === 'boolean' ? forceState : !this.isLaserOn;
+        if (this.isLaserOn && this.isDrawMode) this.toggleDrawMode(false);
+        const stage = document.getElementById('presentation-mode');
+        const dot = document.getElementById('stage-laser-dot');
+        stage?.classList.toggle('laser-active', this.isLaserOn);
+        if (dot) {
+            if (this.isLaserOn) {
+                const startX = this.lastPointerX !== null ? this.lastPointerX : window.innerWidth / 2;
+                const startY = this.lastPointerY !== null ? this.lastPointerY : window.innerHeight / 2;
+                this.moveLaserDot(startX, startY);
+                dot.classList.remove('hidden');
+            } else {
+                dot.classList.add('hidden');
+            }
+        }
+        this.updateStageDockUI();
+        if (typeof forceState !== 'boolean') {
+            this.showStageToast(this.isLaserOn ? 'Laser Pointer On' : 'Laser Pointer Off');
+        }
+    },
+
+    moveLaserDot(x, y) {
+        const dot = document.getElementById('stage-laser-dot');
+        if (!dot) return;
+        if (dot.classList.contains('hidden')) dot.classList.remove('hidden');
+        dot.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
+    },
+
+    // --- Konva.js Pen Tool & Whiteboard ---
+    ensureKonvaStage() {
+        if (this.konvaStage) return this.konvaStage;
+        const container = document.getElementById('stage-konva-container');
+        if (!container || !window.Konva) {
+            showToast('Drawing library is not loaded', 'error');
+            return null;
+        }
+        const stage = new window.Konva.Stage({
+            container: 'stage-konva-container',
+            width: window.innerWidth,
+            height: window.innerHeight
+        });
+        const bgLayer = new window.Konva.Layer({ listening: false });
+        const drawLayer = new window.Konva.Layer();
+        stage.add(bgLayer);
+        stage.add(drawLayer);
+
+        this.konvaStage = stage;
+        this.konvaBgLayer = bgLayer;
+        this.konvaDrawLayer = drawLayer;
+
+        stage.on('pointerdown', (e) => {
+            if (!this.isDrawMode && !this.isWhiteboardOn) return;
+            const pos = stage.getPointerPosition();
+            if (!pos) return;
+            this.isDrawingNow = true;
+            const isEraser = this.drawTool === 'eraser';
+            const isHighlighter = this.drawTool === 'highlighter';
+            const strokeWidth = isEraser
+                ? this.penSize * 3.2
+                : isHighlighter
+                    ? this.penSize * 2.8
+                    : this.penSize;
+
+            const line = new window.Konva.Line({
+                stroke: isEraser ? '#000000' : this.penColor,
+                strokeWidth,
+                opacity: isHighlighter ? 0.36 : 1,
+                globalCompositeOperation: isEraser ? 'destination-out' : 'source-over',
+                lineCap: 'round',
+                lineJoin: 'round',
+                tension: 0.4,
+                points: [pos.x, pos.y, pos.x + 0.1, pos.y + 0.1],
+                listening: false
+            });
+            this.currentKonvaLine = line;
+            drawLayer.add(line);
+            this.konvaStrokes.push(line);
+            drawLayer.batchDraw();
+        });
+
+        stage.on('pointermove', () => {
+            if (!this.isDrawingNow || !this.currentKonvaLine) return;
+            const pos = stage.getPointerPosition();
+            if (!pos) return;
+            const pts = this.currentKonvaLine.points().concat([pos.x, pos.y]);
+            this.currentKonvaLine.points(pts);
+            drawLayer.batchDraw();
+        });
+
+        const endStroke = () => {
+            if (!this.isDrawingNow) return;
+            this.isDrawingNow = false;
+            this.currentKonvaLine = null;
+        };
+        stage.on('pointerup pointerleave pointercancel', endStroke);
+        window.addEventListener('pointerup', endStroke);
+
+        return stage;
+    },
+
+    resizeKonvaStage() {
+        if (!this.konvaStage) return;
+        this.konvaStage.size({
+            width: window.innerWidth,
+            height: window.innerHeight
+        });
+        this.renderKonvaWhiteboardBg();
+        this.konvaDrawLayer?.batchDraw();
+    },
+
+    renderKonvaWhiteboardBg() {
+        if (!this.konvaBgLayer || !window.Konva) return;
+        this.konvaBgLayer.destroyChildren();
+        if (!this.isWhiteboardOn) {
+            this.konvaBgLayer.batchDraw();
+            return;
+        }
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const isDarkBoard = this.settings.theme === 'chalkboard' || this.settings.theme === 'contrast';
+        const bgColor = isDarkBoard ? '#0f172a' : '#f8fafc';
+        const gridColor = isDarkBoard ? 'rgba(255,255,255,0.065)' : 'rgba(15,23,42,0.075)';
+        const step = 36;
+
+        this.konvaBgLayer.add(new window.Konva.Rect({
+            x: 0, y: 0, width: w, height: h, fill: bgColor, listening: false
+        }));
+        for (let x = step; x < w; x += step) {
+            this.konvaBgLayer.add(new window.Konva.Line({
+                points: [x, 0, x, h], stroke: gridColor, strokeWidth: 1, listening: false
+            }));
+        }
+        for (let y = step; y < h; y += step) {
+            this.konvaBgLayer.add(new window.Konva.Line({
+                points: [0, y, w, y], stroke: gridColor, strokeWidth: 1, listening: false
+            }));
+        }
+        this.konvaBgLayer.batchDraw();
+    },
+
+    syncKonvaOverlayUI() {
+        const container = document.getElementById('stage-konva-container');
+        const toolbar = document.getElementById('draw-toolbar');
+        const wbLayer = document.getElementById('stage-whiteboard-layer');
+        const active = this.isDrawMode || this.isWhiteboardOn;
+
+        // Keep legacy CSS layer hidden since Konva renders the whiteboard bg now
+        wbLayer?.classList.add('hidden');
+
+        if (container) {
+            container.classList.toggle('hidden', !active);
+            container.classList.toggle('draw-active', active && this.drawTool !== 'eraser');
+            container.classList.toggle('eraser-active', active && this.drawTool === 'eraser');
+        }
+        if (toolbar) {
+            toolbar.classList.toggle('hidden', !active);
+            toolbar.classList.toggle('flex', active);
+        }
+        if (active) {
+            this.ensureKonvaStage();
+            this.resizeKonvaStage();
+        }
+        this.setDrawTool(this.drawTool);
+        this.setPenColor(this.penColor);
+        this.setPenSize(this.penSize);
+        this.updateStageDockUI();
+    },
+
+    toggleDrawMode(forceState) {
+        this.isDrawMode = typeof forceState === 'boolean' ? forceState : !this.isDrawMode;
+        if (this.isDrawMode && this.isLaserOn) this.toggleLaser(false);
+        this.syncKonvaOverlayUI();
+        if (typeof forceState !== 'boolean') {
+            this.showStageToast(this.isDrawMode ? 'Pen Mode On (Konva)' : 'Pen Mode Off');
+        }
+    },
+
+    exitDrawOrWhiteboard() {
+        this.isDrawMode = false;
+        this.isWhiteboardOn = false;
+        this.syncKonvaOverlayUI();
+        this.showStageToast('Back to Slide');
+    },
+
+    setDrawTool(tool) {
+        this.drawTool = ['pen', 'highlighter', 'eraser'].includes(tool) ? tool : 'pen';
+        document.querySelectorAll('.draw-tool-btn').forEach(btn => {
+            btn.classList.toggle('draw-tool-active', btn.getAttribute('data-draw-tool') === this.drawTool);
+        });
+        const container = document.getElementById('stage-konva-container');
+        if (container && (this.isDrawMode || this.isWhiteboardOn)) {
+            container.classList.toggle('draw-active', this.drawTool !== 'eraser');
+            container.classList.toggle('eraser-active', this.drawTool === 'eraser');
+        }
+    },
+
+    setPenSize(size) {
+        this.penSize = Math.max(2, Math.min(24, Number(size) || 4));
+        document.querySelectorAll('.pen-size-btn').forEach(btn => {
+            btn.classList.toggle('pen-size-active', Number(btn.getAttribute('data-pen-size')) === this.penSize);
+        });
+    },
+
+    setPenColor(color) {
+        this.penColor = color;
+        if (this.drawTool === 'eraser') this.setDrawTool('pen');
+        document.querySelectorAll('.pen-swatch').forEach(btn => {
+            btn.classList.toggle('pen-active', btn.getAttribute('data-pen-color') === color);
+        });
+    },
+
+    undoStroke() {
+        if (this.konvaStrokes.length === 0) return;
+        const last = this.konvaStrokes.pop();
+        last?.destroy();
+        this.konvaDrawLayer?.batchDraw();
+    },
+
+    clearDrawing() {
+        this.konvaStrokes.forEach(node => node?.destroy());
+        this.konvaStrokes = [];
+        this.currentKonvaLine = null;
+        this.konvaDrawLayer?.destroyChildren();
+        this.konvaDrawLayer?.batchDraw();
+    },
+
+    // --- Slide Confidence Flags (Review Again / Known) ---
+    toggleSlideFlag(flagType) {
+        if (!this.isPresenting() || this.isComplete) return;
+        const idx = this.currentIndex;
+        if (this.slideFlags[idx] === flagType) {
+            delete this.slideFlags[idx];
+            this.showStageToast('Flag cleared');
+        } else {
+            this.slideFlags[idx] = flagType;
+            this.showStageToast(flagType === 'review' ? 'Flagged: Review Again' : 'Marked: Known ✓');
+        }
+        this.updateFlagBadgeUI();
+        this.updateStageDockUI();
+    },
+
+    updateFlagBadgeUI() {
+        const badge = document.getElementById('stage-flag-badge');
+        if (!badge) return;
+        const flag = !this.isComplete && !this.isDrawMode ? this.slideFlags[this.currentIndex] : null;
+        if (!flag) {
+            badge.classList.add('hidden');
+            return;
+        }
+        badge.classList.remove('hidden');
+        if (flag === 'review') {
+            badge.textContent = '⚑ Review Again';
+            badge.className = 'fixed top-4 left-1/2 -translate-x-1/2 z-[39] px-3 py-1 rounded-full font-title font-bold text-[11px] uppercase tracking-wider border-2 border-dark bg-orange text-white shadow-hard-sm pointer-events-none';
+        } else {
+            badge.textContent = '✓ Known';
+            badge.className = 'fixed top-4 left-1/2 -translate-x-1/2 z-[39] px-3 py-1 rounded-full font-title font-bold text-[11px] uppercase tracking-wider border-2 border-dark bg-green text-white shadow-hard-sm pointer-events-none';
+        }
+    },
+
+    // --- Live Quick Edit Current Slide ---
+    async openQuickEditSlide() {
+        if (!this.isPresenting() || this.isComplete) return;
+        const slide = this.deck[this.currentIndex];
+        if (!slide || slide.type === 'image') {
+            this.showStageToast('Only text slides can be quick-edited');
+            return;
+        }
+        const baseRaw = slide.backLines?.length > 0
+            ? `${(slide.frontLines || [slide.front]).join(' | ')} :: ${slide.backLines.join(' | ')}`
+            : (slide.frontLines || [slide.front]).join(' | ');
+        const currentRaw = slide.note ? `${baseRaw} // ${slide.note}` : baseRaw;
+
+        this.stopAutoPlayTimer();
+        const updated = await showInputModal('Edit Slide Text', {
+            defaultValue: currentRaw,
+            placeholder: 'Use | for multi-line, :: for Q :: A, **stars** to highlight, // note',
+            confirmText: 'Update Slide',
+            cancelText: 'Cancel'
+        });
+        if (updated === null || updated === undefined) {
+            this.resetAutoPlayTimer();
+            return;
+        }
+        const trimmed = String(updated).trim();
+        if (!trimmed) {
+            this.resetAutoPlayTimer();
+            return;
+        }
+
+        const parsed = this.parseLine(trimmed);
+        const oldFront = slide.front;
+        slide.front = parsed.front;
+        slide.back = parsed.back;
+        slide.frontLines = parsed.frontLines;
+        slide.backLines = parsed.backLines;
+        slide.note = parsed.note;
+
+        // Sync back to editor textarea so edits persist!
+        const textarea = document.getElementById('word-input');
+        if (textarea) {
+            const lines = this.parseInput();
+            const matchIdx = lines.findIndex(l => {
+                const p = this.parseLine(l);
+                return p.front === oldFront;
+            });
+            if (matchIdx !== -1) {
+                lines[matchIdx] = trimmed;
+                textarea.value = lines.join('\n');
+                localStorage.setItem('kk_rapid_text', textarea.value);
+                this.updateCount();
+                this.scheduleTextPersist(textarea.value);
+            }
+        }
+
+        this.visibleLineCount = 1;
+        this.isRevealed = false;
+        this.renderSlide();
+        this.showStageToast('Slide updated!');
     },
 
     toggleBlur() {
@@ -2735,6 +3657,7 @@ const app = {
         this.applyBlurUI();
         this.updateStageDockUI();
         this.showStageToast(this.isBlurred ? 'Peek Mode: Hidden' : 'Revealed');
+        broadcastState();
     },
 
     applyBlurUI() {
@@ -2763,12 +3686,12 @@ const app = {
             curtain.classList.toggle('flex', this.isBlackout);
         }
         if (this.isBlackout) {
-            this.cancelSpeech();
             this.stopAutoPlayTimer();
         } else {
             this.resetAutoPlayTimer();
         }
         this.updateStageDockUI();
+        broadcastState();
     },
 
     async toggleOverviewGrid(forceState) {
@@ -2822,6 +3745,13 @@ const app = {
                 body = this.renderSlideTextPreview(slide, textColor, true);
             }
 
+            const flag = this.slideFlags[idx];
+            const flagDot = flag === 'review'
+                ? `<div class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-orange text-white text-[9px] font-title font-bold">⚑</div>`
+                : flag === 'known'
+                    ? `<div class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-green text-white text-[9px] font-title font-bold">✓</div>`
+                    : '';
+
             return `
                 <button type="button" onclick="app.jumpToStageSlide(${idx})"
                     class="aspect-slide rounded-2xl border-[3px] ${isCurrent ? 'border-yellow-300 ring-4 ring-yellow-300/40 scale-[1.02]' : 'border-white/40 hover:border-white'} overflow-hidden relative shadow-hard transition-transform text-left"
@@ -2830,6 +3760,7 @@ const app = {
                     <div class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-dark/80 text-white text-[10px] font-title font-bold">
                         #${idx + 1}
                     </div>
+                    ${flagDot}
                 </button>
             `;
         }));
@@ -2882,6 +3813,7 @@ const app = {
             paper: 'Theme: Paper',
             contrast: 'Theme: High Contrast'
         };
+        if (this.isWhiteboardOn) this.renderKonvaWhiteboardBg();
         this.showStageToast(labels[next] || next);
     },
 
@@ -2891,6 +3823,7 @@ const app = {
         this.persistSettings();
         this.fitCurrentSlideText();
         this.showStageToast(`Text Scale: ${Math.round(next * 100)}%`);
+        broadcastState({ immediate: true });
     },
 
     updateStageDockUI() {
@@ -2918,6 +3851,50 @@ const app = {
         if (blackoutBtn) {
             blackoutBtn.classList.toggle('bg-pink', this.isBlackout);
             blackoutBtn.classList.toggle('text-white', this.isBlackout);
+        }
+
+        const laserBtn = document.getElementById('stage-laser-btn');
+        if (laserBtn) {
+            laserBtn.classList.toggle('bg-pink', this.isLaserOn);
+            laserBtn.classList.toggle('text-white', this.isLaserOn);
+        }
+
+        const drawBtn = document.getElementById('stage-draw-btn');
+        if (drawBtn) {
+            drawBtn.classList.toggle('bg-blue', this.isDrawMode);
+            drawBtn.classList.toggle('text-white', this.isDrawMode);
+        }
+
+        const wbBtn = document.getElementById('stage-whiteboard-btn');
+        if (wbBtn) {
+            wbBtn.classList.toggle('bg-green', this.isWhiteboardOn);
+            wbBtn.classList.toggle('text-white', this.isWhiteboardOn);
+        }
+
+        const focusBtn = document.getElementById('stage-focus-btn');
+        if (focusBtn) {
+            focusBtn.classList.toggle('bg-orange', this.isFocusBandOn);
+            focusBtn.classList.toggle('text-white', this.isFocusBandOn);
+        }
+
+        const timerBtn = document.getElementById('stage-timer-btn');
+        if (timerBtn) {
+            timerBtn.classList.toggle('bg-blue', this.isTimerOpen || this.timerRunning);
+            timerBtn.classList.toggle('text-white', this.isTimerOpen || this.timerRunning);
+        }
+
+        const noteBtn = document.getElementById('stage-note-btn');
+        if (noteBtn) {
+            noteBtn.classList.toggle('bg-orange', this.isNoteOpen);
+            noteBtn.classList.toggle('text-white', this.isNoteOpen);
+        }
+
+        const flagBtn = document.getElementById('stage-flag-btn');
+        if (flagBtn) {
+            const flag = this.slideFlags[this.currentIndex];
+            flagBtn.classList.toggle('bg-orange', flag === 'review');
+            flagBtn.classList.toggle('bg-green', flag === 'known');
+            flagBtn.classList.toggle('text-white', Boolean(flag));
         }
         refreshIcons();
     },
@@ -3011,5 +3988,152 @@ window.app = app;
 
 window.onload = async () => {
     await requireAuth();
-    app.init();
+
+    if (IS_PLAYER_WINDOW) {
+        // ── BROADCAST WINDOW ──
+        document.documentElement.classList.add('player-mode');
+        document.title = 'Broadcast | Speedy Slides';
+        refreshIcons();
+
+        // Forward click & keyboard controls back to Host so both windows stay synced
+        const sendControl = (action, payload = null) => {
+            if (bc) bc.postMessage({ type: 'control', action, payload });
+        };
+
+        // Ensure inline stopPropagation buttons still forward in Broadcast mode
+        document.getElementById('reveal-prompt')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            sendControl('reveal');
+        }, true);
+        document.getElementById('blackout-overlay')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            sendControl('toggle-blackout', false);
+        }, true);
+
+        const stage = document.getElementById('presentation-mode');
+        stage?.addEventListener('click', (e) => {
+            if (app.isBlackout) {
+                e.stopPropagation();
+                sendControl('toggle-blackout', false);
+                return;
+            }
+            if (e.target.closest('#reveal-prompt')) {
+                e.stopPropagation();
+                sendControl('reveal');
+                return;
+            }
+            if (e.target.closest('#player-toolbar')) return;
+            const rect = stage.getBoundingClientRect();
+            const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
+            sendControl(relX < 0.22 ? 'prev' : 'next');
+        });
+
+        document.addEventListener('keydown', (e) => {
+            const k = e.key;
+            const lower = k.toLowerCase();
+            if (k === 'ArrowRight' || k === 'ArrowDown' || k === ' ' || k === 'PageDown' || k === 'Enter') {
+                e.preventDefault();
+                if (app.isBlackout) sendControl('toggle-blackout', false);
+                else sendControl('next');
+            } else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp' || k === 'Backspace') {
+                e.preventDefault();
+                if (app.isBlackout) sendControl('toggle-blackout', false);
+                else sendControl('prev');
+            } else if (k === 'Home') {
+                e.preventDefault();
+                sendControl('jump', 0);
+            } else if (k === 'End') {
+                e.preventDefault();
+                sendControl('jump', Math.max(0, (app.deck?.length || 1) - 1));
+            } else if (lower === 'b') {
+                e.preventDefault();
+                sendControl('toggle-blackout');
+            } else if (lower === 'h') {
+                e.preventDefault();
+                sendControl('toggle-blur');
+            } else if (lower === 'a') {
+                e.preventDefault();
+                sendControl('reveal-all');
+            }
+        }, true);
+
+        const loadingEl = document.createElement('div');
+        loadingEl.id = 'player-loading';
+        loadingEl.innerHTML = `<div class="player-loading-spinner"></div><span>Connecting to teacher...</span>`;
+        document.body.appendChild(loadingEl);
+        window._playerLoadingEl = loadingEl;
+
+        const ping = () => bc?.postMessage({ type: 'player-ready' });
+        ping();
+        window._playerRetryInterval = setInterval(ping, 2000);
+        return;
+    }
+
+    // ── HOST WINDOW ──
+    await app.init();
+
+    if (bc) {
+        bc.onmessage = (evt) => {
+            const d = evt.data;
+            if (!d) return;
+            if (d.type === 'player-ready') {
+                broadcastFullState();
+                return;
+            }
+            if (d.type === 'control') {
+                if (d.action === 'next') {
+                    if (app.isPresenting()) app.advanceSlide();
+                    else {
+                        app.currentIndex = Math.min(Math.max(0, app.buildSlides().length - 1), (app.currentIndex || 0) + 1);
+                        broadcastState({ immediate: true });
+                    }
+                } else if (d.action === 'prev') {
+                    if (app.isPresenting()) app.prevSlide();
+                    else {
+                        app.currentIndex = Math.max(0, (app.currentIndex || 0) - 1);
+                        broadcastState({ immediate: true });
+                    }
+                } else if (d.action === 'jump' && typeof d.payload === 'number') {
+                    if (app.isPresenting()) app.jumpToStageSlide(d.payload);
+                    else {
+                        app.currentIndex = Math.max(0, Math.min(d.payload, Math.max(0, app.buildSlides().length - 1)));
+                        broadcastState({ immediate: true });
+                    }
+                } else if (d.action === 'reveal') {
+                    if (app.isPresenting()) app.revealCurrentSlide();
+                } else if (d.action === 'reveal-all') {
+                    if (app.isPresenting()) app.revealAllOnSlide();
+                } else if (d.action === 'toggle-blur') {
+                    if (app.isPresenting()) app.toggleBlur();
+                } else if (d.action === 'toggle-blackout') {
+                    if (app.isPresenting()) {
+                        app.toggleBlackout(typeof d.payload === 'boolean' ? d.payload : undefined);
+                    } else {
+                        app.isBlackout = typeof d.payload === 'boolean' ? d.payload : !app.isBlackout;
+                        broadcastState({ immediate: true });
+                    }
+                }
+            }
+        };
+    }
+
+    document.getElementById('btn-open-player')?.addEventListener('click', () => {
+        if (window.KlassKitStudentView && typeof window.KlassKitStudentView.broadcast === 'function') {
+            window.KlassKitStudentView.broadcast({
+                appId: 'speedy-slides',
+                appTitle: 'Speedy Slides',
+                url: location.href
+            });
+            setTimeout(() => broadcastFullState(), 250);
+            return;
+        }
+        window.open(
+            location.pathname + '?player=1',
+            'speedy-slides-broadcast',
+            'width=1280,height=800,menubar=no,toolbar=no,location=no,status=no'
+        );
+        setTimeout(() => broadcastFullState(), 350);
+    });
 };

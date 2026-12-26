@@ -12,6 +12,45 @@
     const META_KEY = 'kk_rapid_meta_v1';
     const VIEW_KEY = 'kk_slides_view_v1';
     const THEME_KEY = 'theme_presentation-maker';
+    const PRESENT_PREFS_KEY = 'kk_slides_present_prefs_v1';
+
+    const DEFAULT_PRESENT_PREFS = {
+        transition: 'pop',     // pop | slide | flip | zoom | rise | drop | fade | instant
+        fontFamily: 'fredoka', // fredoka | nunito | mono
+        fontScale: 1,          // 0.7 - 1.4
+        bulletBuild: 'all',    // all | step
+        autoPlaySec: 0,        // 0 | 3 | 5 | 8 | 12 | 20
+        loop: false
+    };
+
+    const VALID_PRESENT_ENUMS = {
+        transition: ['pop', 'slide', 'flip', 'zoom', 'rise', 'drop', 'fade', 'instant'],
+        fontFamily: ['fredoka', 'nunito', 'mono'],
+        bulletBuild: ['all', 'step']
+    };
+
+    function sanitizePresentPrefs(raw) {
+        const out = { ...DEFAULT_PRESENT_PREFS };
+        if (!raw || typeof raw !== 'object') return out;
+        for (const [k, allowed] of Object.entries(VALID_PRESENT_ENUMS)) {
+            if (typeof raw[k] === 'string' && allowed.includes(raw[k])) {
+                out[k] = raw[k];
+            }
+        }
+        if (typeof raw.loop === 'boolean') out.loop = raw.loop;
+        if (Number.isFinite(Number(raw.autoPlaySec)) && Number(raw.autoPlaySec) >= 0) {
+            out.autoPlaySec = Number(raw.autoPlaySec);
+        }
+        if (Number.isFinite(Number(raw.fontScale))) {
+            out.fontScale = Math.max(0.7, Math.min(1.4, Number(raw.fontScale)));
+        }
+        return out;
+    }
+
+    function renderRichText(str) {
+        const escaped = escapeHTML(str);
+        return escaped.replace(/\*\*([^*\n]+)\*\*/g, '<mark class="ss-mark">$1</mark>');
+    }
 
     const SLIDE_LAYOUTS = {
         hero: {
@@ -245,6 +284,46 @@
         return AUTO_THEME_CYCLE[safeIdx % AUTO_THEME_CYCLE.length];
     }
 
+    function sanitizeImageFit(raw) {
+        return ['auto', 'cover', 'contain'].includes(raw) ? raw : 'auto';
+    }
+
+    function sanitizeImagePos(raw) {
+        return ['center', 'top', 'bottom', 'left', 'right'].includes(raw) ? raw : 'center';
+    }
+
+    function sanitizeImageZoom(raw) {
+        const n = Number(raw);
+        if (!Number.isFinite(n)) return 1;
+        return Math.max(1, Math.min(2.5, Number(n.toFixed(2))));
+    }
+
+    function sanitizeImageRotate(raw) {
+        const n = Number(raw);
+        return [0, 90, 180, 270].includes(n) ? n : 0;
+    }
+
+    function getSlideImageStyle(slide) {
+        if (!slide) return '';
+        const parts = [];
+        if (slide.imageFit === 'cover' || slide.imageFit === 'contain') {
+            parts.push(`object-fit:${slide.imageFit}`);
+        }
+        if (slide.imagePos && slide.imagePos !== 'center') {
+            const posMap = { top: '50% 0%', bottom: '50% 100%', left: '0% 50%', right: '100% 50%' };
+            parts.push(`object-position:${posMap[slide.imagePos] || '50% 50%'}`);
+        }
+        const zoom = sanitizeImageZoom(slide.imageZoom);
+        const rot = sanitizeImageRotate(slide.imageRotate);
+        const flipX = slide.imageFlip ? -1 : 1;
+        const tf = [];
+        if (zoom !== 1) tf.push(`scale(${zoom})`);
+        if (rot !== 0) tf.push(`rotate(${rot}deg)`);
+        if (flipX !== 1) tf.push(`scaleX(-1)`);
+        if (tf.length) parts.push(`transform:${tf.join(' ')}`);
+        return parts.join(';');
+    }
+
     function sanitizeSlide(raw, index = 0) {
         const src = (raw && typeof raw === 'object') ? raw : {};
         const layout = SLIDE_LAYOUTS[src.layout] ? src.layout : 'hero';
@@ -254,11 +333,16 @@
         const text = typeof src.text === 'string' ? src.text.slice(0, 4000) : '';
         const notes = typeof src.notes === 'string' ? src.notes.slice(0, 1500) : '';
         const image = sanitizeImageUrl(src.image);
+        const imageFit = sanitizeImageFit(src.imageFit);
+        const imagePos = sanitizeImagePos(src.imagePos);
+        const imageZoom = sanitizeImageZoom(src.imageZoom);
+        const imageRotate = sanitizeImageRotate(src.imageRotate);
+        const imageFlip = Boolean(src.imageFlip);
         const id = (typeof src.id === 'number' || (typeof src.id === 'string' && src.id.trim()))
             ? src.id
             : createSlideId() + index;
 
-        return { id, layout, text, image, theme: themeKey, notes };
+        return { id, layout, text, image, imageFit, imagePos, imageZoom, imageRotate, imageFlip, theme: themeKey, notes };
     }
 
     function sanitizeDeckSchema(rawSlides) {
@@ -613,8 +697,40 @@
         activeSlideIndex: 0,
         isPresenting: false,
         presentIndex: 0,
+        presentOrder: null,     // Optional shuffled presentation order (non-destructive)
+        slideDirection: 'next',
+        visibleBullets: 999,
         isBlackout: false,
+        isComplete: false,
         showPresentNotes: false,
+        isGridOpen: false,
+        isControlsOpen: false,
+        isLaserOn: false,
+        isDrawMode: false,
+        isWhiteboardOn: false,
+        isFocusBandOn: false,
+        focusBandCenterPct: 50,
+        focusBandHeightPct: 26,
+        isTimerOpen: false,
+        timerDurationSec: 30,
+        timerRemainingSec: 30,
+        timerInterval: null,
+        timerRunning: false,
+        autoPlayTimer: null,
+        autoPlayStartedAt: 0,
+        presentPrefs: { ...DEFAULT_PRESENT_PREFS },
+        slideFlags: {},          // { [slideId]: 'review' | 'known' }
+        penColor: '#f43f5e',
+        penSize: 4,
+        drawTool: 'pen',         // pen | highlighter | eraser
+        konvaStage: null,
+        konvaBgLayer: null,
+        konvaDrawLayer: null,
+        konvaStrokes: [],
+        currentKonvaLine: null,
+        isDrawingNow: false,
+        lastPointerX: null,
+        lastPointerY: null,
 
         undoStack: [],
         redoStack: [],
