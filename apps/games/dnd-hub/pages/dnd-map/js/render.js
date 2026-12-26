@@ -1,117 +1,276 @@
-// ==================== RULER ====================
-function resizeRulerCanvas() {
-    if (!dom.rulerCanvas) return;
+/* ===================================================================
+   Arcane Tabletop VTT – Konva.js Render Engine
+   ===================================================================
+   7-layer Konva.Stage:
+     1. mapLayer   (#layer-map)   — background rect + map image
+     2. gridLayer  (#layer-grid)  — batched grid overlay
+     3. tokenLayer (#layer-token) — draggable token groups + waypoints
+     4. fogLayer   (#layer-fog)   — vector fog polygons + draw preview
+     5. losLayer   (#layer-los)   — raycasted LOS / vision overlay
+     6. wallsLayer (#layer-walls) — interactive walls, doors, windows & draggable node handles
+     7. rulerLayer (#layer-ruler) — crisp world-space ruler overlay
+   =================================================================== */
+
+let konvaStage = null;
+const konvaLayers = {
+    map: null,
+    grid: null,
+    token: null,
+    fog: null,
+    los: null,
+    walls: null,
+    ruler: null
+};
+window.konvaStage = null;
+window.konvaLayers = konvaLayers;
+
+let _mapBgRect = null;
+let _mapImageNode = null;
+let _gridShape = null;
+let _losShape = null;
+let _rulerGroup = null;
+
+function initKonvaStage() {
+    if (konvaStage) return konvaStage;
+    if (typeof Konva === 'undefined') {
+        console.error('[VTT] Konva.js failed to load.');
+        return null;
+    }
+
     const rect = dom.wrapper.getBoundingClientRect();
-    dom.rulerCanvas.width = rect.width;
-    dom.rulerCanvas.height = rect.height;
+    const w = Math.max(1, Math.round(rect.width || window.innerWidth));
+    const h = Math.max(1, Math.round(rect.height || window.innerHeight));
+
+    konvaStage = new Konva.Stage({
+        container: 'konva-container',
+        width: w,
+        height: h,
+        draggable: false
+    });
+
+    const layerDefs = [
+        ['map', 'layer-map', false],
+        ['grid', 'layer-grid', false],
+        ['token', 'layer-token', true],
+        ['fog', 'layer-fog', true],
+        ['los', 'layer-los', false],
+        ['walls', 'layer-walls', true],
+        ['ruler', 'layer-ruler', false]
+    ];
+
+    for (const [key, domId, listening] of layerDefs) {
+        const layer = new Konva.Layer({ listening });
+        konvaStage.add(layer);
+        const rawCanvas = layer.getCanvas()?._canvas;
+        if (rawCanvas) rawCanvas.id = domId;
+        konvaLayers[key] = layer;
+    }
+
+    // Map background rect + image node
+    _mapBgRect = new Konva.Rect({
+        x: 0,
+        y: 0,
+        width: 0,
+        height: 0,
+        fill: state.canvasBgColor || '#1c1917',
+        stroke: '#78350f',
+        strokeWidth: 2,
+        shadowColor: '#000000',
+        shadowBlur: 36,
+        shadowOpacity: 0.7,
+        listening: false
+    });
+    _mapImageNode = new Konva.Image({
+        x: 0,
+        y: 0,
+        width: 0,
+        height: 0,
+        listening: false
+    });
+    konvaLayers.map.add(_mapBgRect, _mapImageNode);
+
+    // Batched grid shape
+    _gridShape = new Konva.Shape({
+        listening: false,
+        sceneFunc(ctx) {
+            if (!state.isGridVisible || !state.mapImage) return;
+            const gw = state.mapWidth || state.mapImage.width || 0;
+            const gh = state.mapHeight || state.mapImage.height || 0;
+            const gs = state.gridSize || DEFAULT_GRID;
+            ctx.beginPath();
+            for (let x = 0; x <= gw; x += gs) {
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, gh);
+            }
+            for (let y = 0; y <= gh; y += gs) {
+                ctx.moveTo(0, y);
+                ctx.lineTo(gw, y);
+            }
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+    });
+    konvaLayers.grid.add(_gridShape);
+
+    // LOS shape (delegates to raycasting cache in fog-walls.js)
+    _losShape = new Konva.Shape({
+        listening: false,
+        sceneFunc(ctx) {
+            if (typeof drawLOSOnCtx === 'function') {
+                drawLOSOnCtx(ctx._context || ctx);
+            }
+        }
+    });
+    konvaLayers.los.add(_losShape);
+
+    // Ruler group
+    _rulerGroup = new Konva.Group({ listening: false });
+    konvaLayers.ruler.add(_rulerGroup);
+
+    window.konvaStage = konvaStage;
+    updateStageCursor();
+    updateTransform();
+    return konvaStage;
 }
 
+function setMapCanvasSize(w, h) {
+    state.mapWidth = w;
+    state.mapHeight = h;
+    if (_mapBgRect) {
+        _mapBgRect.size({ width: w, height: h });
+    }
+    if (_mapImageNode) {
+        _mapImageNode.size({ width: w, height: h });
+    }
+    updateFantasyFrame();
+}
+
+function resizeKonvaStage() {
+    if (!konvaStage || !dom.wrapper) return;
+    const rect = dom.wrapper.getBoundingClientRect();
+    const w = Math.max(1, Math.round(rect.width));
+    const h = Math.max(1, Math.round(rect.height));
+    if (konvaStage.width() !== w || konvaStage.height() !== h) {
+        konvaStage.size({ width: w, height: h });
+        konvaStage.batchDraw();
+    }
+    if (state.rulerStart && state.rulerEnd) {
+        drawRuler(state.rulerStart, state.rulerEnd);
+    }
+}
+
+function resizeRulerCanvas() {
+    resizeKonvaStage();
+}
+
+function updateStageCursor(overrideCursor) {
+    if (!dom.konvaContainer) return;
+    const cursor = overrideCursor || (typeof toolCursors !== 'undefined' ? toolCursors[state.currentTool] : 'grab') || 'grab';
+    dom.konvaContainer.style.cursor = cursor;
+}
+
+function updateFantasyFrame() {
+    if (!dom.mapFrame) return;
+    if (!state.mapWidth || !state.mapHeight) {
+        dom.mapFrame.classList.add('hidden');
+        return;
+    }
+    const { x, y, scale } = state.transform;
+    dom.mapFrame.style.left = (x - 4) + 'px';
+    dom.mapFrame.style.top = (y - 4) + 'px';
+    dom.mapFrame.style.width = (state.mapWidth * scale + 8) + 'px';
+    dom.mapFrame.style.height = (state.mapHeight * scale + 8) + 'px';
+}
+
+function clearAllLayers() {
+    if (!konvaStage) return;
+    state.mapWidth = 0;
+    state.mapHeight = 0;
+    if (_mapBgRect) _mapBgRect.size({ width: 0, height: 0 });
+    if (_mapImageNode) {
+        _mapImageNode.image(null);
+        _mapImageNode.size({ width: 0, height: 0 });
+    }
+    konvaLayers.token.destroyChildren();
+    konvaLayers.fog.destroyChildren();
+    konvaLayers.walls.destroyChildren();
+    clearRuler();
+    updateFantasyFrame();
+    konvaStage.batchDraw();
+}
+
+// ==================== RULER ====================
 function clearRuler() {
-    if (!dom.rulerCanvas) return;
-    const ctx = dom.rulerCanvas.getContext('2d');
-    ctx.clearRect(0, 0, dom.rulerCanvas.width, dom.rulerCanvas.height);
+    if (!_rulerGroup) return;
+    _rulerGroup.destroyChildren();
+    konvaLayers.ruler?.batchDraw();
 }
 
 function drawRuler(start, end) {
-    if (!dom.rulerCanvas || !start || !end) return;
-    const ctx = dom.rulerCanvas.getContext('2d');
-    ctx.clearRect(0, 0, dom.rulerCanvas.width, dom.rulerCanvas.height);
+    if (!_rulerGroup || !start || !end) return;
+    _rulerGroup.destroyChildren();
 
-    // Convert canvas world coords → screen coords
-    const sx = start.x * state.transform.scale + state.transform.x;
-    const sy = start.y * state.transform.scale + state.transform.y;
-    const ex = end.x * state.transform.scale + state.transform.x;
-    const ey = end.y * state.transform.scale + state.transform.y;
+    const scale = state.transform.scale || 1;
+    const inv = 1 / scale;
 
-    // Measure using 5-10-5 diagonal rule
-    const gs = state.gridSize;
+    // Alternating 5-10-5 diagonal rule using configured metres per square
+    const gs = state.gridSize || DEFAULT_GRID;
     const dx = Math.abs(end.x - start.x) / gs;
     const dy = Math.abs(end.y - start.y) / gs;
     const straight = Math.abs(dx - dy);
     const diag = Math.min(dx, dy);
-    // Every other diagonal step costs 10 ft instead of 5
-    const diagCost = Math.floor(diag / 2) * 2 + (diag % 2);  // alternating 1-2-1-2 steps
+    const diagCost = Math.floor(diag / 2) * 3 + (diag % 2);
     const totalSquares = straight + diagCost;
-    const feet = Math.round(totalSquares) * 5;
+    const metresPerSquare = state.gridMetresPerSquare || 1.5;
+    const roundedSq = Math.round(totalSquares);
+    const metres = Math.round(totalSquares * metresPerSquare * 10) / 10;
 
-    // Draw line
-    ctx.beginPath();
-    ctx.moveTo(sx, sy);
-    ctx.lineTo(ex, ey);
-    ctx.strokeStyle = 'rgba(251,191,36,0.85)';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([6, 4]);
-    ctx.stroke();
-    ctx.setLineDash([]);
+    _rulerGroup.add(new Konva.Line({
+        points: [start.x, start.y, end.x, end.y],
+        stroke: 'rgba(251,191,36,0.9)',
+        strokeWidth: 2.5 * inv,
+        dash: [7 * inv, 4 * inv],
+        listening: false
+    }));
 
-    // Dots at endpoints
-    [{ x: sx, y: sy }, { x: ex, y: ey }].forEach(p => {
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
-        ctx.fillStyle = '#f59e0b';
-        ctx.fill();
+    [start, end].forEach(p => {
+        _rulerGroup.add(new Konva.Circle({
+            x: p.x,
+            y: p.y,
+            radius: 5 * inv,
+            fill: '#f59e0b',
+            listening: false
+        }));
     });
 
-    // Label
-    const midX = (sx + ex) / 2;
-    const midY = (sy + ey) / 2;
-    const label = `${Math.round(totalSquares)} sq / ${feet} ft`;
-    ctx.font = 'bold 13px Cinzel, serif';
-    const tw = ctx.measureText(label).width;
-    ctx.fillStyle = 'rgba(12,10,9,0.75)';
-    ctx.beginPath();
-    ctx.roundRect(midX - tw / 2 - 6, midY - 11, tw + 12, 20, 4);
-    ctx.fill();
-    ctx.fillStyle = '#fde68a';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, midX, midY);
+    const midX = (start.x + end.x) / 2;
+    const midY = (start.y + end.y) / 2;
+    const label = new Konva.Label({ x: midX, y: midY, listening: false });
+    label.add(new Konva.Tag({
+        fill: 'rgba(12,10,9,0.85)',
+        stroke: '#78350f',
+        strokeWidth: 1 * inv,
+        cornerRadius: 4 * inv
+    }));
+    label.add(new Konva.Text({
+        text: `${roundedSq} sq / ${metres} m`,
+        fontFamily: 'Cinzel, serif',
+        fontSize: 13 * inv,
+        fontStyle: 'bold',
+        fill: '#fde68a',
+        padding: 5 * inv
+    }));
+    label.offsetX(label.width() / 2);
+    label.offsetY(label.height() / 2);
+    _rulerGroup.add(label);
+
+    konvaLayers.ruler.batchDraw();
 }
 
 // ==================== WAYPOINTS ====================
-function renderWaypoints() {
-    // Waypoints are drawn on the token canvas layer, on top of tokens
-    // Called from renderTokens
-}
-
-function drawWaypointsOnCtx(ctx) {
-    state.waypoints.forEach(wp => {
-        const x = wp.x;
-        const y = wp.y;
-        // Pin body
-        ctx.beginPath();
-        ctx.arc(x, y - 14, 8, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(239,68,68,0.9)';
-        ctx.fill();
-        ctx.strokeStyle = '#fff';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-        // Pin needle
-        ctx.beginPath();
-        ctx.moveTo(x, y - 6);
-        ctx.lineTo(x, y);
-        ctx.strokeStyle = 'rgba(239,68,68,0.9)';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        // Label
-        if (wp.label) {
-            ctx.font = 'bold 11px Cinzel, serif';
-            const tw = ctx.measureText(wp.label).width;
-            ctx.fillStyle = 'rgba(12,10,9,0.8)';
-            ctx.beginPath();
-            ctx.roundRect(x - tw / 2 - 4, y + 3, tw + 8, 15, 3);
-            ctx.fill();
-            ctx.fillStyle = '#fde68a';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'top';
-            ctx.fillText(wp.label, x, y + 4);
-        }
-    });
-}
-
 function placeWaypoint(pos) {
-    // Check if clicking near existing waypoint → remove it
-    const REMOVE_RADIUS = 14;
+    const REMOVE_RADIUS = 16 / (state.transform.scale || 1);
     const existing = state.waypoints.findIndex(wp =>
         Math.hypot(pos.x - wp.x, pos.y - wp.y + 14) < REMOVE_RADIUS
     );
@@ -119,14 +278,69 @@ function placeWaypoint(pos) {
         state.waypoints.splice(existing, 1);
         renderTokens();
         saveCurrentMap();
+        broadcastState();
         return;
     }
-    // Place new waypoint — ask for optional label
     showPrompt('Waypoint Label (optional):', '', (label) => {
         state.waypoints.push({ id: newId(), x: pos.x, y: pos.y, label: label?.trim() || '' });
         renderTokens();
         saveCurrentMap();
+        broadcastState();
     });
+}
+
+function addWaypointNodesToLayer(layer) {
+    for (const wp of state.waypoints) {
+        const group = new Konva.Group({
+            x: wp.x,
+            y: wp.y,
+            name: 'waypoint',
+            listening: state.isDMMode && state.currentTool === TOOLS.WAYPOINT
+        });
+
+        group.add(new Konva.Line({
+            points: [0, -6, 0, 0],
+            stroke: 'rgba(239,68,68,0.95)',
+            strokeWidth: 2
+        }));
+        group.add(new Konva.Circle({
+            x: 0,
+            y: -14,
+            radius: 8,
+            fill: 'rgba(239,68,68,0.95)',
+            stroke: '#ffffff',
+            strokeWidth: 1.5
+        }));
+
+        if (wp.label) {
+            const lbl = new Konva.Label({ x: 0, y: 4 });
+            lbl.add(new Konva.Tag({
+                fill: 'rgba(12,10,9,0.85)',
+                cornerRadius: 3
+            }));
+            lbl.add(new Konva.Text({
+                text: wp.label,
+                fontFamily: 'Cinzel, serif',
+                fontSize: 11,
+                fontStyle: 'bold',
+                fill: '#fde68a',
+                padding: 3
+            }));
+            lbl.offsetX(lbl.width() / 2);
+            group.add(lbl);
+        }
+
+        group.on('click tap', (e) => {
+            if (!state.isDMMode || state.currentTool !== TOOLS.WAYPOINT) return;
+            e.cancelBubble = true;
+            state.waypoints = state.waypoints.filter(w => w.id !== wp.id);
+            renderTokens();
+            saveCurrentMap();
+            broadcastState();
+        });
+
+        layer.add(group);
+    }
 }
 
 // ==================== INITIATIVE TRACKER ====================
@@ -156,9 +370,9 @@ function renderInitiative() {
 
         row.innerHTML = `
             <span class="text-[10px] font-mono font-bold w-6 text-center shrink-0 ${isActive ? 'text-amber-400' : 'text-stone-600'}">${c.initiative ?? '—'}</span>
-            <span class="flex-1 text-xs font-cinzel font-bold truncate ${isActive ? 'text-amber-300' : 'text-stone-300'}" title="${c.name}">${isActive ? '▶ ' : ''}${c.name}</span>
+            <span class="flex-1 text-xs font-cinzel font-bold truncate ${isActive ? 'text-amber-300' : 'text-stone-300'}" title="${escapeHtml(c.name)}">${isActive ? '▶ ' : ''}${escapeHtml(c.name)}</span>
             ${c.hp !== undefined ? `<span class="text-[10px] font-mono text-stone-500">${c.hp}/${c.maxHp}</span>` : ''}
-            <button data-id="${c.id}" data-action="init-remove"
+            <button data-id="${escapeHtml(c.id)}" data-action="init-remove"
                 class="text-stone-700 hover:text-red-400 transition-colors p-0.5 shrink-0">
                 <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
             </button>
@@ -166,23 +380,26 @@ function renderInitiative() {
 
         row.querySelector('[data-action="init-remove"]').addEventListener('click', (e) => {
             e.stopPropagation();
-            const id = parseInt(e.currentTarget.dataset.id, 10);
-            const idx = state.initiative.combatants.findIndex(x => x.id === id);
+            const id = e.currentTarget.dataset.id;
+            const idx = state.initiative.combatants.findIndex(x => String(x.id) === String(id));
             if (idx === -1) return;
             state.initiative.combatants.splice(idx, 1);
             if (state.initiative.currentIndex >= state.initiative.combatants.length) {
-                state.initiative.currentIndex = 0;
+                state.initiative.currentIndex = state.initiative.combatants.length - 1;
             }
             renderInitiative();
             highlightActiveCombatant();
+            saveCurrentMap();
+            broadcastState();
         });
 
-        // Click row to set as active
         row.addEventListener('click', (e) => {
             if (e.target.closest('[data-action]')) return;
             state.initiative.currentIndex = i;
             renderInitiative();
             highlightActiveCombatant();
+            saveCurrentMap();
+            broadcastState();
         });
 
         list.appendChild(row);
@@ -197,7 +414,6 @@ function addCombatant(name, initiative, tokenId) {
         initiative: initiative !== '' && !isNaN(initiative) ? parseInt(initiative, 10) : null,
         tokenId: tokenId || null
     });
-    // Sort by initiative descending (nulls last)
     state.initiative.combatants.sort((a, b) => {
         if (a.initiative === null) return 1;
         if (b.initiative === null) return -1;
@@ -208,6 +424,7 @@ function addCombatant(name, initiative, tokenId) {
     }
     renderInitiative();
     highlightActiveCombatant();
+    saveCurrentMap();
     broadcastState();
 }
 
@@ -217,6 +434,7 @@ function nextTurn() {
     if (state.initiative.currentIndex === 0) state.initiative.round++;
     renderInitiative();
     highlightActiveCombatant();
+    saveCurrentMap();
     broadcastState();
 }
 
@@ -230,11 +448,11 @@ function prevTurn() {
     }
     renderInitiative();
     highlightActiveCombatant();
+    saveCurrentMap();
     broadcastState();
 }
 
 function highlightActiveCombatant() {
-    // Draw a golden ring on the active combatant's linked token
     state.tokens.forEach(t => { t._initiativeActive = false; });
     const active = state.initiative.combatants[state.initiative.currentIndex];
     if (active?.tokenId) {
@@ -244,36 +462,25 @@ function highlightActiveCombatant() {
     renderTokens();
 }
 
-// ==================== ROTATE A POINT ====================
-// Rotate a point 90° clockwise around (0,0) in a w×h space
+// ==================== GEOMETRY HELPERS ====================
 function rotatePointCW(x, y, w, h) {
     return { x: h - y, y: x };
 }
 
-// Snap a world coordinate so the token sits correctly on the grid.
-// Odd-sized tokens (1x1, 3x3) have a single center cell → snap to cell center.
-// Even-sized tokens (2x2, 4x4) straddle grid intersections → snap to nearest line crossing.
 function snapToGrid(x, y, size) {
     const gs = state.gridSize;
     const sz = size || 1;
     if (sz % 2 === 1) {
-        // Odd: snap center to nearest cell center
         const col = Math.floor(x / gs);
         const row = Math.floor(y / gs);
-        return {
-            x: col * gs + gs / 2,
-            y: row * gs + gs / 2
-        };
-    } else {
-        // Even: snap center to nearest grid line intersection
-        return {
-            x: Math.round(x / gs) * gs,
-            y: Math.round(y / gs) * gs
-        };
+        return { x: col * gs + gs / 2, y: row * gs + gs / 2 };
     }
+    return {
+        x: Math.round(x / gs) * gs,
+        y: Math.round(y / gs) * gs
+    };
 }
 
-// Update grid cols/rows inputs and cell-size display from current gridSize + map dims
 function updateGridDisplay() {
     if (dom.gridSizeValue) dom.gridSizeValue.textContent = state.gridSize + ' px';
     if (dom.gridSizeInput) dom.gridSizeInput.value = state.gridSize;
@@ -284,7 +491,6 @@ function updateGridDisplay() {
         if (dom.gridRowsInput) dom.gridRowsInput.value = rows;
     }
 }
-
 
 // ==================== RENDERING (rAF BATCHED) ====================
 let renderFlags = { map: false, grid: false, tokens: false, fog: false };
@@ -308,343 +514,731 @@ function renderGrid() { renderFlags.grid = true; scheduleRender(); }
 function renderTokens() { renderFlags.tokens = true; scheduleRender(); }
 function renderFog() { renderFlags.fog = true; scheduleRender(); }
 
-// Set canvas container background color
 function setCanvasBackground(color) {
-    if (!dom.container) return;
-    dom.container.style.backgroundColor = color;
-    // Also apply to the container's parent if needed for full coverage
+    state.canvasBgColor = color || '#1c1917';
+    if (_mapBgRect) {
+        _mapBgRect.fill(state.canvasBgColor);
+        konvaLayers.map?.batchDraw();
+    }
     if (state.currentMapData) {
-        state.currentMapData.canvasBgColor = color;
+        state.currentMapData.canvasBgColor = state.canvasBgColor;
         saveCurrentMap();
     }
+    broadcastState();
 }
 
 function renderMapNow() {
-    if (!state.mapImage) return;
-    dom.mapCtx.clearRect(0, 0, dom.mapCanvas.width, dom.mapCanvas.height);
-    dom.mapCtx.drawImage(state.mapImage, 0, 0);
+    if (!konvaStage || !_mapImageNode) return;
+    if (_mapBgRect) _mapBgRect.fill(state.canvasBgColor || '#1c1917');
+    if (state.mapImage) {
+        const srcImg = state.mapImage._bitmap || state.mapImage;
+        const w = state.mapWidth || state.mapImage.width || 0;
+        const h = state.mapHeight || state.mapImage.height || 0;
+        _mapBgRect.size({ width: w, height: h });
+        _mapImageNode.image(srcImg);
+        _mapImageNode.size({ width: w, height: h });
+    } else {
+        _mapImageNode.image(null);
+        _mapImageNode.size({ width: 0, height: 0 });
+    }
+    konvaLayers.map.batchDraw();
 }
 
 function renderGridNow() {
-    dom.gridCtx.clearRect(0, 0, dom.gridCanvas.width, dom.gridCanvas.height);
-    if (!state.isGridVisible || !state.mapImage) return;
-
-    dom.gridCtx.strokeStyle = 'rgba(0, 0, 0, 1.0)';
-    dom.gridCtx.lineWidth = 2;
-    dom.gridCtx.beginPath();
-
-    const w = dom.gridCanvas.width;
-    const h = dom.gridCanvas.height;
-    for (let x = 0; x <= w; x += state.gridSize) {
-        dom.gridCtx.moveTo(x, 0);
-        dom.gridCtx.lineTo(x, h);
-    }
-    for (let y = 0; y <= h; y += state.gridSize) {
-        dom.gridCtx.moveTo(0, y);
-        dom.gridCtx.lineTo(w, y);
-    }
-    dom.gridCtx.stroke();
+    if (!konvaLayers.grid) return;
+    konvaLayers.grid.batchDraw();
 }
 
+// ==================== TOKENS LAYER (Konva draggable groups) ====================
 function renderTokensNow() {
-    dom.tokenCtx.clearRect(0, 0, dom.tokenCanvas.width, dom.tokenCanvas.height);
+    const layer = konvaLayers.token;
+    if (!layer) return;
+    layer.destroyChildren();
+
     const sizeLabels = { 2: 'L', 3: 'H', 4: 'G' };
+    const canDragTokens = (state.isDMMode && state.currentTool === TOOLS.DRAG) ||
+                          (!state.isDMMode && state.playerTool === 'move');
 
     for (const t of state.tokens) {
+        if (!t.img || !t.img.complete || t.img.naturalWidth === 0) continue;
+
         const tSize = (t.size || 1) * state.gridSize;
         const radius = tSize / 2;
 
-        // Skip if token image not loaded yet
-        if (!t.img || !t.img.complete || t.img.naturalWidth === 0) continue;
+        const group = new Konva.Group({
+            x: t.x,
+            y: t.y,
+            id: 'token-' + t.id,
+            name: 'token',
+            draggable: canDragTokens,
+            listening: canDragTokens,
+            dragBoundFunc(absPos) {
+                const scale = konvaStage.scaleX() || 1;
+                const stagePos = konvaStage.position();
+                const worldX = (absPos.x - stagePos.x) / scale;
+                const worldY = (absPos.y - stagePos.y) / scale;
+                const snapped = snapToGrid(worldX, worldY, t.size || 1);
+                return {
+                    x: snapped.x * scale + stagePos.x,
+                    y: snapped.y * scale + stagePos.y
+                };
+            }
+        });
 
-        // Clip and draw image
-        dom.tokenCtx.save();
-        dom.tokenCtx.beginPath();
-        dom.tokenCtx.arc(t.x, t.y, radius, 0, Math.PI * 2);
-        dom.tokenCtx.clip();
-        dom.tokenCtx.drawImage(t.img, t.x - radius, t.y - radius, tSize, tSize);
-        dom.tokenCtx.restore();
+        // Circular clipped portrait
+        const clipGroup = new Konva.Group({
+            clipFunc(ctx) {
+                ctx.arc(0, 0, radius, 0, Math.PI * 2, false);
+            }
+        });
+        clipGroup.add(new Konva.Image({
+            image: t.img,
+            x: -radius,
+            y: -radius,
+            width: tSize,
+            height: tSize
+        }));
+        group.add(clipGroup);
 
-        // Border — blue for PC tokens, red for DM tokens
-        dom.tokenCtx.strokeStyle = t.isPC ? '#60a5fa' : '#f87171';
-        dom.tokenCtx.lineWidth = 3;
-        dom.tokenCtx.beginPath();
-        dom.tokenCtx.arc(t.x, t.y, radius, 0, Math.PI * 2);
-        dom.tokenCtx.stroke();
+        // Border ring (blue for PC, red for DM)
+        group.add(new Konva.Circle({
+            x: 0,
+            y: 0,
+            radius,
+            stroke: t.isPC === false ? '#f87171' : '#60a5fa',
+            strokeWidth: 3
+        }));
+
+        // Selected ring
+        if (state.selectedToken && t.id === state.selectedToken.id) {
+            group.add(new Konva.Circle({
+                x: 0,
+                y: 0,
+                radius: radius + 8,
+                stroke: 'rgba(34,211,238,0.25)',
+                strokeWidth: 5,
+                listening: false
+            }));
+            group.add(new Konva.Circle({
+                x: 0,
+                y: 0,
+                radius: radius + 4,
+                stroke: '#22d3ee',
+                strokeWidth: 2.5,
+                listening: false
+            }));
+        }
+
+        // Initiative active ring
+        if (t._initiativeActive) {
+            group.add(new Konva.Circle({
+                x: 0,
+                y: 0,
+                radius: radius + 9,
+                stroke: 'rgba(245,158,11,0.3)',
+                strokeWidth: 6,
+                listening: false
+            }));
+            group.add(new Konva.Circle({
+                x: 0,
+                y: 0,
+                radius: radius + 5,
+                stroke: '#f59e0b',
+                strokeWidth: 3,
+                dash: [8, 4],
+                listening: false
+            }));
+        }
 
         // Size badge
         if ((t.size || 1) > 1) {
-            const label = sizeLabels[t.size] || '';
-            dom.tokenCtx.fillStyle = 'rgba(217, 119, 6, 0.9)';
-            dom.tokenCtx.beginPath();
-            dom.tokenCtx.arc(t.x + radius - 8, t.y - radius + 8, 10, 0, Math.PI * 2);
-            dom.tokenCtx.fill();
-            dom.tokenCtx.fillStyle = '#fff';
-            dom.tokenCtx.font = 'bold 11px Cinzel, serif';
-            dom.tokenCtx.textAlign = 'center';
-            dom.tokenCtx.textBaseline = 'middle';
-            dom.tokenCtx.fillText(label, t.x + radius - 8, t.y - radius + 8);
+            const badgeX = radius - 8;
+            const badgeY = -radius + 8;
+            group.add(new Konva.Circle({
+                x: badgeX,
+                y: badgeY,
+                radius: 10,
+                fill: 'rgba(217, 119, 6, 0.92)',
+                listening: false
+            }));
+            group.add(new Konva.Text({
+                x: badgeX - 10,
+                y: badgeY - 10,
+                width: 20,
+                height: 20,
+                text: sizeLabels[t.size] || '',
+                fontFamily: 'Cinzel, serif',
+                fontSize: 11,
+                fontStyle: 'bold',
+                fill: '#ffffff',
+                align: 'center',
+                verticalAlign: 'middle',
+                listening: false
+            }));
         }
 
-        // Name label
+        // Name pill
         if (t.name) {
-            dom.tokenCtx.fillStyle = 'rgba(12, 10, 9, 0.9)';
-            dom.tokenCtx.font = '12px Lora, serif';
-            const textWidth = dom.tokenCtx.measureText(t.name).width;
-            dom.tokenCtx.beginPath();
-            dom.tokenCtx.roundRect(t.x - textWidth / 2 - 6, t.y + radius + 4, textWidth + 12, 20, 4);
-            dom.tokenCtx.fill();
-            dom.tokenCtx.strokeStyle = '#78350f';
-            dom.tokenCtx.lineWidth = 1;
-            dom.tokenCtx.stroke();
-            dom.tokenCtx.fillStyle = '#fde68a';
-            dom.tokenCtx.textAlign = 'center';
-            dom.tokenCtx.fillText(t.name, t.x, t.y + radius + 18);
+            const lbl = new Konva.Label({ x: 0, y: radius + 5, listening: false });
+            lbl.add(new Konva.Tag({
+                fill: 'rgba(12, 10, 9, 0.9)',
+                stroke: '#78350f',
+                strokeWidth: 1,
+                cornerRadius: 4
+            }));
+            lbl.add(new Konva.Text({
+                text: t.name,
+                fontFamily: 'Lora, serif',
+                fontSize: 12,
+                fill: '#fde68a',
+                padding: 4
+            }));
+            lbl.offsetX(lbl.width() / 2);
+            group.add(lbl);
         }
 
-        // Selected token ring (for arrow key movement)
-        if (state.selectedToken && t.id === state.selectedToken.id) {
-            dom.tokenCtx.beginPath();
-            dom.tokenCtx.arc(t.x, t.y, radius + 4, 0, Math.PI * 2);
-            dom.tokenCtx.strokeStyle = '#22d3ee';
-            dom.tokenCtx.lineWidth = 2.5;
-            dom.tokenCtx.setLineDash([]);
-            dom.tokenCtx.stroke();
-            dom.tokenCtx.beginPath();
-            dom.tokenCtx.arc(t.x, t.y, radius + 8, 0, Math.PI * 2);
-            dom.tokenCtx.strokeStyle = 'rgba(34,211,238,0.25)';
-            dom.tokenCtx.lineWidth = 5;
-            dom.tokenCtx.stroke();
-        }
+        // Native Konva drag & interaction events
+        group.on('mouseenter', () => {
+            if (canDragTokens) updateStageCursor('grab');
+        });
+        group.on('mouseleave', () => {
+            if (!state.activeKonvaDrag) updateStageCursor();
+        });
+        group.on('pointerdown', (e) => {
+            if (e.evt.button === 2) return;
+            hideContextMenu();
+            state.selectedToken = t;
+            clearLongPressTimer();
+            if (state.isDMMode && canDragTokens) {
+                const { clientX, clientY } = e.evt;
+                state.longPressTimer = setTimeout(() => {
+                    state.longPressTimer = null;
+                    if (!state.activeKonvaDrag) showContextMenu(clientX, clientY, t);
+                }, LONG_PRESS_MS);
+            }
+        });
+        group.on('dragstart', () => {
+            clearLongPressTimer();
+            state.activeKonvaDrag = true;
+            state.selectedToken = t;
+            updateStageCursor('grabbing');
+        });
+        group.on('dragmove', () => {
+            t.x = group.x();
+            t.y = group.y();
+            broadcastState();
+        });
+        group.on('dragend', () => {
+            state.activeKonvaDrag = false;
+            t.x = group.x();
+            t.y = group.y();
+            updateStageCursor();
+            invalidateLOSCache();
+            renderTokens();
+            renderFog();
+            pushHistory();
+            saveCurrentMap();
+        });
+        group.on('click tap', (e) => {
+            if (e.evt.button === 2) return;
+            clearLongPressTimer();
+            state.selectedToken = t;
+            renderTokens();
+        });
+        group.on('contextmenu', (e) => {
+            e.evt.preventDefault();
+            e.cancelBubble = true;
+            if (!state.isDMMode) return;
+            showContextMenu(e.evt.clientX, e.evt.clientY, t);
+        });
 
-        // Initiative active ring: glowing amber pulse ring
-        if (t._initiativeActive) {
-            dom.tokenCtx.beginPath();
-            dom.tokenCtx.arc(t.x, t.y, radius + 5, 0, Math.PI * 2);
-            dom.tokenCtx.strokeStyle = '#f59e0b';
-            dom.tokenCtx.lineWidth = 3;
-            dom.tokenCtx.setLineDash([8, 4]);
-            dom.tokenCtx.stroke();
-            dom.tokenCtx.setLineDash([]);
-            dom.tokenCtx.beginPath();
-            dom.tokenCtx.arc(t.x, t.y, radius + 9, 0, Math.PI * 2);
-            dom.tokenCtx.strokeStyle = 'rgba(245,158,11,0.3)';
-            dom.tokenCtx.lineWidth = 6;
-            dom.tokenCtx.stroke();
-        }
+        layer.add(group);
     }
 
-    // Draw waypoints on top of tokens
-    drawWaypointsOnCtx(dom.tokenCtx);
+    addWaypointNodesToLayer(layer);
+    layer.batchDraw();
 }
 
+// ==================== FOG LAYER (Konva vector polygons) ====================
 function renderFogNow() {
-    dom.fogCtx.clearRect(0, 0, dom.fogCanvas.width, dom.fogCanvas.height);
+    const fogLayer = konvaLayers.fog;
+    if (!fogLayer) return;
+    fogLayer.destroyChildren();
 
-    // Regular fog shapes (room fills from Fill Room tool)
+    const canInteractFogDM = state.isDMMode && (
+        state.currentTool === TOOLS.FOG_TOGGLE ||
+        state.currentTool === TOOLS.FOG_ERASE
+    );
+    const canInteractFogPlayer = !state.isDMMode && state.playerTool === 'fog';
+
     for (const shape of state.fogShapes) {
-        if (shape.isHidden || state.isDMMode) {
-            dom.fogCtx.beginPath();
-            dom.fogCtx.moveTo(shape.points[0].x, shape.points[0].y);
-            for (const p of shape.points) dom.fogCtx.lineTo(p.x, p.y);
-            dom.fogCtx.closePath();
-            if (shape.isHidden) {
-                dom.fogCtx.fillStyle = state.isDMMode ? 'rgba(0,0,0,0.6)' : '#000000';
-                dom.fogCtx.fill();
-            } else if (state.isDMMode) {
-                dom.fogCtx.strokeStyle = 'rgba(217,119,6,0.5)';
-                dom.fogCtx.lineWidth = 2;
-                dom.fogCtx.stroke();
-            }
+        if (!shape.points || shape.points.length < 3) continue;
+        if (!shape.isHidden && !state.isDMMode) continue;
+
+        const flatPoints = [];
+        for (const p of shape.points) flatPoints.push(p.x, p.y);
+
+        const poly = new Konva.Line({
+            points: flatPoints,
+            closed: true,
+            fill: shape.isHidden
+                ? (state.isDMMode ? 'rgba(0,0,0,0.6)' : '#000000')
+                : undefined,
+            stroke: !shape.isHidden && state.isDMMode ? 'rgba(217,119,6,0.55)' : undefined,
+            strokeWidth: !shape.isHidden && state.isDMMode ? 2 : 0,
+            listening: canInteractFogDM || (canInteractFogPlayer && shape.isHidden)
+        });
+
+        if (canInteractFogDM) {
+            poly.on('mouseenter', () => {
+                if (state.currentTool === TOOLS.FOG_ERASE) {
+                    poly.stroke('rgba(239,68,68,0.85)');
+                    poly.strokeWidth(3 / (state.transform.scale || 1));
+                } else {
+                    poly.stroke('rgba(251,191,36,0.85)');
+                    poly.strokeWidth(2.5 / (state.transform.scale || 1));
+                }
+                fogLayer.batchDraw();
+            });
+            poly.on('mouseleave', () => {
+                poly.stroke(!shape.isHidden ? 'rgba(217,119,6,0.55)' : undefined);
+                poly.strokeWidth(!shape.isHidden ? 2 : 0);
+                fogLayer.batchDraw();
+            });
+            poly.on('click tap', (e) => {
+                e.cancelBubble = true;
+                if (state.currentTool === TOOLS.FOG_TOGGLE) {
+                    shape.isHidden = !shape.isHidden;
+                } else if (state.currentTool === TOOLS.FOG_ERASE) {
+                    state.fogShapes = state.fogShapes.filter(s => s.id !== shape.id);
+                }
+                renderFog();
+                pushHistory();
+                saveCurrentMap();
+            });
+        } else if (canInteractFogPlayer && shape.isHidden) {
+            poly.on('click tap', (e) => {
+                e.cancelBubble = true;
+                shape.isHidden = false;
+                renderFog();
+                pushHistory();
+                saveCurrentMap();
+            });
         }
+
+        fogLayer.add(poly);
     }
 
-    // Draw wall segments — stone-like thick lines, visible to all
+    // Live preview for active fog polygon / rect drawing
+    if (state.isDMMode && state.isDrawing && state.currentDrawPoints.length > 0) {
+        const inv = 1 / (state.transform.scale || 1);
+        const pts = state.currentDrawPoints;
+        const flat = [];
+        for (const p of pts) flat.push(p.x, p.y);
+        if (state.currentTool === TOOLS.FOG_DRAW && state.mousePos) {
+            flat.push(state.mousePos.x, state.mousePos.y);
+        }
+        fogLayer.add(new Konva.Line({
+            points: flat,
+            closed: state.currentTool === TOOLS.FOG_RECT && pts.length >= 3,
+            fill: state.currentTool === TOOLS.FOG_RECT ? 'rgba(0,0,0,0.45)' : undefined,
+            stroke: 'rgba(251,191,36,0.9)',
+            strokeWidth: 2 * inv,
+            dash: [6 * inv, 4 * inv],
+            listening: false
+        }));
+        pts.forEach((p, idx) => {
+            fogLayer.add(new Konva.Circle({
+                x: p.x,
+                y: p.y,
+                radius: (idx === 0 ? 6 : 4) * inv,
+                fill: idx === 0 ? '#f59e0b' : '#fde68a',
+                listening: false
+            }));
+        });
+    }
+
+    fogLayer.batchDraw();
+    renderWallsNow();
+}
+
+// ==================== WALLS, DOORS, WINDOWS & HANDLES (Konva interactive vector layer) ====================
+function renderWallsNow() {
+    const wallsLayer = konvaLayers.walls;
+    if (!wallsLayer) return;
+    wallsLayer.destroyChildren();
+
+    const scale = state.transform.scale || 1;
+    const inv = 1 / scale;
     const isWallMode = state.isDMMode && (
         state.currentTool === TOOLS.WALL ||
         state.currentTool === TOOLS.WALL_EDIT ||
         state.currentTool === TOOLS.WALL_ERASE
     );
+    const isEraseMode = state.isDMMode && state.currentTool === TOOLS.WALL_ERASE;
+    const isEditMode = state.isDMMode && state.currentTool === TOOLS.WALL_EDIT;
+    const canToggleOpening = state.isDMMode
+        ? (state.currentTool === TOOLS.DRAG || state.currentTool === TOOLS.PAN || state.currentTool === TOOLS.OPENING)
+        : (state.playerTool === 'move');
+
+    // Keep references to rendered Konva lines so dragging a shared node updates them live
+    const wallLineRefs = new Map();    // seg.id -> [outerLine, innerLine, tintLine]
+    const openingLineRefs = new Map(); // op.id  -> [baseLine, highlightLine, centerDot]
+
+    // 1. Wall segments
     for (const seg of state.wallSegments) {
-        dom.fogCtx.save();
-        dom.fogCtx.lineCap = 'round';
-        dom.fogCtx.lineJoin = 'round';
-        // Outer dark stroke
-        dom.fogCtx.beginPath();
-        dom.fogCtx.moveTo(seg.x1, seg.y1);
-        dom.fogCtx.lineTo(seg.x2, seg.y2);
-        dom.fogCtx.strokeStyle = 'rgba(15,10,5,0.95)';
-        dom.fogCtx.lineWidth = 10;
-        dom.fogCtx.stroke();
-        // Inner stone stroke
-        dom.fogCtx.strokeStyle = 'rgba(90,78,65,0.95)';
-        dom.fogCtx.lineWidth = 5;
-        dom.fogCtx.stroke();
-        dom.fogCtx.restore();
+        const group = new Konva.Group({ listening: isEraseMode || isEditMode });
 
-        // DM wall tool modes: draw endpoint handles
-        if (isWallMode) {
-            const r = WALL_NODE_RADIUS / state.transform.scale;
-            const isEditSeg = state.currentTool === TOOLS.WALL_EDIT && seg.id === state.wallEdit.segId;
-            for (const [px, py, ep] of [[seg.x1, seg.y1, 'start'], [seg.x2, seg.y2, 'end']]) {
-                dom.fogCtx.beginPath();
-                dom.fogCtx.arc(px, py, r, 0, Math.PI * 2);
-                dom.fogCtx.fillStyle = (isEditSeg && state.wallEdit.endpoint === ep)
-                    ? '#facc15' : (isWallMode ? 'rgba(255,255,255,0.7)' : 'transparent');
-                dom.fogCtx.fill();
-                dom.fogCtx.strokeStyle = isWallMode ? '#92400e' : 'transparent';
-                dom.fogCtx.lineWidth = 1.5 / state.transform.scale;
-                dom.fogCtx.stroke();
-            }
-            // Erase mode: red tint over segment on hover (handled via cursor only)
-            if (state.currentTool === TOOLS.WALL_ERASE) {
-                dom.fogCtx.beginPath();
-                dom.fogCtx.moveTo(seg.x1, seg.y1);
-                dom.fogCtx.lineTo(seg.x2, seg.y2);
-                dom.fogCtx.strokeStyle = 'rgba(239,68,68,0.3)';
-                dom.fogCtx.lineWidth = 10;
-                dom.fogCtx.stroke();
-            }
+        const outer = new Konva.Line({
+            points: [seg.x1, seg.y1, seg.x2, seg.y2],
+            stroke: 'rgba(15,10,5,0.95)',
+            strokeWidth: 10,
+            lineCap: 'round',
+            lineJoin: 'round',
+            hitStrokeWidth: 18
+        });
+        const inner = new Konva.Line({
+            points: [seg.x1, seg.y1, seg.x2, seg.y2],
+            stroke: 'rgba(90,78,65,0.95)',
+            strokeWidth: 5,
+            lineCap: 'round',
+            lineJoin: 'round',
+            listening: false
+        });
+        const tint = new Konva.Line({
+            points: [seg.x1, seg.y1, seg.x2, seg.y2],
+            stroke: 'rgba(239,68,68,0.28)',
+            strokeWidth: 10,
+            lineCap: 'round',
+            visible: isEraseMode,
+            listening: false
+        });
+
+        group.add(outer, inner, tint);
+        wallLineRefs.set(seg.id, { seg, lines: [outer, inner, tint] });
+
+        if (isEraseMode || isEditMode) {
+            group.on('mouseenter', () => {
+                updateStageCursor(isEraseMode ? 'pointer' : 'default');
+                if (isEraseMode) { tint.stroke('rgba(239,68,68,0.6)'); wallsLayer.batchDraw(); }
+            });
+            group.on('mouseleave', () => {
+                updateStageCursor();
+                if (isEraseMode) { tint.stroke('rgba(239,68,68,0.28)'); wallsLayer.batchDraw(); }
+            });
+            group.on('click tap', (e) => {
+                if (!isEraseMode) return;
+                e.cancelBubble = true;
+                state.wallSegments = state.wallSegments.filter(w => w.id !== seg.id);
+                invalidateLOSCache();
+                pushHistory();
+                saveCurrentMap();
+                renderFog();
+            });
+            group.on('contextmenu', (e) => {
+                e.evt.preventDefault();
+                e.cancelBubble = true;
+                state.wallSegments = state.wallSegments.filter(w => w.id !== seg.id);
+                invalidateLOSCache();
+                pushHistory();
+                saveCurrentMap();
+                renderFog();
+            });
         }
+
+        wallsLayer.add(group);
     }
 
-    // Draw openings (doors and windows)
+    // 2. Openings (doors and windows)
     for (const op of state.openingSegments) {
-        const ctx = dom.fogCtx;
-        ctx.save();
-        ctx.lineCap = 'round';
-        if (!op.isDoor) {
-            // Window: always dashed, cyan when open, grey when closed
-            ctx.setLineDash([4 / state.transform.scale, 3 / state.transform.scale]);
-        }
-        // Base stroke
-        ctx.beginPath();
-        ctx.moveTo(op.x1, op.y1);
-        ctx.lineTo(op.x2, op.y2);
-        if (op.isDoor) {
-            ctx.strokeStyle = op.isOpen ? 'rgba(34,197,94,0.95)' : 'rgba(180,83,9,0.95)';
-            ctx.lineWidth = 8;
-        } else {
-            ctx.strokeStyle = op.isOpen ? 'rgba(147,210,255,0.95)' : 'rgba(100,150,180,0.7)';
-            ctx.lineWidth = 5;
-        }
-        ctx.stroke();
-        // Edge highlight
-        ctx.strokeStyle = op.isOpen
+        const group = new Konva.Group({ listening: canToggleOpening || isEraseMode || isEditMode });
+
+        const baseColor = op.isDoor
+            ? (op.isOpen ? 'rgba(34,197,94,0.95)' : 'rgba(180,83,9,0.95)')
+            : (op.isOpen ? 'rgba(147,210,255,0.95)' : 'rgba(100,150,180,0.7)');
+        const edgeColor = op.isOpen
             ? (op.isDoor ? 'rgba(134,239,172,0.7)' : 'rgba(186,230,253,0.7)')
-            : (op.isDoor ? 'rgba(251,191,36,0.8)' : 'rgba(148,163,184,0.5)');
-        ctx.lineWidth = op.isDoor ? 3 : 2;
-        ctx.stroke();
-        ctx.setLineDash([]);
-        // Centre dot
-        const mx = (op.x1 + op.x2) / 2, my = (op.y1 + op.y2) / 2;
-        const iconR = Math.max(3, 5 / state.transform.scale);
-        ctx.beginPath();
-        ctx.arc(mx, my, iconR, 0, Math.PI * 2);
-        ctx.fillStyle = op.isOpen
-            ? (op.isDoor ? 'rgba(34,197,94,0.9)' : 'rgba(147,210,255,0.9)')
-            : (op.isDoor ? 'rgba(251,191,36,0.9)' : 'rgba(148,163,184,0.7)');
-        ctx.fill();
+            : (op.isDoor ? 'rgba(251,191,36,0.85)' : 'rgba(148,163,184,0.5)');
+        const dash = op.isDoor ? undefined : [4 * inv, 3 * inv];
 
-        // Wall edit mode: draw endpoint handles on openings too
-        if (isWallMode) {
-            const r = WALL_NODE_RADIUS / state.transform.scale;
-            const isEditSeg = state.currentTool === TOOLS.WALL_EDIT && op.id === state.wallEdit.segId;
-            for (const [px, py, ep] of [[op.x1, op.y1, 'start'], [op.x2, op.y2, 'end']]) {
-                ctx.beginPath();
-                ctx.arc(px, py, r, 0, Math.PI * 2);
-                ctx.fillStyle = (isEditSeg && state.wallEdit.endpoint === ep)
-                    ? '#facc15' : (isWallMode ? 'rgba(255,255,255,0.7)' : 'transparent');
-                ctx.fill();
-                ctx.strokeStyle = isWallMode ? '#92400e' : 'transparent';
-                ctx.lineWidth = 1.5 / state.transform.scale;
-                ctx.stroke();
-            }
-            // Erase mode: red tint over opening on hover
-            if (state.currentTool === TOOLS.WALL_ERASE) {
-                ctx.beginPath();
-                ctx.moveTo(op.x1, op.y1);
-                ctx.lineTo(op.x2, op.y2);
-                ctx.strokeStyle = 'rgba(239,68,68,0.3)';
-                ctx.lineWidth = 10;
-                ctx.stroke();
-            }
-        }
+        const base = new Konva.Line({
+            points: [op.x1, op.y1, op.x2, op.y2],
+            stroke: baseColor,
+            strokeWidth: op.isDoor ? 8 : 5,
+            lineCap: 'round',
+            dash,
+            hitStrokeWidth: 20
+        });
+        const highlight = new Konva.Line({
+            points: [op.x1, op.y1, op.x2, op.y2],
+            stroke: edgeColor,
+            strokeWidth: op.isDoor ? 3 : 2,
+            lineCap: 'round',
+            dash,
+            listening: false
+        });
+        const dot = new Konva.Circle({
+            x: (op.x1 + op.x2) / 2,
+            y: (op.y1 + op.y2) / 2,
+            radius: Math.max(3, 5 * inv),
+            fill: op.isOpen
+                ? (op.isDoor ? 'rgba(34,197,94,0.95)' : 'rgba(147,210,255,0.95)')
+                : (op.isDoor ? 'rgba(251,191,36,0.95)' : 'rgba(148,163,184,0.75)'),
+            listening: false
+        });
+        const eraseTint = new Konva.Line({
+            points: [op.x1, op.y1, op.x2, op.y2],
+            stroke: 'rgba(239,68,68,0.35)',
+            strokeWidth: 10,
+            lineCap: 'round',
+            visible: isEraseMode,
+            listening: false
+        });
 
-        ctx.restore();
+        group.add(base, highlight, dot, eraseTint);
+        openingLineRefs.set(op.id, { op, base, highlight, dot, eraseTint });
+
+        group.on('mouseenter', () => {
+            if (canToggleOpening || isEraseMode) updateStageCursor('pointer');
+            if (isEraseMode) { eraseTint.stroke('rgba(239,68,68,0.65)'); wallsLayer.batchDraw(); }
+        });
+        group.on('mouseleave', () => {
+            updateStageCursor();
+            if (isEraseMode) { eraseTint.stroke('rgba(239,68,68,0.35)'); wallsLayer.batchDraw(); }
+        });
+        group.on('click tap', (e) => {
+            if (e.evt.button === 2) return;
+            e.cancelBubble = true;
+            if (isEraseMode) {
+                state.openingSegments = state.openingSegments.filter(o => o.id !== op.id);
+            } else if (canToggleOpening) {
+                op.isOpen = !op.isOpen;
+            } else {
+                return;
+            }
+            invalidateLOSCache();
+            pushHistory();
+            saveCurrentMap();
+            renderFog();
+        });
+        group.on('contextmenu', (e) => {
+            if (!isEraseMode && !isEditMode) return;
+            e.evt.preventDefault();
+            e.cancelBubble = true;
+            state.openingSegments = state.openingSegments.filter(o => o.id !== op.id);
+            invalidateLOSCache();
+            pushHistory();
+            saveCurrentMap();
+            renderFog();
+        });
+
+        wallsLayer.add(group);
     }
 
-    // Wall / door / window drag preview
+    // 3. Deduplicated shared joint handles (draggable in WALL_EDIT mode!)
+    if (isWallMode) {
+        const TOL = 1.5;
+        const joints = [];
+        const addJoint = (x, y) => {
+            const existing = joints.find(j => Math.hypot(j.x - x, j.y - y) < TOL);
+            if (!existing) joints.push({ x, y });
+        };
+        for (const seg of state.wallSegments) { addJoint(seg.x1, seg.y1); addJoint(seg.x2, seg.y2); }
+        for (const op of state.openingSegments) { addJoint(op.x1, op.y1); addJoint(op.x2, op.y2); }
+
+        const snapRing = new Konva.Circle({
+            radius: (WALL_NODE_RADIUS + 5) * inv,
+            stroke: '#e879f9',
+            strokeWidth: 2 * inv,
+            visible: false,
+            listening: false
+        });
+        wallsLayer.add(snapRing);
+
+        for (const joint of joints) {
+            let currentX = joint.x;
+            let currentY = joint.y;
+            let linked = [];
+
+            const handle = new Konva.Circle({
+                x: joint.x,
+                y: joint.y,
+                radius: WALL_NODE_RADIUS * inv,
+                fill: 'rgba(255,255,255,0.8)',
+                stroke: '#92400e',
+                strokeWidth: 1.5 * inv,
+                draggable: isEditMode,
+                listening: isEditMode
+            });
+
+            if (isEditMode) {
+                handle.on('mouseenter', () => {
+                    handle.fill('#facc15');
+                    updateStageCursor('move');
+                    wallsLayer.batchDraw();
+                });
+                handle.on('mouseleave', () => {
+                    if (!state.activeKonvaDrag) {
+                        handle.fill('rgba(255,255,255,0.8)');
+                        updateStageCursor();
+                        wallsLayer.batchDraw();
+                    }
+                });
+                handle.on('dragstart', (e) => {
+                    e.cancelBubble = true;
+                    state.activeKonvaDrag = true;
+                    handle.fill('#facc15');
+                    // Capture all wall & opening endpoints sharing this joint
+                    linked = [];
+                    for (const entry of wallLineRefs.values()) {
+                        const s = entry.seg;
+                        if (Math.hypot(s.x1 - currentX, s.y1 - currentY) < TOL) linked.push({ type: 'wall', entry, ep: 'start' });
+                        if (Math.hypot(s.x2 - currentX, s.y2 - currentY) < TOL) linked.push({ type: 'wall', entry, ep: 'end' });
+                    }
+                    for (const entry of openingLineRefs.values()) {
+                        const o = entry.op;
+                        if (Math.hypot(o.x1 - currentX, o.y1 - currentY) < TOL) linked.push({ type: 'opening', entry, ep: 'start' });
+                        if (Math.hypot(o.x2 - currentX, o.y2 - currentY) < TOL) linked.push({ type: 'opening', entry, ep: 'end' });
+                    }
+                });
+                handle.on('dragmove', () => {
+                    const pos = { x: handle.x(), y: handle.y() };
+                    // Find nearest non-linked endpoint to snap to
+                    const r = WALL_SNAP_RADIUS * inv;
+                    let best = null, bestDist = r;
+                    const linkedSet = new Set(linked.map(l => (l.type === 'wall' ? l.entry.seg.id : l.entry.op.id) + ':' + l.ep));
+                    const checkSeg = (s, type) => {
+                        for (const [ep, px, py] of [['start', s.x1, s.y1], ['end', s.x2, s.y2]]) {
+                            if (linkedSet.has(s.id + ':' + ep)) continue;
+                            const d = Math.hypot(pos.x - px, pos.y - py);
+                            if (d < bestDist) { bestDist = d; best = { x: px, y: py }; }
+                        }
+                    };
+                    for (const s of state.wallSegments) checkSeg(s, 'wall');
+                    for (const o of state.openingSegments) checkSeg(o, 'opening');
+
+                    const tx = best ? best.x : pos.x;
+                    const ty = best ? best.y : pos.y;
+                    if (best) {
+                        handle.position({ x: tx, y: ty });
+                        snapRing.position({ x: tx, y: ty });
+                        snapRing.visible(true);
+                    } else {
+                        snapRing.visible(false);
+                    }
+
+                    currentX = tx;
+                    currentY = ty;
+
+                    for (const item of linked) {
+                        if (item.type === 'wall') {
+                            const s = item.entry.seg;
+                            if (item.ep === 'start') { s.x1 = tx; s.y1 = ty; }
+                            else { s.x2 = tx; s.y2 = ty; }
+                            item.entry.lines.forEach(ln => ln.points([s.x1, s.y1, s.x2, s.y2]));
+                        } else {
+                            const o = item.entry.op;
+                            if (item.ep === 'start') { o.x1 = tx; o.y1 = ty; }
+                            else { o.x2 = tx; o.y2 = ty; }
+                            item.entry.base.points([o.x1, o.y1, o.x2, o.y2]);
+                            item.entry.highlight.points([o.x1, o.y1, o.x2, o.y2]);
+                            item.entry.eraseTint.points([o.x1, o.y1, o.x2, o.y2]);
+                            item.entry.dot.position({ x: (o.x1 + o.x2) / 2, y: (o.y1 + o.y2) / 2 });
+                        }
+                    }
+                    wallsLayer.batchDraw();
+                });
+                handle.on('dragend', () => {
+                    state.activeKonvaDrag = false;
+                    snapRing.visible(false);
+                    updateStageCursor();
+                    invalidateLOSCache();
+                    pushHistory();
+                    saveCurrentMap();
+                    renderFog();
+                });
+            }
+
+            wallsLayer.add(handle);
+        }
+    }
+
+    // 4. Active wall / door / window drag preview
     if (state.wallDrag.active) {
         const { x1, y1, x2, y2 } = state.wallDrag;
         const previewColor = state.currentTool === TOOLS.OPENING
-            ? (state._openingIsDoor ? 'rgba(251,191,36,0.9)' : 'rgba(147,210,255,0.9)')
-            : 'rgba(34,211,238,0.8)';
-        dom.fogCtx.save();
-        dom.fogCtx.lineCap = 'round';
-        dom.fogCtx.beginPath();
-        dom.fogCtx.moveTo(x1, y1);
-        dom.fogCtx.lineTo(x2, y2);
-        dom.fogCtx.strokeStyle = 'rgba(15,10,5,0.7)';
-        dom.fogCtx.lineWidth = 10;
-        dom.fogCtx.stroke();
-        dom.fogCtx.strokeStyle = previewColor;
-        dom.fogCtx.lineWidth = 5;
-        dom.fogCtx.stroke();
-        dom.fogCtx.restore();
-        // Start node
-        dom.fogCtx.beginPath();
-        dom.fogCtx.arc(x1, y1, WALL_NODE_RADIUS / state.transform.scale, 0, Math.PI * 2);
-        dom.fogCtx.fillStyle = state.shiftKey ? '#fbbf24' : '#22d3ee'; // Amber when snapping
-        dom.fogCtx.fill();
-        // Angle snapping indicator
+            ? (state._openingIsDoor ? 'rgba(251,191,36,0.95)' : 'rgba(147,210,255,0.95)')
+            : 'rgba(34,211,238,0.85)';
+
+        wallsLayer.add(new Konva.Line({
+            points: [x1, y1, x2, y2],
+            stroke: 'rgba(15,10,5,0.75)',
+            strokeWidth: 10,
+            lineCap: 'round',
+            listening: false
+        }));
+        wallsLayer.add(new Konva.Line({
+            points: [x1, y1, x2, y2],
+            stroke: previewColor,
+            strokeWidth: 5,
+            lineCap: 'round',
+            listening: false
+        }));
+        wallsLayer.add(new Konva.Circle({
+            x: x1,
+            y: y1,
+            radius: WALL_NODE_RADIUS * inv,
+            fill: state.shiftKey ? '#fbbf24' : '#22d3ee',
+            listening: false
+        }));
         if (state.shiftKey) {
-            dom.fogCtx.beginPath();
-            dom.fogCtx.arc(x2, y2, (WALL_NODE_RADIUS + 4) / state.transform.scale, 0, Math.PI * 2);
-            dom.fogCtx.strokeStyle = '#fbbf24';
-            dom.fogCtx.lineWidth = 2 / state.transform.scale;
-            dom.fogCtx.stroke();
+            wallsLayer.add(new Konva.Circle({
+                x: x2,
+                y: y2,
+                radius: (WALL_NODE_RADIUS + 4) * inv,
+                stroke: '#fbbf24',
+                strokeWidth: 2 * inv,
+                listening: false
+            }));
         }
-        // End snap indicator
         const endSnap = snapToNearestWallNode({ x: x2, y: y2 });
         if (endSnap) {
-            dom.fogCtx.beginPath();
-            dom.fogCtx.arc(endSnap.x, endSnap.y, (WALL_NODE_RADIUS + 4) / state.transform.scale, 0, Math.PI * 2);
-            dom.fogCtx.strokeStyle = '#e879f9';
-            dom.fogCtx.lineWidth = 2 / state.transform.scale;
-            dom.fogCtx.stroke();
+            wallsLayer.add(new Konva.Circle({
+                x: endSnap.x,
+                y: endSnap.y,
+                radius: (WALL_NODE_RADIUS + 4) * inv,
+                stroke: '#e879f9',
+                strokeWidth: 2 * inv,
+                listening: false
+            }));
         }
     }
-}
 
-// Helper for roundRect (used in token rendering) - only polyfill if missing
-if (!CanvasRenderingContext2D.prototype.roundRect) {
-CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
-    if (w < 2 * r) r = w / 2;
-    if (h < 2 * r) r = h / 2;
-    this.moveTo(x + r, y);
-    this.lineTo(x + w - r, y);
-    this.quadraticCurveTo(x + w, y, x + w, y + r);
-    this.lineTo(x + w, y + h - r);
-    this.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-    this.lineTo(x + r, y + h);
-    this.quadraticCurveTo(x, y + h, x, y + h - r);
-    this.lineTo(x, y + r);
-    this.quadraticCurveTo(x, y, x + r, y);
-    return this;
-};
+    wallsLayer.batchDraw();
 }
-
 
 // ==================== TRANSFORM UPDATE ====================
 let transformDirty = false;
+let _rulerZoomTimer = null;
 function updateTransform() {
     if (transformDirty) return;
     transformDirty = true;
     requestAnimationFrame(() => {
-        dom.container.style.transform = `translate(${state.transform.x}px, ${state.transform.y}px) scale(${state.transform.scale})`;
+        if (konvaStage) {
+            konvaStage.position({ x: state.transform.x, y: state.transform.y });
+            konvaStage.scale({ x: state.transform.scale, y: state.transform.scale });
+            konvaStage.batchDraw();
+        }
+        const zoomLbl = $('zoom-level-label');
+        if (zoomLbl) zoomLbl.textContent = `${Math.round((state.transform.scale || 1) * 100)}%`;
+        updateFantasyFrame();
         transformDirty = false;
+        if (state.rulerStart && state.rulerEnd) {
+            clearTimeout(_rulerZoomTimer);
+            _rulerZoomTimer = setTimeout(() => {
+                if (state.rulerStart && state.rulerEnd) drawRuler(state.rulerStart, state.rulerEnd);
+            }, 80);
+        }
         if (!IS_PLAYER_WINDOW) broadcastState();
     });
 }
-

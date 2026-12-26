@@ -99,6 +99,51 @@ dom.modalConfirm.onclick = () => {
     closeModal();
     if (cb) cb(val);
 };
+dom.modalInput?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        dom.modalConfirm.click();
+    } else if (e.key === 'Escape') {
+        e.preventDefault();
+        dom.modalCancel.click();
+    }
+});
+dom.modal?.addEventListener('click', (e) => {
+    if (e.target === dom.modal) {
+        const cb = cancelCallback;
+        closeModal();
+        if (cb) cb();
+    }
+});
+
+// Sync sidebar controls to the currently loaded map state
+function syncMapSettingsUI() {
+    const losLabel = $('los-toggle-label');
+    if (losLabel) losLabel.textContent = state.losEnabled ? 'LOS: On' : 'LOS: Off';
+    $('btn-los-toggle')?.classList.toggle('border-green-600', Boolean(state.losEnabled));
+    $('btn-los-toggle')?.classList.toggle('text-green-400', Boolean(state.losEnabled));
+
+    const darkLabel = $('los-dark-map-label');
+    if (darkLabel) darkLabel.textContent = state.losDarkMap ? 'Dark Map: On' : 'Dark Map: Off';
+    $('btn-los-dark-map')?.classList.toggle('border-indigo-600', Boolean(state.losDarkMap));
+    $('btn-los-dark-map')?.classList.toggle('text-indigo-300', Boolean(state.losDarkMap));
+
+    const distSlider = $('los-dist-slider');
+    if (distSlider) distSlider.value = state.losViewDistance || 30;
+    const distVal = $('los-dist-value');
+    if (distVal) distVal.textContent = (state.losViewDistance || 30) + ' m';
+
+    const metresInput = $('grid-metres-input');
+    if (metresInput) metresInput.value = state.gridMetresPerSquare || 1.5;
+
+    const bg = (state.currentMapData?.canvasBgColor || '#1c1917').toLowerCase();
+    const bgPicker = $('bg-color-picker');
+    if (bgPicker && /^#[0-9a-f]{6}$/i.test(bg)) bgPicker.value = bg;
+    document.querySelectorAll('.bg-color-btn').forEach(btn => {
+        btn.classList.toggle('ring-2', (btn.dataset.bg || '').toLowerCase() === bg);
+        btn.classList.toggle('ring-amber-500', (btn.dataset.bg || '').toLowerCase() === bg);
+    });
+}
 
 
 // ==================== TOOL SELECTION ====================
@@ -142,8 +187,8 @@ function setTool(tool) {
     }
     // Clear ruler when switching away
     if (tool !== TOOLS.RULER) { state.rulerActive = false; clearRuler(); }
-    // Cancel wall drag when switching away
-    if (tool !== TOOLS.WALL && state.wallDrag.active) {
+    // Cancel wall/opening drag when switching away
+    if (tool !== TOOLS.WALL && tool !== TOOLS.OPENING && state.wallDrag.active) {
         state.wallDrag.active = false;
         renderFog();
     }
@@ -162,8 +207,10 @@ function setTool(tool) {
     // Add ring to current
     const btnId = toolButtons[tool];
     if (btnId) $(btnId)?.classList.add('ring-2', 'ring-amber-500');
-    // Update cursor
-    dom.container.style.cursor = toolCursors[tool] || 'default';
+    // Update cursor and refresh interactive Konva layers for the active tool
+    updateStageCursor(toolCursors[tool] || 'default');
+    renderTokens();
+    renderFog();
 }
 
 // ==================== PLAYER TOOL SELECTION ====================
@@ -189,6 +236,8 @@ function setPlayerTool(tool) {
     }
     // Clear ruler when switching player tool away from ruler
     if (tool !== 'ruler') { state.rulerActive = false; clearRuler(); }
+    renderTokens();
+    renderFog();
 }
 
 // ==================== POINTER EVENT HANDLERS ====================
@@ -197,8 +246,19 @@ function onPointerDown(e) {
 
     state.pointerMoved = false;
     hideContextMenu();
+
+    // Check whether the user clicked directly on an interactive Konva shape (token, handle, door, fog)
+    let konvaHit = null;
+    if (konvaStage) {
+        konvaStage.setPointersPositions(e);
+        const stagePtr = konvaStage.getPointerPosition();
+        if (stagePtr) konvaHit = konvaStage.getIntersection(stagePtr);
+    }
+
     state.activePointers.set(e.pointerId, e);
-    dom.fogCanvas.setPointerCapture(e.pointerId);
+    if (!konvaHit) {
+        try { dom.konvaContainer?.setPointerCapture(e.pointerId); } catch (_) {}
+    }
 
     // Two-finger pinch start
     if (state.activePointers.size === 2) {
@@ -226,9 +286,9 @@ function onPointerDown(e) {
         return;
     }
 
-    // Waypoint tool — handle on pointer down
+    // Waypoint tool — let existing waypoint Konva click remove it, otherwise place new
     if (state.isDMMode && state.currentTool === TOOLS.WAYPOINT) {
-        placeWaypoint(pos);
+        if (!konvaHit) placeWaypoint(pos);
         return;
     }
 
@@ -238,51 +298,28 @@ function onPointerDown(e) {
         return;
     }
 
-    // Pan with middle mouse button or pan tool (DM only — player view has no panning)
-    if (e.button === 1 || state.currentTool === TOOLS.PAN) {
+    // Pan with middle mouse button or pan tool
+    if (e.button === 1 || (state.isDMMode && state.currentTool === TOOLS.PAN)) {
         state.isPanning = true;
         return;
     }
 
-    // Token detection: DM drag tool OR player move tool
+    // Let Konva handle token / wall-handle / opening / fog interactions natively
+    if (konvaHit) return;
+
+    // Empty-canvas drag in Move/Drag mode pans the stage
     const canMoveTokens = (state.isDMMode && state.currentTool === TOOLS.DRAG) ||
                           (!state.isDMMode && state.playerTool === 'move');
-    let tokenHit = null;
     if (canMoveTokens) {
-        for (let i = state.tokens.length - 1; i >= 0; i--) {
-            const t = state.tokens[i];
-            const radius = ((t.size || 1) * state.gridSize) / 2;
-            if (Math.hypot(pos.x - t.x, pos.y - t.y) < radius) {
-                tokenHit = t;
-                state.activeToken = tokenHit;
-                state.selectedToken = tokenHit;
-                renderTokens();
-                break;
-            }
-        }
-    }
-
-    // If no token hit and in move/drag mode, fallback to pan
-    if (!tokenHit && canMoveTokens && e.button !== 2) {
         state.isPanning = true;
+        state.longPressTimer = setTimeout(() => {
+            state.longPressTimer = null;
+            if (!state.pointerMoved) createPing(pos);
+        }, LONG_PRESS_MS);
         return;
     }
 
-    // Long press for context menu (only if token hit) or ping
-    state.longPressTimer = setTimeout(() => {
-        state.longPressTimer = null;
-        if (tokenHit && state.isDMMode) {
-            showContextMenu(e.clientX, e.clientY, tokenHit);
-        } else if (!tokenHit) {
-            createPing(pos);
-        }
-        state.activeToken = null; // Deselect if it was selected
-    }, LONG_PRESS_MS);
-
-    // If token hit, we're done here (drag will start later)
-    if (tokenHit) return;
-
-    // Fog drawing tools (DM only)
+    // Fog / wall drawing tools on empty canvas (DM only)
     if (!state.isDMMode) return;
 
     switch (state.currentTool) {
@@ -294,27 +331,13 @@ function onPointerDown(e) {
             state.currentDrawPoints = [pos];
             renderFog();
             break;
-        case TOOLS.FOG_TOGGLE:
-            processFogTap(pos);
-            break;
-        case TOOLS.FOG_ERASE:
-            processFogErase(pos);
-            break;
         case TOOLS.WALL:
             handleWallDragStart(pos);
-            break;
-        case TOOLS.WALL_ERASE:
-            removeWallAt(pos);
-            removeOpeningAt(pos);
-            break;
-        case TOOLS.WALL_EDIT:
-            handleWallEditDown(pos);
             break;
         case TOOLS.OPENING:
             handleWallDragStart(pos);
             break;
     }
-
 }
 
 
@@ -423,9 +446,7 @@ function deleteMap(id) {
                 state.waypoints = [];
                 state.initiative = { combatants: [], currentIndex: -1, round: 1 };
                 invalidateLOSCache();
-                [dom.mapCanvas, dom.gridCanvas, dom.tokenCanvas, dom.fogCanvas, dom.losCanvas].forEach(c => {
-                    c.getContext('2d').clearRect(0, 0, c.width, c.height);
-                });
+                clearAllLayers();
                 renderInitiative();
             }
             renderMapLibrary();
@@ -501,32 +522,30 @@ function initUI() {
     });
     $('btn-los-toggle')?.addEventListener('click', () => {
         state.losEnabled = !state.losEnabled;
-        const label = $('los-toggle-label');
-        if (label) label.textContent = state.losEnabled ? 'LOS: On' : 'LOS: Off';
-        $('btn-los-toggle')?.classList.toggle('border-green-600', state.losEnabled);
-        $('btn-los-toggle')?.classList.toggle('text-green-400', state.losEnabled);
+        syncMapSettingsUI();
         invalidateLOSCache();
         renderFog();
+        saveCurrentMap();
         broadcastState();
     });
     $('btn-walls-clear')?.addEventListener('click', () => {
-        if (state.wallSegments.length === 0) return;
-        showConfirm('Clear All Walls', 'Delete every wall segment on this map?', () => {
+        const hasWallFill = state.fogShapes.some(s => s.type === 'wall-fill');
+        if (state.wallSegments.length === 0 && state.openingSegments.length === 0 && !hasWallFill) return;
+        showConfirm('Clear All Walls', 'Delete every wall and door/window on this map?', () => {
             clearAllWalls();
         });
     });
     $('tool-grid-toggle')?.addEventListener('click', () => {
         state.isGridVisible = !state.isGridVisible;
         renderGrid();
+        saveCurrentMap();
         broadcastState();
     });
     $('btn-los-dark-map')?.addEventListener('click', () => {
         state.losDarkMap = !state.losDarkMap;
-        const label = $('los-dark-map-label');
-        if (label) label.textContent = state.losDarkMap ? 'Dark Map: On' : 'Dark Map: Off';
-        $('btn-los-dark-map')?.classList.toggle('border-indigo-600', state.losDarkMap);
-        $('btn-los-dark-map')?.classList.toggle('text-indigo-300', state.losDarkMap);
+        syncMapSettingsUI();
         renderFog();
+        saveCurrentMap();
         broadcastState();
     });
     $('los-dist-slider')?.addEventListener('input', (e) => {
@@ -535,6 +554,7 @@ function initUI() {
         if (label) label.textContent = state.losViewDistance + ' m';
         invalidateLOSCache();
         renderFog();
+        saveCurrentMap();
         broadcastState();
     });
     $('grid-metres-input')?.addEventListener('change', (e) => {
@@ -543,6 +563,7 @@ function initUI() {
             state.gridMetresPerSquare = v;
             invalidateLOSCache();
             renderFog();
+            saveCurrentMap();
             broadcastState();
         }
     });
@@ -586,12 +607,15 @@ function initUI() {
         const val = parseInt(e.target.value, 10);
         state.gridSize = isNaN(val) ? DEFAULT_GRID : Math.min(Math.max(val, GRID_MIN), GRID_MAX);
         updateGridDisplay();
+        invalidateLOSCache();
         renderGrid();
         renderTokens();
+        renderFog();
         if (state.currentMapData) {
             state.currentMapData.gridSize = state.gridSize;
             saveCurrentMap();
         }
+        broadcastState();
     });
 
     // Grid cols input — derive gridSize from image width / cols
@@ -601,12 +625,15 @@ function initUI() {
         if (cols > 0) {
             state.gridSize = Math.min(Math.max(Math.round(state.mapImage.width / cols), GRID_MIN), GRID_MAX);
             updateGridDisplay();
+            invalidateLOSCache();
             renderGrid();
             renderTokens();
+            renderFog();
             if (state.currentMapData) {
                 state.currentMapData.gridSize = state.gridSize;
                 saveCurrentMap();
             }
+            broadcastState();
         }
     });
 
@@ -617,17 +644,49 @@ function initUI() {
         if (rows > 0) {
             state.gridSize = Math.min(Math.max(Math.round(state.mapImage.height / rows), GRID_MIN), GRID_MAX);
             updateGridDisplay();
+            invalidateLOSCache();
             renderGrid();
             renderTokens();
+            renderFog();
             if (state.currentMapData) {
                 state.currentMapData.gridSize = state.gridSize;
                 saveCurrentMap();
             }
+            broadcastState();
         }
     });
 
-    // Fit map
+    // Fit map & Zoom HUD controls
     $('btn-fit-map').addEventListener('click', fitMapToScreen);
+    $('btn-zoom-fit')?.addEventListener('click', fitMapToScreen);
+    const zoomAroundCenter = (factor) => {
+        if (!dom.wrapper) return;
+        const rect = dom.wrapper.getBoundingClientRect();
+        const cx = rect.width / 2;
+        const cy = rect.height / 2;
+        const newScale = Math.min(Math.max(state.transform.scale * factor, MIN_SCALE), MAX_SCALE);
+        state.transform.x = cx - (cx - state.transform.x) * (newScale / state.transform.scale);
+        state.transform.y = cy - (cy - state.transform.y) * (newScale / state.transform.scale);
+        state.transform.scale = newScale;
+        updateTransform();
+    };
+    $('btn-zoom-in')?.addEventListener('click', () => zoomAroundCenter(1.2));
+    $('btn-zoom-out')?.addEventListener('click', () => zoomAroundCenter(1 / 1.2));
+
+    // Collapsible DM sidebars for 1366x768 projector / laptop ergonomics
+    $('btn-toggle-left')?.addEventListener('click', () => {
+        if (!dom.sidebar) return;
+        const hidden = dom.sidebar.style.display === 'none';
+        dom.sidebar.style.display = hidden ? 'flex' : 'none';
+        requestAnimationFrame(resizeKonvaStage);
+    });
+    $('btn-toggle-right')?.addEventListener('click', () => {
+        const right = $('tool-sidebar');
+        if (!right) return;
+        const hidden = right.style.display === 'none';
+        right.style.display = hidden ? 'flex' : 'none';
+        requestAnimationFrame(resizeKonvaStage);
+    });
 
     // Rotate map
     $('btn-rotate-map').addEventListener('click', rotateMap);
@@ -705,13 +764,13 @@ function initUI() {
             try {
                 const gridSize = DEFAULT_GRID;
                 const timestamp = Date.now();
-                const newMap = {
+                const newMap = ensureMapMeta({
                     id: newId(),
                     name: name.trim(),
                     width: gridSize * 20,
                     height: gridSize * 15,
                     gridSize: gridSize,
-                    gridMetres: 5,
+                    gridMetresPerSquare: 1.5,
                     canvasBgColor: '#1c1917',
                     wallSegments: [],
                     openingSegments: [],
@@ -723,13 +782,12 @@ function initUI() {
                     createdAt: timestamp,
                     updatedAt: timestamp,
                     ...(state.activeCampaignId ? { campaignId: state.activeCampaignId } : {})
-                };
+                });
                 saveCurrentMap();
                 const tx = dataBase.transaction('maps', 'readwrite');
                 tx.objectStore('maps').put(newMap);
                 tx.oncomplete = () => {
                     state.mapsList.push(newMap);
-                    state.currentMapId = newMap.id;
                     state.currentMapData = newMap;
                     loadMap(newMap.id);
                     renderMapLibrary();
@@ -804,11 +862,11 @@ function initUI() {
                     );
                 }, async () => {
                     // Create new map with image
-                    await createNewMapWithImage(imgDataUrl, imgDims, defaultName);
+                    await createNewMapWithImage(file, imgDataUrl, imgDims, defaultName);
                 }, 'Add to Current', 'Create New');
             } else {
                 // No current map - create new one
-                await createNewMapWithImage(imgDataUrl, imgDims, defaultName);
+                await createNewMapWithImage(file, imgDataUrl, imgDims, defaultName);
             }
         }
         catch (err) {
@@ -821,7 +879,7 @@ function initUI() {
         }
     });
 
-    async function createNewMapWithImage(imgDataUrl, imgDims, defaultName) {
+    async function createNewMapWithImage(file, imgDataUrl, imgDims, defaultName) {
         showPrompt('Name this map:', defaultName, async (mapName) => {
             if (!mapName) return;
             showPrompt(
@@ -862,7 +920,6 @@ function initUI() {
                     tx.objectStore('maps').put(newMap);
                     tx.oncomplete = () => {
                         state.mapsList.push(newMap);
-                        state.currentMapId = newMap.id;
                         state.currentMapData = newMap;
                         loadMap(newMap.id);
                         renderMapLibrary();
@@ -1002,6 +1059,27 @@ function initUI() {
                         }
                     });
                     break;
+                case 'duplicate': {
+                    const src = ctxTargetToken;
+                    const offset = state.gridSize;
+                    const snapped = snapToGrid(src.x + offset, src.y, src.size || 1);
+                    state.tokens.push({
+                        id: newId(),
+                        name: src.name,
+                        x: snapped.x,
+                        y: snapped.y,
+                        img: src.img,
+                        imageUrl: src.imageUrl || null,
+                        size: src.size || 1,
+                        isPC: src.isPC !== false
+                    });
+                    invalidateLOSCache();
+                    renderTokens();
+                    renderFog();
+                    pushHistory();
+                    saveCurrentMap();
+                    break;
+                }
                 case 'set-size-1':
                 case 'set-size-2':
                 case 'set-size-3':
@@ -1043,28 +1121,14 @@ function initUI() {
         if (!dom.ctxMenu.contains(e.target)) hideContextMenu();
     });
 
-    // Prevent default context menu on fog canvas
-    dom.fogCanvas.addEventListener('contextmenu', (e) => {
+    // Context menu on empty canvas (Konva shapes handle their own contextmenu)
+    dom.konvaContainer?.addEventListener('contextmenu', (e) => {
         e.preventDefault();
         if (!state.isDMMode) return;
         const pos = getPointerPos(e);
 
-        // Wall edit: right-click deletes the nearest segment (wall or opening)
-        if (state.currentTool === TOOLS.WALL_EDIT) {
-            removeWallAt(pos);
-            removeOpeningAt(pos);
-            return;
-        }
-
-        // Wall erase: right-click also removes wall and openings
-        if (state.currentTool === TOOLS.WALL_ERASE) {
-            removeWallAt(pos);
-            removeOpeningAt(pos);
-            return;
-        }
-
-        // Wall draw: right-click cancels the in-progress drag
-        if (state.currentTool === TOOLS.WALL) {
+        // Wall / opening draw: right-click cancels the in-progress drag
+        if (state.currentTool === TOOLS.WALL || state.currentTool === TOOLS.OPENING) {
             state.wallDrag.active = false;
             renderFog();
             return;
@@ -1082,13 +1146,10 @@ function initUI() {
             return;
         }
 
-        for (let i = state.tokens.length - 1; i >= 0; i--) {
-            const t = state.tokens[i];
-            const radius = ((t.size || 1) * state.gridSize) / 2;
-            if (Math.hypot(pos.x - t.x, pos.y - t.y) < radius) {
-                showContextMenu(e.clientX, e.clientY, t);
-                return;
-            }
+        // Fallback hit check for walls/openings/tokens if Konva missed
+        if (state.currentTool === TOOLS.WALL_EDIT || state.currentTool === TOOLS.WALL_ERASE) {
+            removeWallAt(pos);
+            removeOpeningAt(pos);
         }
     });
 
@@ -1096,8 +1157,12 @@ function initUI() {
     document.addEventListener('keydown', (e) => {
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
 
-        if (e.ctrlKey && e.key === 'z') { e.preventDefault(); undo(); return; }
-        if (e.ctrlKey && e.key === 'y') { e.preventDefault(); redo(); return; }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+            e.preventDefault();
+            if (e.shiftKey) redo(); else undo();
+            return;
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
 
         // Arrow key token movement — works for both DM and players
         if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) {
@@ -1131,6 +1196,8 @@ function initUI() {
             case 'g':
                 state.isGridVisible = !state.isGridVisible;
                 renderGrid();
+                saveCurrentMap();
+                broadcastState();
                 break;
             case 'm': setTool(TOOLS.RULER); break;
             case 'w': setTool(TOOLS.WAYPOINT); break;
@@ -1139,7 +1206,18 @@ function initUI() {
             case 'x': setTool(TOOLS.WALL_ERASE); break;
             case 'o': setTool(TOOLS.OPENING); break;
             case 'escape':
-                if (state.wallDrag.active) {
+                if (dom.modal && !dom.modal.classList.contains('hidden')) {
+                    const cb = cancelCallback;
+                    closeModal();
+                    if (cb) cb();
+                } else if (dom.ctxMenu && !dom.ctxMenu.classList.contains('hidden')) {
+                    hideContextMenu();
+                } else if (state.rulerStart || state.rulerEnd) {
+                    state.rulerActive = false;
+                    state.rulerStart = null;
+                    state.rulerEnd = null;
+                    clearRuler();
+                } else if (state.wallDrag.active) {
                     state.wallDrag.active = false;
                     renderFog();
                 } else if (state.isDrawing) {
@@ -1151,11 +1229,11 @@ function initUI() {
         }
     });
 
-    // Pointer events on fog canvas
-    dom.fogCanvas.addEventListener('pointerdown', onPointerDown);
-    dom.fogCanvas.addEventListener('pointermove', onPointerMove);
-    dom.fogCanvas.addEventListener('pointerup', onPointerUp);
-    dom.fogCanvas.addEventListener('pointercancel', onPointerUp);
+    // Pointer events on Konva container (for pan, draw, ruler, pinch, ping)
+    dom.konvaContainer?.addEventListener('pointerdown', onPointerDown);
+    dom.konvaContainer?.addEventListener('pointermove', onPointerMove);
+    dom.konvaContainer?.addEventListener('pointerup', onPointerUp);
+    dom.konvaContainer?.addEventListener('pointercancel', onPointerUp);
 
     // Track shift key for angle snapping
     document.addEventListener('keydown', (e) => { if (e.key === 'Shift') state.shiftKey = true; });

@@ -10,7 +10,8 @@
     <script src="../../../../../components/media-input.js"></script>
     <script defer src="../../../../../components/student-view.js"></script>
     <link rel="stylesheet" href="../../../../../css/tailwind.generated.css" />
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/lucide@1.16.0"></script>
+    <script src="/js/vendor/konva/konva.min.js"></script>
     <link
         href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap"
         rel="stylesheet">
@@ -35,6 +36,14 @@
             <h1 class="text-sm font-bold text-amber-500 flex items-center gap-2 font-cinzel tracking-wider">
                 <i data-lucide="scroll" class="w-4 h-4"></i> Arcane Tabletop
             </h1>
+            <button id="btn-toggle-left" title="Toggle Library Sidebar"
+                class="bg-stone-800 hover:bg-stone-700 text-stone-300 px-2 py-1 rounded text-xs transition-colors flex items-center gap-1 border border-stone-700">
+                <i data-lucide="panel-left" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Library</span>
+            </button>
+            <button id="btn-toggle-right" title="Toggle Tools Sidebar"
+                class="bg-stone-800 hover:bg-stone-700 text-stone-300 px-2 py-1 rounded text-xs transition-colors flex items-center gap-1 border border-stone-700">
+                <i data-lucide="panel-right" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Tools</span>
+            </button>
         </div>
         <div class="flex items-center gap-2">
             <button id="btn-open-player" title="Broadcast to second monitor"
@@ -300,36 +309,42 @@
         </aside>
 
         <main id="canvas-wrapper">
-            <div id="canvas-container" class="relative">
-                <!-- Fantasy Map Frame Outline (wraps the actual map image) -->
-                <div id="map-fantasy-frame" class="hidden absolute -inset-1 pointer-events-none z-30">
-                    <!-- Corner ornaments -->
-                    <div class="absolute -top-2 -left-2 w-16 h-16 border-l-[3px] border-t-[3px] border-amber-500/80 rounded-tl-2xl">
-                        <div class="absolute top-1.5 left-1.5 w-3 h-3 bg-amber-400 rounded-full shadow-[0_0_10px_rgba(251,191,36,0.8)]"></div>
-                    </div>
-                    <div class="absolute -top-2 -right-2 w-16 h-16 border-r-[3px] border-t-[3px] border-amber-500/80 rounded-tr-2xl">
-                        <div class="absolute top-1.5 right-1.5 w-3 h-3 bg-amber-400 rounded-full shadow-[0_0_10px_rgba(251,191,36,0.8)]"></div>
-                    </div>
-                    <div class="absolute -bottom-2 -left-2 w-16 h-16 border-l-[3px] border-b-[3px] border-amber-500/80 rounded-bl-2xl">
-                        <div class="absolute bottom-1.5 left-1.5 w-3 h-3 bg-amber-400 rounded-full shadow-[0_0_10px_rgba(251,191,36,0.8)]"></div>
-                    </div>
-                    <div class="absolute -bottom-2 -right-2 w-16 h-16 border-r-[3px] border-b-[3px] border-amber-500/80 rounded-br-2xl">
-                        <div class="absolute bottom-1.5 right-1.5 w-3 h-3 bg-amber-400 rounded-full shadow-[0_0_10px_rgba(251,191,36,0.8)]"></div>
-                    </div>
-                    <!-- Inner decorative border -->
-                    <div class="absolute inset-1 border border-amber-600/40 rounded-lg shadow-[inset_0_0_30px_rgba(217,119,6,0.15)]"></div>
-                    <!-- Outer glow -->
-                    <div class="absolute -inset-2 border border-amber-700/20 rounded-2xl"></div>
-                </div>
+            <!-- Konva Stage Container -->
+            <div id="konva-container" class="absolute inset-0 w-full h-full"></div>
 
-                <canvas id="layer-map"></canvas>
-                <canvas id="layer-grid"></canvas>
-                <canvas id="layer-token"></canvas>
-                <canvas id="layer-fog"></canvas>
-                <canvas id="layer-los"></canvas>
+            <!-- Fantasy Map Frame Outline (positioned to wrap the active map in screen space) -->
+            <div id="map-fantasy-frame" class="hidden absolute pointer-events-none z-30">
+                <!-- Corner ornaments -->
+                <div class="absolute -top-2 -left-2 w-16 h-16 border-l-[3px] border-t-[3px] border-amber-500/80 rounded-tl-2xl">
+                    <div class="absolute top-1.5 left-1.5 w-3 h-3 bg-amber-400 rounded-full shadow-[0_0_10px_rgba(251,191,36,0.8)]"></div>
+                </div>
+                <div class="absolute -top-2 -right-2 w-16 h-16 border-r-[3px] border-t-[3px] border-amber-500/80 rounded-tr-2xl">
+                    <div class="absolute top-1.5 right-1.5 w-3 h-3 bg-amber-400 rounded-full shadow-[0_0_10px_rgba(251,191,36,0.8)]"></div>
+                </div>
+                <div class="absolute -bottom-2 -left-2 w-16 h-16 border-l-[3px] border-b-[3px] border-amber-500/80 rounded-bl-2xl">
+                    <div class="absolute bottom-1.5 left-1.5 w-3 h-3 bg-amber-400 rounded-full shadow-[0_0_10px_rgba(251,191,36,0.8)]"></div>
+                </div>
+                <div class="absolute -bottom-2 -right-2 w-16 h-16 border-r-[3px] border-b-[3px] border-amber-500/80 rounded-br-2xl">
+                    <div class="absolute bottom-1.5 right-1.5 w-3 h-3 bg-amber-400 rounded-full shadow-[0_0_10px_rgba(251,191,36,0.8)]"></div>
+                </div>
+                <!-- Inner decorative border -->
+                <div class="absolute inset-1 border border-amber-600/40 rounded-lg shadow-[inset_0_0_30px_rgba(217,119,6,0.15)]"></div>
+                <!-- Outer glow -->
+                <div class="absolute -inset-2 border border-amber-700/20 rounded-2xl"></div>
             </div>
-            <!-- Ruler overlay (fixed to wrapper, not canvas-container) -->
-            <canvas id="layer-ruler" style="position:absolute;top:0;left:0;pointer-events:none;z-index:20;"></canvas>
+            <!-- Compact Zoom HUD (touch/trackpad/projector friendly) -->
+            <div id="zoom-hud" class="absolute bottom-3 right-3 z-30 flex items-center gap-1 bg-stone-900/90 border border-amber-900/50 rounded-lg p-1 shadow-lg backdrop-blur-sm">
+                <button id="btn-zoom-out" title="Zoom Out" class="p-1.5 text-stone-300 hover:text-amber-400 hover:bg-stone-800 rounded transition-colors">
+                    <i data-lucide="minus" class="w-3.5 h-3.5"></i>
+                </button>
+                <span id="zoom-level-label" class="text-[10px] font-mono text-amber-400 w-10 text-center select-none">100%</span>
+                <button id="btn-zoom-in" title="Zoom In" class="p-1.5 text-stone-300 hover:text-amber-400 hover:bg-stone-800 rounded transition-colors">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                </button>
+                <button id="btn-zoom-fit" title="Fit Map to Screen" class="p-1.5 text-stone-300 hover:text-amber-400 hover:bg-stone-800 rounded border-l border-stone-700 pl-2 transition-colors">
+                    <i data-lucide="maximize" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
             <!-- Player Initiative Overlay (visible only in broadcast player window) -->
             <div id="player-initiative-overlay" class="hidden absolute top-4 right-4 z-30 bg-stone-900/90 border border-amber-700/50 rounded-lg p-3 max-w-[200px] shadow-lg">
                 <h3 class="text-[10px] font-bold text-amber-500 uppercase tracking-widest font-cinzel mb-2 flex items-center gap-1">
@@ -502,6 +517,7 @@
     <!-- Token Context Menu -->
     <div id="token-context-menu" class="hidden">
         <div class="ctx-item" data-action="rename"><i data-lucide="pencil" class="w-3.5 h-3.5"></i> Rename</div>
+        <div class="ctx-item" data-action="duplicate"><i data-lucide="copy" class="w-3.5 h-3.5"></i> Duplicate</div>
         <div class="ctx-divider"></div>
         <div class="ctx-item ctx-size-label" style="cursor:default; opacity:0.5; font-size:11px; padding: 4px 16px;">Size:</div>
         <div class="ctx-item" data-action="set-size-1"><i data-lucide="square" class="w-3.5 h-3.5"></i> 1×1 (Small)</div>
@@ -556,11 +572,11 @@
         </button>
     </div>
 
-    <script src="js/state.js?v=2"></script>
-    <script src="js/render.js?v=2"></script>
-    <script src="js/fog-walls.js?v=2"></script>
-    <script src="js/ui.js?v=2"></script>
-    <script src="script.js?v=2"></script>
+    <script src="js/state.js?v=5"></script>
+    <script src="js/render.js?v=5"></script>
+    <script src="js/fog-walls.js?v=5"></script>
+    <script src="js/ui.js?v=5"></script>
+    <script src="script.js?v=5"></script>
 </body>
 
 </html>

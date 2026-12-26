@@ -3,7 +3,8 @@ body {
     font-family: 'Lora', serif;
     overscroll-behavior: none;
     background-color: #0c0a09;
-    background-image: url('https://www.transparenttextures.com/patterns/stardust.png');
+    background-image: radial-gradient(rgba(217, 119, 6, 0.05) 1px, transparent 0);
+    background-size: 24px 24px;
 }
 
 h1,
@@ -39,27 +40,23 @@ button {
     background-color: #0c0a09;
 }
 
-#canvas-container {
+#konva-container {
     position: absolute;
-    transform-origin: top left;
-    cursor: grab;
-    box-shadow: 0 0 40px rgba(0, 0, 0, 0.8);
-    border: 2px solid #78350f;
-    background: #1c1917;
-    will-change: transform;
-}
-
-canvas {
-    position: absolute;
-    top: 0;
-    left: 0;
-    transform-origin: top left;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     touch-action: none;
-    pointer-events: none;
+    cursor: grab;
+    background-color: #0c0a09;
 }
 
-#layer-fog {
-    pointer-events: auto;
+#konva-container .konvajs-content {
+    position: relative;
+    touch-action: none;
+}
+
+#konva-container canvas {
+    touch-action: none;
 }
 
 /* ── Ping Animation ───────────────────────────────────── */
@@ -229,4 +226,16 @@ canvas {
 
 .token-lib-item:hover .lib-name {
     opacity: 1;
+}
+
+@media (hover: none) {
+    .token-lib-item .lib-delete {
+        opacity: 1;
+    }
+    .map-card-actions {
+        display: flex !important;
+    }
+    .btn-delete-template {
+        opacity: 1 !important;
+    }
 }

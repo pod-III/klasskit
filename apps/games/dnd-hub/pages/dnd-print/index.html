@@ -19,22 +19,29 @@
     <link rel="stylesheet" href="../../../../../css/tailwind.generated.css" />
 
     <!-- React & ReactDOM -->
-    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
-    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
 
     <!-- Babel -->
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
     <!-- Lucide Icons (Vanilla) -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/lucide@1.16.0"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (typeof requirePro === 'function') requirePro();
+        });
+    </script>
 
     <!-- Design System Configuration -->
 
     <style>
-        /* Graph Paper Background */
+        /* Dark Fantasy Background */
         body {
             background-color: #0c0a09;
-            background-image: url('https://www.transparenttextures.com/patterns/stardust.png');
+            background-image: radial-gradient(rgba(217, 119, 6, 0.05) 1px, transparent 0);
+            background-size: 24px 24px;
             color: #d6d3d1; /* stone-300 */
         }
 
@@ -42,7 +49,6 @@
         @media print {
             @page {
                 size: auto;
-                /* Allow browser to adapt, but usually requires user manual selection */
                 margin: 0;
             }
 
@@ -60,9 +66,27 @@
                 display: block !important;
             }
 
+            .print-sheet-shell {
+                background: transparent !important;
+                border: none !important;
+                padding: 0 !important;
+                gap: 0 !important;
+            }
+
+            .page-preview {
+                margin: 0 !important;
+                border: none !important;
+                box-shadow: none !important;
+            }
+
             .page-break {
                 page-break-after: always;
                 break-after: page;
+            }
+
+            .print-page-wrapper:last-child .page-break {
+                page-break-after: auto;
+                break-after: auto;
             }
         }
 
@@ -167,25 +191,32 @@
             );
         };
 
-        const Card = ({ children, title, color = 'white', className = '' }) => (
-            <div className={`
-                bg-${color} 
-                border-3 border-amber-900/50 
-                rounded-2xl 
-                shadow-neo 
-                overflow-hidden
-                ${className}
-            `}>
-                {title && (
-                    <div className="bg-stone-800 border-b border-amber-900/50 p-3 border-b-3 border-amber-900/50">
-                        <h3 className="text-white font-heading font-bold text-xl">{title}</h3>
+        const Card = ({ children, title, color = 'stone', className = '' }) => {
+            const bgClasses = {
+                dark: 'bg-stone-900',
+                stone: 'bg-stone-900',
+                white: 'bg-stone-900'
+            };
+            return (
+                <div className={`
+                    ${bgClasses[color] || 'bg-stone-900'}
+                    border-3 border-amber-900/50 
+                    rounded-2xl 
+                    shadow-neo 
+                    overflow-hidden
+                    ${className}
+                `}>
+                    {title && (
+                        <div className="bg-stone-800 border-b-3 border-amber-900/50 p-3">
+                            <h3 className="text-amber-400 font-heading font-bold text-xl">{title}</h3>
+                        </div>
+                    )}
+                    <div className="p-4 md:p-6 bg-stone-900">
+                        {children}
                     </div>
-                )}
-                <div className="p-4 md:p-6 bg-stone-900">
-                    {children}
                 </div>
-            </div>
-        );
+            );
+        };
 
         // --- Map Printer Tool ---
 
@@ -193,112 +224,128 @@
             const [image, setImage] = useState(null);
             const [scaleX, setScaleX] = useState(2); // Pages wide
             const [orientation, setOrientation] = useState('portrait'); // 'portrait' | 'landscape'
+            const [showGrid, setShowGrid] = useState(true);
+            const [gridOpacity, setGridOpacity] = useState(0.4);
             const [slices, setSlices] = useState([]);
             const [processing, setProcessing] = useState(false);
-            const [calculatedDimensions, setCalculatedDimensions] = useState({ rows: 0, widthMm: 0, heightMm: 0 });
+            const [calculatedDimensions, setCalculatedDimensions] = useState({ rows: 0, widthMm: 0, heightMm: 0, totalWidthCm: 0, totalHeightCm: 0 });
+
+            const [error, setError] = useState('');
 
             const handleImageUpload = (e) => {
                 const file = e.target.files[0];
-                if (file) {
-                    const reader = new FileReader();
-                    reader.onload = (event) => setImage(event.target.result);
-                    reader.readAsDataURL(file);
-                }
+                e.target.value = '';
+                if (!file) return;
+                setError('');
+                const reader = new FileReader();
+                reader.onload = (event) => setImage(event.target.result);
+                reader.onerror = () => setError('Could not read the selected image file.');
+                reader.readAsDataURL(file);
             };
 
             // Logic to slice image into chunks
             useEffect(() => {
                 if (!image) return;
+                let cancelled = false;
 
                 const processImage = async () => {
                     setProcessing(true);
-                    const img = new Image();
-                    img.src = image;
-                    await new Promise((resolve, reject) => {
-                        img.onload = resolve;
-                        img.onerror = reject;
-                    });
+                    setError('');
+                    try {
+                        const img = new Image();
+                        img.src = image;
+                        await new Promise((resolve, reject) => {
+                            img.onload = resolve;
+                            img.onerror = () => reject(new Error('Failed to load map image.'));
+                        });
+                        if (cancelled) return;
+                        if (!img.width || !img.height) throw new Error('Image dimensions are invalid.');
 
-                    const canvas = document.createElement('canvas');
-                    const ctx = canvas.getContext('2d');
+                        const canvas = document.createElement('canvas');
+                        const ctx = canvas.getContext('2d');
 
-                    // 1. Determine Page Dimensions based on Orientation
-                    const isPortrait = orientation === 'portrait';
-                    const pageFullWidth = isPortrait ? BASE_A4_SHORT : BASE_A4_LONG;
-                    const pageFullHeight = isPortrait ? BASE_A4_LONG : BASE_A4_SHORT;
+                        // 1. Determine Page Dimensions based on Orientation
+                        const isPortrait = orientation === 'portrait';
+                        const pageFullWidth = isPortrait ? BASE_A4_SHORT : BASE_A4_LONG;
+                        const pageFullHeight = isPortrait ? BASE_A4_LONG : BASE_A4_SHORT;
 
-                    const usableWidth = pageFullWidth - (PRINT_MARGIN * 2);
-                    const usableHeight = pageFullHeight - (PRINT_MARGIN * 2);
+                        const usableWidth = pageFullWidth - (PRINT_MARGIN * 2);
+                        const usableHeight = pageFullHeight - (PRINT_MARGIN * 2);
 
-                    // 2. Calculate Scale
-                    // We want the physical width of the map to span 'scaleX' pages
-                    const totalPhysicalWidthMm = scaleX * usableWidth;
-                    const scaleFactor = totalPhysicalWidthMm / img.width; // mm per pixel (Zoom level)
+                        // 2. Calculate Scale
+                        const totalPhysicalWidthMm = scaleX * usableWidth;
+                        const scaleFactor = totalPhysicalWidthMm / img.width; // mm per pixel
+                        const totalPhysicalHeightMm = img.height * scaleFactor;
+                        const scaleY = Math.ceil(totalPhysicalHeightMm / usableHeight);
 
-                    const totalPhysicalHeightMm = img.height * scaleFactor;
-                    const scaleY = Math.ceil(totalPhysicalHeightMm / usableHeight);
+                        setCalculatedDimensions({
+                            rows: scaleY,
+                            widthMm: usableWidth,
+                            heightMm: usableHeight,
+                            totalWidthCm: Math.round(totalPhysicalWidthMm / 10),
+                            totalHeightCm: Math.round(totalPhysicalHeightMm / 10)
+                        });
 
-                    setCalculatedDimensions({
-                        rows: scaleY,
-                        widthMm: usableWidth,
-                        heightMm: usableHeight
-                    });
+                        // 3. Create slices (clamping source rect to avoid out-of-bounds artifacts)
+                        const newSlices = [];
+                        const printDpiScale = 4;
+                        canvas.width = usableWidth * printDpiScale;
+                        canvas.height = usableHeight * printDpiScale;
 
-                    // 3. Create slices
-                    const newSlices = [];
+                        for (let y = 0; y < scaleY; y++) {
+                            for (let x = 0; x < scaleX; x++) {
+                                const fullSrcW = usableWidth / scaleFactor;
+                                const fullSrcH = usableHeight / scaleFactor;
+                                const sX = x * fullSrcW;
+                                const sY = y * fullSrcH;
+                                const drawW = Math.max(0, Math.min(fullSrcW, img.width - sX));
+                                const drawH = Math.max(0, Math.min(fullSrcH, img.height - sY));
 
-                    for (let y = 0; y < scaleY; y++) {
-                        for (let x = 0; x < scaleX; x++) {
-                            // Dimensions of the slice in Source Image Pixels
-                            const sWidth = usableWidth / scaleFactor;
-                            const sHeight = usableHeight / scaleFactor;
-                            const sX = x * sWidth;
-                            const sY = y * sHeight;
+                                // Fill white first
+                                ctx.fillStyle = "white";
+                                ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-                            // Canvas for this specific slice (High DPI for print)
-                            const printDpiScale = 4;
-                            canvas.width = usableWidth * printDpiScale;
-                            canvas.height = usableHeight * printDpiScale;
+                                if (drawW > 0 && drawH > 0) {
+                                    const dW = (drawW / fullSrcW) * canvas.width;
+                                    const dH = (drawH / fullSrcH) * canvas.height;
+                                    ctx.drawImage(img, sX, sY, drawW, drawH, 0, 0, dW, dH);
+                                }
 
-                            // Fill white first
-                            ctx.fillStyle = "white";
-                            ctx.fillRect(0, 0, canvas.width, canvas.height);
+                                // Draw 23mm Grid Overlay (Rp 100 coin size) when enabled
+                                if (showGrid) {
+                                    const gridSizePx = SIZE_RP100 * printDpiScale;
+                                    ctx.strokeStyle = `rgba(0, 0, 0, ${gridOpacity})`;
+                                    ctx.lineWidth = 2;
+                                    ctx.beginPath();
+                                    for (let gx = 0; gx <= canvas.width; gx += gridSizePx) {
+                                        ctx.moveTo(gx, 0);
+                                        ctx.lineTo(gx, canvas.height);
+                                    }
+                                    for (let gy = 0; gy <= canvas.height; gy += gridSizePx) {
+                                        ctx.moveTo(0, gy);
+                                        ctx.lineTo(canvas.width, gy);
+                                    }
+                                    ctx.stroke();
+                                }
 
-                            // Draw image portion
-                            // Check if we are going out of bounds of the source image to avoid stretching empty space
-                            // (drawImage handles out of bounds gracefully usually, but good to know)
-                            ctx.drawImage(img, sX, sY, sWidth, sHeight, 0, 0, canvas.width, canvas.height);
-
-                            // Draw Grid Overlay
-                            // Grid size is 23mm (Rp 100) regardless of orientation
-                            const gridSizeMm = SIZE_RP100;
-                            const gridSizePx = gridSizeMm * printDpiScale;
-
-                            ctx.strokeStyle = "rgba(0, 0, 0, 0.4)";
-                            ctx.lineWidth = 2;
-                            ctx.beginPath();
-
-                            // Vertical lines
-                            for (let gx = 0; gx <= canvas.width; gx += gridSizePx) {
-                                ctx.moveTo(gx, 0);
-                                ctx.lineTo(gx, canvas.height);
+                                newSlices.push(canvas.toDataURL());
                             }
-                            // Horizontal lines
-                            for (let gy = 0; gy <= canvas.height; gy += gridSizePx) {
-                                ctx.moveTo(0, gy);
-                                ctx.lineTo(canvas.width, gy);
-                            }
-                            ctx.stroke();
-
-                            newSlices.push(canvas.toDataURL());
                         }
+                        if (!cancelled) setSlices(newSlices);
+                    } catch (err) {
+                        if (!cancelled) {
+                            console.error('Map slice error:', err);
+                            setError(err.message || 'Could not process map image.');
+                            setSlices([]);
+                        }
+                    } finally {
+                        if (!cancelled) setProcessing(false);
                     }
-                    setSlices(newSlices);
-                    setProcessing(false);
                 };
 
                 processImage();
-            }, [image, scaleX, orientation]);
+                return () => { cancelled = true; };
+            }, [image, scaleX, orientation, showGrid, gridOpacity]);
 
             return (
                 <div className="space-y-6">
@@ -364,6 +411,24 @@
                                                     </Button>
                                                 </div>
                                             </div>
+
+                                            {/* Grid Overlay Options */}
+                                            <div className="pt-2 border-t border-amber-900/40 space-y-2">
+                                                <label className="flex items-center justify-between text-sm font-bold text-stone-300 cursor-pointer">
+                                                    <span>23mm Coin Grid Overlay</span>
+                                                    <input type="checkbox" checked={showGrid} onChange={(e) => setShowGrid(e.target.checked)}
+                                                        className="w-4 h-4 accent-amber-500 cursor-pointer" />
+                                                </label>
+                                                {showGrid && (
+                                                    <div className="flex items-center gap-3">
+                                                        <span className="text-xs text-stone-400">Opacity</span>
+                                                        <input type="range" min="0.1" max="0.9" step="0.1" value={gridOpacity}
+                                                            onChange={(e) => setGridOpacity(parseFloat(e.target.value))}
+                                                            className="flex-1 accent-amber-500 cursor-pointer" />
+                                                        <span className="text-xs font-mono text-amber-400 w-9 text-right">{Math.round(gridOpacity * 100)}%</span>
+                                                    </div>
+                                                )}
+                                            </div>
                                         </div>
                                     </div>
                                 )}
@@ -387,7 +452,7 @@
                                     <p className="text-sm mt-1">
                                         Total: <strong>{slices.length} sheets</strong> of paper required.
                                         <br />
-                                        (Layout: {scaleX} x {calculatedDimensions.rows})
+                                        (Layout: {scaleX} x {calculatedDimensions.rows} · ~{calculatedDimensions.totalWidthCm} × {calculatedDimensions.totalHeightCm} cm)
                                     </p>
                                 </div>
                             )}
@@ -395,10 +460,15 @@
                     </div>
 
                     {/* Preview Area */}
-                    {processing && <div className="text-center font-bold text-xl text-blue animate-pulse py-12">Processing Map Slices...</div>}
+                    {error && (
+                        <div className="no-print p-4 bg-red-950/60 border border-red-800 text-red-200 rounded-xl text-sm font-bold">
+                            {error}
+                        </div>
+                    )}
+                    {processing && <div className="text-center font-bold text-xl text-amber-400 animate-pulse py-12">Processing Map Slices...</div>}
 
                     {!processing && slices.length > 0 && (
-                        <div className="flex flex-col items-center gap-8 bg-stone-900 p-8 rounded-2xl border-4 border-slate-300 border-dashed">
+                        <div className="print-sheet-shell flex flex-col items-center gap-8 bg-stone-900 p-8 rounded-2xl border-4 border-stone-700 border-dashed">
                             <div className="no-print w-full flex justify-between items-center mb-4">
                                 <h3 className="text-2xl font-heading font-bold">Preview ({slices.length} Pages)</h3>
                                 <Button onClick={() => window.print()} color="green" iconName="Printer">Print Map</Button>
@@ -436,15 +506,34 @@
 
         const TokenTool = () => {
             const [tokens, setTokens] = useState([]);
+            const tokensRef = useRef(tokens);
+            tokensRef.current = tokens;
+
+            useEffect(() => {
+                return () => {
+                    tokensRef.current.forEach(t => {
+                        if (t.src && t.src.startsWith('blob:')) URL.revokeObjectURL(t.src);
+                    });
+                };
+            }, []);
 
             const addToken = (e) => {
-                const files = Array.from(e.target.files);
+                const files = Array.from(e.target.files || []);
+                e.target.value = '';
                 const newTokens = files.map(file => ({
-                    id: Math.random().toString(36).substr(2, 9),
+                    id: Math.random().toString(36).slice(2, 11),
                     src: URL.createObjectURL(file),
                     size: 'small' // 'small' (Rp100) or 'large' (Rp500)
                 }));
                 setTokens(prev => [...prev, ...newTokens]);
+            };
+
+            const removeToken = (id) => {
+                setTokens(prev => {
+                    const target = prev.find(t => t.id === id);
+                    if (target?.src?.startsWith('blob:')) URL.revokeObjectURL(target.src);
+                    return prev.filter(t => t.id !== id);
+                });
             };
 
             const toggleSize = (id) => {
@@ -482,40 +571,50 @@
                     </div>
 
                     {tokens.length > 0 && (
-                        <div className="flex flex-col items-center bg-stone-900 p-8 rounded-2xl border-4 border-slate-300 border-dashed">
+                        <div className="print-sheet-shell flex flex-col items-center bg-stone-900 p-8 rounded-2xl border-4 border-stone-700 border-dashed">
                             <div className="no-print w-full flex justify-between items-center mb-4">
                                 <h3 className="text-2xl font-heading font-bold">Token Sheet Preview</h3>
                                 <div className="flex gap-2">
                                     <Button onClick={() => {
-                            tokens.forEach(t => { if (t.src.startsWith('blob:')) URL.revokeObjectURL(t.src); });
-                            setTokens([]);
-                        }} color="white" className="!px-3 !py-2"><Icon name="Trash2" size={20} /></Button>
+                                        tokens.forEach(t => { if (t.src.startsWith('blob:')) URL.revokeObjectURL(t.src); });
+                                        setTokens([]);
+                                    }} color="white" className="!px-3 !py-2"><Icon name="Trash2" size={20} /></Button>
                                     <Button onClick={() => window.print()} color="green" iconName="Printer">Print Tokens</Button>
                                 </div>
                             </div>
 
                             {/* A4 Sheet for Tokens - Always Portrait for tokens to keep it simple */}
-                            <div className="page-preview bg-white flex flex-wrap content-start gap-[2mm] page-break"
+                            <div className="page-preview bg-white flex flex-wrap content-start gap-[2mm]"
                                 style={{ width: '210mm', height: '297mm', padding: '10mm' }}>
                                 {tokens.map(token => {
                                     const sizeMm = token.size === 'small' ? SIZE_RP100 : SIZE_RP500;
                                     const ringColor = token.size === 'small' ? '#FF6B95' : '#2979FF';
 
                                     return (
-                                        <div
-                                            key={token.id}
-                                            onClick={() => toggleSize(token.id)}
-                                            className="relative rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-opacity border-2 border-dashed border-gray-300"
-                                            style={{
-                                                width: `${sizeMm}mm`,
-                                                height: `${sizeMm}mm`,
-                                                backgroundImage: `url(${token.src})`,
-                                                backgroundSize: 'cover',
-                                                backgroundPosition: 'center',
-                                                boxShadow: `0 0 0 2px ${ringColor} inset` // Inner ring color
-                                            }}
-                                        >
-                                            <div className="absolute inset-0 rounded-full border border-black opacity-20"></div>
+                                        <div key={token.id} className="relative group">
+                                            <div
+                                                onClick={() => toggleSize(token.id)}
+                                                title="Click to toggle size (Rp 100 / Rp 500)"
+                                                className="relative rounded-full overflow-hidden cursor-pointer hover:opacity-80 transition-opacity border-2 border-dashed border-gray-300"
+                                                style={{
+                                                    width: `${sizeMm}mm`,
+                                                    height: `${sizeMm}mm`,
+                                                    backgroundImage: `url(${token.src})`,
+                                                    backgroundSize: 'cover',
+                                                    backgroundPosition: 'center',
+                                                    boxShadow: `0 0 0 2px ${ringColor} inset`
+                                                }}
+                                            >
+                                                <div className="absolute inset-0 rounded-full border border-black opacity-20"></div>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={(e) => { e.stopPropagation(); removeToken(token.id); }}
+                                                title="Remove token"
+                                                className="no-print absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-700 text-white text-xs font-bold flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity"
+                                            >
+                                                ×
+                                            </button>
                                         </div>
                                     );
                                 })}

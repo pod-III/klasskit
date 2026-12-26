@@ -7,6 +7,42 @@
 // DOM Elements
 const $ = id => document.getElementById(id);
 
+function escapeHtml(str) {
+    return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+// Replace an <i> or <svg> Lucide icon element cleanly without re-scanning the DOM
+function setLucideIcon(el, iconName, className) {
+    if (!el || typeof lucide === 'undefined') return el;
+    const iconKey = iconName
+        .split('-')
+        .map(part => part.charAt(0).toUpperCase() + part.slice(1))
+        .join('');
+    const iconNode = lucide.icons ? (lucide.icons[iconKey] || lucide.icons[iconName]) : lucide[iconKey];
+    if (!iconNode || typeof lucide.createElement !== 'function') {
+        el.setAttribute('data-lucide', iconName);
+        if (className) el.setAttribute('class', className);
+        return el;
+    }
+    const svg = lucide.createElement(iconNode);
+    if (el.id) svg.id = el.id;
+    svg.setAttribute('data-lucide', iconName);
+    svg.setAttribute('class', className || el.getAttribute('class') || '');
+    el.replaceWith(svg);
+    return svg;
+}
+
+function revokeBlobUrl(url) {
+    if (url && typeof url === 'string' && url.startsWith('blob:')) {
+        try { URL.revokeObjectURL(url); } catch (_) {}
+    }
+}
+
 // Pre-curated high-quality audio libraries (using stable MP3 files with open CORS on GitHub & Wikimedia)
 const PRESET_AMBIENTS = [
     { name: "Epic Fantasy Theme", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" },
@@ -48,15 +84,15 @@ const DEFAULT_SFX_PADS = [
     { id: "pad1", name: "Clash / Clang", url: PRESET_SFX[0].url, volume: 0.8, hotkey: "1" },
     { id: "pad2", name: "Magic Spell", url: PRESET_SFX[2].url, volume: 0.7, hotkey: "2" },
     { id: "pad3", name: "Explode", url: PRESET_SFX[1].url, volume: 0.6, hotkey: "3" },
-    { id: "pad4", name: "Man Shout", url: PRESET_SFX[6].url, volume: 0.7, hotkey: "Q" },
+    { id: "pad4", name: "High Click", url: PRESET_SFX[6].url, volume: 0.7, hotkey: "Q" },
     { id: "pad5", name: "Thunder Clap", url: PRESET_SFX[9].url, volume: 0.9, hotkey: "W" },
-    { id: "pad6", name: "Monster Snarl", url: PRESET_SFX[8].url, volume: 0.7, hotkey: "E" },
+    { id: "pad6", name: "Ticking Clock", url: PRESET_SFX[8].url, volume: 0.7, hotkey: "E" },
     { id: "pad7", name: "Bell Ring", url: PRESET_SFX[4].url, volume: 0.6, hotkey: "A" },
     { id: "pad8", name: "Heartbeat", url: PRESET_SFX[12].url, volume: 0.8, hotkey: "S" },
     { id: "pad9", name: "Alert Beep", url: PRESET_SFX[10].url, volume: 0.6, hotkey: "D" },
     { id: "pad10", name: "Success Chime", url: PRESET_SFX[11].url, volume: 0.7, hotkey: "Z" },
     { id: "pad11", name: "Shatter", url: PRESET_SFX[3].url, volume: 0.6, hotkey: "X" },
-    { id: "pad12", name: "Footsteps", url: PRESET_SFX[7].url, volume: 0.5, hotkey: "C" }
+    { id: "pad12", name: "Beep Alert", url: PRESET_SFX[7].url, volume: 0.5, hotkey: "C" }
 ];
 
 // STATE MANAGEMENT
@@ -77,17 +113,18 @@ const state = {
     
     // Active configuration modal slot
     editingSlotId: null, // "chX" or "padY"
-    editingLocalFileUrl: null // temporary URL for files
+    editingLocalFileUrl: null, // temporary URL for files
+    channelPending: {} // chId -> boolean (prevents play double-click race)
 };
 
 // ==================== INITIALIZATION ====================
 
-window.onload = async () => {
+document.addEventListener('DOMContentLoaded', async () => {
     // 1. Auth & Mode Check
     try {
         state.isSandbox = localStorage.getItem('kk_mode') === 'sandbox';
-        if (typeof requireAuth === 'function') {
-            state.user = await requireAuth();
+        if (typeof requirePro === 'function') {
+            state.user = await requirePro();
         }
     } catch (e) {
         console.warn("Auth failed or sandbox active, proceeding as guest.");
@@ -113,10 +150,20 @@ window.onload = async () => {
         updateMasterVolLabel();
     }
 
+    // Restore saved active mixer state from localStorage (excluding temporary blob URLs)
+    restoreActiveSetup();
+
     const savedSfxMute = localStorage.getItem('dnd_sb_sfx_mute');
     if (savedSfxMute === 'true') {
         state.sfxMuted = true;
         updateSfxMuteUI();
+    }
+
+    const savedHotkeys = localStorage.getItem('dnd_sb_hotkeys');
+    if (savedHotkeys === 'false') {
+        state.hotkeysEnabled = false;
+        const toggle = $('toggle-hotkeys');
+        if (toggle) toggle.checked = false;
     }
 
     // 2. Initialize Audio Objects
@@ -125,13 +172,84 @@ window.onload = async () => {
     // 3. Render Slots & Panels
     renderAmbientChannels();
     renderSfxPads();
+    updateActiveChannelsBadge();
 
     // 4. Setup Global Event Listeners
     setupEventListeners();
 
     // 5. Load Scenes from Database
     await loadScenes();
-};
+});
+
+const ACTIVE_SETUP_KEY = 'dnd_sb_active_setup';
+let _persistTimer = null;
+
+function serializeCurrentSetup() {
+    return {
+        masterVolume: state.masterVolume,
+        sfxMuted: state.sfxMuted,
+        channels: state.channels.map(ch => ({
+            id: ch.id,
+            name: ch.name,
+            url: ch.url && ch.url.startsWith('blob:') ? '' : ch.url,
+            volume: ch.volume
+        })),
+        sfxPads: state.sfxPads.map(pad => ({
+            id: pad.id,
+            name: pad.name,
+            url: pad.url && pad.url.startsWith('blob:') ? '' : pad.url,
+            volume: pad.volume,
+            hotkey: pad.hotkey
+        }))
+    };
+}
+
+function persistActiveSetup(debounceMs = 200) {
+    clearTimeout(_persistTimer);
+    const save = () => {
+        try {
+            localStorage.setItem(ACTIVE_SETUP_KEY, JSON.stringify(serializeCurrentSetup()));
+        } catch (_) {}
+    };
+    if (debounceMs > 0) _persistTimer = setTimeout(save, debounceMs);
+    else save();
+}
+
+function restoreActiveSetup() {
+    try {
+        const raw = localStorage.getItem(ACTIVE_SETUP_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (!data || typeof data !== 'object') return;
+        if (Array.isArray(data.channels)) {
+            data.channels.forEach(saved => {
+                const ch = state.channels.find(c => c.id === saved.id);
+                if (!ch) return;
+                if (saved.name) ch.name = saved.name;
+                if (saved.url) ch.url = saved.url;
+                if (Number.isFinite(saved.volume)) ch.volume = Math.min(1, Math.max(0, saved.volume));
+            });
+        }
+        if (Array.isArray(data.sfxPads)) {
+            data.sfxPads.forEach(saved => {
+                const pad = state.sfxPads.find(p => p.id === saved.id);
+                if (!pad) return;
+                if (saved.name) pad.name = saved.name;
+                if (saved.url) pad.url = saved.url;
+                if (Number.isFinite(saved.volume)) pad.volume = Math.min(1, Math.max(0, saved.volume));
+                pad.hotkey = saved.hotkey || null;
+            });
+        }
+    } catch (_) {}
+}
+
+function updateActiveChannelsBadge() {
+    const badge = $('active-channels-badge');
+    if (!badge) return;
+    const count = state.channels.reduce((sum, ch) => sum + (ch.playing ? 1 : 0), 0);
+    badge.classList.toggle('hidden', count === 0);
+    badge.textContent = `${count} playing`;
+}
 
 // Create HTML5 Audio objects for each slot
 function initAudioEngine() {
@@ -139,18 +257,21 @@ function initAudioEngine() {
     state.channels.forEach(ch => {
         const audio = new Audio();
         audio.loop = true;
-        audio.preload = "auto";
+        audio.preload = "none";
         audio.src = ch.url;
         audio.volume = ch.volume * state.masterVolume;
         
         // Listeners
         audio.addEventListener('error', (e) => {
-            console.error(`Audio error on channel ${ch.id}:`, e);
+            if (!ch.playing && !state.channelPending[ch.id]) return;
+            console.warn(`Audio error on channel ${ch.id}:`, e);
+            ch.playing = false;
+            state.channelPending[ch.id] = false;
             showChannelStatus(ch.id, 'error');
         });
-        audio.addEventListener('waiting', () => showChannelStatus(ch.id, 'buffering'));
+        audio.addEventListener('waiting', () => { if (state.channelPending[ch.id] || ch.playing) showChannelStatus(ch.id, 'buffering'); });
         audio.addEventListener('playing', () => showChannelStatus(ch.id, 'playing'));
-        audio.addEventListener('pause', () => showChannelStatus(ch.id, 'paused'));
+        audio.addEventListener('pause', () => { if (!state.channelPending[ch.id]) showChannelStatus(ch.id, 'paused'); });
 
         state.channelAudios[ch.id] = audio;
     });
@@ -158,7 +279,7 @@ function initAudioEngine() {
     // SFX Pads
     state.sfxPads.forEach(pad => {
         const audio = new Audio();
-        audio.preload = "auto";
+        audio.preload = "none";
         audio.src = pad.url;
         audio.volume = state.sfxMuted ? 0 : pad.volume * state.masterVolume;
 
@@ -172,41 +293,42 @@ function initAudioEngine() {
 
 // ==================== RENDERING FUNCTIONS ====================
 
-// Build and insert ambient channels into the UI
+// Build and insert ambient channels into the UI (batched via DocumentFragment)
 function renderAmbientChannels() {
     const container = $('ambient-channels');
-    container.innerHTML = '';
+    if (!container) return;
+    const frag = document.createDocumentFragment();
 
     state.channels.forEach(ch => {
         const isPlaying = ch.playing;
         const volumePercent = Math.round(ch.volume * 100);
+        const safeName = escapeHtml(ch.name);
+        const safeUrl = escapeHtml(ch.url);
+        const safeSource = escapeHtml(getFriendlySource(ch.url));
+        const volIconName = ch.volume === 0 ? 'volume-x' : (ch.volume < 0.5 ? 'volume-1' : 'volume-2');
 
         const card = document.createElement('div');
         card.id = `channel-card-${ch.id}`;
+        card.dataset.chId = ch.id;
         card.className = `bg-stone-900 border-2 ${isPlaying ? 'border-amber-700 shadow-md' : 'border-stone-800'} rounded-xl p-4 flex flex-col gap-3 transition-all relative overflow-hidden group`;
 
-        // Decorative background visual equalizer bar (animates when playing)
-        const eqOverlay = document.createElement('div');
-        eqOverlay.id = `channel-eq-${ch.id}`;
-        eqOverlay.className = `absolute inset-y-0 left-0 bg-amber-500/[0.03] transition-all pointer-events-none ${isPlaying ? 'w-full animate-pulse-slow' : 'w-0'}`;
-        card.appendChild(eqOverlay);
-
-        card.innerHTML += `
+        card.innerHTML = `
+            <div id="channel-eq-${ch.id}" class="absolute inset-y-0 left-0 bg-amber-500/[0.03] transition-all pointer-events-none ${isPlaying ? 'w-full animate-pulse-slow' : 'w-0'}"></div>
             <div class="flex items-center justify-between z-10">
                 <div class="flex items-center gap-2.5 truncate">
-                    <button id="btn-play-ch-${ch.id}" onclick="toggleChannelPlay('${ch.id}')"
-                        class="w-10 h-10 rounded-lg flex items-center justify-center border-2 border-stone-800 ${isPlaying ? 'bg-amber-600 border-amber-500 text-stone-950' : 'bg-stone-950 text-amber-500 hover:bg-stone-800'} transition-all active:translate-y-[2px]"
+                    <button id="btn-play-ch-${ch.id}" data-action="toggle-ch" data-ch-id="${ch.id}"
+                        class="w-10 h-10 rounded-lg flex items-center justify-center border-2 ${isPlaying ? 'bg-amber-600 border-amber-500 text-stone-950' : 'bg-stone-950 border-stone-800 text-amber-500 hover:bg-stone-800'} transition-all active:translate-y-[2px]"
                         title="${isPlaying ? 'Pause' : 'Play'} loop">
                         <i data-lucide="${isPlaying ? 'pause' : 'play'}" class="w-4 h-4 fill-current"></i>
                     </button>
                     <div class="truncate">
-                        <h4 class="font-cinzel font-bold text-xs text-amber-500/90 tracking-wide truncate" id="label-ch-name-${ch.id}">${ch.name}</h4>
-                        <p class="text-[10px] text-stone-500 truncate" id="label-ch-source-${ch.id}" title="${ch.url}">${getFriendlySource(ch.url)}</p>
+                        <h4 class="font-cinzel font-bold text-xs text-amber-500/90 tracking-wide truncate" id="label-ch-name-${ch.id}">${safeName}</h4>
+                        <p class="text-[10px] text-stone-500 truncate" id="label-ch-source-${ch.id}" title="${safeUrl}">${safeSource}</p>
                     </div>
                 </div>
 
-                <div class="flex items-center gap-1.5 shrink-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-                    <button onclick="openConfigModal('${ch.id}')" title="Configure audio slot"
+                <div class="sb-edit-trigger flex items-center gap-1.5 shrink-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                    <button data-action="edit-slot" data-slot-id="${ch.id}" title="Edit audio slot"
                         class="p-1.5 bg-stone-950 border border-stone-800 text-stone-400 hover:text-amber-500 rounded hover:border-amber-900/50 transition-colors">
                         <i data-lucide="settings" class="w-3.5 h-3.5"></i>
                     </button>
@@ -215,71 +337,59 @@ function renderAmbientChannels() {
 
             <!-- Fader Slider Row -->
             <div class="flex items-center gap-3 z-10">
-                <i data-lucide="${ch.volume === 0 ? 'volume-x' : 'volume-1'}" class="w-4 h-4 text-stone-500 shrink-0" id="icon-ch-vol-${ch.id}"></i>
-                <input type="range" id="fader-ch-${ch.id}" min="0" max="1" step="0.01" value="${ch.volume}"
-                    oninput="handleChannelFader('${ch.id}', this.value)"
+                <i data-lucide="${volIconName}" class="w-4 h-4 text-stone-500 shrink-0" id="icon-ch-vol-${ch.id}"></i>
+                <input type="range" id="fader-ch-${ch.id}" data-ch-id="${ch.id}" min="0" max="1" step="0.01" value="${ch.volume}"
                     class="flex-1 accent-amber-500 bg-stone-950 h-1 rounded-lg cursor-pointer">
                 <span id="label-ch-vol-${ch.id}" class="text-[10px] font-bold font-cinzel text-stone-500 w-8 text-right shrink-0">${volumePercent}%</span>
             </div>
         `;
-
-        container.appendChild(card);
+        frag.appendChild(card);
     });
 
-    if (typeof lucide !== 'undefined') lucide.createIcons();
+    container.replaceChildren(frag);
+    if (typeof lucide !== 'undefined') lucide.createIcons({ root: container });
 }
 
-// Build and insert SFX pads into the UI grid
+// Build and insert SFX pads into the UI grid (batched via DocumentFragment)
 function renderSfxPads() {
     const container = $('sfx-pads-container');
-    container.innerHTML = '';
+    if (!container) return;
+    const frag = document.createDocumentFragment();
 
     state.sfxPads.forEach(pad => {
+        const safeName = escapeHtml(pad.name);
+        const safeHotkey = escapeHtml(pad.hotkey ? pad.hotkey : 'NONE');
+
         const btn = document.createElement('div');
         btn.id = `sfx-pad-btn-${pad.id}`;
+        btn.dataset.padId = pad.id;
         btn.className = "bg-stone-950 hover:bg-stone-900/60 border border-stone-800 hover:border-amber-900/40 rounded-xl p-3 flex flex-col items-center justify-between text-center transition-all cursor-pointer relative select-none hover:shadow-sm group h-24";
-        btn.setAttribute('onclick', `triggerSfxPad('${pad.id}')`);
 
-        // Right-click or long-press editing
-        btn.addEventListener('contextmenu', (e) => {
-            e.preventDefault();
-            openConfigModal(pad.id);
-        });
-
-        // Volume meter animation node
-        const pulseBar = document.createElement('div');
-        pulseBar.id = `sfx-pulse-${pad.id}`;
-        pulseBar.className = "absolute inset-0 bg-amber-500/0 rounded-xl transition-all pointer-events-none duration-100 border border-transparent";
-        btn.appendChild(pulseBar);
-
-        btn.innerHTML += `
+        btn.innerHTML = `
+            <div id="sfx-pulse-${pad.id}" class="absolute inset-0 bg-amber-500/0 rounded-xl transition-all pointer-events-none duration-100 border border-transparent"></div>
             <div class="w-full flex items-center justify-between text-stone-500 z-10">
-                <!-- Mini cog overlay -->
-                <button onclick="event.stopPropagation(); openConfigModal('${pad.id}')" 
-                    class="p-1 hover:text-amber-500 bg-stone-900 rounded opacity-0 group-hover:opacity-100 transition-opacity" title="Edit SFX">
+                <button data-action="edit-slot" data-slot-id="${pad.id}"
+                    class="sb-edit-trigger p-1 hover:text-amber-500 bg-stone-900 rounded opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity" title="Edit SFX">
                     <i data-lucide="settings" class="w-3 h-3"></i>
                 </button>
-                
-                <!-- Hotkey indicator -->
                 <span class="text-[9px] font-bold font-cinzel bg-stone-900 px-1 py-0.5 border border-stone-800 rounded tracking-wider ${state.hotkeysEnabled ? '' : 'hidden'}" id="hotkey-label-${pad.id}">
-                    ${pad.hotkey ? pad.hotkey : 'NONE'}
+                    ${safeHotkey}
                 </span>
             </div>
 
-            <div class="font-cinzel text-xs font-bold text-stone-400 group-hover:text-amber-500 leading-tight tracking-wide px-1 truncate w-full z-10" id="pad-name-label-${pad.id}" title="${pad.name}">
-                ${pad.name}
+            <div class="font-cinzel text-xs font-bold text-stone-400 group-hover:text-amber-500 leading-tight tracking-wide px-1 truncate w-full z-10" id="pad-name-label-${pad.id}" title="${safeName}">
+                ${safeName}
             </div>
 
-            <!-- Volume Slider Dot / Play Indicator -->
             <div class="text-[9px] font-cinzel text-stone-600 group-hover:text-stone-500 z-10 truncate w-full" id="pad-volume-indicator-${pad.id}">
                 Vol: ${Math.round(pad.volume * 100)}%
             </div>
         `;
-
-        container.appendChild(btn);
+        frag.appendChild(btn);
     });
 
-    if (typeof lucide !== 'undefined') lucide.createIcons();
+    container.replaceChildren(frag);
+    if (typeof lucide !== 'undefined') lucide.createIcons({ root: container });
 }
 
 // Get clean filename/friendly string from full URL
@@ -302,23 +412,41 @@ function getFriendlySource(url) {
 function showChannelStatus(chId, status) {
     const card = $(`channel-card-${chId}`);
     const btn = $(`btn-play-ch-${chId}`);
+    const eq = $(`channel-eq-${chId}`);
     if (!card || !btn) return;
 
+    btn.classList.remove('border-red-500', 'bg-amber-600', 'border-amber-500', 'text-stone-950', 'bg-stone-950', 'border-stone-800', 'text-amber-500', 'hover:bg-stone-800');
+
     if (status === 'playing') {
-        card.classList.remove('opacity-60');
+        card.classList.remove('opacity-60', 'border-stone-800');
+        card.classList.add('border-amber-700');
+        btn.classList.add('bg-amber-600', 'border-amber-500', 'text-stone-950');
+        btn.title = 'Pause loop';
         btn.innerHTML = `<i data-lucide="pause" class="w-4 h-4 fill-current"></i>`;
+        if (eq) { eq.style.width = '100%'; eq.classList.add('animate-pulse-slow'); }
     } else if (status === 'paused') {
-        card.classList.remove('opacity-60');
+        card.classList.remove('opacity-60', 'border-amber-700');
+        card.classList.add('border-stone-800');
+        btn.classList.add('bg-stone-950', 'border-stone-800', 'text-amber-500', 'hover:bg-stone-800');
+        btn.title = 'Play loop';
         btn.innerHTML = `<i data-lucide="play" class="w-4 h-4 fill-current"></i>`;
+        if (eq) { eq.style.width = '0%'; eq.classList.remove('animate-pulse-slow'); }
     } else if (status === 'buffering') {
+        card.classList.remove('opacity-60');
+        btn.classList.add('bg-stone-950', 'border-stone-800', 'text-amber-500');
         btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-amber-500"></i>`;
     } else if (status === 'error') {
         card.classList.add('opacity-60');
+        card.classList.remove('border-amber-700');
+        card.classList.add('border-stone-800');
+        btn.classList.add('bg-stone-950', 'border-red-500', 'text-red-500', 'hover:bg-stone-800');
+        btn.title = 'Error loading audio — click to retry';
         btn.innerHTML = `<i data-lucide="alert-triangle" class="w-4 h-4 text-red-500"></i>`;
-        btn.classList.add('border-red-500');
+        if (eq) { eq.style.width = '0%'; eq.classList.remove('animate-pulse-slow'); }
     }
 
-    if (typeof lucide !== 'undefined') lucide.createIcons();
+    if (typeof lucide !== 'undefined') lucide.createIcons({ root: btn });
+    updateActiveChannelsBadge();
 }
 
 // ==================== INTERACTION LOGIC ====================
@@ -327,28 +455,28 @@ function showChannelStatus(chId, status) {
 function toggleChannelPlay(chId) {
     const ch = state.channels.find(c => c.id === chId);
     const audio = state.channelAudios[chId];
-    if (!ch || !audio) return;
+    if (!ch || !audio || state.channelPending[chId]) return;
 
     if (ch.playing) {
-        // Pause loop
         audio.pause();
         ch.playing = false;
-        $(`channel-eq-${chId}`).style.width = '0%';
-        $(`channel-eq-${chId}`).classList.remove('animate-pulse-slow');
-        $(`channel-card-${chId}`).classList.remove('border-amber-700');
-        $(`channel-card-${chId}`).classList.add('border-stone-800');
+        showChannelStatus(chId, 'paused');
     } else {
-        // Start loop
-        audio.src = ch.url; // Reload current src
+        // Only assign src if it changed (preserves paused position & avoids re-fetch)
+        if (!audio.getAttribute('src') || audio.src !== ch.url) {
+            audio.src = ch.url;
+        }
         audio.volume = ch.volume * state.masterVolume;
-        
+        state.channelPending[chId] = true;
+        showChannelStatus(chId, 'buffering');
+
         audio.play().then(() => {
+            state.channelPending[chId] = false;
             ch.playing = true;
-            $(`channel-eq-${chId}`).style.width = '100%';
-            $(`channel-eq-${chId}`).classList.add('animate-pulse-slow');
-            $(`channel-card-${chId}`).classList.add('border-amber-700');
-            $(`channel-card-${chId}`).classList.remove('border-stone-800');
+            showChannelStatus(chId, 'playing');
         }).catch(err => {
+            state.channelPending[chId] = false;
+            ch.playing = false;
             console.error("Audio playback failed:", err);
             showChannelStatus(chId, 'error');
         });
@@ -368,18 +496,15 @@ function handleChannelFader(chId, val) {
     // Update label percentage
     $(`label-ch-vol-${chId}`).innerText = `${Math.round(volumeFloat * 100)}%`;
 
-    // Dynamic icon toggle
+    // Dynamic icon toggle without re-scanning the full page
     const volIcon = $(`icon-ch-vol-${chId}`);
     if (volIcon) {
-        if (volumeFloat === 0) {
-            volIcon.setAttribute('data-lucide', 'volume-x');
-        } else if (volumeFloat < 0.5) {
-            volIcon.setAttribute('data-lucide', 'volume-1');
-        } else {
-            volIcon.setAttribute('data-lucide', 'volume-2');
+        const nextIcon = volumeFloat === 0 ? 'volume-x' : (volumeFloat < 0.5 ? 'volume-1' : 'volume-2');
+        if (volIcon.getAttribute('data-lucide') !== nextIcon) {
+            setLucideIcon(volIcon, nextIcon, 'w-4 h-4 text-stone-500 shrink-0');
         }
-        if (typeof lucide !== 'undefined') lucide.createIcons();
     }
+    persistActiveSetup();
 }
 
 // Trigger an SFX sound effect pad
@@ -440,16 +565,30 @@ function updateMasterVolLabel() {
     $('master-vol-label').innerText = `${Math.round(state.masterVolume * 100)}%`;
 }
 
-// Panic: Stop All playing sounds
+// Panic: Stop All playing sounds with a smooth 220ms fade-out
 function handleStopAll() {
-    // 1. Pause and reset ambient loops
-    state.channels.forEach(ch => {
-        if (ch.playing) {
-            toggleChannelPlay(ch.id);
-        }
+    const FADE_MS = 220;
+    const playingChannels = state.channels.filter(ch => ch.playing);
+    playingChannels.forEach(ch => {
+        const audio = state.channelAudios[ch.id];
+        if (!audio) { ch.playing = false; showChannelStatus(ch.id, 'paused'); return; }
+        const startVol = audio.volume;
+        const startAt = performance.now();
+        ch.playing = false;
+        showChannelStatus(ch.id, 'paused');
+        const step = (now) => {
+            const t = Math.min(1, (now - startAt) / FADE_MS);
+            audio.volume = Math.max(0, startVol * (1 - t));
+            if (t < 1 && !ch.playing) {
+                requestAnimationFrame(step);
+            } else if (!ch.playing) {
+                audio.pause();
+                audio.volume = ch.volume * state.masterVolume;
+            }
+        };
+        requestAnimationFrame(step);
     });
 
-    // 2. Pause and reset SFX playbacks
     state.sfxPads.forEach(pad => {
         const audio = state.padAudios[pad.id];
         if (audio) {
@@ -457,6 +596,41 @@ function handleStopAll() {
             audio.currentTime = 0;
         }
     });
+    updateActiveChannelsBadge();
+}
+
+async function handleResetDefaults() {
+    let confirmed = false;
+    if (typeof showConfirmModal === 'function') {
+        confirmed = await showConfirmModal({
+            title: 'Reset Soundboard',
+            description: 'Reset all mixer channels and sound effect pads back to their defaults?',
+            confirmText: 'RESET',
+            icon: 'rotate-ccw'
+        });
+    } else {
+        confirmed = confirm('Reset all mixer channels and sound effect pads back to their defaults?');
+    }
+    if (!confirmed) return;
+
+    handleStopAll();
+    state.channels.forEach(ch => revokeBlobUrl(ch.url));
+    state.sfxPads.forEach(pad => revokeBlobUrl(pad.url));
+    state.channels = JSON.parse(JSON.stringify(DEFAULT_AMBIENTS));
+    state.sfxPads = JSON.parse(JSON.stringify(DEFAULT_SFX_PADS));
+    localStorage.removeItem(ACTIVE_SETUP_KEY);
+
+    state.channels.forEach(ch => {
+        const audio = state.channelAudios[ch.id];
+        if (audio) { audio.src = ch.url; audio.volume = ch.volume * state.masterVolume; }
+    });
+    state.sfxPads.forEach(pad => {
+        const audio = state.padAudios[pad.id];
+        if (audio) { audio.src = pad.url; audio.volume = state.sfxMuted ? 0 : pad.volume * state.masterVolume; }
+    });
+    renderAmbientChannels();
+    renderSfxPads();
+    updateActiveChannelsBadge();
 }
 
 // SFX mute toggle
@@ -480,18 +654,16 @@ function updateSfxMuteUI() {
     const btn = $('btn-mute-sfx');
 
     if (state.sfxMuted) {
-        icon.setAttribute('data-lucide', 'bell-off');
+        setLucideIcon(icon, 'bell-off', 'w-4 h-4');
         text.innerText = "UNMUTE EFFECTS";
         btn.classList.add('bg-red-950/40', 'border-red-900', 'text-red-400');
         btn.classList.remove('bg-stone-800', 'border-stone-700', 'text-stone-300');
     } else {
-        icon.setAttribute('data-lucide', 'bell-ring');
+        setLucideIcon(icon, 'bell-ring', 'w-4 h-4');
         text.innerText = "MUTE EFFECTS";
         btn.classList.remove('bg-red-950/40', 'border-red-900', 'text-red-400');
         btn.classList.add('bg-stone-800', 'border-stone-700', 'text-stone-300');
     }
-
-    if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
 // ==================== CONFIGURATION MODAL (EDIT SLOTS) ====================
@@ -502,8 +674,11 @@ function openConfigModal(slotId) {
     const modal = $('config-modal');
     const modalPanel = $('config-modal-panel');
 
-    // Reset local upload URL
-    state.editingLocalFileUrl = null;
+    // Reset local upload URL (revoking any stale unsaved URL)
+    if (state.editingLocalFileUrl) {
+        revokeBlobUrl(state.editingLocalFileUrl);
+        state.editingLocalFileUrl = null;
+    }
     $('file-upload-label').innerText = "Choose File (max 10MB)";
     $('btn-clear-file').classList.add('hidden');
     $('upload-status-text').innerText = '';
@@ -514,7 +689,7 @@ function openConfigModal(slotId) {
     presetSelect.innerHTML = '<option value="">-- Choose Preset or Keep Custom --</option>';
     const library = isChannel ? PRESET_AMBIENTS : PRESET_SFX;
     library.forEach((item, index) => {
-        presetSelect.innerHTML += `<option value="${index}">${item.name}</option>`;
+        presetSelect.innerHTML += `<option value="${index}">${escapeHtml(item.name)}</option>`;
     });
 
     if (isChannel) {
@@ -523,13 +698,24 @@ function openConfigModal(slotId) {
         $('modal-slot-desc').innerText = `Configure ambient channel loops (${slotId.toUpperCase()})`;
         $('config-name').value = ch.name;
         $('config-url').value = ch.url.startsWith('blob:') ? '' : ch.url;
+        if (ch.url.startsWith('blob:')) {
+            $('upload-status-text').innerText = 'Currently using a local audio file. Leave URL blank to keep it.';
+        }
+        $('config-volume').value = ch.volume;
+        $('config-vol-label').innerText = `${Math.round(ch.volume * 100)}%`;
         $('config-hotkey-container').classList.add('hidden');
+        $('config-hotkey').value = '';
     } else {
         // SFX pad setup
         const pad = state.sfxPads.find(p => p.id === slotId);
         $('modal-slot-desc').innerText = `Edit sound effect trigger (${slotId.toUpperCase()})`;
         $('config-name').value = pad.name;
         $('config-url').value = pad.url.startsWith('blob:') ? '' : pad.url;
+        if (pad.url.startsWith('blob:')) {
+            $('upload-status-text').innerText = 'Currently using a local audio file. Leave URL blank to keep it.';
+        }
+        $('config-volume').value = pad.volume;
+        $('config-vol-label').innerText = `${Math.round(pad.volume * 100)}%`;
         $('config-hotkey-container').classList.remove('hidden');
         $('config-hotkey').value = pad.hotkey || '';
     }
@@ -540,7 +726,7 @@ function openConfigModal(slotId) {
     modalPanel.classList.add('scale-100');
 }
 
-function closeConfigModal() {
+function closeConfigModal(keepBlobUrl = false) {
     const modal = $('config-modal');
     const modalPanel = $('config-modal-panel');
 
@@ -548,6 +734,10 @@ function closeConfigModal() {
     modalPanel.classList.remove('scale-100');
     modalPanel.classList.add('scale-95');
 
+    if (!keepBlobUrl && state.editingLocalFileUrl) {
+        revokeBlobUrl(state.editingLocalFileUrl);
+    }
+    state.editingLocalFileUrl = null;
     state.editingSlotId = null;
 }
 
@@ -578,6 +768,9 @@ function handleLocalAudioFile(e) {
         return;
     }
 
+    // Revoke any previous temporary upload URL
+    if (state.editingLocalFileUrl) revokeBlobUrl(state.editingLocalFileUrl);
+
     // Success
     state.editingLocalFileUrl = URL.createObjectURL(file);
     $('file-upload-label').innerText = `${file.name} (${Math.round(file.size / 1024)} KB)`;
@@ -590,6 +783,7 @@ function handleLocalAudioFile(e) {
 }
 
 function clearUploadedFile() {
+    if (state.editingLocalFileUrl) revokeBlobUrl(state.editingLocalFileUrl);
     state.editingLocalFileUrl = null;
     $('file-upload-label').innerText = "Choose File (max 10MB)";
     $('btn-clear-file').classList.add('hidden');
@@ -600,70 +794,115 @@ function clearUploadedFile() {
 // Apply settings from configuration modal
 function handleApplyConfig() {
     const slotId = state.editingSlotId;
+    if (!slotId) return;
+    const isChannel = slotId.startsWith('ch');
+    const existing = isChannel
+        ? state.channels.find(c => c.id === slotId)
+        : state.sfxPads.find(p => p.id === slotId);
+    if (!existing) { closeConfigModal(); return; }
+
     const name = $('config-name').value.trim() || `Untitled ${slotId.toUpperCase()}`;
     const hotkey = $('config-hotkey').value.trim().toUpperCase() || null;
-    
-    // Choose which URL to apply: local blob or raw input URL
-    let url = state.editingLocalFileUrl || $('config-url').value.trim();
+    const volume = Math.min(1, Math.max(0, parseFloat($('config-volume').value)));
+    const newVolume = Number.isFinite(volume) ? volume : existing.volume;
+
+    // Choose URL: new local upload > typed URL > keep existing blob URL > default preset
+    const typedUrl = $('config-url').value.trim();
+    const usedNewLocalFile = Boolean(state.editingLocalFileUrl);
+    let url = state.editingLocalFileUrl || typedUrl || (existing.url && existing.url.startsWith('blob:') ? existing.url : '');
 
     if (!url) {
-        // Fallback placeholder
-        url = slotId.startsWith('ch') ? PRESET_AMBIENTS[0].url : PRESET_SFX[0].url;
+        url = isChannel ? PRESET_AMBIENTS[0].url : PRESET_SFX[0].url;
     }
 
-    if (slotId.startsWith('ch')) {
-        // Apply to Ambient Channel
-        const ch = state.channels.find(c => c.id === slotId);
+    // Revoke previous blob URL on the slot if replaced
+    if (existing.url && existing.url.startsWith('blob:') && existing.url !== url) {
+        revokeBlobUrl(existing.url);
+    }
+
+    if (isChannel) {
+        const ch = existing;
         const audio = state.channelAudios[slotId];
-        if (ch && audio) {
+        if (audio) {
             const wasPlaying = ch.playing;
-            if (wasPlaying) {
-                audio.pause();
-            }
+            const srcChanged = ch.url !== url;
+            if (wasPlaying && srcChanged) audio.pause();
 
             ch.name = name;
             ch.url = url;
-            audio.src = url;
+            ch.volume = newVolume;
+            audio.volume = ch.volume * state.masterVolume;
 
-            if (wasPlaying) {
-                audio.play().catch(e => {
-                    console.error("Auto-resume failed:", e);
-                    ch.playing = false;
-                    showChannelStatus(slotId, 'error');
-                });
-            } else {
-                showChannelStatus(slotId, 'paused');
+            if (srcChanged) {
+                audio.src = url;
+                if (wasPlaying) {
+                    audio.play().then(() => {
+                        showChannelStatus(slotId, 'playing');
+                    }).catch(e => {
+                        console.error("Auto-resume failed:", e);
+                        ch.playing = false;
+                        showChannelStatus(slotId, 'error');
+                    });
+                } else {
+                    showChannelStatus(slotId, 'paused');
+                }
             }
 
-            // Update UI elements directly to avoid full rerender (which interrupts playing loops!)
+            // Update UI elements directly to avoid interrupting playing loops
             $(`label-ch-name-${slotId}`).innerText = name;
             $(`label-ch-source-${slotId}`).innerText = getFriendlySource(url);
             $(`label-ch-source-${slotId}`).title = url;
+            $(`fader-ch-${slotId}`).value = ch.volume;
+            $(`label-ch-vol-${slotId}`).innerText = `${Math.round(ch.volume * 100)}%`;
         }
     } else {
-        // Apply to SFX Pad
-        const pad = state.sfxPads.find(p => p.id === slotId);
+        const pad = existing;
         const audio = state.padAudios[slotId];
-        if (pad && audio) {
+        if (audio) {
+            // Clear conflicting hotkey from other pads
+            if (hotkey) {
+                state.sfxPads.forEach(other => {
+                    if (other.id !== slotId && other.hotkey === hotkey) {
+                        other.hotkey = null;
+                        const otherLabel = $(`hotkey-label-${other.id}`);
+                        if (otherLabel) otherLabel.innerText = 'NONE';
+                    }
+                });
+            }
+
             pad.name = name;
             pad.url = url;
+            pad.volume = newVolume;
             pad.hotkey = hotkey;
-            audio.src = url;
+            if (audio.src !== url) audio.src = url;
+            audio.volume = state.sfxMuted ? 0 : pad.volume * state.masterVolume;
 
             // Direct UI updates
             $(`pad-name-label-${slotId}`).innerText = name;
             $(`pad-name-label-${slotId}`).title = name;
             $(`hotkey-label-${slotId}`).innerText = hotkey ? hotkey : 'NONE';
+            const volEl = $(`pad-volume-indicator-${slotId}`);
+            if (volEl) volEl.innerText = `Vol: ${Math.round(pad.volume * 100)}%`;
         }
     }
 
-    closeConfigModal();
+    closeConfigModal(usedNewLocalFile);
+    persistActiveSetup(0);
 }
 
 // ==================== KEYBOARD HOTKEYS ====================
 
 function handleKeyDown(e) {
+    if (e.key === 'Escape') {
+        const modal = $('config-modal');
+        if (modal && !modal.classList.contains('pointer-events-none')) {
+            closeConfigModal();
+        }
+        return;
+    }
+
     if (!state.hotkeysEnabled) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
 
     // Skip if any text input / textarea is focused
     const active = document.activeElement;
@@ -685,7 +924,41 @@ function setupEventListeners() {
     // Top bar actions
     $('btn-stop-all').addEventListener('click', handleStopAll);
     $('btn-mute-sfx').addEventListener('click', toggleSfxMute);
+    $('btn-reset-defaults')?.addEventListener('click', handleResetDefaults);
     $('master-volume').addEventListener('input', (e) => handleMasterVolume(e.target.value));
+
+    // Delegated channel events (avoids per-card listeners & inline handlers)
+    $('ambient-channels')?.addEventListener('click', (e) => {
+        const editBtn = e.target.closest('[data-action="edit-slot"]');
+        if (editBtn) { openConfigModal(editBtn.dataset.slotId); return; }
+        const playBtn = e.target.closest('[data-action="toggle-ch"]');
+        if (playBtn) toggleChannelPlay(playBtn.dataset.chId);
+    });
+    $('ambient-channels')?.addEventListener('input', (e) => {
+        const fader = e.target.closest('input[type="range"][data-ch-id]');
+        if (fader) handleChannelFader(fader.dataset.chId, fader.value);
+    });
+
+    // Delegated SFX pad events
+    $('sfx-pads-container')?.addEventListener('click', (e) => {
+        const editBtn = e.target.closest('[data-action="edit-slot"]');
+        if (editBtn) { e.stopPropagation(); openConfigModal(editBtn.dataset.slotId); return; }
+        const pad = e.target.closest('[data-pad-id]');
+        if (pad) triggerSfxPad(pad.dataset.padId);
+    });
+    $('sfx-pads-container')?.addEventListener('contextmenu', (e) => {
+        const pad = e.target.closest('[data-pad-id]');
+        if (!pad) return;
+        e.preventDefault();
+        openConfigModal(pad.dataset.padId);
+    });
+
+    // Revoke any local blob URLs on unload
+    window.addEventListener('beforeunload', () => {
+        revokeBlobUrl(state.editingLocalFileUrl);
+        state.channels.forEach(ch => revokeBlobUrl(ch.url));
+        state.sfxPads.forEach(pad => revokeBlobUrl(pad.url));
+    });
 
     // Saved Scenes Buttons
     $('btn-save-scene').addEventListener('click', handleSaveScene);
@@ -693,24 +966,27 @@ function setupEventListeners() {
     $('scene-select').addEventListener('change', handleSelectSceneChange);
 
     // Modal bindings
-    $('modal-close').addEventListener('click', closeConfigModal);
-    $('config-cancel').addEventListener('click', closeConfigModal);
+    $('modal-close').addEventListener('click', () => closeConfigModal());
+    $('config-cancel').addEventListener('click', () => closeConfigModal());
     $('config-save').addEventListener('click', handleApplyConfig);
     $('config-preset-select').addEventListener('change', handleModalPresetChange);
     $('config-file').addEventListener('change', handleLocalAudioFile);
     $('btn-clear-file').addEventListener('click', clearUploadedFile);
+    $('config-volume').addEventListener('input', (e) => {
+        $('config-vol-label').innerText = `${Math.round(parseFloat(e.target.value) * 100)}%`;
+    });
+    $('config-modal').addEventListener('click', (e) => {
+        if (e.target === $('config-modal')) closeConfigModal();
+    });
 
     // Toggle hotkeys checkbox
     $('toggle-hotkeys').addEventListener('change', (e) => {
         state.hotkeysEnabled = e.target.checked;
+        localStorage.setItem('dnd_sb_hotkeys', state.hotkeysEnabled ? 'true' : 'false');
         state.sfxPads.forEach(pad => {
             const label = $(`hotkey-label-${pad.id}`);
             if (label) {
-                if (state.hotkeysEnabled) {
-                    label.classList.remove('hidden');
-                } else {
-                    label.classList.add('hidden');
-                }
+                label.classList.toggle('hidden', !state.hotkeysEnabled);
             }
         });
     });
@@ -734,23 +1010,22 @@ async function loadScenes() {
                 name: r.name,
                 state_data: typeof r.state_data === 'string' ? JSON.parse(r.state_data) : r.state_data
             }));
-            
-            // Support older local prefix key structures if they exist
-            const legacyKeys = Object.keys(localStorage).filter(k => k.startsWith('dnd_soundboard_local_'));
-            legacyKeys.forEach(k => {
-                try {
-                    const item = JSON.parse(localStorage.getItem(k));
-                    if (item && !scenes.some(s => s.id === item.id)) {
-                        scenes.push(item);
-                    }
-                } catch (_) {}
-            });
         } catch (err) {
             console.error("Failed to load soundscapes from Supabase:", err);
-            setSyncStatus('error', 'Sync failed.');
-            return;
+            setSyncStatus('error', 'Sync failed — showing local scenes.');
         }
     }
+
+    // Support older local prefix key structures if they exist
+    const legacyKeys = Object.keys(localStorage).filter(k => k.startsWith('dnd_soundboard_local_'));
+    legacyKeys.forEach(k => {
+        try {
+            const item = JSON.parse(localStorage.getItem(k));
+            if (item && !scenes.some(s => s.id === item.id)) {
+                scenes.push(item);
+            }
+        } catch (_) {}
+    });
 
     state.savedScenes = scenes;
     updateSceneDropdown();
@@ -765,44 +1040,27 @@ async function loadScenes() {
 
 // Save current active config as a scene
 async function handleSaveScene() {
-    if (typeof inputModal === 'undefined') {
-        // Fallback standard prompt if inputModal component not ready
-        const name = prompt("Enter a name for this Soundscape Scene:");
-        if (name) applySaveScene(name);
-    } else {
-        inputModal.show({
+    if (typeof showInputModal === 'function') {
+        showInputModal({
             title: "Save Soundscape Scene",
-            description: "Save active volumes, loops, and hotkey pads. Pasted links sync, while local custom upload links remain local to this device.",
+            description: "Save active volumes, loops, and hotkey pads. Pasted links sync, while local custom uploads remain on this device.",
             placeholder: "e.g. Haunted Woods",
             confirmText: "SAVE SCENE",
+            icon: "save",
             onConfirm: (name) => {
-                if (name.trim()) applySaveScene(name.trim());
+                if (name && name.trim()) applySaveScene(name.trim());
             }
         });
+    } else {
+        const name = prompt("Enter a name for this Soundscape Scene:");
+        if (name && name.trim()) applySaveScene(name.trim());
     }
 }
 
 async function applySaveScene(name) {
     setSyncStatus('saving', `Saving scene "${name}"...`);
 
-    // Compile payload
-    const activeSetup = {
-        masterVolume: state.masterVolume,
-        sfxMuted: state.sfxMuted,
-        channels: state.channels.map(ch => ({
-            id: ch.id,
-            name: ch.name,
-            url: ch.url.startsWith('blob:') ? '' : ch.url, // Don't persist temporary object URLs to cloud
-            volume: ch.volume
-        })),
-        sfxPads: state.sfxPads.map(pad => ({
-            id: pad.id,
-            name: pad.name,
-            url: pad.url.startsWith('blob:') ? '' : pad.url,
-            volume: pad.volume,
-            hotkey: pad.hotkey
-        }))
-    };
+    const activeSetup = serializeCurrentSetup();
 
     let id = state.selectedSceneId;
     // If saving under a new name, force a new insert
@@ -835,7 +1093,18 @@ async function handleDeleteScene() {
     const sceneId = state.selectedSceneId;
     if (!sceneId) return;
 
-    if (!confirm("Are you sure you want to delete this soundscape scene?")) return;
+    let confirmed = false;
+    if (typeof showConfirmModal === 'function') {
+        confirmed = await showConfirmModal({
+            title: "Delete Scene",
+            description: "Are you sure you want to delete this soundscape scene?",
+            confirmText: "DELETE",
+            icon: "trash-2"
+        });
+    } else {
+        confirmed = confirm("Are you sure you want to delete this soundscape scene?");
+    }
+    if (!confirmed) return;
 
     setSyncStatus('saving', 'Deleting scene...');
 
@@ -939,7 +1208,7 @@ function updateSceneDropdown() {
 
     state.savedScenes.forEach(s => {
         const selectedAttr = s.id === state.selectedSceneId ? 'selected' : '';
-        select.innerHTML += `<option value="${s.id}" ${selectedAttr}>${s.name}</option>`;
+        select.innerHTML += `<option value="${escapeHtml(s.id)}" ${selectedAttr}>${escapeHtml(s.name)}</option>`;
     });
 }
 
@@ -950,24 +1219,16 @@ function setSyncStatus(type, msg) {
     if (!textNode || !icon) return;
 
     textNode.innerText = msg;
-    icon.setAttribute('class', "w-3.5 h-3.5 shrink-0");
 
     if (type === 'loading') {
-        icon.classList.add('text-stone-500', 'animate-pulse');
-        icon.setAttribute('data-lucide', 'cloud-lightning');
+        setLucideIcon(icon, 'cloud-lightning', 'w-3.5 h-3.5 shrink-0 text-stone-500 animate-pulse');
     } else if (type === 'saving') {
-        icon.classList.add('text-amber-500', 'animate-spin');
-        icon.setAttribute('data-lucide', 'refresh-cw');
+        setLucideIcon(icon, 'refresh-cw', 'w-3.5 h-3.5 shrink-0 text-amber-500 animate-spin');
     } else if (type === 'success') {
-        icon.classList.add('text-green-500');
-        icon.setAttribute('data-lucide', 'cloud');
+        setLucideIcon(icon, 'cloud', 'w-3.5 h-3.5 shrink-0 text-green-500');
     } else if (type === 'local') {
-        icon.classList.add('text-stone-500');
-        icon.setAttribute('data-lucide', 'database');
+        setLucideIcon(icon, 'database', 'w-3.5 h-3.5 shrink-0 text-stone-500');
     } else {
-        icon.classList.add('text-red-500');
-        icon.setAttribute('data-lucide', 'cloud-off');
+        setLucideIcon(icon, 'cloud-off', 'w-3.5 h-3.5 shrink-0 text-red-500');
     }
-
-    if (typeof lucide !== 'undefined') lucide.createIcons();
 }

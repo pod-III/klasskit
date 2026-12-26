@@ -12,12 +12,13 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap"
         rel="stylesheet">
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/lucide@1.16.0"></script>
     <style>
         body {
             font-family: 'Lora', serif;
             background-color: #0c0a09;
-            background-image: url('https://www.transparenttextures.com/patterns/stardust.png');
+            background-image: radial-gradient(rgba(217, 119, 6, 0.05) 1px, transparent 0);
+            background-size: 24px 24px;
             color: #d6d3d1;
         }
 
@@ -101,6 +102,16 @@
                         title="Save current campaign as a copy">
                         <i data-lucide="copy" class="w-4 h-4"></i> Save As
                     </button>
+                    <button onclick="loadSampleParty()"
+                        class="neo-button neo-card px-3 py-1.5 bg-stone-800 hover:bg-stone-700 border border-amber-900/50 rounded-lg text-sm font-bold font-title text-amber-400 transition-colors flex items-center gap-1"
+                        title="Load starter sample party">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i> Sample
+                    </button>
+                    <button onclick="exportCampaign()"
+                        class="neo-button neo-card px-3 py-1.5 bg-stone-800 hover:bg-stone-700 border border-amber-900/50 rounded-lg text-sm font-bold font-title text-stone-300 transition-colors flex items-center gap-1"
+                        title="Export campaign backup JSON">
+                        <i data-lucide="download" class="w-4 h-4"></i> Export
+                    </button>
                     <button onclick="document.getElementById('campaign-import').click()"
                         class="neo-button neo-card px-3 py-1.5 bg-stone-800 hover:bg-stone-700 border border-amber-900/50 rounded-lg text-sm font-bold font-title text-stone-300 transition-colors flex items-center gap-1">
                         <i data-lucide="upload" class="w-4 h-4"></i> Import
@@ -146,7 +157,7 @@
 
             <div class="md:col-span-4 space-y-4">
                 <div onclick="document.getElementById('image-upload').click()"
-                    class="cursor-pointer group relative neo-card bg-stone-800 border border-amber-900/50 rounded-2xl aspect-square flex items-center justify-center overflow-hidden hover:bg-slate-700 transition-colors">
+                    class="cursor-pointer group relative neo-card bg-stone-800 border border-amber-900/50 rounded-2xl aspect-square flex items-center justify-center overflow-hidden hover:bg-stone-700 transition-colors">
                     <img id="char-img" src="" alt="Character" class="w-full h-full object-cover hidden z-10">
                     <div id="upload-placeholder" class="text-amber-600 flex flex-col items-center z-0 p-4 text-center">
                         <i data-lucide="image-plus" class="w-12 h-12 mb-2 text-amber-500"></i>
@@ -157,12 +168,16 @@
                     onchange="handleImageUpload(event)">
 
                 <div class="neo-card bg-stone-900 border border-amber-900/50 rounded-2xl p-6 relative">
-                    <div class="absolute top-4 right-4 flex gap-2">
-                        <button id="edit-btn" onclick="isEditMode ? saveChanges() : toggleEditMode()"
+                    <div class="absolute top-4 right-4 flex gap-1">
+                        <button id="edit-btn" onclick="isEditMode ? saveChanges() : toggleEditMode()" title="Edit character"
                             class="p-2 text-stone-400 hover:text-amber-500 transition-colors">
                             <i id="edit-icon" data-lucide="edit-3" class="w-5 h-5"></i>
                         </button>
-                        <button onclick="deleteCharacter()"
+                        <button onclick="duplicateCharacter()" title="Duplicate character"
+                            class="p-2 text-stone-400 hover:text-amber-500 transition-colors">
+                            <i data-lucide="copy" class="w-5 h-5"></i>
+                        </button>
+                        <button onclick="deleteCharacter()" title="Delete character"
                             class="p-2 text-stone-400 hover:text-red-500 transition-colors">
                             <i data-lucide="trash-2" class="w-5 h-5"></i>
                         </button>
@@ -191,25 +206,33 @@
 
                     <div class="mt-8">
                         <p class="text-sm text-amber-600 font-bold uppercase mb-2">Health Points</p>
-                        <div class="flex items-center gap-3 mb-3">
-                            <button onclick="updateHP(-1)"
-                                class="neo-button neo-card w-12 h-12 bg-stone-800 hover:bg-stone-700 border border-amber-900/50 rounded-xl flex items-center justify-center text-stone-100 ">
-                                <i data-lucide="minus" class="w-6 h-6 stroke-[3]"></i>
+                        <div class="flex items-center gap-2 mb-3">
+                            <button onclick="updateHP(-5)" title="Damage 5 HP"
+                                class="neo-button neo-card px-2.5 h-11 bg-stone-800 hover:bg-stone-700 border border-amber-900/50 rounded-xl flex items-center justify-center text-stone-300 font-title font-bold text-sm">
+                                -5
+                            </button>
+                            <button onclick="updateHP(-1)" title="Damage 1 HP"
+                                class="neo-button neo-card w-11 h-11 bg-stone-800 hover:bg-stone-700 border border-amber-900/50 rounded-xl flex items-center justify-center text-stone-100">
+                                <i data-lucide="minus" class="w-5 h-5 stroke-[3]"></i>
                             </button>
 
                             <div
-                                class="flex-1 text-center bg-stone-950 border border-amber-900/50 rounded-xl py-2 font-title text-2xl text-stone-300 relative">
+                                class="flex-1 text-center bg-stone-950 border border-amber-900/50 rounded-xl py-2 font-title text-xl text-stone-300 relative min-w-0">
                                 <span id="hp-current"></span>
-                                <span class="text-stone-400 text-lg">/
+                                <span class="text-stone-400 text-base">/
                                     <span id="hp-max-display"></span>
                                     <input type="number" id="edit-max-hp"
-                                        class="hidden w-16 bg-transparent text-center border-b-2 border-[#2979FF] outline-none ml-1">
+                                        class="hidden w-14 bg-transparent text-center border-b-2 border-amber-500 outline-none ml-1">
                                 </span>
                             </div>
 
-                            <button onclick="updateHP(1)"
-                                class="neo-button neo-card w-12 h-12 bg-amber-700 hover:bg-amber-600 border border-amber-900/50 rounded-xl flex items-center justify-center text-stone-100 ">
-                                <i data-lucide="plus" class="w-6 h-6 stroke-[3]"></i>
+                            <button onclick="updateHP(1)" title="Heal 1 HP"
+                                class="neo-button neo-card w-11 h-11 bg-amber-700 hover:bg-amber-600 border border-amber-900/50 rounded-xl flex items-center justify-center text-stone-100">
+                                <i data-lucide="plus" class="w-5 h-5 stroke-[3]"></i>
+                            </button>
+                            <button onclick="updateHP(5)" title="Heal 5 HP"
+                                class="neo-button neo-card px-2.5 h-11 bg-amber-700 hover:bg-amber-600 border border-amber-900/50 rounded-xl flex items-center justify-center text-stone-100 font-title font-bold text-sm">
+                                +5
                             </button>
                         </div>
 
@@ -229,7 +252,7 @@
                         <span class="text-xs font-bold text-stone-400 uppercase text-center">Armor Class</span>
                         <span id="char-ac" class="text-2xl font-bold font-title text-stone-300"></span>
                         <input type="number" id="edit-ac"
-                            class="hidden w-full text-center bg-transparent text-2xl font-bold font-title text-stone-300 border-b-2 border-[#2979FF]">
+                            class="hidden w-full text-center bg-transparent text-2xl font-bold font-title text-stone-300 border-b-2 border-amber-500 outline-none">
                     </div>
                     <div
                         class="neo-card bg-stone-900 border border-amber-900/50 rounded-2xl p-4 flex flex-col items-center justify-center">
@@ -237,7 +260,7 @@
                         <span class="text-xs font-bold text-stone-400 uppercase text-center">Initiative</span>
                         <span id="char-init" class="text-2xl font-bold font-title text-stone-300"></span>
                         <input type="text" id="edit-init"
-                            class="hidden w-full text-center bg-transparent text-2xl font-bold font-title text-stone-300 border-b-2 border-[#2979FF]">
+                            class="hidden w-full text-center bg-transparent text-2xl font-bold font-title text-stone-300 border-b-2 border-amber-500 outline-none">
                     </div>
                     <div
                         class="neo-card bg-stone-900 border border-amber-900/50 rounded-2xl p-4 flex flex-col items-center justify-center">
@@ -245,7 +268,7 @@
                         <span class="text-xs font-bold text-stone-400 uppercase text-center">Speed</span>
                         <span id="char-speed" class="text-2xl font-bold font-title text-stone-300"></span>
                         <input type="text" id="edit-speed"
-                            class="hidden w-full text-center bg-transparent text-2xl font-bold font-title text-stone-300 border-b-2 border-[#2979FF]">
+                            class="hidden w-full text-center bg-transparent text-2xl font-bold font-title text-stone-300 border-b-2 border-amber-500 outline-none">
                     </div>
                 </div>
 
@@ -265,7 +288,7 @@
                                 placeholder="Comma separated resources..."></textarea>
 
                             <button onclick="takeLongRest()"
-                                class="neo-button neo-card w-full py-3 bg-stone-900 text-stone-100 border border-amber-900/50 rounded-xl font-bold font-title flex items-center justify-center gap-2 hover:bg-slate-600 transition-colors mt-4">
+                                class="neo-button neo-card w-full py-3 bg-stone-800 text-stone-100 border border-amber-900/50 rounded-xl font-bold font-title flex items-center justify-center gap-2 hover:bg-stone-700 transition-colors mt-4">
                                 <i data-lucide="moon" class="w-5 h-5 stroke-[3]"></i> Take a Long Rest
                             </button>
                         </div>
@@ -284,12 +307,15 @@
 
                         <div id="section-quote" class="hidden">
                             <h3
-                                class="flex items-center gap-2 text-indigo-500 font-bold text-sm mb-2 uppercase tracking-wide">
+                                class="flex items-center gap-2 text-indigo-400 font-bold text-sm mb-2 uppercase tracking-wide">
                                 <i data-lucide="quote" class="w-4 h-4"></i> Quote
                             </h3>
                             <div id="view-quote"
                                 class="italic text-stone-400 font-medium pl-4 border-l-4 border-amber-900/50">
                             </div>
+                            <input type="text" id="edit-quote"
+                                class="hidden w-full bg-stone-950 border border-amber-900/50 px-3 py-2 rounded-xl text-stone-300 text-sm outline-none focus:border-amber-500"
+                                placeholder="Character motto or catchphrase...">
                         </div>
 
                         <div id="section-gear" class="hidden">
@@ -300,6 +326,9 @@
                             <div id="view-gear"
                                 class="text-stone-300 font-medium bg-stone-950 p-3 rounded-xl text-sm whitespace-pre-wrap border border-amber-900/50">
                             </div>
+                            <textarea id="edit-gear"
+                                class="hidden w-full bg-stone-950 border border-amber-900/50 p-3 rounded-xl min-h-[70px] text-stone-300 text-sm outline-none focus:border-amber-500"
+                                placeholder="Equipment and items..."></textarea>
                         </div>
 
                         <div>
@@ -335,14 +364,19 @@
                     class="neo-button neo-card px-6 py-3 bg-amber-700 hover:bg-amber-600 text-stone-100 border border-amber-900/50 rounded-xl font-bold font-title transition-colors flex items-center justify-center gap-2">
                     <i data-lucide="plus" class="w-5 h-5"></i> New Campaign
                 </button>
+                <button onclick="loadSampleParty()"
+                    class="neo-button neo-card px-6 py-3 bg-stone-800 hover:bg-stone-700 text-amber-400 border border-amber-900/50 rounded-xl font-bold font-title transition-colors flex items-center justify-center gap-2">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i> Load Sample Party
+                </button>
                 <button onclick="document.getElementById('campaign-import').click()"
                     class="neo-button neo-card px-6 py-3 bg-stone-800 hover:bg-stone-700 text-stone-100 border border-amber-900/50 rounded-xl font-bold font-title transition-colors flex items-center justify-center gap-2">
                     <i data-lucide="upload" class="w-5 h-5"></i> Import Campaign
                 </button>
             </div>
-            <input type="file" id="campaign-import" accept=".json" class="hidden" onchange="importCampaign(event)">
         </div>
     </div>
+
+    <input type="file" id="campaign-import" accept=".json" class="hidden" onchange="importCampaign(event)">
 
     <!-- Custom Modal -->
     <div id="custom-modal"
@@ -373,6 +407,43 @@
         let currentCharIndex = 0;
         let isEditMode = false;
         let characters = [];
+        let _saveCloudTimers = {};
+        let _activeModalClose = null;
+
+        const CHAR_COLOR_MAP = {
+            'orange': '#FF8C42',
+            'green': '#00E676',
+            'blue': '#2979FF',
+            'pink': '#FF6B95',
+            'dark': '#1e293b',
+            'purple': '#9333ea'
+        };
+
+        function escapeHtml(str) {
+            return String(str == null ? '' : str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function sanitizeActionsHtml(text) {
+            if (!text) return '<p class="text-stone-400 italic">No actions listed</p>';
+            let safe = escapeHtml(text);
+            // Allow only basic formatting tags safely
+            safe = safe.replace(/&lt;(\/?(?:strong|em|b|i|p|br))(\s*\/?)&gt;/gi, '<$1$2>');
+            safe = safe.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            if (!/<br\s*\/?>|<p>/i.test(safe)) {
+                safe = safe.replace(/\n/g, '<br>');
+            }
+            return safe;
+        }
+
+        function resolveHexColor(color) {
+            const mapped = CHAR_COLOR_MAP[color] || color;
+            return /^#[0-9a-f]{6}$/i.test(mapped) ? mapped : '#1e293b';
+        }
 
         function showModal(title, message, type = 'alert', onConfirm = null, onCancel = null) {
             const modal = document.getElementById('custom-modal');
@@ -386,25 +457,23 @@
             titleEl.innerText = title;
             messageEl.innerText = message;
 
+            confirmBtn.classList.remove('bg-red-600', 'hover:bg-red-500', 'bg-amber-700', 'hover:bg-amber-600');
             if (type === 'confirm') {
                 cancelBtn.classList.remove('hidden');
                 confirmBtn.innerText = 'Confirm';
-                confirmBtn.classList.replace('bg-amber-700', 'bg-red-600');
-                confirmBtn.classList.replace('hover:bg-amber-600', 'hover:bg-red-500');
+                confirmBtn.classList.add('bg-red-600', 'hover:bg-red-500');
                 inputEl.classList.add('hidden');
             } else if (type === 'prompt') {
                 cancelBtn.classList.remove('hidden');
                 confirmBtn.innerText = 'Create';
-                confirmBtn.classList.replace('bg-red-600', 'bg-amber-700');
-                confirmBtn.classList.replace('hover:bg-red-500', 'hover:bg-amber-600');
+                confirmBtn.classList.add('bg-amber-700', 'hover:bg-amber-600');
                 inputEl.classList.remove('hidden');
                 inputEl.value = '';
                 setTimeout(() => inputEl.focus(), 100);
             } else {
                 cancelBtn.classList.add('hidden');
                 confirmBtn.innerText = 'OK';
-                confirmBtn.classList.replace('bg-red-600', 'bg-amber-700');
-                confirmBtn.classList.replace('hover:bg-red-500', 'hover:bg-amber-600');
+                confirmBtn.classList.add('bg-amber-700', 'hover:bg-amber-600');
                 inputEl.classList.add('hidden');
             }
 
@@ -416,13 +485,22 @@
             }, 10);
 
             const closeModal = () => {
+                _activeModalClose = null;
+                inputEl.onkeydown = null;
                 modal.classList.add('opacity-0');
                 modalBox.classList.remove('scale-100');
                 modalBox.classList.add('scale-95');
                 setTimeout(() => {
                     modal.classList.add('hidden');
-                }, 300);
+                }, 250);
             };
+
+            const handleCancel = () => {
+                closeModal();
+                if (onCancel) onCancel();
+            };
+
+            _activeModalClose = handleCancel;
 
             confirmBtn.onclick = () => {
                 const value = type === 'prompt' ? inputEl.value.trim() : null;
@@ -430,15 +508,24 @@
                 if (onConfirm) onConfirm(value);
             };
 
-            cancelBtn.onclick = () => {
-                closeModal();
-                if (onCancel) onCancel();
-            };
+            cancelBtn.onclick = handleCancel;
 
             inputEl.onkeydown = (e) => {
-                if (e.key === 'Enter') confirmBtn.click();
+                if (e.key === 'Enter') { e.preventDefault(); confirmBtn.click(); }
+                if (e.key === 'Escape') { e.preventDefault(); handleCancel(); }
+            };
+
+            modal.onclick = (e) => {
+                if (e.target === modal) handleCancel();
             };
         }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && _activeModalClose) {
+                e.preventDefault();
+                _activeModalClose();
+            }
+        });
 
         function ensureCampaignMeta(campaign) {
             const now = Date.now();
@@ -533,6 +620,7 @@
                 badge.classList.add('hidden');
             }
 
+            const frag = document.createDocumentFragment();
             sorted.forEach(c => {
                 const isActive = c.id === currentCampaignId;
                 const card = document.createElement('div');
@@ -548,20 +636,22 @@
 
                 const charCount = (c.characters || []).length;
                 const timeAgo = formatTimeAgo(c.lastUsed);
+                const safeName = escapeHtml(c.name);
+                const safeId = escapeHtml(c.id);
 
                 card.innerHTML = `
                     <div class="flex items-start justify-between">
                         <div class="min-w-0 flex-1">
-                            <h3 class="font-bold font-title text-stone-200 text-sm truncate" title="${c.name}">${c.name}</h3>
+                            <h3 class="font-bold font-title text-stone-200 text-sm truncate" title="${safeName}">${safeName}</h3>
                             <p class="text-xs text-stone-500 mt-0.5">${charCount} character${charCount !== 1 ? 's' : ''}</p>
                         </div>
                         <div class="campaign-actions flex gap-1 ml-2">
                             <button class="p-1 text-stone-500 hover:text-amber-500 transition-colors" title="Duplicate"
-                                onclick="event.stopPropagation(); duplicateCampaign('${c.id}')">
+                                data-dup-id="${safeId}">
                                 <i data-lucide="copy" class="w-3.5 h-3.5"></i>
                             </button>
                             <button class="p-1 text-stone-500 hover:text-red-500 transition-colors" title="Delete"
-                                onclick="event.stopPropagation(); deleteCampaign('${c.id}')">
+                                data-del-id="${safeId}">
                                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                             </button>
                         </div>
@@ -571,10 +661,18 @@
                         ${isActive ? '<span class="text-[10px] font-bold text-amber-500 bg-amber-900/30 px-1.5 py-0.5 rounded">ACTIVE</span>' : ''}
                     </div>
                 `;
-                container.appendChild(card);
+                card.querySelector('[data-dup-id]')?.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    duplicateCampaign(c.id);
+                });
+                card.querySelector('[data-del-id]')?.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    deleteCampaign(c.id);
+                });
+                frag.appendChild(card);
             });
-
-            lucide.createIcons();
+            container.replaceChildren(frag);
+            if (typeof lucide !== 'undefined') lucide.createIcons({ root: container });
         }
 
         function showEmptyState() {
@@ -730,9 +828,10 @@
                         return;
                     }
 
+                    let lastImportedId = '';
                     for (const camp of importedCampaigns) {
                         const normalized = ensureCampaignMeta({
-                            id: camp.id || `import_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                            id: `import_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
                             name: camp.name || 'Imported Campaign',
                             characters: (camp.characters || []).map(normalizeCharacter),
                             usageCount: 0
@@ -742,13 +841,15 @@
                         // Save each imported campaign to cloud
                         if (typeof saveDndSave === 'function') {
                             const result = await saveDndSave('character', normalized.name, { characters: normalized.characters });
-                            if (result.id) normalized.id = result.id;
+                            if (result?.id) normalized.id = result.id;
                         }
+                        lastImportedId = normalized.id;
                     }
 
+                    saveLocalCampaigns();
                     renderCampaignLibrary();
-                    if (campaigns.length > 0) {
-                        currentCampaignId = campaigns[0].id;
+                    if (lastImportedId) {
+                        currentCampaignId = lastImportedId;
                         hideEmptyState();
                         loadCampaignCharacters();
                     }
@@ -807,14 +908,61 @@
 
 
 
-        async function saveToStorage() {
-            const currentCampaign = campaigns.find(c => c.id === currentCampaignId);
-            if (currentCampaign) {
-                currentCampaign.lastUsed = Date.now();
+        async function loadSampleParty() {
+            try {
+                const res = await fetch('./data/campaigns.json');
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const data = await res.json();
+                const sample = (data.campaigns || [])[0];
+                if (!sample) throw new Error('Sample party missing');
+                const normalized = ensureCampaignMeta({
+                    id: `local_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                    name: sample.name || 'The Lantern Wardens',
+                    characters: (sample.characters || []).map(normalizeCharacter),
+                    usageCount: 0
+                });
+                campaigns.push(normalized);
+                currentCampaignId = normalized.id;
+                hideEmptyState();
+                loadCampaignCharacters();
+                await saveToStorage(normalized.id);
+            } catch (err) {
+                console.error('Failed to load sample party:', err);
+                showModal('Load Failed', 'Could not load the sample party right now.');
             }
-            localStorage.setItem('kk_dnd_campaigns', JSON.stringify(campaigns));
+        }
 
-            // Show auto-save indicator
+        function exportCampaign() {
+            const active = campaigns.find(c => c.id === currentCampaignId);
+            if (!active) {
+                showModal('Nothing to Export', 'Create or select a campaign first.');
+                return;
+            }
+            const payload = { campaigns: [active] };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const safeSlug = (active.name || 'campaign').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'campaign';
+            a.href = url;
+            a.download = `${safeSlug}-roster.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function saveLocalCampaigns() {
+            try {
+                localStorage.setItem('kk_dnd_campaigns', JSON.stringify(campaigns));
+            } catch (e) {
+                console.warn('localStorage save failed (possibly quota exceeded):', e);
+                showModal('Storage Almost Full', 'Could not save locally. Try using smaller character portraits or exporting a backup.');
+            }
+        }
+
+        async function saveToStorage(targetCampaignId = currentCampaignId, debounceMs = 0) {
+            const target = campaigns.find(c => c.id === targetCampaignId);
+            if (target) target.lastUsed = Date.now();
+            saveLocalCampaigns();
+
             const statusEl = document.getElementById('auto-save-status');
             if (statusEl) {
                 statusEl.classList.remove('hidden');
@@ -829,29 +977,46 @@
                 return;
             }
 
-            for (const campaign of campaigns) {
-                const result = await saveDndSave('character', campaign.name, { characters: campaign.characters }, campaign.id);
-                if (result.id && typeof isValidUuid === 'function' && !isValidUuid(campaign.id)) {
-                    const oldId = campaign.id;
-                    campaign.id = result.id;
-                    if (currentCampaignId === oldId) currentCampaignId = result.id;
-                    localStorage.removeItem(`dnd_character_${oldId}`);
+            const doCloudSave = async () => {
+                const toSave = targetCampaignId
+                    ? campaigns.filter(c => c.id === targetCampaignId)
+                    : campaigns;
+                for (const campaign of toSave) {
+                    const result = await saveDndSave('character', campaign.name, { characters: campaign.characters }, campaign.id);
+                    if (result?.id && typeof isValidUuid === 'function' && !isValidUuid(campaign.id)) {
+                        const oldId = campaign.id;
+                        campaign.id = result.id;
+                        if (currentCampaignId === oldId) currentCampaignId = result.id;
+                        localStorage.removeItem(`dnd_character_${oldId}`);
+                    }
                 }
-            }
+                saveLocalCampaigns();
+                if (statusEl) {
+                    statusEl.textContent = 'Saved to cloud';
+                    setTimeout(() => statusEl.classList.add('hidden'), 2000);
+                }
+                renderCampaignLibrary();
+            };
 
-            if (statusEl) {
-                statusEl.textContent = 'Saved to cloud';
-                setTimeout(() => statusEl.classList.add('hidden'), 2000);
+            const timerKey = targetCampaignId || '__all__';
+            if (_saveCloudTimers[timerKey]) clearTimeout(_saveCloudTimers[timerKey]);
+            if (debounceMs > 0) {
+                _saveCloudTimers[timerKey] = setTimeout(() => {
+                    delete _saveCloudTimers[timerKey];
+                    doCloudSave();
+                }, debounceMs);
+            } else {
+                delete _saveCloudTimers[timerKey];
+                await doCloudSave();
             }
-            renderCampaignLibrary();
         }
 
         function renderSelector() {
             const selector = document.getElementById('selector-container');
-            selector.innerHTML = '';
+            const frag = document.createDocumentFragment();
             characters.forEach((char, i) => {
                 const btn = document.createElement('button');
-                btn.className = `neo-button neo-card px-5 py-2 border border-amber-900/50 rounded-xl font-bold font-title transition-colors ${i === currentCharIndex ? 'bg-stone-900 text-stone-100' : 'bg-stone-900 text-stone-300 hover:bg-stone-950:bg-stone-900'}`;
+                btn.className = `neo-button neo-card px-5 py-2 border rounded-xl font-bold font-title transition-colors ${i === currentCharIndex ? 'bg-amber-700 border-amber-500 text-stone-100' : 'bg-stone-900 border-amber-900/50 text-stone-300 hover:bg-stone-800'}`;
                 btn.innerText = char.name;
                 btn.onclick = () => {
                     if (isEditMode) {
@@ -859,7 +1024,7 @@
                             "Unsaved Changes",
                             "You have unsaved changes. Discard them?",
                             "confirm",
-                            () => { // onConfirm: proceed with switching character
+                            () => {
                                 toggleEditMode();
                                 renderCharacter(i);
                             }
@@ -868,8 +1033,9 @@
                     }
                     renderCharacter(i);
                 };
-                selector.appendChild(btn);
+                frag.appendChild(btn);
             });
+            selector.replaceChildren(frag);
         }
 
         function renderCharacter(index) {
@@ -883,15 +1049,7 @@
             document.getElementById('char-name').innerText = char.name;
             document.getElementById('char-label').innerText = `LV ${char.level} ${char.class}`;
 
-            const colorMap = {
-                'orange': '#FF8C42',
-                'green': '#00E676',
-                'blue': '#2979FF',
-                'pink': '#FF6B95',
-                'dark': '#1e293b',
-                'purple': '#9333ea'
-            };
-            const charColor = colorMap[char.color] || char.color;
+            const charColor = resolveHexColor(char.color);
             document.getElementById('char-label').style.backgroundColor = charColor;
 
             const imgEl = document.getElementById('char-img');
@@ -917,51 +1075,83 @@
             const statsGrid = document.getElementById('stats-grid');
             statsGrid.innerHTML = '';
             for (const [key, val] of Object.entries(char.stats)) {
-                const score = Array.isArray(val) ? val[0] : val;
-                const mod = Array.isArray(val) ? val[1] : (score >= 10 ? `+${Math.floor((score - 10) / 2)}` : Math.floor((score - 10) / 2));
+                const rawScore = Array.isArray(val) ? val[0] : val;
+                const score = Number.isFinite(parseInt(rawScore, 10)) ? parseInt(rawScore, 10) : 10;
+                const modNum = Math.floor((score - 10) / 2);
+                const mod = Array.isArray(val) && val[1] !== undefined && !String(val[1]).includes('NaN')
+                    ? val[1]
+                    : (modNum >= 0 ? `+${modNum}` : String(modNum));
                 statsGrid.innerHTML += `
                     <div class="stat-box transition-transform hover:-translate-y-1">
-                        <p class="text-[10px] font-bold text-amber-600 uppercase">${key}</p>
+                        <p class="text-[10px] font-bold text-amber-600 uppercase">${escapeHtml(key)}</p>
                         <input type="number" value="${score}" class="edit-stat-input hidden w-full text-center bg-transparent text-xl font-bold font-title text-stone-300 outline-none">
                         <p class="view-stat-val text-xl font-bold font-title text-stone-300">${score}</p>
-                        <p class="text-xs font-bold text-amber-500">${mod}</p>
+                        <p class="text-xs font-bold text-amber-500">${escapeHtml(mod)}</p>
                     </div>
                 `;
             }
 
-            document.getElementById('view-resources').innerHTML = char.resources.map(r => {
-                const label = typeof r === 'string' ? r : r.label;
-                return `<span class="border border-amber-900/50 bg-stone-900 px-3 py-1 rounded-xl text-sm text-stone-300 font-bold">${label}</span>`;
-            }).join('');
+            const resContainer = document.getElementById('view-resources');
+            const resFrag = document.createDocumentFragment();
+            (char.resources || []).forEach((r, idx) => {
+                const isObj = typeof r === 'object' && r !== null && Number.isFinite(r.max);
+                const label = isObj ? r.label : String(r);
+                if (!isObj) {
+                    const span = document.createElement('span');
+                    span.className = 'border border-amber-900/50 bg-stone-900 px-3 py-1 rounded-xl text-sm text-stone-300 font-bold';
+                    span.textContent = label;
+                    resFrag.appendChild(span);
+                    return;
+                }
+                const remaining = Math.max(0, r.max - (r.used || 0));
+                const depleted = remaining === 0;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.dataset.resIdx = idx;
+                btn.title = 'Click to spend 1 · Shift+click or right-click to restore 1';
+                btn.className = `border px-3 py-1 rounded-xl text-sm font-bold transition-colors cursor-pointer ${
+                    depleted
+                        ? 'border-dashed border-stone-700 bg-stone-950 text-stone-500 line-through'
+                        : 'border-amber-700/70 bg-stone-900 hover:bg-stone-800 text-stone-200'
+                }`;
+                btn.innerHTML = `${escapeHtml(label)} <span class="${depleted ? 'text-stone-600' : 'text-amber-400'}">${remaining}/${r.max}</span>`;
+                btn.addEventListener('click', (e) => {
+                    const delta = e.shiftKey ? -1 : 1;
+                    adjustResourceUse(idx, delta);
+                });
+                btn.addEventListener('contextmenu', (e) => {
+                    e.preventDefault();
+                    adjustResourceUse(idx, -1);
+                });
+                resFrag.appendChild(btn);
+            });
+            resContainer.replaceChildren(resFrag);
 
-            document.getElementById('view-features').innerHTML = char.features.length ? char.features.map(f =>
-                `<div class="flex items-start gap-2"><i data-lucide="check-circle-2" class="w-5 h-5 text-amber-500 shrink-0 mt-0.5"></i> <span>${f}</span></div>`
+            document.getElementById('view-features').innerHTML = (char.features || []).length ? char.features.map(f =>
+                `<div class="flex items-start gap-2"><i data-lucide="check-circle-2" class="w-5 h-5 text-amber-500 shrink-0 mt-0.5"></i> <span>${escapeHtml(f)}</span></div>`
             ).join('') : '<p class="text-stone-400 italic">No features listed</p>';
 
-            if (char.quote) {
-                document.getElementById('section-quote').classList.remove('hidden');
-                document.getElementById('view-quote').innerText = `"${char.quote}"`;
+            const quoteSection = document.getElementById('section-quote');
+            if (char.quote || isEditMode) {
+                quoteSection.classList.remove('hidden');
+                document.getElementById('view-quote').innerText = char.quote ? `"${char.quote}"` : '';
+                document.getElementById('view-quote').classList.toggle('hidden', isEditMode);
+                document.getElementById('edit-quote').classList.toggle('hidden', !isEditMode);
             } else {
-                document.getElementById('section-quote').classList.add('hidden');
+                quoteSection.classList.add('hidden');
             }
 
-            if (char.gear) {
-                document.getElementById('section-gear').classList.remove('hidden');
-                document.getElementById('view-gear').innerText = char.gear;
+            const gearSection = document.getElementById('section-gear');
+            if (char.gear || isEditMode) {
+                gearSection.classList.remove('hidden');
+                document.getElementById('view-gear').innerText = char.gear || '';
+                document.getElementById('view-gear').classList.toggle('hidden', isEditMode);
+                document.getElementById('edit-gear').classList.toggle('hidden', !isEditMode);
             } else {
-                document.getElementById('section-gear').classList.add('hidden');
+                gearSection.classList.add('hidden');
             }
 
-            const formatActions = (text) => {
-                if (!text) return '<p class="text-stone-400 italic">No actions listed</p>';
-                // Convert **bold** to <strong> and handle newlines if not HTML
-                if (!text.includes('<')) {
-                    text = text.replace(/\n/g, '<br>');
-                }
-                return text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-            };
-
-            document.getElementById('view-actions').innerHTML = formatActions(char.actions);
+            document.getElementById('view-actions').innerHTML = sanitizeActionsHtml(char.actions);
 
             // UI State Management: Update visibility based on isEditMode
             const viewElements = [
@@ -998,7 +1188,7 @@
                 document.getElementById('edit-name').value = char.name;
                 document.getElementById('edit-level').value = char.level;
                 document.getElementById('edit-class').value = char.class;
-                document.getElementById('edit-color').value = char.color || '#1e293b';
+                document.getElementById('edit-color').value = resolveHexColor(char.color);
                 document.getElementById('edit-ac').value = char.vitals.ac;
                 document.getElementById('edit-init').value = char.vitals.init;
                 document.getElementById('edit-speed').value = char.vitals.speed;
@@ -1006,10 +1196,33 @@
 
                 document.getElementById('edit-resources').value = (char.resources || []).map(r => typeof r === 'string' ? r : r.label).join(', ');
                 document.getElementById('edit-features').value = (char.features || []).join('\n');
+                document.getElementById('edit-quote').value = char.quote || '';
+                document.getElementById('edit-gear').value = char.gear || '';
                 document.getElementById('edit-actions').value = char.actions || '';
             }
 
-            lucide.createIcons();
+            if (typeof lucide !== 'undefined') lucide.createIcons({ root: document.getElementById('character-sheet') });
+        }
+
+        function adjustResourceUse(resIdx, delta) {
+            const char = characters[currentCharIndex];
+            const res = char?.resources?.[resIdx];
+            if (!res || typeof res !== 'object' || !Number.isFinite(res.max)) return;
+            res.used = Math.min(res.max, Math.max(0, (res.used || 0) + delta));
+            saveToStorage(currentCampaignId, 500);
+            renderCharacter(currentCharIndex);
+        }
+
+        function duplicateCharacter() {
+            const src = characters[currentCharIndex];
+            if (!src) return;
+            const copy = JSON.parse(JSON.stringify(src));
+            copy.name = `${src.name} (Copy)`;
+            characters.push(copy);
+            currentCharIndex = characters.length - 1;
+            saveToStorage(currentCampaignId);
+            isEditMode = false;
+            renderCharacter(currentCharIndex);
         }
 
         function toggleEditMode() {
@@ -1019,31 +1232,50 @@
 
         function saveChanges() {
             const char = characters[currentCharIndex];
-            char.name = document.getElementById('edit-name').value;
-            char.level = parseInt(document.getElementById('edit-level').value) || char.level;
-            char.class = document.getElementById('edit-class').value;
-            char.color = document.getElementById('edit-color').value;
-            char.vitals.ac = parseInt(document.getElementById('edit-ac').value) || char.vitals.ac;
-            char.vitals.init = document.getElementById('edit-init').value;
-            char.vitals.speed = document.getElementById('edit-speed').value;
-            char.vitals.maxHp = parseInt(document.getElementById('edit-max-hp').value) || char.vitals.maxHp;
+            const trimmedName = document.getElementById('edit-name').value.trim();
+            char.name = trimmedName || char.name || 'Unnamed Hero';
+            const parsedLevel = parseInt(document.getElementById('edit-level').value, 10);
+            char.level = Number.isFinite(parsedLevel) && parsedLevel > 0 ? parsedLevel : (char.level || 1);
+            char.class = document.getElementById('edit-class').value.trim() || 'Adventurer';
+            char.color = resolveHexColor(document.getElementById('edit-color').value);
+            const parsedAc = parseInt(document.getElementById('edit-ac').value, 10);
+            char.vitals.ac = Number.isFinite(parsedAc) ? parsedAc : char.vitals.ac;
+            char.vitals.init = document.getElementById('edit-init').value.trim() || '+0';
+            char.vitals.speed = document.getElementById('edit-speed').value.trim() || '30ft';
+            const parsedMaxHp = parseInt(document.getElementById('edit-max-hp').value, 10);
+            char.vitals.maxHp = Number.isFinite(parsedMaxHp) && parsedMaxHp > 0 ? parsedMaxHp : Math.max(1, char.vitals.maxHp || 1);
 
             if (char.vitals.hp > char.vitals.maxHp) char.vitals.hp = char.vitals.maxHp;
 
-            char.resources = document.getElementById('edit-resources').value.split(',').map(s => s.trim()).filter(s => s !== '');
+            // Preserve existing resource { label, max, used } objects when matching by label
+            const existingResources = new Map();
+            (char.resources || []).forEach(r => {
+                if (typeof r === 'object' && r.label) {
+                    existingResources.set(r.label.trim().toLowerCase(), r);
+                }
+            });
+            char.resources = document.getElementById('edit-resources').value
+                .split(',')
+                .map(s => s.trim())
+                .filter(s => s !== '')
+                .map(label => existingResources.get(label.toLowerCase()) || label);
+
             char.features = document.getElementById('edit-features').value.split('\n').map(s => s.trim()).filter(s => s !== '');
+            char.quote = document.getElementById('edit-quote').value.trim();
+            char.gear = document.getElementById('edit-gear').value.trim();
             char.actions = document.getElementById('edit-actions').value;
 
+            const statKeys = Object.keys(char.stats);
             document.querySelectorAll('.edit-stat-input').forEach((input, i) => {
-                const statKeys = Object.keys(char.stats);
                 const key = statKeys[i];
-                const score = parseInt(input.value);
+                const parsedScore = parseInt(input.value, 10);
+                const score = Number.isFinite(parsedScore) ? parsedScore : 10;
                 const mod = Math.floor((score - 10) / 2);
                 const modStr = mod >= 0 ? `+${mod}` : mod.toString();
                 char.stats[key] = [score, modStr];
             });
 
-            saveToStorage();
+            saveToStorage(currentCampaignId);
             isEditMode = false;
             renderCharacter(currentCharIndex);
         }
@@ -1103,37 +1335,43 @@
             char.vitals.hp += amount;
             if (char.vitals.hp > char.vitals.maxHp) char.vitals.hp = char.vitals.maxHp;
             if (char.vitals.hp < 0) char.vitals.hp = 0;
-            saveToStorage();
+            saveToStorage(currentCampaignId, 600);
             updateHPDisplay();
         }
 
         function updateHPDisplay() {
             const char = characters[currentCharIndex];
-            document.getElementById('hp-current').innerText = char.vitals.hp;
-            document.getElementById('hp-max-display').innerText = char.vitals.maxHp;
+            const maxHp = Math.max(0, parseInt(char.vitals.maxHp, 10) || 0);
+            const curHp = Math.max(0, parseInt(char.vitals.hp, 10) || 0);
+            document.getElementById('hp-current').innerText = curHp;
+            document.getElementById('hp-max-display').innerText = maxHp;
 
-            const hpPercentage = (char.vitals.hp / char.vitals.maxHp) * 100;
+            const hpPercentage = maxHp > 0 ? Math.min(100, Math.max(0, (curHp / maxHp) * 100)) : 0;
             const hpBar = document.getElementById('hp-bar');
             hpBar.style.width = `${hpPercentage}%`;
 
             if (hpPercentage > 50) {
-                hpBar.className = "h-full transition-all duration-300 bg-amber-700 hover:bg-amber-600";
+                hpBar.className = "h-full transition-all duration-300 bg-amber-600";
             } else if (hpPercentage > 20) {
-                hpBar.className = "h-full transition-all duration-300 bg-[#FF8C42]";
+                hpBar.className = "h-full transition-all duration-300 bg-orange-500";
             } else {
-                hpBar.className = "h-full transition-all duration-300 bg-stone-800 hover:bg-stone-700";
+                hpBar.className = "h-full transition-all duration-300 bg-red-600";
             }
         }
 
         function takeLongRest() {
             const char = characters[currentCharIndex];
             char.vitals.hp = char.vitals.maxHp;
-            saveToStorage();
-            updateHPDisplay();
+            (char.resources || []).forEach(r => {
+                if (typeof r === 'object' && r !== null) r.used = 0;
+            });
+            saveToStorage(currentCampaignId);
+            renderCharacter(currentCharIndex);
         }
 
         async function handleImageUpload(event) {
             const file = event.target.files[0];
+            event.target.value = '';
             if (!file) return;
 
             if (typeof uploadMedia === 'function') {

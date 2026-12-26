@@ -1,7 +1,23 @@
+// Escape untrusted text before inserting into innerHTML
+function escapeHtml(str) {
+    return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 // ==================== CLOUD SYNC (vtt_* tables) ====================
 let syncToCloudDebounce = null;
+const _dirtyMapIds = new Set();
 
-async function syncToCloud() {
+function markMapDirty(mapId) {
+    if (mapId) _dirtyMapIds.add(mapId);
+}
+
+async function syncToCloud(mapId = state.currentMapData?.id) {
+    if (mapId) _dirtyMapIds.add(mapId);
     if (typeof vttSaveMap !== 'function') return;
     if (syncToCloudDebounce) clearTimeout(syncToCloudDebounce);
     syncToCloudDebounce = setTimeout(async () => {
@@ -13,7 +29,10 @@ async function syncToCloud() {
 async function performCloudSync() {
     if (typeof vttSaveMap !== 'function') return;
     try {
-    for (const map of state.mapsList) {
+    // Only sync maps that changed (or unsynced maps without cloudId) instead of every map on every tick
+    const mapsToSync = state.mapsList.filter(m => _dirtyMapIds.has(m.id) || !m.cloudId);
+    _dirtyMapIds.clear();
+    for (const map of mapsToSync) {
         const campaign = state.campaignsList.find(c => c.id === map.campaignId);
         const isActiveMap = map.id === state.currentMapData?.id;
         const gridCols = isActiveMap && state.mapImage ? Math.round(state.mapImage.width / map.gridSize) : (map.gridCols || 20);
@@ -244,6 +263,7 @@ function _performBroadcast(options) {
         losDarkMap: state.losDarkMap,
         losViewDistance: state.losViewDistance,
         gridMetresPerSquare: state.gridMetresPerSquare ?? 1.5,
+        canvasBgColor: state.currentMapData?.canvasBgColor || '#1c1917',
         waypoints: state.waypoints,
         mapId,
         isGridVisible: state.isGridVisible,
@@ -282,24 +302,25 @@ function renderPlayerInitiative() {
         row.className = `flex items-center gap-2 px-1.5 py-0.5 rounded ${isActive ? 'bg-amber-900/40 border border-amber-700/30' : 'text-stone-400'}`;
         row.innerHTML = `
             <span class="text-[10px] font-mono w-4 text-center ${isActive ? 'text-amber-400 font-bold' : 'text-stone-600'}">${c.initiative ?? '—'}</span>
-            <span class="flex-1 text-[11px] font-cinzel truncate ${isActive ? 'text-amber-300' : ''}">${isActive ? '▶ ' : ''}${c.name}</span>
+            <span class="flex-1 text-[11px] font-cinzel truncate ${isActive ? 'text-amber-300' : ''}">${isActive ? '▶ ' : ''}${escapeHtml(c.name)}</span>
         `;
         list.appendChild(row);
     });
 }
 
+function playerDoRender() {
+    invalidateLOSCache();
+    renderMap();
+    renderGrid();
+    renderFog();
+    renderTokens();
+    renderLOS();
+    renderPlayerInitiative();
+}
+window.playerDoRender = playerDoRender;
+
 // Player window: receive state and re-render
 if (bc && IS_PLAYER_WINDOW) {
-    const playerDoRender = () => {
-        invalidateLOSCache();
-        renderMap();
-        renderGrid();
-        renderFog();
-        renderTokens();
-        renderLOS();
-        renderPlayerInitiative();
-    };
-
     bc.onmessage = async ({ data }) => {
         // Handle map reference (player loads independently from IndexedDB)
         if (data.type === 'map-ref') {
@@ -311,6 +332,10 @@ if (bc && IS_PLAYER_WINDOW) {
                 if (spinnerDiv) { spinnerDiv.classList.add('hidden'); spinnerDiv.classList.remove('flex'); }
                 if (mapIndicatorDiv) { mapIndicatorDiv.classList.remove('hidden'); mapIndicatorDiv.classList.add('flex'); }
 
+                // Ensure IndexedDB is ready before loading the map
+                if (window.dbReadyPromise) {
+                    try { await window.dbReadyPromise; } catch (_) {}
+                }
                 // Player loads map independently from IndexedDB
                 await loadMapForPlayer(data.mapLocalId, data.mapId, loadingEl, mapIndicatorDiv);
             }
@@ -331,12 +356,7 @@ if (bc && IS_PLAYER_WINDOW) {
                 const img = new Image();
                 img.onload = () => {
                     state.mapImage = img;
-                    const w = img.width, h = img.height;
-                    dom.container.style.width = w + 'px';
-                    dom.container.style.height = h + 'px';
-                    [dom.mapCanvas, dom.gridCanvas, dom.tokenCanvas, dom.fogCanvas, dom.losCanvas].forEach(c => {
-                        c.width = w; c.height = h;
-                    });
+                    setMapCanvasSize(img.width, img.height);
                     loadingEl?.remove();
                     window._playerLoadingEl = null;
                     playerDoRender();
@@ -373,17 +393,15 @@ if (bc && IS_PLAYER_WINDOW) {
             window._playerLoadingEl = null;
         }
 
-        // Update transform — player window ignores DM panning, keeps full-screen fit
-        if (!IS_PLAYER_WINDOW) {
-            state.transform = data.transform;
-            updateTransform();
-        } else {
-            fitMapToScreen();
-        }
+        // Player window keeps full-screen fit
+        fitMapToScreen();
 
         // Grid
         state.gridSize = data.gridSize;
         state.isGridVisible = data.isGridVisible;
+        if (data.canvasBgColor) {
+            state.canvasBgColor = data.canvasBgColor;
+        }
 
         // Fog/wall/opening/waypoint state
         state.fogShapes = data.fogShapes;
@@ -428,8 +446,9 @@ if (bc && IS_PLAYER_WINDOW) {
 window.addEventListener('load', async () => {
     if (!IS_PLAYER_WINDOW && typeof requirePro === 'function') await requirePro();
     lucide.createIcons();
+    initKonvaStage();
     // Player window also needs IndexedDB to load maps independently
-    initDB();
+    await initDB();
     initUI(); // always run — player window needs pointer events and toolbar buttons
 
     // Set default tool ring
@@ -438,9 +457,9 @@ window.addEventListener('load', async () => {
     // Predefine grid visible flag (default false)
     state.isGridVisible = false;
 
-    // Size ruler canvas to match wrapper and keep it synced
-    resizeRulerCanvas();
-    new ResizeObserver(resizeRulerCanvas).observe(dom.wrapper);
+    // Keep Konva stage sized to match wrapper
+    resizeKonvaStage();
+    new ResizeObserver(resizeKonvaStage).observe(dom.wrapper);
 
     // Initialize initiative UI
     renderInitiative();

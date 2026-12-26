@@ -16,7 +16,6 @@
 
     <script src="https://unpkg.com/lucide@1.16.0"></script>
     <link rel="stylesheet" href="../../../css/tailwind.generated.css" />
-    <script src="../../../components/input-modal.js"></script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -25,23 +24,15 @@
         rel="stylesheet">
 
     <script>
-        // Check for saved theme or default to light
-        const st = localStorage.getItem('theme_dnd');
-        if (st === 'dark' || (!st && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-            document.documentElement.classList.add('dark');
-        } else {
-            document.documentElement.classList.remove('dark');
-        }
-
         function toggleTheme() {
-            if (document.documentElement.classList.contains('dark')) {
-                document.documentElement.classList.remove('dark');
-                localStorage.setItem('theme_dnd', 'light');
+            const nextDark = !document.documentElement.classList.contains('dark');
+            if (window.KlassKitTheme && typeof window.KlassKitTheme.setDark === 'function') {
+                window.KlassKitTheme.setDark(nextDark);
             } else {
-                document.documentElement.classList.add('dark');
-                localStorage.setItem('theme_dnd', 'dark');
+                document.documentElement.classList.toggle('dark', nextDark);
+                localStorage.setItem('theme_dnd', nextDark ? 'dark' : 'light');
             }
-            lucide.createIcons();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
         }
     </script>
 
@@ -49,38 +40,27 @@
     <style>
         body {
             font-family: 'Nunito', sans-serif;
-            color: #0f172a;
-        }
-
-        .dark body {
-            color: #f8fafc;
+            color: var(--ink-primary);
         }
 
         :focus-visible {
-            outline: 3px solid #1ea7fd;
+            outline: 3px solid var(--color-blue);
             outline-offset: 2px;
         }
 
         .tool-card {
-            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        .dark .tool-card {
-            box-shadow: 4px 4px 0px 0px #000000;
+            transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 4px 4px 0px 0px var(--shadow, var(--border-ink));
         }
 
         .tool-card:hover {
             transform: translate(-4px, -4px);
-            box-shadow: 8px 8px 0px 0px #0f172a;
-        }
-
-        .dark .tool-card:hover {
-            box-shadow: 8px 8px 0px 0px #000000;
+            box-shadow: 8px 8px 0px 0px var(--shadow, var(--border-ink));
         }
 
         .tool-card:active {
             transform: translate(0px, 0px);
-            box-shadow: 0px 0px 0px 0px #0f172a;
+            box-shadow: 0px 0px 0px 0px var(--shadow, var(--border-ink));
         }
     </style>
     <link rel="stylesheet" href="../../../css/base.css" />
@@ -93,13 +73,13 @@
     <main class="w-full max-w-7xl mx-auto relative pt-10 md:pt-0">
 
         <button onclick="toggleTheme()" title="Toggle Dark Mode" aria-label="Toggle Dark Mode"
-            class="fixed top-4 right-4 z-50 p-3 bg-card border-4 border-line rounded-2xl shadow-hard dark:shadow-[4px_4px_0px_0px_#000000] hover:translate-y-[-2px] active:translate-y-[4px] active:shadow-none transition-all group">
+            class="fixed top-4 right-4 z-50 p-3 bg-card border-4 border-line rounded-2xl shadow-hard hover:translate-y-[-2px] active:translate-y-[4px] active:shadow-none transition-all group">
             <i data-lucide="sun" class="w-6 h-6 text-orange hidden dark:block"></i>
             <i data-lucide="moon" class="w-6 h-6 text-blue block dark:hidden"></i>
         </button>
 
         <div
-            class="bg-card dark:backdrop-blur-xl border-4 border-line rounded-2xl p-6 mb-6 shadow-hard dark:shadow-[4px_4px_0px_0px_#000000] flex flex-col md:flex-row justify-between items-center text-center md:text-left transition-colors">
+            class="bg-card dark:backdrop-blur-xl border-4 border-line rounded-2xl p-6 mb-6 shadow-hard flex flex-col md:flex-row justify-between items-center text-center md:text-left transition-colors">
             <div>
                 <h2
                     class="font-heading font-bold text-ink-muted tracking-widest uppercase text-sm mb-1">
@@ -110,11 +90,11 @@
             </div>
             <div class="mt-4 md:mt-0 flex gap-3">
                 <div
-                    class="px-4 py-2 bg-pink text-on-pink font-heading font-bold border-2 border-line rounded-lg shadow-hard dark:shadow-[4px_4px_0px_0px_#000000] -rotate-2">
+                    class="px-4 py-2 bg-pink text-on-pink font-heading font-bold border-2 border-line rounded-lg shadow-hard -rotate-2">
                     Workshop
                 </div>
                 <div
-                    class="px-4 py-2 bg-orange text-on-orange font-heading font-bold border-2 border-line rounded-lg shadow-hard dark:shadow-[4px_4px_0px_0px_#000000] rotate-2">
+                    class="px-4 py-2 bg-orange text-on-orange font-heading font-bold border-2 border-line rounded-lg shadow-hard rotate-2">
                     Teacher
                 </div>
             </div>
@@ -130,7 +110,7 @@
 
                 <div class="flex items-start justify-between mb-4">
                     <div
-                        class="w-14 h-14 bg-pink text-on-pink border-2 border-line rounded-xl flex items-center justify-center shadow-hard dark:shadow-[4px_4px_0px_0px_#000000]">
+                        class="w-14 h-14 bg-pink text-on-pink border-2 border-line rounded-xl flex items-center justify-center shadow-hard">
                         <i data-lucide="swords" class="w-7 h-7"></i>
                     </div>
                     <span class="relative z-10 text-xs font-mono font-extrabold px-2 py-0.5 rounded-md bg-surface-muted border border-line-muted  text-ink-muted">1</span>
@@ -142,7 +122,7 @@
                 </p>
 
                 <div
-                    class="w-full py-2.5 bg-ink  text-canvas font-heading font-bold rounded-lg text-center mt-auto border-2 border-transparent group-hover:bg-pink group-hover:border-line dark:group-hover:border-line-muted group-hover:text-ink transition-colors">
+                    class="w-full py-2.5 bg-ink text-canvas font-heading font-bold rounded-lg text-center mt-auto border-2 border-transparent group-hover:bg-pink group-hover:border-line group-hover:text-on-pink transition-colors">
                     LAUNCH
                 </div>
             </a>
@@ -155,7 +135,7 @@
 
                 <div class="flex items-start justify-between mb-4">
                     <div
-                        class="w-14 h-14 bg-blue text-on-blue border-2 border-line rounded-xl flex items-center justify-center shadow-hard dark:shadow-[4px_4px_0px_0px_#000000]">
+                        class="w-14 h-14 bg-blue text-on-blue border-2 border-line rounded-xl flex items-center justify-center shadow-hard">
                         <i data-lucide="map" class="w-7 h-7"></i>
                     </div>
                     <span class="relative z-10 text-xs font-mono font-extrabold px-2 py-0.5 rounded-md bg-surface-muted border border-line-muted  text-ink-muted">2</span>
@@ -167,7 +147,7 @@
                 </p>
 
                 <div
-                    class="w-full py-2.5 bg-ink  text-canvas font-heading font-bold rounded-lg text-center mt-auto border-2 border-transparent group-hover:bg-blue group-hover:border-line dark:group-hover:border-line-muted group-hover:text-ink transition-colors">
+                    class="w-full py-2.5 bg-ink text-canvas font-heading font-bold rounded-lg text-center mt-auto border-2 border-transparent group-hover:bg-blue group-hover:border-line group-hover:text-on-blue transition-colors">
                     LAUNCH
                 </div>
             </a>
@@ -180,7 +160,7 @@
 
                 <div class="flex items-start justify-between mb-4">
                     <div
-                        class="w-14 h-14 bg-orange text-on-orange border-2 border-line rounded-xl flex items-center justify-center shadow-hard dark:shadow-[4px_4px_0px_0px_#000000]">
+                        class="w-14 h-14 bg-orange text-on-orange border-2 border-line rounded-xl flex items-center justify-center shadow-hard">
                         <i data-lucide="printer" class="w-7 h-7"></i>
                     </div>
                     <span class="relative z-10 text-xs font-mono font-extrabold px-2 py-0.5 rounded-md bg-surface-muted border border-line-muted  text-ink-muted">3</span>
@@ -192,7 +172,7 @@
                 </p>
 
                 <div
-                    class="w-full py-2.5 bg-ink  text-canvas font-heading font-bold rounded-lg text-center mt-auto border-2 border-transparent group-hover:bg-orange group-hover:border-line dark:group-hover:border-line-muted group-hover:text-ink transition-colors">
+                    class="w-full py-2.5 bg-ink text-canvas font-heading font-bold rounded-lg text-center mt-auto border-2 border-transparent group-hover:bg-orange group-hover:border-line group-hover:text-on-orange transition-colors">
                     LAUNCH
                 </div>
             </a>
@@ -205,7 +185,7 @@
 
                 <div class="flex items-start justify-between mb-4">
                     <div
-                        class="w-14 h-14 bg-green text-on-green border-2 border-line rounded-xl flex items-center justify-center shadow-hard dark:shadow-[4px_4px_0px_0px_#000000]">
+                        class="w-14 h-14 bg-green text-on-green border-2 border-line rounded-xl flex items-center justify-center shadow-hard">
                         <i data-lucide="music" class="w-7 h-7"></i>
                     </div>
                     <span class="relative z-10 text-xs font-mono font-extrabold px-2 py-0.5 rounded-md bg-surface-muted border border-line-muted  text-ink-muted">4</span>
@@ -217,7 +197,7 @@
                 </p>
 
                 <div
-                    class="w-full py-2.5 bg-ink  text-canvas font-heading font-bold rounded-lg text-center mt-auto border-2 border-transparent group-hover:bg-green group-hover:border-line dark:group-hover:border-line-muted group-hover:text-ink transition-colors">
+                    class="w-full py-2.5 bg-ink text-canvas font-heading font-bold rounded-lg text-center mt-auto border-2 border-transparent group-hover:bg-green group-hover:border-line group-hover:text-on-green transition-colors">
                     LAUNCH
                 </div>
             </a>
@@ -233,10 +213,10 @@
     </main>
 
     <script>
-        window.onload = async () => {
+        document.addEventListener('DOMContentLoaded', async () => {
             if (typeof requirePro === 'function') await requirePro();
-            lucide.createIcons();
-        };
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        });
 
         document.addEventListener('keydown', (e) => {
             if (e.ctrlKey || e.metaKey || e.altKey) return;

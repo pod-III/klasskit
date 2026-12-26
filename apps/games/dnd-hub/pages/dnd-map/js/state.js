@@ -73,6 +73,9 @@ const state = {
     currentMapData: null,
     mapImage: null,
     mapImageSrc: null,
+    mapWidth: 0,
+    mapHeight: 0,
+    canvasBgColor: '#1c1917',
 
     // Canvas objects
     tokens: [],           // { id, name, x, y, img, size }
@@ -161,17 +164,8 @@ const state = {
 // ==================== DOM CACHE ====================
 const dom = {
     wrapper: $('canvas-wrapper'),
-    container: $('canvas-container'),
-    mapCanvas: $('layer-map'),
-    gridCanvas: $('layer-grid'),
-    tokenCanvas: $('layer-token'),
-    fogCanvas: $('layer-fog'),
-    losCanvas: $('layer-los'),
-    losCtx: $('layer-los').getContext('2d'),
-    mapCtx: $('layer-map').getContext('2d'),
-    gridCtx: $('layer-grid').getContext('2d'),
-    tokenCtx: $('layer-token').getContext('2d'),
-    fogCtx: $('layer-fog').getContext('2d'),
+    konvaContainer: $('konva-container'),
+    mapFrame: $('map-fantasy-frame'),
     btnUndo: $('btn-undo'),
     btnRedo: $('btn-redo'),
     modeToggle: $('mode-toggle'),
@@ -202,7 +196,6 @@ const dom = {
     modalCancel: $('modal-cancel'),
     modalConfirm: $('modal-confirm'),
     tokenNameInput: $('token-name'),
-    rulerCanvas: $('layer-ruler'),
     initiativeList: $('initiative-list'),
     initControls: $('init-controls'),
     initRound: $('init-round')
@@ -237,6 +230,14 @@ function createPing(rawPos) {
 }
 
 
+// Fast deep clone helper (uses structuredClone when available)
+function deepClone(value) {
+    if (typeof structuredClone === 'function') {
+        try { return structuredClone(value); } catch (_) {}
+    }
+    return JSON.parse(JSON.stringify(value));
+}
+
 // ==================== UNDO/REDO ====================
 function snapshotState() {
     return {
@@ -250,10 +251,10 @@ function snapshotState() {
             size: t.size || 1,
             isPC: t.isPC !== false
         })),
-        fogShapes: JSON.parse(JSON.stringify(state.fogShapes)),
+        fogShapes: deepClone(state.fogShapes),
         gridSize: state.gridSize,
-        wallSegments: JSON.parse(JSON.stringify(state.wallSegments)),
-        openingSegments: JSON.parse(JSON.stringify(state.openingSegments))
+        wallSegments: deepClone(state.wallSegments),
+        openingSegments: deepClone(state.openingSegments)
     };
 }
 
@@ -330,58 +331,68 @@ function updateUndoRedoButtons() {
 
 // ==================== INDEXEDDB ====================
 let dataBase;
+window.dbReadyPromise = null;
 
 function initDB() {
-    const request = indexedDB.open(DB_NAME, DB_VERSION);
-    request.onupgradeneeded = (e) => {
-        dataBase = e.target.result;
-        if (!dataBase.objectStoreNames.contains('maps')) {
-            dataBase.createObjectStore('maps', { keyPath: 'id' });
-        }
-        if (!dataBase.objectStoreNames.contains('tokenLibrary')) {
-            dataBase.createObjectStore('tokenLibrary', { keyPath: 'id' });
-        }
-        if (!dataBase.objectStoreNames.contains('campaigns')) {
-            dataBase.createObjectStore('campaigns', { keyPath: 'id' });
-        }
-        if (!dataBase.objectStoreNames.contains('mapTemplates')) {
-            dataBase.createObjectStore('mapTemplates', { keyPath: 'id' });
-        }
-    };
-    request.onsuccess = async (e) => {
-        dataBase = e.target.result;
-        // Load campaigns only if the store exists (guard for any schema edge-cases)
-        if (dataBase.objectStoreNames.contains('campaigns')) {
+    if (window.dbReadyPromise) return window.dbReadyPromise;
+    window.dbReadyPromise = new Promise((resolveDB) => {
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+        request.onupgradeneeded = (e) => {
+            dataBase = e.target.result;
+            if (!dataBase.objectStoreNames.contains('maps')) {
+                dataBase.createObjectStore('maps', { keyPath: 'id' });
+            }
+            if (!dataBase.objectStoreNames.contains('tokenLibrary')) {
+                dataBase.createObjectStore('tokenLibrary', { keyPath: 'id' });
+            }
+            if (!dataBase.objectStoreNames.contains('campaigns')) {
+                dataBase.createObjectStore('campaigns', { keyPath: 'id' });
+            }
+            if (!dataBase.objectStoreNames.contains('mapTemplates')) {
+                dataBase.createObjectStore('mapTemplates', { keyPath: 'id' });
+            }
+        };
+        request.onsuccess = async (e) => {
+            dataBase = e.target.result;
+            // Load campaigns only if the store exists (guard for any schema edge-cases)
+            if (dataBase.objectStoreNames.contains('campaigns')) {
+                await new Promise((resolve) => {
+                    const tx = dataBase.transaction('campaigns', 'readonly');
+                    const req = tx.objectStore('campaigns').getAll();
+                    req.onsuccess = () => {
+                        state.campaignsList = req.result || [];
+                        renderCampaignSelect();
+                        resolve();
+                    };
+                    req.onerror = () => resolve(); // fail silently, campaigns just stay empty
+                });
+            } else {
+                renderCampaignSelect();
+            }
             await new Promise((resolve) => {
-                const tx = dataBase.transaction('campaigns', 'readonly');
-                const req = tx.objectStore('campaigns').getAll();
+                const tx = dataBase.transaction('maps', 'readonly');
+                const req = tx.objectStore('maps').getAll();
                 req.onsuccess = () => {
-                    state.campaignsList = req.result || [];
-                    renderCampaignSelect();
+                    state.mapsList = (req.result || []).map(ensureMapMeta);
+                    renderMapLibrary();
                     resolve();
                 };
-                req.onerror = () => resolve(); // fail silently, campaigns just stay empty
+                req.onerror = () => resolve();
             });
-        } else {
-            renderCampaignSelect();
-        }
-        await new Promise((resolve) => {
-            const tx = dataBase.transaction('maps', 'readonly');
-            const req = tx.objectStore('maps').getAll();
-            req.onsuccess = () => {
-                state.mapsList = (req.result || []).map(ensureMapMeta);
-                renderMapLibrary();
-                resolve();
-            };
-        });
-        loadTokenLibrary();
-        loadMapTemplateLibrary();
-        // Boot from local immediately — don't wait for cloud
-        if (state.mapsList.length > 0) await loadMap(state.mapsList[0].id);
-        // Background cloud sync — merges cloud data silently after UI is ready
-        syncFromCloud();
-    };
-    request.onerror = () => showAlert('Storage Error', 'Could not open device storage');
+            loadTokenLibrary();
+            loadMapTemplateLibrary();
+            resolveDB();
+            // Boot from local immediately — don't wait for cloud
+            if (!IS_PLAYER_WINDOW && state.mapsList.length > 0) await loadMap(state.mapsList[0].id);
+            // Background cloud sync — merges cloud data silently after UI is ready
+            if (!IS_PLAYER_WINDOW) syncFromCloud();
+        };
+        request.onerror = () => {
+            showAlert('Storage Error', 'Could not open device storage');
+            resolveDB();
+        };
+    });
+    return window.dbReadyPromise;
 }
 
 function saveCurrentMap() {
@@ -399,6 +410,7 @@ function saveCurrentMap() {
     state.currentMapData.losEnabled = state.losEnabled;
     state.currentMapData.losDarkMap = state.losDarkMap;
     state.currentMapData.losViewDistance = state.losViewDistance;
+    state.currentMapData.initiative = deepClone(state.initiative);
     state.currentMapData.lastUsed = Date.now();
     try {
         const tx = dataBase.transaction('maps', 'readwrite');
@@ -419,7 +431,7 @@ function saveCurrentMap() {
             }
         }, 600);
     }
-    syncToCloud();
+    syncToCloud(state.currentMapData.id);
 }
 
 function loadMapList() {
@@ -602,100 +614,104 @@ function renderMapLibrary() {
         return;
     }
 
+    const campaignById = new Map(state.campaignsList.map(c => [String(c.id), c]));
     const frag = document.createDocumentFragment();
     sorted.forEach(m => {
         const isActive = state.currentMapData && m.id === state.currentMapData.id;
         const card = document.createElement('div');
+        card.dataset.mapId = m.id;
         card.className = `relative rounded-lg border p-2.5 cursor-pointer transition-all group ${
             isActive
                 ? 'bg-stone-800 border-amber-500 ring-1 ring-amber-500/40'
                 : 'bg-stone-950 border-amber-900/20 hover:border-amber-900/50'
         }`;
 
-        const cardCampaign = state.campaignsList.find(c => c.id === m.campaignId);
+        const cardCampaign = campaignById.get(String(m.campaignId || ''));
+        const safeMapName = escapeHtml(m.name);
+        const safeMapId = escapeHtml(m.id);
         const campaignTag = cardCampaign
-            ? `<span class="text-[9px] text-amber-700 truncate block mt-0.5">${cardCampaign.name}</span>`
+            ? `<span class="text-[9px] text-amber-700 truncate block mt-0.5">${escapeHtml(cardCampaign.name)}</span>`
             : (state.campaignsList.length > 0 ? '<span class="text-[9px] text-stone-700 italic block mt-0.5">uncategorized</span>' : '');
 
         card.innerHTML = `
-            <p class="text-xs font-bold font-cinzel text-stone-200 truncate leading-tight pr-4" title="${m.name}">${m.name}</p>
+            <p class="text-xs font-bold font-cinzel text-stone-200 truncate leading-tight pr-4" title="${safeMapName}">${safeMapName}</p>
             ${campaignTag}
             <p class="text-[10px] text-stone-600 mt-0.5">${formatTimeAgo(m.lastUsed)}</p>
             ${isActive ? '<span class="absolute top-1.5 right-1.5 text-[9px] font-bold text-amber-500 bg-amber-900/40 px-1 py-0.5 rounded">ON</span>' : ''}
             <div class="map-card-actions absolute bottom-1.5 right-1.5 hidden group-hover:flex gap-1">
-                <button data-id="${m.id}" data-action="assign" title="Assign to campaign"
+                <button data-id="${safeMapId}" data-action="assign" title="Assign to campaign"
                     class="p-0.5 text-stone-500 hover:text-amber-400 transition-colors">
                     <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
                 </button>
-                <button data-id="${m.id}" data-action="rename" title="Rename"
+                <button data-id="${safeMapId}" data-action="rename" title="Rename"
                     class="p-0.5 text-stone-500 hover:text-amber-400 transition-colors">
                     <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
                 </button>
-                <button data-id="${m.id}" data-action="delete" title="Delete"
+                <button data-id="${safeMapId}" data-action="delete" title="Delete"
                     class="p-0.5 text-stone-500 hover:text-red-400 transition-colors">
                     <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
                 </button>
             </div>
         `;
-
-        card.addEventListener('click', (e) => {
-            if (e.target.closest('.map-card-actions')) return;
-            saveCurrentMap();
-            loadMap(m.id);
-        });
-
-        card.querySelector('[data-action="assign"]')?.addEventListener('click', (e) => {
-            e.stopPropagation();
-            if (state.campaignsList.length === 0) {
-                showAlert('No Campaigns', 'Create a campaign first using the + button above.');
-                return;
-            }
-            // Build options: "None" + each campaign
-            const options = [{ id: null, name: '(None / Uncategorized)' }, ...state.campaignsList];
-            const currentIdx = options.findIndex(c => c.id === (m.campaignId || null));
-            // Use a prompt with comma-separated names as hint, cycle via select
-            const names = options.map((c, i) => `${i}: ${c.name}`).join('\n');
-            showPrompt(
-                `Assign "${m.name}" to campaign:\n${names}\n\nEnter number:`,
-                String(currentIdx >= 0 ? currentIdx : 0),
-                (val) => {
-                    const idx = parseInt(val, 10);
-                    if (isNaN(idx) || idx < 0 || idx >= options.length) return;
-                    const chosen = options[idx];
-                    if (chosen.id === null) {
-                        delete m.campaignId;
-                    } else {
-                        m.campaignId = chosen.id;
-                    }
-                    const tx = dataBase.transaction('maps', 'readwrite');
-                    tx.objectStore('maps').put(m);
-                    tx.oncomplete = () => { renderMapLibrary(); };
-                }
-            );
-        });
-
-        card.querySelector('[data-action="rename"]')?.addEventListener('click', (e) => {
-            e.stopPropagation();
-            showPrompt('Rename Map', m.name, (newName) => {
-                if (!newName || !newName.trim()) return;
-                m.name = newName.trim();
-                const tx = dataBase.transaction('maps', 'readwrite');
-                tx.objectStore('maps').put(m);
-                tx.oncomplete = () => {
-                    renderMapLibrary();
-                    syncToCloud();
-                };
-            });
-        });
-
-        card.querySelector('[data-action="delete"]')?.addEventListener('click', (e) => {
-            e.stopPropagation();
-            deleteMap(m.id);
-        });
-
         frag.appendChild(card);
     });
     dom.mapLibrary.appendChild(frag);
+
+    // Attach one delegated listener per container (avoids binding 4 listeners per card)
+    if (!dom.mapLibrary._delegatedBound) {
+        dom.mapLibrary._delegatedBound = true;
+        dom.mapLibrary.addEventListener('click', (e) => {
+            const actionBtn = e.target.closest('[data-action]');
+            const card = e.target.closest('[data-map-id]');
+            if (!card) return;
+            const m = state.mapsList.find(x => String(x.id) === String(card.dataset.mapId));
+            if (!m) return;
+
+            if (!actionBtn) {
+                saveCurrentMap();
+                loadMap(m.id);
+                return;
+            }
+            e.stopPropagation();
+            const action = actionBtn.dataset.action;
+            if (action === 'assign') {
+                if (state.campaignsList.length === 0) {
+                    showAlert('No Campaigns', 'Create a campaign first using the + button above.');
+                    return;
+                }
+                const options = [{ id: null, name: '(None / Uncategorized)' }, ...state.campaignsList];
+                const currentIdx = options.findIndex(c => String(c.id || '') === String(m.campaignId || ''));
+                const names = options.map((c, i) => `${i}: ${c.name}`).join('\n');
+                showPrompt(
+                    `Assign "${m.name}" to campaign:\n${names}\n\nEnter number:`,
+                    String(currentIdx >= 0 ? currentIdx : 0),
+                    (val) => {
+                        const idx = parseInt(val, 10);
+                        if (isNaN(idx) || idx < 0 || idx >= options.length) return;
+                        const chosen = options[idx];
+                        if (chosen.id === null) delete m.campaignId;
+                        else m.campaignId = chosen.id;
+                        const tx = dataBase.transaction('maps', 'readwrite');
+                        tx.objectStore('maps').put(m);
+                        tx.oncomplete = () => { renderMapLibrary(); syncToCloud(m.id); };
+                    }
+                );
+            } else if (action === 'rename') {
+                showPrompt('Rename Map', m.name, (newName) => {
+                    if (!newName || !newName.trim()) return;
+                    m.name = newName.trim();
+                    const tx = dataBase.transaction('maps', 'readwrite');
+                    tx.objectStore('maps').put(m);
+                    tx.oncomplete = () => {
+                        renderMapLibrary();
+                        syncToCloud(m.id);
+                    };
+                });
+            } else if (action === 'delete') {
+                deleteMap(m.id);
+            }
+        });
+    }
 }
 
 async function duplicateMap() {
@@ -766,18 +782,55 @@ async function loadMap(id) {
     if (state.currentMapData.losEnabled != null)   state.losEnabled = state.currentMapData.losEnabled;
     if (state.currentMapData.losDarkMap != null)   state.losDarkMap = state.currentMapData.losDarkMap;
     if (state.currentMapData.losViewDistance != null) state.losViewDistance = state.currentMapData.losViewDistance;
-    // Restore canvas background color
-    if (state.currentMapData.canvasBgColor) dom.container.style.backgroundColor = state.currentMapData.canvasBgColor;
-    else dom.container.style.backgroundColor = '#1c1917'; // default stone
+    // Restore canvas background color & initiative tracker per map
+    state.canvasBgColor = state.currentMapData.canvasBgColor || '#1c1917';
+    if (state.currentMapData.initiative && Array.isArray(state.currentMapData.initiative.combatants)) {
+        state.initiative = deepClone(state.currentMapData.initiative);
+    } else {
+        state.initiative = { combatants: [], currentIndex: -1, round: 1 };
+    }
+    renderInitiative();
     state.wallDrag.active = false;
     state.wallEdit.isDragging = false;
     invalidateLOSCache();
     state.transform = { x: 50, y: 50, scale: 1 };
-    // Clear ruler overlay and initiative highlight on map switch
+    // Clear ruler overlay on map switch
     state.rulerActive = false;
     clearRuler();
-    state.tokens.forEach(t => { t._initiativeActive = false; });
     updateTransform();
+    if (typeof syncMapSettingsUI === 'function') syncMapSettingsUI();
+
+    // Helper to load tokens for the current map preserving order & imageUrl
+    async function loadMapTokens() {
+        const tokenData = state.currentMapData?.tokens || [];
+        if (tokenData.length === 0) {
+            state.tokens = [];
+            return;
+        }
+        const results = await Promise.all(tokenData.map(async (td) => {
+            let tokenSrc = td.imageUrl || td.src;
+            if (!tokenSrc) return null;
+            if (typeof resolveMediaUrl === 'function' && (tokenSrc.includes('klasskit-media') || tokenSrc.startsWith('kkmedia://'))) {
+                try { tokenSrc = await resolveMediaUrl(tokenSrc); } catch (e) {}
+            }
+            if (!tokenSrc) return null;
+            return new Promise((res) => {
+                const tImg = new Image();
+                tImg.onload = () => res({
+                    id: td.id, name: td.name, x: td.x, y: td.y,
+                    img: tImg, size: td.size || 1,
+                    imageUrl: td.imageUrl || null,
+                    isPC: td.isPC !== false
+                });
+                tImg.onerror = () => {
+                    console.warn(`Failed to load token: ${td.name}`);
+                    res(null);
+                };
+                tImg.src = tokenSrc;
+            });
+        }));
+        state.tokens = results.filter(Boolean);
+    }
 
     const mapSrc = await resolveMapImage(state.currentMapData);
 
@@ -826,14 +879,11 @@ async function loadMap(id) {
         state.mapNaturalWidth = w;
         state.mapNaturalHeight = h;
 
-        // Update canvases
-        dom.container.style.width = w + 'px';
-        dom.container.style.height = h + 'px';
-        [dom.mapCanvas, dom.gridCanvas, dom.tokenCanvas, dom.fogCanvas, dom.losCanvas].forEach(c => {
-            c.width = w;
-            c.height = h;
-        });
+        // Update Konva stage map bounds
+        setMapCanvasSize(w, h);
         updateGridDisplay();
+        renderMapLibrary();
+        await loadMapTokens();
         updateTransform();
         renderMap();
         renderGrid();
@@ -856,56 +906,16 @@ async function loadMap(id) {
             state.mapImage = img;
             const w = img.width;
             const h = img.height;
-            dom.container.style.width = w + 'px';
-            dom.container.style.height = h + 'px';
-            [dom.mapCanvas, dom.gridCanvas, dom.tokenCanvas, dom.fogCanvas, dom.losCanvas].forEach(c => {
-                c.width = w;
-                c.height = h;
-            });
+            setMapCanvasSize(w, h);
             updateGridDisplay();
             renderMapLibrary();
-
-            const tokenData = state.currentMapData.tokens || [];
-            if (tokenData.length === 0) {
-                renderMap();
-                renderGrid();
-                renderTokens();
-                renderFog();
-                resetHistory();
-                resolve();
-                return;
-            }
-
-            let loaded = 0;
-            const checkDone = () => {
-                if (loaded === tokenData.length) {
-                    renderMap();
-                    renderGrid();
-                    renderTokens();
-                    renderFog();
-                    resetHistory();
-                    resolve();
-                }
-            };
-
-            for (const td of tokenData) {
-                const tImg = new Image();
-                tImg.onload = () => {
-                    state.tokens.push({ id: td.id, name: td.name, x: td.x, y: td.y, img: tImg, size: td.size || 1, isPC: td.isPC !== false });
-                    loaded++;
-                    checkDone();
-                };
-                tImg.onerror = () => {
-                    console.warn(`Failed to load token: ${td.name}`);
-                    loaded++;
-                    checkDone();
-                };
-                let tokenSrc = td.imageUrl || td.src;
-                if (typeof resolveMediaUrl === 'function' && tokenSrc && (tokenSrc.includes('klasskit-media') || tokenSrc.startsWith('kkmedia://'))) {
-                    try { tokenSrc = await resolveMediaUrl(tokenSrc); } catch (e) {}
-                }
-                tImg.src = tokenSrc;
-            }
+            await loadMapTokens();
+            renderMap();
+            renderGrid();
+            renderTokens();
+            renderFog();
+            resetHistory();
+            resolve();
         };
         img.onerror = () => {
             showAlert('Error', `Failed to load map image for "${state.currentMapData.name}".`);
@@ -989,11 +999,7 @@ async function loadMapForPlayer(mapLocalId, cloudMapId, loadingEl, mapIndicatorD
                 ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
             }
             state.mapImage = blankCanvas;
-            dom.container.style.width = w + 'px';
-            dom.container.style.height = h + 'px';
-            [dom.mapCanvas, dom.gridCanvas, dom.tokenCanvas, dom.fogCanvas, dom.losCanvas].forEach(c => {
-                c.width = w; c.height = h;
-            });
+            setMapCanvasSize(w, h);
             loadingEl?.remove();
             window._playerLoadingEl = null;
             playerDoRender();
@@ -1006,11 +1012,7 @@ async function loadMapForPlayer(mapLocalId, cloudMapId, loadingEl, mapIndicatorD
             console.log('[Player] Using cached map image (instant!)');
             state.mapImage = cached.image;
             const w = cached.width, h = cached.height;
-            dom.container.style.width = w + 'px';
-            dom.container.style.height = h + 'px';
-            [dom.mapCanvas, dom.gridCanvas, dom.tokenCanvas, dom.fogCanvas, dom.losCanvas].forEach(c => {
-                c.width = w; c.height = h;
-            });
+            setMapCanvasSize(w, h);
             loadingEl?.remove();
             window._playerLoadingEl = null;
             playerDoRender();
@@ -1063,16 +1065,13 @@ async function loadMapForPlayer(mapLocalId, cloudMapId, loadingEl, mapIndicatorD
         if (_mapImageCache.size > 3) {
             const oldest = Array.from(_mapImageCache.entries())
                 .sort((a, b) => a[1].timestamp - b[1].timestamp)[0];
+            if (oldest[1]?.image?._bitmap?.close) oldest[1].image._bitmap.close();
             _mapImageCache.delete(oldest[0]);
         }
 
         state.mapImage = img;
         const w = img.width, h = img.height;
-        dom.container.style.width = w + 'px';
-        dom.container.style.height = h + 'px';
-        [dom.mapCanvas, dom.gridCanvas, dom.tokenCanvas, dom.fogCanvas, dom.losCanvas].forEach(c => {
-            c.width = w; c.height = h;
-        });
+        setMapCanvasSize(w, h);
 
         // Remove loading overlay and render
         loadingEl?.remove();
@@ -1081,7 +1080,7 @@ async function loadMapForPlayer(mapLocalId, cloudMapId, loadingEl, mapIndicatorD
 
     } catch (err) {
         console.error('[Player] Error loading map from IndexedDB:', err);
-        const mapLoadingText = mapIndicatorDiv?.querySelector('p:last-child');
+        const mapLoadingText = mapIndicatorDiv?.querySelector('span');
         if (mapLoadingText) {
             mapLoadingText.textContent = 'Error loading map';
             mapLoadingText.style.color = '#ef4444';
@@ -1168,6 +1167,7 @@ async function rotateMap() {
 
 // ==================== TOKEN LIBRARY ====================
 function loadTokenLibrary() {
+    if (!dataBase) return;
     const tx = dataBase.transaction('tokenLibrary', 'readonly');
     const req = tx.objectStore('tokenLibrary').getAll();
     req.onsuccess = () => {
@@ -1177,6 +1177,7 @@ function loadTokenLibrary() {
 }
 
 function saveTokenToLibrary(name, src, imageUrl = null) {
+    if (!dataBase) return;
     const entry = { id: newId(), name, src, imageUrl };
     const tx = dataBase.transaction('tokenLibrary', 'readwrite');
     tx.objectStore('tokenLibrary').put(entry);
@@ -1188,6 +1189,7 @@ function saveTokenToLibrary(name, src, imageUrl = null) {
 }
 
 function deleteTokenFromLibrary(id) {
+    if (!dataBase) return;
     const tx = dataBase.transaction('tokenLibrary', 'readwrite');
     tx.objectStore('tokenLibrary').delete(id);
     tx.oncomplete = () => {
@@ -1262,11 +1264,12 @@ function renderTokenLibrary() {
         frag.appendChild(div);
     }
     dom.tokenLibGrid.appendChild(frag);
-    lucide.createIcons();
+    if (typeof lucide !== 'undefined') lucide.createIcons({ root: dom.tokenLibGrid });
 }
 
 // ==================== MAP TEMPLATE LIBRARY ====================
 function loadMapTemplateLibrary() {
+    if (!dataBase) return;
     const tx = dataBase.transaction('mapTemplates', 'readonly');
     const req = tx.objectStore('mapTemplates').getAll();
     req.onsuccess = () => {
@@ -1277,16 +1280,17 @@ function loadMapTemplateLibrary() {
 
 function saveMapAsTemplate(name) {
     if (!state.currentMapData) { showAlert('No Map', 'No map is currently loaded.'); return; }
+    if (!dataBase) return;
     const template = {
         id: newId(),
         name: name || `${state.currentMapData.name} (Template)`,
-        gridSize: state.currentMapData.gridSize,
-        gridMetres: state.currentMapData.gridMetres,
-        wallSegments: [...state.currentMapData.wallSegments || []],
-        openingSegments: [...state.currentMapData.openingSegments || []],
-        losEnabled: state.currentMapData.losEnabled || false,
-        losDarkMap: state.currentMapData.losDarkMap || false,
-        losViewDistance: state.currentMapData.losViewDistance || 30,
+        gridSize: state.gridSize || DEFAULT_GRID,
+        gridMetresPerSquare: state.gridMetresPerSquare || 1.5,
+        wallSegments: JSON.parse(JSON.stringify(state.wallSegments || [])),
+        openingSegments: JSON.parse(JSON.stringify(state.openingSegments || [])),
+        losEnabled: state.losEnabled || false,
+        losDarkMap: state.losDarkMap || false,
+        losViewDistance: state.losViewDistance || 30,
         canvasBgColor: state.currentMapData.canvasBgColor || '#1c1917',
         createdAt: Date.now()
     };
@@ -1300,6 +1304,7 @@ function saveMapAsTemplate(name) {
 }
 
 function deleteMapTemplate(id) {
+    if (!dataBase) return;
     const tx = dataBase.transaction('mapTemplates', 'readwrite');
     tx.objectStore('mapTemplates').delete(id);
     tx.oncomplete = () => {
@@ -1309,36 +1314,36 @@ function deleteMapTemplate(id) {
 }
 
 function instantiateFromTemplate(templateId) {
+    if (!dataBase) return;
     const template = state.mapTemplateLibrary.find(t => t.id === templateId);
     if (!template) { showAlert('Template Not Found', 'Could not find the selected template.'); return; }
 
     // Create a new map based on the template
     const newMapId = newId();
     const timestamp = Date.now();
-    const mapData = {
+    const mapData = ensureMapMeta({
         id: newMapId,
         name: `${template.name} (Copy)`,
-        gridSize: template.gridSize,
-        gridMetres: template.gridMetres,
+        gridSize: template.gridSize || DEFAULT_GRID,
+        gridMetresPerSquare: template.gridMetresPerSquare || template.gridMetres || 1.5,
         canvasBgColor: template.canvasBgColor || '#1c1917',
-        wallSegments: [...template.wallSegments || []],
-        openingSegments: [...template.openingSegments || []],
+        wallSegments: JSON.parse(JSON.stringify(template.wallSegments || [])),
+        openingSegments: JSON.parse(JSON.stringify(template.openingSegments || [])),
         tokens: [],
-        fogPolygons: [],
+        fogShapes: [],
         losEnabled: template.losEnabled || false,
         losDarkMap: template.losDarkMap || false,
         losViewDistance: template.losViewDistance || 30,
         createdAt: timestamp,
         updatedAt: timestamp,
         ...(state.activeCampaignId ? { campaignId: state.activeCampaignId } : {})
-    };
+    });
 
     // Save to database
     const tx = dataBase.transaction('maps', 'readwrite');
     tx.objectStore('maps').put(mapData);
     tx.oncomplete = () => {
         state.mapsList.push(mapData);
-        state.currentMapId = newMapId;
         state.currentMapData = mapData;
         loadMap(newMapId);
         renderMapLibrary();
@@ -1361,13 +1366,14 @@ function renderMapTemplateLibrary() {
         div.className = 'map-template-item group relative p-2 rounded-lg bg-stone-800 hover:bg-stone-700 cursor-pointer transition-colors';
         div.dataset.id = template.id;
         div.title = template.name;
+        const safeName = escapeHtml(template.name);
         div.innerHTML = `
             <div class="w-full aspect-video bg-stone-900 rounded mb-2 flex items-center justify-center overflow-hidden">
                 <i data-lucide="map" class="w-8 h-8 text-stone-600"></i>
             </div>
             <div class="flex items-center justify-between">
-                <span class="text-xs text-stone-300 truncate flex-1">${template.name}</span>
-                <button class="btn-delete-template opacity-0 group-hover:opacity-100 p-1 hover:bg-red-900/50 rounded transition-all" data-id="${template.id}" title="Delete template">
+                <span class="text-xs text-stone-300 truncate flex-1">${safeName}</span>
+                <button class="btn-delete-template opacity-0 group-hover:opacity-100 p-1 hover:bg-red-900/50 rounded transition-all" data-id="${escapeHtml(template.id)}" title="Delete template">
                     <i data-lucide="trash-2" class="w-3 h-3 text-red-400"></i>
                 </button>
             </div>
@@ -1386,6 +1392,6 @@ function renderMapTemplateLibrary() {
         frag.appendChild(div);
     }
     dom.mapTemplateGrid.appendChild(frag);
-    lucide.createIcons();
+    if (typeof lucide !== 'undefined') lucide.createIcons({ root: dom.mapTemplateGrid });
 }
 

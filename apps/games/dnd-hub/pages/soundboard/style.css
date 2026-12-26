@@ -6,7 +6,8 @@
 body {
     font-family: 'Lora', serif;
     background-color: #0c0a09;
-    background-image: url('https://www.transparenttextures.com/patterns/stardust.png');
+    background-image: radial-gradient(rgba(217, 119, 6, 0.05) 1px, transparent 0);
+    background-size: 24px 24px;
 }
 
 h1,
@@ -55,7 +56,7 @@ input[type="range"] {
     height: 6px;
     border-radius: 9999px;
     outline: none;
-    border: 1px solid #78350f/30;
+    border: 1px solid rgba(120, 53, 15, 0.3);
 }
 
 /* Chrome/Safari Range Sliders */
@@ -137,5 +138,11 @@ input[type="range"]::-moz-range-thumb:hover {
     }
     100% {
         box-shadow: 0 0 0 10px rgba(245, 158, 11, 0);
+    }
+}
+
+@media (hover: none) {
+    .sb-edit-trigger {
+        opacity: 1 !important;
     }
 }

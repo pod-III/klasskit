@@ -96,7 +96,7 @@ function rebuildLOSCache() {
         const closedOpenings = state.openingSegments.filter(o => !o.isOpen);
         const occluders = [...state.wallSegments, ...closedOpenings, ...boundary];
         for (const token of state.tokens) {
-            if (token.x == null || !token.isPC) continue;
+            if (token.x == null || token.isPC === false) continue;
             losCache.polygons.set(token.id, computeVisibilityPolygon(token.x, token.y, occluders));
         }
     }
@@ -104,14 +104,13 @@ function rebuildLOSCache() {
     losCache.dirty = false;
 }
 
-// Render LOS — only recomputes when cache is dirty
-function renderLOS() {
-    const W = dom.losCanvas.width;
-    const H = dom.losCanvas.height;
-    const ctx = dom.losCtx;
-    ctx.clearRect(0, 0, W, H);
-
+// Draw LOS on a raw 2D canvas context (invoked by Konva losLayer shape)
+function drawLOSOnCtx(ctx) {
     if (!state.losEnabled || !state.mapImage) return;
+    const W = state.mapWidth || state.mapImage.width || 0;
+    const H = state.mapHeight || state.mapImage.height || 0;
+    if (!W || !H) return;
+
     const pcTokens = state.tokens.filter(t => t.isPC !== false);
     if (pcTokens.length === 0) return;
 
@@ -120,10 +119,10 @@ function renderLOS() {
     const hasWalls = state.wallSegments.length > 0 || state.openingSegments.length > 0;
     const viewDistPx = (state.losViewDistance / state.gridMetresPerSquare) * state.gridSize;
 
+    ctx.save();
     if (hasWalls) {
-        // ── WALL MODE: raycasting polygons, no distance limit, no dark overlay ──
         if (state.isDMMode) {
-            for (const [tokenId, poly] of losCache.polygons.entries()) {
+            for (const [, poly] of losCache.polygons.entries()) {
                 if (poly.length < 3) continue;
                 ctx.beginPath();
                 ctx.moveTo(poly[0].x, poly[0].y);
@@ -136,7 +135,6 @@ function renderLOS() {
                 ctx.stroke();
             }
         } else {
-            // Player: dark overlay, punch out each LOS polygon
             ctx.fillStyle = 'rgba(0,0,0,1)';
             ctx.fillRect(0, 0, W, H);
             ctx.globalCompositeOperation = 'destination-out';
@@ -152,9 +150,7 @@ function renderLOS() {
             ctx.globalCompositeOperation = 'source-over';
         }
     } else {
-        // ── OPEN-WORLD MODE: dark overlay + view distance circle per PC token ──
         if (state.isDMMode) {
-            // DM: show view distance rings only
             for (const token of pcTokens) {
                 if (token.x == null) continue;
                 ctx.beginPath();
@@ -168,9 +164,6 @@ function renderLOS() {
                 ctx.setLineDash([]);
             }
         } else {
-            // Player open-world:
-            // losDarkMap ON  → full black outside view circles
-            // losDarkMap OFF → 50% dim outside view circles
             const outerAlpha = state.losDarkMap ? 1.0 : 0.5;
             ctx.fillStyle = `rgba(0,0,0,${outerAlpha})`;
             ctx.fillRect(0, 0, W, H);
@@ -185,25 +178,16 @@ function renderLOS() {
             ctx.globalCompositeOperation = 'source-over';
         }
     }
+    ctx.restore();
+}
+
+function renderLOS() {
+    konvaLayers.los?.batchDraw();
 }
 
 // ==================== WALL SEGMENT SYSTEM ====================
 const WALL_NODE_RADIUS = 8;
 const WALL_SNAP_RADIUS = 14; // px screen space
-
-// Collect all unique endpoints from all segments (walls + openings)
-function allWallNodes() {
-    const nodes = [];
-    for (const seg of state.wallSegments) {
-        nodes.push({ x: seg.x1, y: seg.y1 });
-        nodes.push({ x: seg.x2, y: seg.y2 });
-    }
-    for (const seg of state.openingSegments) {
-        nodes.push({ x: seg.x1, y: seg.y1 });
-        nodes.push({ x: seg.x2, y: seg.y2 });
-    }
-    return nodes;
-}
 
 // Snap pos to nearest existing endpoint within WALL_SNAP_RADIUS (screen px)
 // excludeSegId + excludeEndpoint lets us skip the point being dragged
@@ -272,7 +256,6 @@ function handleWallDragMove(pos) {
     // Angle snapping when holding Shift (snap to 90° increments for strict horizontal/vertical)
     if (state.shiftKey) {
         targetPos = snapToAngle(state.wallDrag.x1, state.wallDrag.y1, targetPos.x, targetPos.y, 90);
-        console.log('[AngleSnap] Snapped to:', targetPos.x.toFixed(1), targetPos.y.toFixed(1));
     }
 
     state.wallDrag.x2 = targetPos.x;
@@ -294,78 +277,6 @@ function handleWallDragEnd(pos) {
         saveCurrentMap();
     }
     renderFog();
-}
-
-// --- WALL EDIT (drag endpoints) ---
-function handleWallEditDown(pos) {
-    const we = state.wallEdit;
-    const r = WALL_NODE_RADIUS / state.transform.scale;
-    // Find the nearest endpoint within r (check both walls and openings)
-    let best = null, bestDist = r, isOpening = false;
-    // Check wall segments first
-    for (const seg of state.wallSegments) {
-        for (const [ep, px, py] of [['start', seg.x1, seg.y1], ['end', seg.x2, seg.y2]]) {
-            const d = Math.hypot(pos.x - px, pos.y - py);
-            if (d < bestDist) { bestDist = d; best = { seg, ep, px, py }; isOpening = false; }
-        }
-    }
-    // Check opening segments (doors/windows) - they can also be edited
-    for (const seg of state.openingSegments) {
-        for (const [ep, px, py] of [['start', seg.x1, seg.y1], ['end', seg.x2, seg.y2]]) {
-            const d = Math.hypot(pos.x - px, pos.y - py);
-            if (d < bestDist) { bestDist = d; best = { seg, ep, px, py }; isOpening = true; }
-        }
-    }
-    if (best) {
-        we.segId = best.seg.id;
-        we.endpoint = best.ep;
-        we.nodeX = best.px;  // world-space position of the grabbed joint
-        we.nodeY = best.py;
-        we.isDragging = true;
-        we.isOpening = isOpening;
-    } else {
-        we.segId = null; we.endpoint = null; we.nodeX = null; we.nodeY = null; we.isDragging = false; we.isOpening = false;
-    }
-    renderFog();
-}
-
-function handleWallEditMove(pos) {
-    const we = state.wallEdit;
-    if (!we.isDragging || !we.segId || we.nodeX == null) return;
-    const snapped = snapToNearestWallNode(pos, we.segId, we.endpoint) || pos;
-    // Move all endpoints that share the current joint position (connected nodes)
-    const TOL = 1; // world-space px; snapped nodes are exactly coincident
-    // Update wall segments
-    for (const seg of state.wallSegments) {
-        if (Math.hypot(seg.x1 - we.nodeX, seg.y1 - we.nodeY) < TOL) {
-            seg.x1 = snapped.x; seg.y1 = snapped.y;
-        }
-        if (Math.hypot(seg.x2 - we.nodeX, seg.y2 - we.nodeY) < TOL) {
-            seg.x2 = snapped.x; seg.y2 = snapped.y;
-        }
-    }
-    // Also update opening segments (doors/windows) - same edit behavior
-    for (const seg of state.openingSegments) {
-        if (Math.hypot(seg.x1 - we.nodeX, seg.y1 - we.nodeY) < TOL) {
-            seg.x1 = snapped.x; seg.y1 = snapped.y;
-        }
-        if (Math.hypot(seg.x2 - we.nodeX, seg.y2 - we.nodeY) < TOL) {
-            seg.x2 = snapped.x; seg.y2 = snapped.y;
-        }
-    }
-    // Track the joint's new position for the next move event
-    we.nodeX = snapped.x;
-    we.nodeY = snapped.y;
-    renderFog();
-}
-
-function handleWallEditUp() {
-    if (state.wallEdit.isDragging) {
-        state.wallEdit.isDragging = false;
-        invalidateLOSCache();
-        pushHistory();
-        saveCurrentMap();
-    }
 }
 
 // --- WALL ERASE ---
@@ -577,6 +488,9 @@ function onPointerMove(e) {
         return;
     }
 
+    // Do not pan stage or start draw when Konva is natively dragging a token or wall handle
+    if (state.activeKonvaDrag) return;
+
     // Single pointer
     if (Math.hypot(e.clientX - state.lastPointerCenter.x, e.clientY - state.lastPointerCenter.y) > MOVE_THRESHOLD) {
         state.pointerMoved = true;
@@ -599,21 +513,11 @@ function onPointerMove(e) {
         return;
     }
 
-    if (state.activeToken) {
-        dom.container.style.cursor = 'grabbing';
-        const snapped = snapToGrid(state.mousePos.x, state.mousePos.y, state.activeToken.size || 1);
-        state.activeToken.x = snapped.x;
-        state.activeToken.y = snapped.y;
-        renderTokens();
-        broadcastState();
-        // LOS updates only on grid snap — not every pixel during drag
-    } else if (state.isDMMode && state.wallDrag.active) {
+    if (state.isDMMode && state.wallDrag.active) {
         handleWallDragMove(state.mousePos);
-    } else if (state.isDMMode && state.wallEdit.isDragging) {
-        handleWallEditMove(state.mousePos);
     } else if (state.isDMMode && state.isDrawing) {
         if (state.currentTool === TOOLS.FOG_DRAW) {
-            renderFog(); // Preview line
+            renderFog();
         } else if (state.currentTool === TOOLS.FOG_RECT) {
             const start = state.currentDrawPoints[0];
             state.currentDrawPoints = [
@@ -658,7 +562,7 @@ function onPointerUp(e) {
     const wasTap = !state.pointerMoved && state.activePointers.size === 1;
 
     state.activePointers.delete(e.pointerId);
-    dom.fogCanvas.releasePointerCapture(e.pointerId);
+    try { dom.konvaContainer?.releasePointerCapture(e.pointerId); } catch (_) {}
     clearLongPressTimer();
 
     if (state.activePointers.size < 2) state.lastPinchDist = null;
@@ -669,15 +573,7 @@ function onPointerUp(e) {
         state.lastPointerCenter = { x: remaining.clientX, y: remaining.clientY };
     }
 
-    if (state.activeToken) {
-        state.activeToken = null;
-        dom.container.style.cursor = toolCursors[state.currentTool] || 'default';
-        invalidateLOSCache();
-        renderFog();
-        pushHistory();
-        saveCurrentMap();
-    } else if (state.isDMMode && state.isDrawing && state.currentTool === TOOLS.FOG_RECT) {
-        // Finish rectangle
+    if (state.isDMMode && state.isDrawing && state.currentTool === TOOLS.FOG_RECT) {
         state.isDrawing = false;
         if (state.currentDrawPoints.length === 4) {
             state.fogShapes.push({ id: newId(), points: state.currentDrawPoints, isHidden: true });
@@ -686,28 +582,26 @@ function onPointerUp(e) {
         }
         state.currentDrawPoints = [];
         renderFog();
-    } else if (!state.isDMMode && wasTap && state.playerTool === 'fog') {
-        // Player tap to reveal fog (only in fog tool mode)
-        const pos = getPointerPos(e);
-        processFogTapPlayer(pos);
+    } else if (state.isDMMode && state.wallDrag.active) {
+        const upPos = getPointerPos(e);
+        if (state.currentTool === TOOLS.WALL) {
+            handleWallDragEnd(upPos);
+        } else if (state.currentTool === TOOLS.OPENING) {
+            handleOpeningDragEnd(upPos, state._openingIsDoor);
+        }
     }
 
-    // Wall / door / window drag finish
-    const upPos = getPointerPos(e);
-    if (state.currentTool === TOOLS.WALL) {
-        handleWallDragEnd(upPos);
-    } else if (state.currentTool === TOOLS.OPENING) {
-        handleOpeningDragEnd(upPos, state._openingIsDoor);
-    } else if (state.currentTool === TOOLS.WALL_EDIT) {
-        handleWallEditUp();
-    }
-
-    // Toggle opening on tap (no drag) — any tool, any mode
-    if (wasTap) toggleOpeningAt(upPos);
-    // Ruler finish
     if (state.rulerActive) {
         state.rulerActive = false;
-        // Keep ruler visible until next interaction
+    }
+
+    // Toggle opening on tap outside Konva shape hit (fallback only)
+    const upPos = getPointerPos(e);
+    const canToggleOpening = state.isDMMode
+        ? (state.currentTool === TOOLS.DRAG || state.currentTool === TOOLS.PAN || state.currentTool === TOOLS.OPENING)
+        : (state.playerTool === 'move');
+    if (wasTap && canToggleOpening && !state.activeKonvaDrag && e.target === dom.konvaContainer) {
+        toggleOpeningAt(upPos);
     }
 }
 
@@ -718,15 +612,22 @@ function clearLongPressTimer() {
     }
 }
 
-// ==================== FOG UTILITIES ====================
+// ==================== FOG UTILITIES (ray-casting point-in-polygon) ====================
+function pointInPolygon(x, y, points) {
+    let inside = false;
+    for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+        const xi = points[i].x, yi = points[i].y;
+        const xj = points[j].x, yj = points[j].y;
+        const intersect = ((yi > y) !== (yj > y)) && (x < ((xj - xi) * (y - yi)) / (yj - yi) + xi);
+        if (intersect) inside = !inside;
+    }
+    return inside;
+}
+
 function processFogTap(pos) {
     for (let i = state.fogShapes.length - 1; i >= 0; i--) {
         const shape = state.fogShapes[i];
-        dom.fogCtx.beginPath();
-        dom.fogCtx.moveTo(shape.points[0].x, shape.points[0].y);
-        for (const p of shape.points) dom.fogCtx.lineTo(p.x, p.y);
-        dom.fogCtx.closePath();
-        if (dom.fogCtx.isPointInPath(pos.x, pos.y)) {
+        if (shape.points && pointInPolygon(pos.x, pos.y, shape.points)) {
             shape.isHidden = !shape.isHidden;
             renderFog();
             pushHistory();
@@ -739,11 +640,7 @@ function processFogTap(pos) {
 function processFogErase(pos) {
     for (let i = state.fogShapes.length - 1; i >= 0; i--) {
         const shape = state.fogShapes[i];
-        dom.fogCtx.beginPath();
-        dom.fogCtx.moveTo(shape.points[0].x, shape.points[0].y);
-        for (const p of shape.points) dom.fogCtx.lineTo(p.x, p.y);
-        dom.fogCtx.closePath();
-        if (dom.fogCtx.isPointInPath(pos.x, pos.y)) {
+        if (shape.points && pointInPolygon(pos.x, pos.y, shape.points)) {
             state.fogShapes.splice(i, 1);
             renderFog();
             pushHistory();
@@ -757,11 +654,7 @@ function processFogTapPlayer(pos) {
     for (let i = state.fogShapes.length - 1; i >= 0; i--) {
         const shape = state.fogShapes[i];
         if (!shape.isHidden) continue;
-        dom.fogCtx.beginPath();
-        dom.fogCtx.moveTo(shape.points[0].x, shape.points[0].y);
-        for (const p of shape.points) dom.fogCtx.lineTo(p.x, p.y);
-        dom.fogCtx.closePath();
-        if (dom.fogCtx.isPointInPath(pos.x, pos.y)) {
+        if (shape.points && pointInPolygon(pos.x, pos.y, shape.points)) {
             shape.isHidden = false;
             renderFog();
             pushHistory();
