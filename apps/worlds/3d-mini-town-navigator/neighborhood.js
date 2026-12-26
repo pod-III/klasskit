@@ -42,10 +42,10 @@ function addApartmentTower(parent, makeWindowMat, opts) {
   const g = new THREE.Group();
   g.position.set(x, 0, z);
 
-  // Soft white podium base
+  // Soft off-white podium base
   const plinth = new THREE.Mesh(
     new THREE.BoxGeometry(w + 0.8, 0.5, d + 0.8),
-    vectorMat('#FFFFFF')
+    vectorMat('#DDE0EC')
   );
   plinth.position.y = 0.25;
   g.add(plinth);
@@ -101,7 +101,7 @@ function addApartmentTower(parent, makeWindowMat, opts) {
     // Rooftop garden with lush planters & mini teardrop trees
     makeRoofPlanter(Math.max(3.5, w - 3.4), 1.8, g, 0, ry, -d / 2 + 1.8);
     makeRoofPlanter(Math.max(3.5, w - 3.4), 1.8, g, 0, ry, d / 2 - 1.8);
-    const t = makeGradientTree('teardrop', 0.52, '#1EB2B8', '#9CEAA0');
+    const t = makeGradientTree('teardrop', 0.52, '#1A969C', '#74C980');
     t.position.set(w * 0.22, ry, 0);
     g.add(t);
   }
@@ -208,7 +208,7 @@ function addBench(parent, x, z, ry = 0) {
   parent.add(g);
 }
 
-function addPlazaSlab(parent, x0, x1, z0, z1, colA = '#F9F6F0', colB = '#FFFFFF') {
+function addPlazaSlab(parent, x0, x1, z0, z1, colA = '#D5D8E6', colB = '#E5E7F0') {
   const slab = new THREE.Mesh(
     new THREE.BoxGeometry(x1 - x0, 0.36, z1 - z0),
     gradMat(colA, colB, -0.18, 0.18)
@@ -227,23 +227,23 @@ export function buildNeighborhood(scene, { Tex, makeWindowMat, aabbs }) {
   // 1. SIDEWALK SUPER-BLOCK SLABS FOR NEW OUTER DISTRICTS
   // -----------------------------------------------------------------------
   // East Column (x: 137.5 .. 174.5)
-  addPlazaSlab(group, 137.5, 174.5, -70.5, -33.5, '#F5F2FB', '#FFFFFF');
-  addPlazaSlab(group, 137.5, 174.5, -18.5, 18.5, '#F9F4F2', '#FFFFFF');
-  addPlazaSlab(group, 137.5, 174.5, 33.5, 70.5, '#A7EBBE', '#C9F5D8'); // East Pocket Park
+  addPlazaSlab(group, 137.5, 174.5, -70.5, -33.5, '#D4D6E6', '#E4E5F0');
+  addPlazaSlab(group, 137.5, 174.5, -18.5, 18.5, '#DDD8DC', '#EBE6E8');
+  addPlazaSlab(group, 137.5, 174.5, 33.5, 70.5, '#59B682', '#78CC96'); // East Pocket Park
   // West Column (x: -174.5 .. -137.5, skipping Farm at z in [-18, 18])
-  addPlazaSlab(group, -174.5, -137.5, -70.5, -33.5, '#F5F2FB', '#FFFFFF');
-  addPlazaSlab(group, -174.5, -137.5, 33.5, 70.5, '#C4F0CE', '#E2FBE7');
+  addPlazaSlab(group, -174.5, -137.5, -70.5, -33.5, '#D4D6E6', '#E4E5F0');
+  addPlazaSlab(group, -174.5, -137.5, 33.5, 70.5, '#64B882', '#82CC96');
   // North Row South of Railway (z: -102.5 .. -85.5, skipping Train Station x in [26..78])
-  addPlazaSlab(group, -174.5, -137.5, -102.5, -85.5, '#C4F0CE', '#DDF7E3');
-  addPlazaSlab(group, -122.5, -85.5, -102.5, -85.5, '#EFF6FD', '#FFFFFF');
-  addPlazaSlab(group, -70.5, -33.5, -102.5, -85.5, '#B6EBC8', '#D3F7DE');
-  addPlazaSlab(group, -18.5, 18.5, -102.5, -85.5, '#F8F4F0', '#FFFFFF');
-  addPlazaSlab(group, 85.5, 122.5, -102.5, -85.5, '#F6F3FA', '#FFFFFF');
-  addPlazaSlab(group, 137.5, 174.5, -102.5, -85.5, '#FAF3F0', '#FFFFFF');
+  addPlazaSlab(group, -174.5, -137.5, -102.5, -85.5, '#64B882', '#82CC96');
+  addPlazaSlab(group, -122.5, -85.5, -102.5, -85.5, '#D2DCEB', '#E3EAF4');
+  addPlazaSlab(group, -70.5, -33.5, -102.5, -85.5, '#59B682', '#78CC96');
+  addPlazaSlab(group, -18.5, 18.5, -102.5, -85.5, '#DCD8D8', '#EAE6E6');
+  addPlazaSlab(group, 85.5, 122.5, -102.5, -85.5, '#D6D4E5', '#E5E4F0');
+  addPlazaSlab(group, 137.5, 174.5, -102.5, -85.5, '#DDD6D8', '#EBE5E6');
   // North Hills District (z: -174 .. -138, east of Airport runway)
-  addPlazaSlab(group, 30, 74, -174, -138, '#B6EBC8', '#D3F7DE'); // North Pine Park
-  addPlazaSlab(group, 84, 126, -174, -138, '#F6F2FA', '#FFFFFF');
-  addPlazaSlab(group, 136, 174, -174, -138, '#F8F4F0', '#FFFFFF');
+  addPlazaSlab(group, 30, 74, -174, -138, '#59B682', '#78CC96'); // North Pine Park
+  addPlazaSlab(group, 84, 126, -174, -138, '#D6D4E5', '#E5E4F0');
+  addPlazaSlab(group, 136, 174, -174, -138, '#DCD8D8', '#EAE6E6');
 
   // -----------------------------------------------------------------------
   // 2. EAST DISTRICT — Solar Offices, Candy Apartments & Corner Bakery
@@ -267,18 +267,18 @@ export function buildNeighborhood(scene, { Tex, makeWindowMat, aabbs }) {
     x: 164, z: 45, w: 13, h: 16, d: 12, grad: GRAD_PRESETS.peachGold, rows: 4, cols: 3, roofKind: 'pergola', awningTex: Tex.awningCoral,
   }));
   // Curved winding park path + fountain + trees + benches
-  const epPath = new THREE.Mesh(new THREE.BoxGeometry(16, 0.16, 3.2), vectorMat('#FFF2D6'));
+  const epPath = new THREE.Mesh(new THREE.BoxGeometry(16, 0.16, 3.2), vectorMat('#DFCCA4'));
   epPath.position.set(149, 0.2, 56);
-  const epPath2 = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.16, 18), vectorMat('#FFF2D6'));
+  const epPath2 = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.16, 18), vectorMat('#DFCCA4'));
   epPath2.position.set(148, 0.2, 52);
   group.add(epPath, epPath2);
-  const epFnt = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.4, 0.7, 16), vectorMat('#FFFFFF'));
+  const epFnt = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.4, 0.7, 16), vectorMat('#E4E6F0'));
   epFnt.position.set(148, 0.45, 56);
-  const epWater = new THREE.Mesh(new THREE.CylinderGeometry(2.7, 2.7, 0.18, 16), vectorMat('#4FC3F7', { gloss: 0.8 }));
+  const epWater = new THREE.Mesh(new THREE.CylinderGeometry(2.7, 2.7, 0.18, 16), vectorMat('#2E9ED8', { gloss: 0.8 }));
   epWater.position.set(148, 0.82, 56);
   group.add(epFnt, epWater);
   [[142, 42, 'pine'], [153, 41, 'teardrop'], [143, 64, 'faceted'], [161, 63, 'puff'], [169, 62, 'pine']].forEach(([tx, tz, k], i) => {
-    const t = makeGradientTree(k, 1.05 + (i % 2) * 0.16, i % 2 ? '#1EB2B8' : '#35C99A', '#A8F0A0');
+    const t = makeGradientTree(k, 1.05 + (i % 2) * 0.16, i % 2 ? '#1A969C' : '#26A67E', '#7AC980');
     t.position.set(tx, 0.18, tz);
     group.add(t);
   });
@@ -298,7 +298,7 @@ export function buildNeighborhood(scene, { Tex, makeWindowMat, aabbs }) {
   aabbs.push(addPastelVilla(group, -148, 44, GRAD_PRESETS.peachGold, '#F46197'));
   aabbs.push(addPastelVilla(group, -165, 59, GRAD_PRESETS.mintEmerald, '#4FC3F7'));
   [[-164, 42, 'teardrop'], [-146, 61, 'pine'], [-155, 52, 'faceted']].forEach(([tx, tz, k], i) => {
-    const t = makeGradientTree(k, 1.12, '#1EB2B8', '#9CEAA0');
+    const t = makeGradientTree(k, 1.12, '#1A969C', '#74C980');
     t.position.set(tx, 0.18, tz);
     group.add(t);
   });
@@ -327,7 +327,7 @@ export function buildNeighborhood(scene, { Tex, makeWindowMat, aabbs }) {
   }));
   // North Park Pine Strips
   [[-168, -94, 'pine'], [-156, -95, 'teardrop'], [-144, -93, 'faceted'], [-62, -94, 'pine'], [-50, -93, 'puff'], [-40, -95, 'teardrop']].forEach(([tx, tz, k], i) => {
-    const t = makeGradientTree(k, 1.05 + (i % 3) * 0.14, '#1EB2B8', '#A6EB7E');
+    const t = makeGradientTree(k, 1.05 + (i % 3) * 0.14, '#1A969C', '#76C972');
     t.position.set(tx, 0.18, tz);
     group.add(t);
   });
@@ -337,7 +337,7 @@ export function buildNeighborhood(scene, { Tex, makeWindowMat, aabbs }) {
   // -----------------------------------------------------------------------
   // North Pine Reserve
   [[38, -162, 'pine'], [48, -148, 'teardrop'], [56, -165, 'faceted'], [66, -152, 'pine'], [42, -146, 'puff'], [62, -160, 'teardrop']].forEach(([tx, tz, k], i) => {
-    const t = makeGradientTree(k, 1.2 + (i % 2) * 0.25, '#1EB2B8', '#9CEAA0');
+    const t = makeGradientTree(k, 1.2 + (i % 2) * 0.25, '#1A969C', '#74C980');
     t.position.set(tx, 0.18, tz);
     group.add(t);
   });
@@ -399,7 +399,7 @@ export function buildNeighborhood(scene, { Tex, makeWindowMat, aabbs }) {
 
   // Extra street trees lining the new outer avenues
   [[178, -62], [178, 0], [178, 56], [-178, -60], [-178, 54], [20, -134], [90, -134], [150, -134]].forEach(([tx, tz], i) => {
-    const t = makeGradientTree(i % 2 ? 'teardrop' : 'pine', 0.92, '#1EB2B8', '#9CEAA0');
+    const t = makeGradientTree(i % 2 ? 'teardrop' : 'pine', 0.92, '#1A969C', '#74C980');
     t.position.set(tx, 0.1, tz);
     group.add(t);
   });
@@ -410,9 +410,9 @@ export function buildNeighborhood(scene, { Tex, makeWindowMat, aabbs }) {
   function addFlowerBed(x, z, w = 5.2, d = 2.0) {
     const fb = new THREE.Group();
     fb.position.set(x, 0.18, z);
-    const rim = new THREE.Mesh(new THREE.BoxGeometry(w, 0.45, d), vectorMat('#FFFFFF'));
+    const rim = new THREE.Mesh(new THREE.BoxGeometry(w, 0.45, d), vectorMat('#E4E6F0'));
     rim.position.y = 0.22;
-    const turf = new THREE.Mesh(new THREE.BoxGeometry(w - 0.35, 0.5, d - 0.35), vectorMat('#7ADFA6'));
+    const turf = new THREE.Mesh(new THREE.BoxGeometry(w - 0.35, 0.5, d - 0.35), vectorMat('#4EA876'));
     turf.position.y = 0.24;
     fb.add(rim, turf);
     const fCols = ['#F46197', '#FFD94A', '#4FC3F7', '#B89EFF'];

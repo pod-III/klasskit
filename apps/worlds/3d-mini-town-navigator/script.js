@@ -6,7 +6,6 @@ import {
   BEACH_Z0,
   GRAD_PRESETS,
   PAL_ACCENT,
-  PAL_CREAM,
   PAL_LINE,
   PAL_PRIMARY,
   PAL_SECONDARY,
@@ -108,6 +107,7 @@ const UI = {
   btnDriveHere: document.getElementById('btn-drive-here'),
   btnZoomIn: document.getElementById('btn-zoom-in'),
   btnLabels: document.getElementById('btn-labels'),
+  btnIcons: document.getElementById('btn-icons'),
   btnMotion: document.getElementById('btn-motion'),
   btnTouch: document.getElementById('btn-touch'),
   btnSound: document.getElementById('btn-sound'),
@@ -156,6 +156,7 @@ function savePrefs() {
         tod: currentTod,
         soundOn,
         showAllLabels,
+        showFloatingIcons,
         touchControls: touchControlsOn,
         liveMotion: liveMotionOn,
       }));
@@ -173,6 +174,7 @@ function detectTouchDevice() {
 const prefs = loadPrefs();
 let soundOn = Boolean(prefs.soundOn);
 let showAllLabels = Boolean(prefs.showAllLabels);
+let showFloatingIcons = typeof prefs.showFloatingIcons === 'boolean' ? prefs.showFloatingIcons : true;
 let touchControlsOn = typeof prefs.touchControls === 'boolean'
   ? prefs.touchControls
   : detectTouchDevice();
@@ -294,10 +296,10 @@ renderer.shadowMap.enabled = false;
 UI.wrap.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#F7F7F5');
-scene.fog = null;
+scene.background = new THREE.Color('#B5DFF7');
+scene.fog = new THREE.FogExp2(0xB5DFF7, 0.00086);
 
-const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.8, 1800);
+const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.8, 2600);
 camera.position.set(-148, 204, 342);
 
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -319,35 +321,31 @@ const Tex = createTextures();
 const windowGlowMats = [];
 const makeWindowMat = createWindowFactory(windowGlowMats);
 
-// Warm Cream (#F7F7F5) studio backdrop with subtle repeating pale-ivory semicircle pattern
-const bgPatternCanvas = document.createElement('canvas');
-bgPatternCanvas.width = 128;
-bgPatternCanvas.height = 128;
-const bpc = bgPatternCanvas.getContext('2d');
-bpc.fillStyle = '#F7F7F5';
-bpc.fillRect(0, 0, 128, 128);
-bpc.fillStyle = '#EAE9E0';
-[[32, 32], [96, 96]].forEach(([px, py]) => {
-  bpc.beginPath();
-  bpc.arc(px, py, 16, Math.PI, 0);
-  bpc.closePath();
-  bpc.fill();
-});
-const bgPatternTex = new THREE.CanvasTexture(bgPatternCanvas);
-bgPatternTex.colorSpace = THREE.SRGBColorSpace;
-bgPatternTex.wrapS = bgPatternTex.wrapT = THREE.RepeatWrapping;
-bgPatternTex.repeat.set(34, 34);
-const studioFloorMat = new THREE.MeshBasicMaterial({ map: bgPatternTex });
-const studioFloor = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), studioFloorMat);
-studioFloor.rotation.x = -Math.PI / 2;
-studioFloor.position.set(0, -14.5, 0);
-scene.add(studioFloor);
-
-// Soft Sky tint dome kept subtle so the Warm Cream studio aesthetic shines cleanly
+// Smooth sky gradient dome matching atmospheric horizon fog seamlessly
 const skyUni = {
-  top: { value: new THREE.Color('#E8F5FF') },
-  horizon: { value: new THREE.Color('#F7F7F5') },
+  top: { value: new THREE.Color('#4FA8E8') },
+  horizon: { value: new THREE.Color('#BCE3FA') },
 };
+const skyDome = new THREE.Mesh(
+  new THREE.SphereGeometry(1600, 32, 18),
+  new THREE.ShaderMaterial({
+    uniforms: skyUni,
+    side: THREE.BackSide,
+    depthWrite: false,
+    fog: false,
+    vertexShader: 'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+    fragmentShader: /* glsl */ `
+      uniform vec3 top, horizon;
+      varying vec3 vP;
+      void main() {
+        float h = clamp(normalize(vP).y, 0.0, 1.0);
+        gl_FragColor = vec4(mix(horizon, top, pow(h, 0.52)), 1.0);
+        #include <colorspace_fragment>
+      }
+    `,
+  })
+);
+scene.add(skyDome);
 const moonOrb = new THREE.Mesh(new THREE.SphereGeometry(12, 18, 18), new THREE.MeshBasicMaterial({ color: 0xFFF6C9 }));
 moonOrb.position.set(-190, 140, -260);
 moonOrb.visible = false;
@@ -367,9 +365,9 @@ nightDotsGeo.setAttribute('position', new THREE.BufferAttribute(ndArr, 3));
 const nightDotsMat = new THREE.PointsMaterial({ color: 0xFFFFFF, size: 1.8, transparent: true, opacity: 0, depthWrite: false });
 scene.add(new THREE.Points(nightDotsGeo, nightDotsMat));
 
-// Clouds (shared sphere geometry with soft contour!)
+// Clouds (shared sphere geometry!)
 const clouds = [];
-const cloudMat = vectorMat(0xFFFFFF, { noEdge: true });
+const cloudMat = vectorMat(0xF5F6FA, { noEdge: true });
 const cloudPuffGeo = new THREE.SphereGeometry(1, 10, 8);
 for (let i = 0; i < 8; i++) {
   const g = new THREE.Group();
@@ -407,55 +405,45 @@ for (let i = 0; i < 8; i++) {
 }
 
 // =========================================================================
-// 4. FLOATING @PLAYFUL_ISOMETRIC_VECTOR DIORAMA SLAB, COAST & GRADIENT ROADS
+// 4. ENDLESS GRASS & SEA, COAST, BEACH & GRADIENT ROADS
 // =========================================================================
-const DIO_W = 420;
-const DIO_Z0 = -194;
-const DIO_Z1 = 152;
-const DIO_D = DIO_Z1 - DIO_Z0;
-const DIO_ZC = (DIO_Z0 + DIO_Z1) / 2;
+const WORLD_SPAN = 3400;
+const HALF_WORLD_DEPTH = 1700;
+const COAST_Z = 86;
 
-// Solid muted Slate Shadow Blue (#5A6B9C) offset ground drop shadow beneath diorama
-const dioShadow = new THREE.Mesh(
-  new THREE.PlaneGeometry(DIO_W + 6, DIO_D + 6),
-  new THREE.MeshBasicMaterial({ color: PAL_SHADOW, transparent: true, opacity: 0.16, depthWrite: false })
-);
-dioShadow.rotation.x = -Math.PI / 2;
-dioShadow.position.set(14, -14.2, DIO_ZC + 14);
-scene.add(dioShadow);
-
-// Thick gradient cutaway diorama base slab sitting cleanly BELOW ocean & seabed (top = -2.0)
-const dioSlab = new THREE.Mesh(
-  new THREE.BoxGeometry(DIO_W, 11.5, DIO_D),
-  gradMat('#5A6B9C', '#86AEEB', -5.75, 5.75)
-);
-dioSlab.position.set(0, -7.75, DIO_ZC);
-scene.add(dioSlab);
-
-// Land grass plateau with crisp full-depth earth/pastel cutaway sides (x: [-210, 210], z: [-194, 86])
-const LAND_D = 86 - DIO_Z0;
+// Endless lush grass plain stretching north, west, and east to the horizon
 const grass = new THREE.Mesh(
-  new THREE.BoxGeometry(DIO_W, 2.0, LAND_D),
-  gradMat('#7AD8A8', '#C4F2CC', -1.0, 1.0)
+  new THREE.PlaneGeometry(WORLD_SPAN, HALF_WORLD_DEPTH),
+  vectorMat('#FFFFFF', { map: Tex.grass })
 );
-grass.position.set(0, -1.0, DIO_Z0 + LAND_D / 2);
+grass.rotation.x = -Math.PI / 2;
+grass.position.set(0, -0.08, COAST_Z - HALF_WORLD_DEPTH / 2);
 scene.add(grass);
 
-// Translucent gradient oceanfront cutaway slice (z: [86, 152], clearly ABOVE dioSlab!)
-const SEA_D = DIO_Z1 - 86;
+// Endless coastal seabed & cerulean ocean stretching south to the horizon
 const seabed = new THREE.Mesh(
-  new THREE.BoxGeometry(DIO_W, 0.8, SEA_D),
-  gradMat('#1E88C9', '#38B2EC', -0.4, 0.4)
+  new THREE.PlaneGeometry(WORLD_SPAN, HALF_WORLD_DEPTH),
+  vectorMat('#156E8A')
 );
-seabed.position.set(0, -1.8, 86 + SEA_D / 2);
+seabed.rotation.x = -Math.PI / 2;
+seabed.position.set(0, -2.4, COAST_Z + HALF_WORLD_DEPTH / 2);
 scene.add(seabed);
 
 const ocean = new THREE.Mesh(
-  new THREE.BoxGeometry(DIO_W, 0.9, SEA_D),
-  vectorMat('#FFFFFF', { map: Tex.water, opacity: 0.94, transparent: true, gloss: 0.65 })
+  new THREE.PlaneGeometry(WORLD_SPAN, HALF_WORLD_DEPTH),
+  vectorMat('#FFFFFF', { map: Tex.water, opacity: 0.90, transparent: true, gloss: 0.55 })
 );
-ocean.position.set(0, -1.15, 86 + SEA_D / 2);
+ocean.rotation.x = -Math.PI / 2;
+ocean.position.set(0, -0.75, COAST_Z + HALF_WORLD_DEPTH / 2);
 scene.add(ocean);
+
+// Distant coastal shore edge extending cleanly beyond the town boardwalk
+const farShoreMat = vectorMat('#8F9CB5');
+const farShoreW = new THREE.Mesh(new THREE.BoxGeometry(1500, 1.5, 4.0), farShoreMat);
+farShoreW.position.set(-960, -0.78, COAST_Z);
+const farShoreE = new THREE.Mesh(new THREE.BoxGeometry(1500, 1.5, 4.0), farShoreMat);
+farShoreE.position.set(960, -0.78, COAST_Z);
+scene.add(farShoreW, farShoreE);
 
 // Golden Beach Cove strictly x in [-68, +68] so Harbour & Port float in OPEN OCEAN!
 const beachGeo = new THREE.PlaneGeometry(BEACH_HALF_W * 2, BEACH_DEPTH, 1, 1);
@@ -466,12 +454,12 @@ for (let i = 0; i < bPos.count; i++) {
   bPos.setY(i, lerp(0.14, -1.1, t));
 }
 beachGeo.computeVertexNormals();
-const beachMesh = new THREE.Mesh(beachGeo, gradMat('#FFE29E', '#FFF3C9', -1.2, 0.3));
+const beachMesh = new THREE.Mesh(beachGeo, gradMat('#DFB96E', '#EED38E', -1.2, 0.3));
 beachMesh.position.set(0, 0, BEACH_Z0 + BEACH_DEPTH / 2);
 scene.add(beachMesh);
 
 // Concrete Seawall Embankments under the boardwalk flanking the sandy cove (full width!)
-const seawallMat = gradMat('#CBD5EC', '#F2F5FC', -1, 1);
+const seawallMat = gradMat('#9AA5C2', '#C2CAE0', -1, 1);
 const westWall = new THREE.Mesh(new THREE.BoxGeometry(142, 1.8, 9.5), seawallMat);
 westWall.position.set(-139, -0.75, 86.75);
 const eastWall = new THREE.Mesh(new THREE.BoxGeometry(142, 1.8, 9.5), seawallMat);
@@ -483,7 +471,7 @@ const foamArcs = [];
 for (let i = 0; i < 2; i++) {
   const fm = new THREE.Mesh(
     new THREE.PlaneGeometry(126, 1.8),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.78 })
+    new THREE.MeshBasicMaterial({ color: 0xf4f8fc, transparent: true, opacity: 0.72 })
   );
   fm.rotation.x = -Math.PI / 2;
   fm.position.set(0, -0.71 + i * 0.01, 114 + i * 3.8);
@@ -492,11 +480,11 @@ for (let i = 0; i < 2; i++) {
 }
 
 // Coastal Boardwalk Promenade (spanning full expanded town!)
-const boardwalk = new THREE.Mesh(new THREE.BoxGeometry(398, 0.36, 5.5), gradMat('#DDA978', '#F2C99E', -0.2, 0.2));
+const boardwalk = new THREE.Mesh(new THREE.BoxGeometry(398, 0.36, 5.5), gradMat('#B88456', '#CE9B6E', -0.2, 0.2));
 boardwalk.position.set(0, 0.02, 88.25);
 scene.add(boardwalk);
 const postGeo = new THREE.BoxGeometry(0.4, 0.85, 0.4);
-const postMat = vectorMat('#FFFFFF');
+const postMat = vectorMat('#E4E6F0');
 for (let px = -192; px <= 192; px += 12) {
   const post = new THREE.Mesh(postGeo, postMat);
   post.position.set(px, 0.6, 90.65);
@@ -577,9 +565,9 @@ roadSegs.forEach(([x1, z1, x2, z2]) => {
   });
 });
 
-// Sidewalks & Merged Super-Block Plazas
-const swMat = gradMat('#F6F4FA', '#FFFFFF', -0.2, 0.2);
-const parkGrassMat = gradMat('#8CE6B4', '#C4F7D0', -0.2, 0.2);
+// Sidewalks & Merged Super-Block Plazas (grounded tones so buildings & markings pop)
+const swMat = gradMat('#D5D8E6', '#E5E7F0', -0.2, 0.2);
+const parkGrassMat = gradMat('#59B682', '#78CC96', -0.2, 0.2);
 [
   { x0: -122.5, x1: -33.5, z0: -70.5, z1: -33.5, park: true },
   { x0: -70.5, x1: 18.5, z0: -18.5, z1: 18.5, park: true },
@@ -631,20 +619,25 @@ makeCrosswalk(-26, 26, false);
 makeCrosswalk(0, 78, true);
 makeCrosswalk(104, 26, false);
 
-// Railway line (Z = -110)
-const ballast = new THREE.Mesh(new THREE.BoxGeometry(420, 0.2, 8.6), toon(0xB8C4DC));
+// Railway line (Z = -110) extending seamlessly across the endless countryside
+const ballast = new THREE.Mesh(new THREE.BoxGeometry(2400, 0.2, 8.6), toon(0x8E9AB8));
 ballast.position.set(0, 0.0, RAIL_Z);
 scene.add(ballast);
 const sleeperGeo = new THREE.BoxGeometry(0.85, 0.16, 5.6);
-const sleeperMat = toon(0x8F644C);
-for (let tx = -204; tx <= 204; tx += 4) {
-  const sl = new THREE.Mesh(sleeperGeo, sleeperMat);
-  sl.position.set(tx, 0.08, RAIL_Z);
-  scene.add(sl);
+const sleeperMat = toon(0x6E4C3A);
+const sleeperCount = 301;
+const sleepersInst = new THREE.InstancedMesh(sleeperGeo, sleeperMat, sleeperCount);
+const sleeperDummy = new THREE.Object3D();
+for (let i = 0; i < sleeperCount; i++) {
+  sleeperDummy.position.set(-600 + i * 4, 0.08, RAIL_Z);
+  sleeperDummy.updateMatrix();
+  sleepersInst.setMatrixAt(i, sleeperDummy.matrix);
 }
-const railMat = toon(0xE5EBF5);
+sleepersInst.instanceMatrix.needsUpdate = true;
+scene.add(sleepersInst);
+const railMat = toon(0xC4CEE0);
 [-1.7, 1.7].forEach((rz) => {
-  const r = new THREE.Mesh(new THREE.BoxGeometry(420, 0.14, 0.22), railMat);
+  const r = new THREE.Mesh(new THREE.BoxGeometry(2400, 0.14, 0.22), railMat);
   r.position.set(0, 0.24, RAIL_Z + rz);
   scene.add(r);
 });
@@ -1285,60 +1278,91 @@ function applyTod(mode, persist = true) {
   currentTod = mode;
   UI.todBtns.forEach((b) => b.classList.toggle('active', b.dataset.tod === mode));
   if (mode === 'morning') {
-    scene.background.setHex(0xFFF7F0);
-    studioFloorMat.color.setHex(0xFFF7F0);
-    sharedUniforms.uLightDir.value.set(-0.55, 0.72, 0.42).normalize();
-    sharedUniforms.uLightColor.value.set('#FFF6E8');
-    sharedUniforms.uBright.value = 1.04;
-    sharedUniforms.uShadeMix.value = 0.20;
+    skyUni.top.value.setHex(0x56A0E8);
+    skyUni.horizon.value.setHex(0xF5CBB4);
+    scene.background.setHex(0xEECBB8);
+    scene.fog.color.setHex(0xEECBB8);
+    scene.fog.density = 0.00086;
+    sharedUniforms.uLightDir.value.set(-0.52, 0.68, 0.42).normalize();
+    sharedUniforms.uLightColor.value.set('#FFEEDB');
+    sharedUniforms.uBright.value = 0.85;
+    sharedUniforms.uShadeMix.value = 0.60;
     sharedUniforms.uLampAmount.value = 0.0;
     moonOrb.visible = false;
     nightDotsMat.opacity = 0;
     headlightConeMats.forEach((m) => { m.opacity = 0; });
     if (anim.lighthouseBeam) { anim.lighthouseBeam.visible = false; anim.lighthouseBeamMat.opacity = 0; }
-    lampMats.forEach((m) => m.color.setHex(0xFFF6C9));
+    lampMats.forEach((m) => m.color.setHex(0xFFF3B0));
   } else if (mode === 'day') {
-    scene.background.setHex(PAL_CREAM);
-    studioFloorMat.color.setHex(0xFFFFFF);
-    sharedUniforms.uLightDir.value.set(0.42, 0.86, 0.52).normalize();
-    sharedUniforms.uLightColor.value.set('#FFFFFF');
-    sharedUniforms.uBright.value = 1.02;
-    sharedUniforms.uShadeMix.value = 0.22;
+    skyUni.top.value.setHex(0x439EE3);
+    skyUni.horizon.value.setHex(0xB5DFF7);
+    scene.background.setHex(0xB5DFF7);
+    scene.fog.color.setHex(0xB5DFF7);
+    scene.fog.density = 0.00086;
+    sharedUniforms.uLightDir.value.set(0.44, 0.80, 0.42).normalize();
+    sharedUniforms.uLightColor.value.set('#FFF8EE');
+    sharedUniforms.uBright.value = 0.83;
+    sharedUniforms.uShadeMix.value = 0.64;
     sharedUniforms.uLampAmount.value = 0.0;
     moonOrb.visible = false;
     nightDotsMat.opacity = 0;
     headlightConeMats.forEach((m) => { m.opacity = 0; });
     if (anim.lighthouseBeam) { anim.lighthouseBeam.visible = false; anim.lighthouseBeamMat.opacity = 0; }
-    lampMats.forEach((m) => m.color.setHex(0xFFF6C9));
+    lampMats.forEach((m) => m.color.setHex(0xFFF3B0));
   } else if (mode === 'sunset') {
-    scene.background.setHex(0xFFE7DE);
-    studioFloorMat.color.setHex(0xFFE4D8);
-    sharedUniforms.uLightDir.value.set(0.75, 0.48, -0.35).normalize();
-    sharedUniforms.uLightColor.value.set('#FFE0C2');
-    sharedUniforms.uBright.value = 0.98;
-    sharedUniforms.uShadeMix.value = 0.26;
-    sharedUniforms.uLampAmount.value = 0.48;
+    skyUni.top.value.setHex(0x634EB0);
+    skyUni.horizon.value.setHex(0xEC8D6C);
+    scene.background.setHex(0xE89575);
+    scene.fog.color.setHex(0xE89575);
+    scene.fog.density = 0.00095;
+    sharedUniforms.uLightDir.value.set(0.75, 0.42, -0.35).normalize();
+    sharedUniforms.uLightColor.value.set('#FFC99E');
+    sharedUniforms.uBright.value = 0.78;
+    sharedUniforms.uShadeMix.value = 0.70;
+    sharedUniforms.uLampAmount.value = 0.58;
     moonOrb.visible = false;
-    nightDotsMat.opacity = 0.14;
-    headlightConeMats.forEach((m) => { m.opacity = 0.18; });
-    if (anim.lighthouseBeam) { anim.lighthouseBeam.visible = true; anim.lighthouseBeamMat.opacity = 0.18; }
-    lampMats.forEach((m) => m.color.setHex(0xFFE5A3));
+    nightDotsMat.opacity = 0.24;
+    headlightConeMats.forEach((m) => { m.opacity = 0.26; });
+    if (anim.lighthouseBeam) { anim.lighthouseBeam.visible = true; anim.lighthouseBeamMat.opacity = 0.24; }
+    lampMats.forEach((m) => m.color.setHex(0xFFDF8A));
   } else {
-    // Cozy Twilight — bright, pastel, and clearly legible!
-    scene.background.setHex(0xDDE4F7);
-    studioFloorMat.color.setHex(0xCFD8F2);
-    sharedUniforms.uLightDir.value.set(-0.42, 0.72, -0.40).normalize();
-    sharedUniforms.uLightColor.value.set('#DDE6FF');
-    sharedUniforms.uBright.value = 0.88;
-    sharedUniforms.uShadeMix.value = 0.32;
-    sharedUniforms.uLampAmount.value = 0.92;
+    // Cozy Twilight — moody yet crisp and clearly legible!
+    skyUni.top.value.setHex(0x162246);
+    skyUni.horizon.value.setHex(0x34487D);
+    scene.background.setHex(0x283868);
+    scene.fog.color.setHex(0x283868);
+    scene.fog.density = 0.00105;
+    sharedUniforms.uLightDir.value.set(-0.42, 0.68, -0.40).normalize();
+    sharedUniforms.uLightColor.value.set('#B4C7FF');
+    sharedUniforms.uBright.value = 0.52;
+    sharedUniforms.uShadeMix.value = 0.74;
+    sharedUniforms.uLampAmount.value = 0.96;
     moonOrb.visible = true;
-    nightDotsMat.opacity = 0.50;
-    headlightConeMats.forEach((m) => { m.opacity = 0.32; });
-    if (anim.lighthouseBeam) { anim.lighthouseBeam.visible = true; anim.lighthouseBeamMat.opacity = 0.28; }
-    lampMats.forEach((m) => m.color.setHex(0xFFF0B3));
+    nightDotsMat.opacity = 0.72;
+    headlightConeMats.forEach((m) => { m.opacity = 0.46; });
+    if (anim.lighthouseBeam) { anim.lighthouseBeam.visible = true; anim.lighthouseBeamMat.opacity = 0.36; }
+    lampMats.forEach((m) => m.color.setHex(0xFFEB99));
   }
   if (persist) savePrefs();
+  requestRender();
+}
+
+function applyFloatingIconsUI() {
+  for (let i = 0; i < iconPlaques.length; i++) {
+    iconPlaques[i].g.visible = showFloatingIcons;
+  }
+  if (UI.btnIcons) {
+    UI.btnIcons.classList.toggle('active-mint', showFloatingIcons);
+    UI.btnIcons.setAttribute('aria-pressed', String(showFloatingIcons));
+  }
+}
+
+function toggleFloatingIcons() {
+  showFloatingIcons = !showFloatingIcons;
+  applyFloatingIconsUI();
+  playChime();
+  showToast(showFloatingIcons ? 'Floating icons ON' : 'Floating icons OFF');
+  savePrefs();
   requestRender();
 }
 
@@ -1452,6 +1476,7 @@ UI.btnZoomIn.addEventListener('click', () => {
   if (selectedPlace) selectPlace(selectedPlace.id, true);
 });
 UI.btnLabels.addEventListener('click', toggleLabels);
+if (UI.btnIcons) UI.btnIcons.addEventListener('click', toggleFloatingIcons);
 if (UI.btnMotion) UI.btnMotion.addEventListener('click', toggleMotion);
 if (UI.btnTouch) UI.btnTouch.addEventListener('click', toggleTouchControls);
 UI.btnSound.addEventListener('click', toggleSound);
@@ -1594,6 +1619,8 @@ window.addEventListener('keydown', (e) => {
     resetBuzzy();
   } else if (e.code === 'KeyL') {
     toggleLabels();
+  } else if (e.code === 'KeyI') {
+    toggleFloatingIcons();
   } else if (e.code === 'KeyP') {
     toggleMotion();
   } else if (e.code === 'KeyT') {
@@ -1663,32 +1690,30 @@ function buildMinimapBg() {
   mmBg.height = H;
   const ctx = mmBg.getContext('2d');
 
-  ctx.fillStyle = '#F7F7F5';
+  // Endless grass & sea matching the 3D coastal world
+  ctx.fillStyle = '#5EB076';
   ctx.fillRect(0, 0, W, H);
-  // Expanded diorama land & sea
-  ctx.fillStyle = '#A8ECC2';
-  ctx.fillRect(tx(-210), ty(-194), 420 * sc, 280 * sc);
-  ctx.fillStyle = '#4FC3F7';
-  ctx.fillRect(tx(-210), ty(86), 420 * sc, 66 * sc);
+  ctx.fillStyle = '#2B96D4';
+  ctx.fillRect(0, ty(COAST_Z), W, H - ty(COAST_Z));
   // Sandy beach cove matching 3D scene
-  ctx.fillStyle = '#FFE9A8';
+  ctx.fillStyle = '#DFB96E';
   ctx.fillRect(tx(-BEACH_HALF_W), ty(BEACH_Z0), BEACH_HALF_W * 2 * sc, BEACH_DEPTH * sc);
   // Concrete seawall edges
-  ctx.fillStyle = '#DCE4F2';
+  ctx.fillStyle = '#B8C0D6';
   ctx.fillRect(tx(-210), ty(82), 142 * sc, 9.5 * sc);
   ctx.fillRect(tx(68), ty(82), 142 * sc, 9.5 * sc);
   // Railway
-  ctx.strokeStyle = '#9BA9CE';
+  ctx.strokeStyle = '#6C7AA0';
   ctx.lineWidth = 3 * sc;
   ctx.beginPath();
-  ctx.moveTo(tx(-210), ty(RAIL_Z));
-  ctx.lineTo(tx(210), ty(RAIL_Z));
+  ctx.moveTo(0, ty(RAIL_Z));
+  ctx.lineTo(W, ty(RAIL_Z));
   ctx.stroke();
-  // Candy-gradient roads on minimap!
+  // Richer gradient roads on minimap matching 3D roads
   const rg = ctx.createLinearGradient(0, 0, W, H);
-  rg.addColorStop(0, '#73C7F7');
-  rg.addColorStop(0.5, '#ABB5ED');
-  rg.addColorStop(1, '#F2ABC4');
+  rg.addColorStop(0, '#4F98D9');
+  rg.addColorStop(0.5, '#7E8CC9');
+  rg.addColorStop(1, '#C87FA1');
   ctx.strokeStyle = rg;
   ctx.lineWidth = 6 * sc;
   roadSegs.forEach(([x1, z1, x2, z2]) => {
@@ -1840,9 +1865,11 @@ function animate() {
       const d = anim.duckies[i];
       d.g.position.y = 0.6 + Math.sin(t * 2.6 + d.ph) * 0.12;
     }
-    for (let i = 0; i < iconPlaques.length; i++) {
-      const pq = iconPlaques[i];
-      pq.g.position.y = pq.baseY + Math.sin(t * 1.45 + pq.ph) * 0.9;
+    if (showFloatingIcons) {
+      for (let i = 0; i < iconPlaques.length; i++) {
+        const pq = iconPlaques[i];
+        pq.g.position.y = pq.baseY + Math.sin(t * 1.45 + pq.ph) * 0.9;
+      }
     }
     for (let i = 0; i < anim.steamPuffs.length; i++) {
       const p = anim.steamPuffs[i];
@@ -2163,6 +2190,7 @@ verifyTownConnectivity();
 renderCats();
 renderDir();
 UI.btnLabels.classList.toggle('active-mint', showAllLabels);
+applyFloatingIconsUI();
 UI.btnSound.classList.toggle('active-mint', soundOn);
 if (UI.btnMotion) {
   UI.btnMotion.classList.toggle('active-mint', liveMotionOn);

@@ -16,35 +16,38 @@ export const PAL_CREAM = 0xf7f7f5;    // Warm Cream studio background
 const INK_COLOR = PAL_SHADOW;
 
 export const GRAD_PRESETS = {
-  pinkYellow:    ['#F46197', '#FFD95E'],
-  cyanPurple:    ['#4FC3F7', '#9F8CF7'],
-  tealMint:      ['#1EB2B8', '#83E8D0'],
-  orangeMagenta: ['#FF9D5E', '#F46197'],
-  skyBlue:       ['#4FC3F7', '#AAE6FF'],
-  lavenderIce:   ['#8F8BEB', '#C8CBFF'],
-  peachGold:     ['#FF9A70', '#FFE27D'],
-  mintEmerald:   ['#4AD9A8', '#A6EB7E'],
-  coralPink:     ['#FF7CA3', '#FFB5C8'],
-  amberCream:    ['#FFBD59', '#FFE89E'],
-  aquaSky:       ['#2EC8C8', '#7AD9FF'],
+  pinkYellow:    ['#DC487C', '#F2B844'],
+  cyanPurple:    ['#3BA4E0', '#7B68D6'],
+  tealMint:      ['#1798A0', '#58C8AE'],
+  orangeMagenta: ['#E67E44', '#D94B80'],
+  skyBlue:       ['#3D9EE0', '#7EC8F0'],
+  lavenderIce:   ['#6F6AD1', '#A6A6EC'],
+  peachGold:     ['#E67E50', '#F0C156'],
+  mintEmerald:   ['#35B88B', '#7DCE65'],
+  coralPink:     ['#E05E86', '#F092AE'],
+  amberCream:    ['#E69F3D', '#F2CE74'],
+  aquaSky:       ['#22ABAE', '#58BAE8'],
 };
 
 export const sharedUniforms = {
-  uLightDir:   { value: new THREE.Vector3(0.42, 0.86, 0.52).normalize() },
-  uLightColor: { value: new THREE.Color('#FFFFFF') },
-  uBright:     { value: 1.02 },
-  uShadeMix:   { value: 0.22 },
+  uLightDir:   { value: new THREE.Vector3(0.44, 0.80, 0.42).normalize() },
+  uLightColor: { value: new THREE.Color('#FFF8EE') },
+  uBright:     { value: 0.86 },
+  uShadeMix:   { value: 0.62 },
   uLampTint:   { value: new THREE.Color('#FFE8A6') },
   uLampAmount: { value: 0.0 },
 };
 
 const VECTOR_VERT = /* glsl */ `
+  #include <fog_pars_vertex>
+  uniform vec2 uUvRepeat;
+  uniform vec2 uUvOffset;
   varying vec3 vLocalPos;
   varying vec3 vWorldPos;
   varying vec3 vWorldNormal;
   varying vec2 vUv;
   void main() {
-    vUv = uv;
+    vUv = uv * uUvRepeat + uUvOffset;
     vLocalPos = position;
     vec4 wp = vec4(position, 1.0);
     vec3 wn = normal;
@@ -55,11 +58,14 @@ const VECTOR_VERT = /* glsl */ `
     wp = modelMatrix * wp;
     vWorldPos = wp.xyz;
     vWorldNormal = normalize(mat3(modelMatrix) * wn);
-    gl_Position = projectionMatrix * viewMatrix * wp;
+    vec4 mvPosition = viewMatrix * wp;
+    gl_Position = projectionMatrix * mvPosition;
+    #include <fog_vertex>
   }
 `;
 
 const VECTOR_FRAG = /* glsl */ `
+  #include <fog_pars_fragment>
   uniform vec3 uColor;
   uniform vec3 uColor2;
   uniform vec3 uGradAxis;
@@ -100,20 +106,22 @@ const VECTOR_FRAG = /* glsl */ `
     }
     if (alpha < 0.02) discard;
 
-    // Bright, even, cheerful soft-vector lighting with Slate Shadow Blue bounce
+    // Grounded isometric lighting with clear 3-plane face separation & cool slate-blue shadows
     float ndl = dot(N, normalize(uLightDir));
     float up = clamp(N.y * 0.5 + 0.5, 0.0, 1.0);
-    float lit = smoothstep(-0.38, 0.88, ndl);
-    vec3 shadeCol = mix(base * vec3(0.76, 0.81, 0.96), base, 1.0 - uShadeMix * 1.15);
+    float lit = smoothstep(-0.28, 0.62, ndl);
+    vec3 shadowTint = base * vec3(0.46, 0.50, 0.72);
+    vec3 shadeCol = mix(base, shadowTint, clamp(uShadeMix * 1.15, 0.0, 0.92));
     vec3 litCol = base * mix(vec3(1.0), uLightColor, 0.42) * uBright;
-    vec3 col = mix(shadeCol, litCol, 0.30 + 0.52 * lit + 0.18 * up);
-    if (N.y > 0.65) col = mix(col, vec3(1.0), 0.08);
+    vec3 col = mix(shadeCol, litCol, 0.08 + 0.80 * lit + 0.12 * up);
+    if (N.y > 0.65) col *= 1.06;
+    if (N.y < -0.50) col *= 0.62;
 
-    // Subtle playful gloss reflection sheen on glass, roofs & vehicles
+    // Subtle specular sheen on glass, roofs & vehicles
     if (uGloss > 0.001) {
       vec3 V = normalize(cameraPosition - vWorldPos);
       vec3 H = normalize(normalize(uLightDir) + V);
-      col += vec3(1.0) * pow(max(dot(N, H), 0.0), 22.0) * uGloss * 0.22;
+      col += vec3(1.0) * pow(max(dot(N, H), 0.0), 26.0) * uGloss * 0.16;
     }
 
     if (uGlowStrength > 0.001) {
@@ -121,10 +129,11 @@ const VECTOR_FRAG = /* glsl */ `
     }
     if (uUseEmissive > 0.5 && uLampAmount > 0.001) {
       float em = texture2D(uEmissiveMap, vUv).r;
-      col = mix(col, uLampTint, clamp(em * uLampAmount * 0.82, 0.0, 0.88));
+      col = mix(col, uLampTint, clamp(em * uLampAmount * 0.86, 0.0, 0.90));
     }
 
     gl_FragColor = vec4(clamp(col, 0.0, 1.0), alpha);
+    #include <fog_fragment>
     #include <colorspace_fragment>
   }
 `;
@@ -136,9 +145,9 @@ function makeSoftShadowTex() {
   c.height = 128;
   const ctx = c.getContext('2d');
   const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 64);
-  g.addColorStop(0.0, 'rgba(90, 107, 156, 0.30)');
-  g.addColorStop(0.55, 'rgba(90, 107, 156, 0.13)');
-  g.addColorStop(1.0, 'rgba(90, 107, 156, 0.0)');
+  g.addColorStop(0.0, 'rgba(54, 66, 108, 0.44)');
+  g.addColorStop(0.55, 'rgba(64, 78, 122, 0.20)');
+  g.addColorStop(1.0, 'rgba(64, 78, 122, 0.0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 128, 128);
   const t = new THREE.CanvasTexture(c);
@@ -172,41 +181,54 @@ export function addSoftContactShadow(x, y, z, rx, rz, parent, opacity = 0.58) {
   return m;
 }
 
-// World-space smooth diagonal gradient material for roads (Sky -> Lavender -> Pink -> Peach)
+// World-space smooth diagonal gradient material for roads (rich Sky -> Slate-Lavender -> Dusty-Rose -> Warm-Sand)
 export function createGradientRoadMat() {
   return new THREE.ShaderMaterial({
-    uniforms: {
-      uLightColor: sharedUniforms.uLightColor,
-      uBright:     sharedUniforms.uBright,
-    },
+    uniforms: THREE.UniformsUtils.merge([
+      THREE.UniformsLib.fog,
+      {
+        uLightColor: sharedUniforms.uLightColor,
+        uBright:     sharedUniforms.uBright,
+        uC0:         { value: new THREE.Color('#4F98D9') }, // Rich Sky Blue
+        uC1:         { value: new THREE.Color('#7E8CC9') }, // Slate Lavender
+        uC2:         { value: new THREE.Color('#C87FA1') }, // Dusty Rose Pink
+        uC3:         { value: new THREE.Color('#D49E76') }, // Warm Sandstone
+      },
+    ]),
+    fog: true,
     vertexShader: /* glsl */ `
+      #include <fog_pars_vertex>
       varying vec3 vWorldPos;
       varying vec3 vWorldNormal;
       void main() {
         vec4 wp = modelMatrix * vec4(position, 1.0);
         vWorldPos = wp.xyz;
         vWorldNormal = normalize(mat3(modelMatrix) * normal);
-        gl_Position = projectionMatrix * viewMatrix * wp;
+        vec4 mvPosition = viewMatrix * wp;
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
       }
     `,
     fragmentShader: /* glsl */ `
+      #include <fog_pars_fragment>
       uniform vec3 uLightColor;
       uniform float uBright;
+      uniform vec3 uC0;
+      uniform vec3 uC1;
+      uniform vec3 uC2;
+      uniform vec3 uC3;
       varying vec3 vWorldPos;
       varying vec3 vWorldNormal;
       void main() {
         float t = clamp((vWorldPos.x * 0.62 + vWorldPos.z * 0.58 + 160.0) / 330.0, 0.0, 1.0);
-        vec3 c0 = vec3(0.45, 0.78, 0.97); // Sky Blue #73C7F7
-        vec3 c1 = vec3(0.67, 0.71, 0.93); // Soft Lavender #ABB5ED
-        vec3 c2 = vec3(0.95, 0.67, 0.77); // Candy Pastel Pink #F2ABC4
-        vec3 c3 = vec3(0.97, 0.78, 0.65); // Soft Peach #F7C7A6
         vec3 col;
-        if (t < 0.33)      col = mix(c0, c1, t / 0.33);
-        else if (t < 0.68) col = mix(c1, c2, (t - 0.33) / 0.35);
-        else               col = mix(c2, c3, (t - 0.68) / 0.32);
-        if (vWorldNormal.y < 0.5) col *= 0.86;
-        col *= mix(vec3(1.0), uLightColor, 0.32) * (uBright * 0.96);
+        if (t < 0.33)      col = mix(uC0, uC1, t / 0.33);
+        else if (t < 0.68) col = mix(uC1, uC2, (t - 0.33) / 0.35);
+        else               col = mix(uC2, uC3, (t - 0.68) / 0.32);
+        if (vWorldNormal.y < 0.5) col *= 0.72;
+        col *= mix(vec3(1.0), uLightColor, 0.35) * (uBright * 0.94);
         gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+        #include <fog_fragment>
         #include <colorspace_fragment>
       }
     `,
@@ -243,33 +265,50 @@ export function vectorMat(color, opts = null) {
   let mat = matCache.get(key);
   if (!mat) {
     mat = new THREE.ShaderMaterial({
-      uniforms: {
-        uColor:        { value: new THREE.Color(color) },
-        uColor2:       { value: new THREE.Color(color2) },
-        uGradAxis:     { value: new THREE.Vector3(gx, gy, gz) },
-        uGradMin:      { value: gradMin },
-        uGradMax:      { value: gradMax },
-        uGradAmt:      { value: gradAmt },
-        uGloss:        { value: gloss },
-        uLightDir:     sharedUniforms.uLightDir,
-        uLightColor:   sharedUniforms.uLightColor,
-        uBright:       sharedUniforms.uBright,
-        uShadeMix:     sharedUniforms.uShadeMix,
-        uLampTint:     sharedUniforms.uLampTint,
-        uLampAmount:   sharedUniforms.uLampAmount,
-        uOpacity:      { value: opacity },
-        uUseMap:       { value: map ? 1.0 : 0.0 },
-        uUseEmissive:  { value: emissiveMap ? 1.0 : 0.0 },
-        uGlowStrength: { value: glow },
-        uMap:          { value: map || texSoftShadow },
-        uEmissiveMap:  { value: emissiveMap || texSoftShadow },
-      },
+      uniforms: THREE.UniformsUtils.merge([
+        THREE.UniformsLib.fog,
+        {
+          uColor:        { value: new THREE.Color(color) },
+          uColor2:       { value: new THREE.Color(color2) },
+          uGradAxis:     { value: new THREE.Vector3(gx, gy, gz) },
+          uGradMin:      { value: gradMin },
+          uGradMax:      { value: gradMax },
+          uGradAmt:      { value: gradAmt },
+          uGloss:        { value: gloss },
+          uLightDir:     sharedUniforms.uLightDir,
+          uLightColor:   sharedUniforms.uLightColor,
+          uBright:       sharedUniforms.uBright,
+          uShadeMix:     sharedUniforms.uShadeMix,
+          uLampTint:     sharedUniforms.uLampTint,
+          uLampAmount:   sharedUniforms.uLampAmount,
+          uOpacity:      { value: opacity },
+          uUseMap:       { value: map ? 1.0 : 0.0 },
+          uUseEmissive:  { value: emissiveMap ? 1.0 : 0.0 },
+          uGlowStrength: { value: glow },
+          uMap:          { value: map || texSoftShadow },
+          uEmissiveMap:  { value: emissiveMap || texSoftShadow },
+          uUvRepeat:     { value: map ? map.repeat : new THREE.Vector2(1, 1) },
+          uUvOffset:     { value: map ? map.offset : new THREE.Vector2(0, 0) },
+        },
+      ]),
       vertexShader: VECTOR_VERT,
       fragmentShader: VECTOR_FRAG,
+      fog: true,
       transparent,
       depthWrite,
       side,
     });
+    // Keep shared lighting uniforms and texture UV transform referenced by identity so live updates propagate!
+    mat.uniforms.uLightDir = sharedUniforms.uLightDir;
+    mat.uniforms.uLightColor = sharedUniforms.uLightColor;
+    mat.uniforms.uBright = sharedUniforms.uBright;
+    mat.uniforms.uShadeMix = sharedUniforms.uShadeMix;
+    mat.uniforms.uLampTint = sharedUniforms.uLampTint;
+    mat.uniforms.uLampAmount = sharedUniforms.uLampAmount;
+    if (map) {
+      mat.uniforms.uUvRepeat.value = map.repeat;
+      mat.uniforms.uUvOffset.value = map.offset;
+    }
     matCache.set(key, mat);
   }
   return mat;
@@ -381,28 +420,28 @@ export function makeTex(w, h, fn, rx = 1, ry = 1) {
 export function createTextures() {
   return {
     grass: makeTex(256, 256, (ctx, w, h) => {
-      ctx.fillStyle = '#A8E095';
+      ctx.fillStyle = '#58AA70';
       ctx.fillRect(0, 0, w, h);
-      for (let x = 0; x < w; x += 32) {
-        ctx.fillStyle = (x / 32) % 2 ? '#B2E5A0' : '#A0D98E';
-        ctx.fillRect(x, 0, 32, h);
+      for (let x = 0; x < w; x += 64) {
+        ctx.fillStyle = (x / 64) % 2 ? '#5CB075' : '#55A66D';
+        ctx.fillRect(x, 0, 64, h);
       }
-    }, 18, 12),
+    }, 48, 24),
     water: makeTex(256, 128, (ctx, w, h) => {
-      ctx.fillStyle = '#54BDF4';
+      ctx.fillStyle = '#2B96D4';
       ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = 'rgba(255,255,255,0.72)';
-      ctx.lineWidth = 4;
+      ctx.strokeStyle = 'rgba(255,255,255,0.34)';
+      ctx.lineWidth = 3.5;
       ctx.lineCap = 'round';
       for (let y = 18; y < h; y += 28) {
         for (let x = (y % 56 === 18 ? 0 : 28); x < w; x += 64) {
           ctx.beginPath();
           ctx.moveTo(x, y);
-          ctx.quadraticCurveTo(x + 16, y - 7, x + 32, y);
+          ctx.quadraticCurveTo(x + 16, y - 6, x + 32, y);
           ctx.stroke();
         }
       }
-    }, 16, 4),
+    }, 78, 40),
     asphalt: makeTex(128, 128, (ctx, w, h) => {
       ctx.fillStyle = '#8A98BC';
       ctx.fillRect(0, 0, w, h);
@@ -512,10 +551,10 @@ export function createTextures() {
       ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(64, 64); ctx.lineTo(88, 64); ctx.stroke();
     }),
     crops: makeTex(128, 128, (ctx, w, h) => {
-      ctx.fillStyle = '#C6915E';
+      ctx.fillStyle = '#9C6D41';
       ctx.fillRect(0, 0, w, h);
       for (let y = 10; y < h; y += 22) {
-        ctx.fillStyle = '#6DA84F';
+        ctx.fillStyle = '#4C8F3D';
         ctx.fillRect(0, y, w, 10);
       }
     }),
@@ -750,13 +789,13 @@ export function makeRoofParapet(w, d, h = 0.75, col = '#FFFFFF', parent, x = 0, 
 export function makeRoofPlanter(w, d, parent, x = 0, y = 0, z = 0) {
   const g = new THREE.Group();
   g.position.set(x, y, z);
-  const rim = new THREE.Mesh(new THREE.BoxGeometry(w, 0.42, d), vectorMat('#FFFFFF'));
+  const rim = new THREE.Mesh(new THREE.BoxGeometry(w, 0.42, d), vectorMat('#E4E6F0'));
   rim.position.y = 0.21;
-  const soil = new THREE.Mesh(new THREE.BoxGeometry(w - 0.3, 0.46, d - 0.3), vectorMat('#7ADFA6'));
+  const soil = new THREE.Mesh(new THREE.BoxGeometry(w - 0.3, 0.46, d - 0.3), vectorMat('#4EA876'));
   soil.position.y = 0.24;
   g.add(rim, soil);
   const count = Math.max(1, Math.floor(Math.max(w, d) / 2.2));
-  const shrubMat = gradMat('#1EB2B8', '#8EE69E', -1.0, 1.0);
+  const shrubMat = gradMat('#1A949A', '#6CC982', -1.0, 1.0);
   const sGeo = new THREE.SphereGeometry(0.68, 10, 8);
   for (let i = 0; i < count; i++) {
     const off = (i - (count - 1) / 2) * (Math.max(w, d) - 1.2) / Math.max(1, count - 1 || 1);
@@ -969,22 +1008,22 @@ export function createWindowFactory(windowGlowMats) {
         const y = r * rh + py;
         const ww = cw - px * 2;
         const wh = rh - py * 2;
-        // Soft recessed top-inner shadow (NO heavy dark border!)
-        ctx.fillStyle = 'rgba(90,107,156,0.22)';
+        // Stronger recessed top-inner shadow for crisp readable windows
+        ctx.fillStyle = 'rgba(42,54,94,0.38)';
         ctx.beginPath();
         ctx.roundRect(x - 2, y - 3, ww + 4, wh + 4, 6);
         ctx.fill();
-        // Smooth window glass gradient
+        // Rich window glass gradient so windows pop cleanly against bright/pastel facades
         const wg = ctx.createLinearGradient(x, y, x + ww, y + wh);
-        wg.addColorStop(0, '#FFFFFF');
-        wg.addColorStop(0.28, winHex);
-        wg.addColorStop(1, winHex === '#8ce0ff' ? '#8BD8FF' : '#FFE7B5');
+        wg.addColorStop(0, '#E8F3FA');
+        wg.addColorStop(0.28, winHex === '#8ce0ff' ? '#5FBCE8' : '#E8D2A2');
+        wg.addColorStop(1, winHex === '#8ce0ff' ? '#4A89BD' : '#C8AE82');
         ctx.fillStyle = wg;
         ctx.beginPath();
         ctx.roundRect(x, y, ww, wh, 5);
         ctx.fill();
         // Crisp diagonal white gloss sheen
-        ctx.fillStyle = 'rgba(255,255,255,0.58)';
+        ctx.fillStyle = 'rgba(255,255,255,0.44)';
         ctx.beginPath();
         ctx.moveTo(x + ww * 0.16, y + wh);
         ctx.lineTo(x + ww * 0.44, y);
@@ -992,8 +1031,8 @@ export function createWindowFactory(windowGlowMats) {
         ctx.lineTo(x + ww * 0.34, y + wh);
         ctx.closePath();
         ctx.fill();
-        // Thin bright white sill
-        ctx.fillStyle = 'rgba(255,255,255,0.92)';
+        // Clean light sill
+        ctx.fillStyle = 'rgba(240,242,248,0.92)';
         ctx.fillRect(x - 3, y + wh + 1, ww + 6, 4);
 
         ectx.fillStyle = '#FFFFFF';
