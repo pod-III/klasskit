@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root = process.cwd();
-const EXEMPT_GUARDS = new Set(['apps/games/dnd-hub/pages/character/reserve/index.html']);
+const EXEMPT_GUARDS = new Set([]);
 
 function listFiles(dir, ext) {
   const full = path.join(root, dir);
@@ -64,7 +64,7 @@ try {
     failed = true;
     console.error(`[guards] FAIL unguarded HTML:\n  ${unguarded.join('\n  ')}`);
   } else {
-    console.log('[guards] OK (1 known exemption)');
+    console.log(EXEMPT_GUARDS.size ? `[guards] OK (${EXEMPT_GUARDS.size} known exemption${EXEMPT_GUARDS.size === 1 ? '' : 's'})` : '[guards] OK');
   }
 } catch (err) {
   failed = true;

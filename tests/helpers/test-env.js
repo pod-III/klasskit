@@ -657,7 +657,7 @@ async function assertModernGameChrome(page, expect, { themeBtn, themeKey, restor
   expect(layoutInfo.hasThemeApi).toBe(true);
   expect(layoutInfo.scrollWidth).toBeLessThanOrEqual(layoutInfo.innerWidth + 4);
 
-  await expect(page.locator('a[href*="index.html"]:not(#kk-standalone-bar a):not([href*="/printables/"])')).toHaveCount(0);
+  await expect(page.locator('a[href*="index.html"]:not(#kk-standalone-bar a):not([href*="/printables/"]):not(nav[aria-label*="version"] a):not(#webgl-fallback a)')).toHaveCount(0);
 
   if (themeBtn && themeKey) {
     await page.click(themeBtn);

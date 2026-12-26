@@ -72,6 +72,8 @@ const DESCRIPTION_OVERRIDES = {
     'Classroom Sound Monitor (2D): Quiet Beast, Roar Battle, Voice Gauge & Bouncy Lab',
   'roar-snore-3d':
     '3D Classroom Sound Monitor with 6 guardian beasts, bell, timer & star rewards',
+  'findball-3d':
+    '3D Cup Shuffle & Memory Game with 10 hollow sculpted cups, 6 diorama scenes, parabolic arc swaps & Challenge Cards',
   'dnd-hub':
     'Fantasy RPG toolkit with character roster, arcane tabletop VTT (`dnd-map`), and dungeon printer'
 };
