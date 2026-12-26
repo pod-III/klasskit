@@ -49,6 +49,19 @@ body {
     box-shadow: 0 0 0 0 var(--shadow-color);
 }
 
+/* --- View Transitions (Setup <-> Landing <-> Quiz <-> Results) --- */
+#setup-mode:not(.hidden),
+#landing-screen:not(.hidden),
+#quiz-screen:not(.hidden),
+#result-screen:not(.hidden) {
+    animation: view-enter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes view-enter {
+    0% { opacity: 0; transform: translateY(10px) scale(0.985); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 .animate-pop-in {
     animation: pop-in 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
 }
@@ -70,7 +83,30 @@ body {
 .fill-option {
     position: relative;
     overflow: hidden;
-    transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.18s ease, filter 0.18s ease, background-color 0.18s ease;
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease, filter 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+    animation: option-enter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.option-btn:nth-child(2), .tf-btn:nth-child(2), .fill-option:nth-child(2), .order-item:nth-child(2) { animation-delay: 40ms; }
+.option-btn:nth-child(3), .tf-btn:nth-child(3), .fill-option:nth-child(3), .order-item:nth-child(3) { animation-delay: 80ms; }
+.option-btn:nth-child(4), .tf-btn:nth-child(4), .fill-option:nth-child(4), .order-item:nth-child(4) { animation-delay: 120ms; }
+
+@keyframes option-enter {
+    0% { opacity: 0; transform: translateY(10px) scale(0.97); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.option-btn:hover:not(:disabled):not(.correct):not(.wrong):not(.dimmed),
+.tf-btn:hover:not(:disabled):not(.correct):not(.wrong):not(.dimmed),
+.fill-option:hover:not(:disabled):not(.correct):not(.wrong):not(.dimmed) {
+    transform: translateY(-2px);
+}
+
+.option-btn:active:not(:disabled):not(.correct):not(.wrong):not(.dimmed),
+.tf-btn:active:not(:disabled):not(.correct):not(.wrong):not(.dimmed),
+.fill-option:active:not(:disabled):not(.correct):not(.wrong):not(.dimmed) {
+    transform: translateY(1px) scale(0.985);
+    transition-duration: 0.08s;
 }
 
 .option-btn.correct,
@@ -81,6 +117,7 @@ body {
     color: var(--on-green) !important;
     transform: scale(1.03);
     z-index: 10;
+    animation: answer-pop 0.36s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
 }
 
 .option-btn.wrong,
@@ -90,6 +127,21 @@ body {
     border-color: var(--border-primary);
     color: var(--on-pink) !important;
     opacity: 0.9;
+    animation: answer-shake 0.36s ease-in-out both;
+}
+
+@keyframes answer-pop {
+    0% { transform: scale(1); box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-green) 45%, transparent); }
+    45% { transform: scale(1.05); box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-green) 35%, transparent); }
+    100% { transform: scale(1.03); box-shadow: 0 0 0 0 transparent; }
+}
+
+@keyframes answer-shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(6px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
 }
 
 .option-btn.dimmed,
@@ -124,7 +176,36 @@ body {
 
 /* Progress bar */
 #progress-bar {
+    position: relative;
+    overflow: hidden;
     background: linear-gradient(90deg, var(--color-blue), var(--color-green));
+}
+
+#progress-bar::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.35), transparent);
+    transform: translateX(-100%);
+    animation: bar-shimmer 2.4s ease-in-out infinite;
+}
+
+@keyframes bar-shimmer {
+    0% { transform: translateX(-100%); }
+    55%, 100% { transform: translateX(100%); }
+}
+
+/* Question stage entrance */
+#question-tag {
+    animation: pop-in 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+#question-text {
+    animation: view-enter 0.28s cubic-bezier(0.22, 1, 0.36, 1) 30ms both;
+}
+
+#question-image-wrap:not(.hidden) {
+    animation: pop-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Progress dots */
@@ -142,6 +223,12 @@ body {
     background: var(--color-blue);
     transform: scale(1.3);
     border-color: var(--color-blue);
+    animation: dot-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes dot-pulse {
+    0%, 100% { transform: scale(1.3); }
+    50% { transform: scale(1.48); }
 }
 
 .dot.completed {
@@ -179,6 +266,7 @@ body {
 #shuffle-toggle.is-active {
     background-color: var(--color-blue);
     color: var(--on-blue);
+    animation: pop-in 0.24s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
 }
 
 /* Editor answer option strip */
@@ -189,13 +277,18 @@ body {
     padding: 8px 12px;
     border-radius: 12px;
     border: 2px solid var(--border-secondary);
-    transition: border-color 0.15s ease, background-color 0.15s ease;
+    transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.14s ease;
     cursor: pointer;
 }
 
 .answer-strip:hover {
     border-color: var(--color-green);
     background: rgb(var(--color-green-rgb) / 0.08);
+    transform: translateY(-1px);
+}
+
+.answer-strip:active {
+    transform: translateY(0) scale(0.99);
 }
 
 .answer-strip.is-correct {
@@ -276,11 +369,13 @@ body {
 .text-answer-input.correct {
     border-color: var(--color-green) !important;
     background: rgb(var(--color-green-rgb) / 0.12);
+    animation: answer-pop 0.34s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
 }
 
 .text-answer-input.wrong {
     border-color: var(--color-pink) !important;
     background: rgb(var(--color-pink-rgb) / 0.12);
+    animation: answer-shake 0.36s ease-in-out both;
 }
 
 .correct-answer-reveal,
@@ -366,7 +461,11 @@ body {
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: border-color 0.15s ease, background-color 0.15s ease;
+    transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+}
+
+.order-move-btn:active:not(:disabled) {
+    transform: scale(0.92);
 }
 
 .order-move-btn:hover:not(:disabled) {
@@ -388,6 +487,7 @@ body {
     border-radius: 10px;
     border: 2px solid var(--border-secondary);
     background: var(--surface-card);
+    animation: pop-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Chromebook / Low height (1366x768 laptop ergonomics) */
@@ -427,6 +527,50 @@ body {
 
     footer#app-footer {
         display: none;
+    }
+}
+
+/* Result screen stat pop-in */
+#result-screen:not(.hidden) #final-score {
+    animation: pop-in 0.36s cubic-bezier(0.175, 0.885, 0.32, 1.275) 60ms both;
+}
+
+#result-screen:not(.hidden) #final-accuracy {
+    animation: pop-in 0.36s cubic-bezier(0.175, 0.885, 0.32, 1.275) 130ms both;
+}
+
+#result-screen:not(.hidden) #final-rank {
+    animation: pop-in 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) 200ms both;
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+    #setup-mode:not(.hidden),
+    #landing-screen:not(.hidden),
+    #quiz-screen:not(.hidden),
+    #result-screen:not(.hidden),
+    .animate-pop-in,
+    .option-btn,
+    .tf-btn,
+    .fill-option,
+    .order-item,
+    .dot.active,
+    .text-answer-input.correct,
+    .text-answer-input.wrong,
+    .correct-answer-reveal,
+    .order-check-result,
+    #progress-bar::after,
+    #question-tag,
+    #question-text,
+    #question-image-wrap:not(.hidden),
+    #shuffle-toggle.is-active,
+    .editor-order-item,
+    #result-screen:not(.hidden) #final-score,
+    #result-screen:not(.hidden) #final-accuracy,
+    #result-screen:not(.hidden) #final-rank {
+        animation: none !important;
+        transition-duration: 0.01ms !important;
+        opacity: 1 !important;
     }
 }
 
