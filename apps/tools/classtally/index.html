@@ -268,6 +268,15 @@
                                 <i data-lucide="upload" class="w-4 h-4" style="color: var(--piv-teal);"></i>
                                 <span>Paste Student List</span>
                             </button>
+                            <button onclick="ClassTallyApp.UI.toggleFloatingIcons()" id="btn-floating-icons"
+                                class="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-sm font-bold text-left hover:bg-[#1EB2B8]/10 transition-colors"
+                                style="color: var(--piv-ink);">
+                                <span class="flex items-center gap-2.5">
+                                    <i data-lucide="sparkles" class="w-4 h-4" style="color: var(--piv-teal);"></i>
+                                    <span>Floating Icons</span>
+                                </span>
+                                <span id="floating-icons-status" class="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#1EB2B8]/15" style="color: var(--piv-teal-deep);">On</span>
+                            </button>
                             <div class="h-[1.5px] bg-[#5A6B9C]/12 my-0.5 mx-2"></div>
                             <button onclick="ClassTallyApp.UI.closeAllDropdowns(); ClassTallyApp.Student.clearAllScores()"
                                 class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-bold text-left hover:bg-[#FF8E53]/12 transition-colors"

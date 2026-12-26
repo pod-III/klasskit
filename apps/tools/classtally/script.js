@@ -103,16 +103,16 @@ const ClassTallyApp = (function () {
     }
 
     function getCardGradient(hex) {
-        if (!hex) return PIV_GRADIENT_MAP['#1EB2B8'];
+        if (!hex) return getCardGradient('#1EB2B8');
         const key = String(hex).toUpperCase();
-        if (PIV_GRADIENT_MAP[key]) return PIV_GRADIENT_MAP[key];
-        const clean = key.replace('#', '');
+        const base = key === '#FFFFFF' ? '#EEF2F9' : key;
+        const clean = base.replace('#', '');
         if (/^[0-9A-F]{6}$/.test(clean)) {
-            const lum = (parseInt(clean.slice(0, 2), 16) * 299 + parseInt(clean.slice(2, 4), 16) * 587 + parseInt(clean.slice(4, 6), 16) * 114) / 1000;
-            const second = lum > 155 ? shiftHexColor(key, -42) : shiftHexColor(key, 48);
-            return `linear-gradient(155deg, ${key} 0%, ${second} 100%)`;
+            const top = shiftHexColor(base, 14);
+            const bottom = shiftHexColor(base, -20);
+            return `linear-gradient(155deg, ${top} 0%, ${base} 55%, ${bottom} 100%)`;
         }
-        return `linear-gradient(155deg, ${hex} 0%, #4FC3F7 100%)`;
+        return `linear-gradient(155deg, ${hex} 0%, ${hex} 100%)`;
     }
 
     function renderStickerChips(s) {
@@ -224,29 +224,29 @@ const ClassTallyApp = (function () {
         pickedQueue: [],
 
         CARD_COLORS: [
-            { name: 'Bright Teal', hex: '#1EB2B8', bg: 'bg-[#1EB2B8]' },
-            { name: 'Sky Blue', hex: '#4FC3F7', bg: 'bg-[#4FC3F7]' },
-            { name: 'Candy Pink', hex: '#F46197', bg: 'bg-[#F46197]' },
-            { name: 'Sunny Yellow', hex: '#FFD166', bg: 'bg-[#FFD166]' },
-            { name: 'Peach Orange', hex: '#FF8E53', bg: 'bg-[#FF8E53]' },
-            { name: 'Mint Pop', hex: '#38D9C0', bg: 'bg-[#38D9C0]' },
-            { name: 'Berry Purple', hex: '#9B72F2', bg: 'bg-[#9B72F2]' },
-            { name: 'Periwinkle', hex: '#6E8EFB', bg: 'bg-[#6E8EFB]' },
+            { name: 'Crimson Rose', hex: '#E63963', bg: 'bg-[#E63963]' },
             { name: 'Coral', hex: '#FF6B8B', bg: 'bg-[#FF6B8B]' },
-            { name: 'Aqua', hex: '#26C6DA', bg: 'bg-[#26C6DA]' },
+            { name: 'Tangerine', hex: '#FF7043', bg: 'bg-[#FF7043]' },
+            { name: 'Peach Orange', hex: '#FF8E53', bg: 'bg-[#FF8E53]' },
+            { name: 'Sunny Yellow', hex: '#FFD166', bg: 'bg-[#FFD166]' },
+            { name: 'Lemon Fizz', hex: '#F4E04D', bg: 'bg-[#F4E04D]' },
             { name: 'Lime Pop', hex: '#7ED957', bg: 'bg-[#7ED957]' },
-            { name: 'Slate Blue', hex: '#5A6B9C', bg: 'bg-[#5A6B9C]' },
-            { name: 'Bubblegum', hex: '#FF85C0', bg: 'bg-[#FF85C0]' },
-            { name: 'Lavender', hex: '#B388FF', bg: 'bg-[#B388FF]' },
-            { name: 'Royal Indigo', hex: '#5C6BC0', bg: 'bg-[#5C6BC0]' },
-            { name: 'Ocean Navy', hex: '#3949AB', bg: 'bg-[#3949AB]' },
             { name: 'Emerald', hex: '#10B981', bg: 'bg-[#10B981]' },
             { name: 'Forest', hex: '#2E9E6E', bg: 'bg-[#2E9E6E]' },
-            { name: 'Tangerine', hex: '#FF7043', bg: 'bg-[#FF7043]' },
-            { name: 'Crimson Rose', hex: '#E63963', bg: 'bg-[#E63963]' },
+            { name: 'Mint Pop', hex: '#38D9C0', bg: 'bg-[#38D9C0]' },
+            { name: 'Bright Teal', hex: '#1EB2B8', bg: 'bg-[#1EB2B8]' },
+            { name: 'Aqua', hex: '#26C6DA', bg: 'bg-[#26C6DA]' },
+            { name: 'Sky Blue', hex: '#4FC3F7', bg: 'bg-[#4FC3F7]' },
+            { name: 'Periwinkle', hex: '#6E8EFB', bg: 'bg-[#6E8EFB]' },
+            { name: 'Royal Indigo', hex: '#5C6BC0', bg: 'bg-[#5C6BC0]' },
+            { name: 'Ocean Navy', hex: '#3949AB', bg: 'bg-[#3949AB]' },
+            { name: 'Lavender', hex: '#B388FF', bg: 'bg-[#B388FF]' },
+            { name: 'Berry Purple', hex: '#9B72F2', bg: 'bg-[#9B72F2]' },
             { name: 'Berry Magenta', hex: '#D946B8', bg: 'bg-[#D946B8]' },
-            { name: 'Lemon Fizz', hex: '#F4E04D', bg: 'bg-[#F4E04D]' },
+            { name: 'Candy Pink', hex: '#F46197', bg: 'bg-[#F46197]' },
+            { name: 'Bubblegum', hex: '#FF85C0', bg: 'bg-[#FF85C0]' },
             { name: 'Cocoa Warm', hex: '#A47148', bg: 'bg-[#A47148]' },
+            { name: 'Slate Blue', hex: '#5A6B9C', bg: 'bg-[#5A6B9C]' },
             { name: 'Midnight', hex: '#37416B', bg: 'bg-[#37416B]' },
         ],
 
@@ -1338,6 +1338,24 @@ const ClassTallyApp = (function () {
             if (saved === 'dark') document.documentElement.classList.add('dark');
             else document.documentElement.classList.remove('dark');
         },
+        updateFloatingIconsUI: (enabled) => {
+            const badge = document.getElementById('floating-icons-status');
+            if (!badge) return;
+            badge.textContent = enabled ? 'On' : 'Off';
+            badge.style.background = enabled ? 'rgba(30, 178, 184, 0.16)' : 'rgba(90, 107, 156, 0.14)';
+            badge.style.color = enabled ? 'var(--piv-teal-deep)' : 'var(--piv-ink-muted)';
+        },
+        toggleFloatingIcons: () => {
+            const hidden = document.documentElement.classList.toggle('hide-floating-icons');
+            const enabled = !hidden;
+            localStorage.setItem('floating_icons_class-tally', enabled ? 'on' : 'off');
+            UI.updateFloatingIconsUI(enabled);
+        },
+        initFloatingIcons: () => {
+            const enabled = localStorage.getItem('floating_icons_class-tally') !== 'off';
+            document.documentElement.classList.toggle('hide-floating-icons', !enabled);
+            UI.updateFloatingIconsUI(enabled);
+        },
         showBulkImportModal: () => {
             const modal = document.getElementById('bulk-import-modal');
             if (!modal) return;
@@ -1992,6 +2010,7 @@ const ClassTallyApp = (function () {
     return {
         init: async () => {
             UI.initTheme();
+            UI.initFloatingIcons();
             await Persistence.initSets();
             ctInitializing = false;
             CanvasDraw.init('signature-canvas');

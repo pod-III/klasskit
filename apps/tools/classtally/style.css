@@ -166,6 +166,17 @@ html.dark body {
     transform-origin: center;
 }
 
+html.hide-floating-icons .piv-backdrop-art {
+    display: none;
+}
+
+html.hide-floating-icons .piv-bg-float,
+html.hide-floating-icons .piv-bg-float-slow,
+html.hide-floating-icons .piv-empty-badge-main,
+html.hide-floating-icons .piv-empty-chip {
+    animation: none;
+}
+
 /* Empty State Signage Badges (HTML positioned, zero SVG transform conflict) */
 .piv-empty-badge-main {
     position: absolute;
