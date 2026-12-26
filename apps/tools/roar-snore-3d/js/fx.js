@@ -13,6 +13,9 @@ export function createOverlayFx(canvasEl, stageEl) {
       spawnStarBurst() {},
       spawnStarBreak() {},
       spawnSweat() {},
+      spawnDamageNumber() {},
+      spawnPhaseBurst() {},
+      spawnBossKoBurst() {},
       triggerBellRings() {},
       step() {},
       clear() {},
@@ -127,6 +130,130 @@ export function createOverlayFx(canvasEl, stageEl) {
       life: 0.55 + Math.random() * 0.25,
       maxLife: 0.8
     });
+    dirty = true;
+  }
+
+  let dmgSide = 1;
+  function spawnDamageNumber(amount, isCrit = false) {
+    dmgSide *= -1;
+    const bx = width * 0.5 + dmgSide * (68 + Math.random() * 68);
+    const by = height * 0.4 + (Math.random() - 0.5) * 44;
+    particles.push({
+      kind: 'dmg',
+      x: bx,
+      y: by,
+      vx: dmgSide * (48 + Math.random() * 52),
+      vy: isCrit ? -190 : -145,
+      g: 250,
+      text: isCrit ? `CRIT -${amount}!` : `-${amount}`,
+      color: isCrit ? '#FDE047' : '#FFFFFF',
+      size: isCrit ? 30 : 24,
+      rot: 0,
+      vrot: 0,
+      life: 0.85,
+      maxLife: 0.85
+    });
+
+    const sparkCount = isCrit ? 12 : 6;
+    for (let i = 0; i < sparkCount; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 140 + Math.random() * 260;
+      particles.push({
+        kind: 'spark',
+        x: width * 0.5 + (Math.random() - 0.5) * 60,
+        y: height * 0.49 + (Math.random() - 0.5) * 44,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        g: 120,
+        size: isCrit ? 7.5 : 5.5,
+        rot: 0,
+        vrot: 0,
+        color: isCrit ? '#FACC15' : '#FF8C42',
+        life: 0.52 + Math.random() * 0.16,
+        maxLife: 0.68
+      });
+    }
+    dirty = true;
+  }
+
+  function spawnPhaseBurst() {
+    const cx = width * 0.5;
+    const cy = height * 0.5;
+    const maxR = Math.hypot(width, height) * 0.42;
+    rings.push({
+      x: cx,
+      y: cy,
+      r: 20,
+      maxR,
+      delay: 0,
+      life: 0.65,
+      maxLife: 0.65,
+      color: '#F59E0B'
+    });
+    for (let i = 0; i < 16; i++) {
+      const ang = (Math.PI * 2 * i) / 16 + Math.random() * 0.2;
+      const spd = 160 + Math.random() * 240;
+      particles.push({
+        kind: 'spark',
+        x: cx,
+        y: cy,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        g: 220,
+        size: 7.5,
+        rot: 0,
+        vrot: 0,
+        color: i % 2 === 0 ? '#FDE047' : '#FF8C42',
+        life: 0.58 + Math.random() * 0.16,
+        maxLife: 0.74
+      });
+    }
+    dirty = true;
+  }
+
+  function spawnBossKoBurst() {
+    const cx = width * 0.5;
+    const cy = height * 0.5;
+    const maxR = Math.hypot(width, height) * 0.58;
+    rings.push({
+      x: cx,
+      y: cy,
+      r: 30,
+      maxR,
+      delay: 0,
+      life: 0.9,
+      maxLife: 0.9,
+      color: '#FACC15'
+    });
+    rings.push({
+      x: cx,
+      y: cy,
+      r: 12,
+      maxR: maxR * 0.78,
+      delay: 0.08,
+      life: 0.82,
+      maxLife: 0.82,
+      color: '#FF6B95'
+    });
+    for (let i = 0; i < 28; i++) {
+      const ang = (Math.PI * 2 * i) / 28;
+      const spd = 200 + Math.random() * 340;
+      particles.push({
+        kind: 'spark',
+        x: cx,
+        y: cy,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        g: 160,
+        size: 8.5,
+        rot: 0,
+        vrot: 0,
+        color: i % 2 === 0 ? '#FACC15' : '#38BDF8',
+        life: 0.9 + Math.random() * 0.25,
+        maxLife: 1.15
+      });
+    }
+    spawnConfetti(105);
     dirty = true;
   }
 
@@ -256,6 +383,27 @@ export function createOverlayFx(canvasEl, stageEl) {
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
+      } else if (p.kind === 'dmg') {
+        ctx.save();
+        ctx.font = `700 ${p.size}px Fredoka, Nunito, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 5.5;
+        ctx.strokeStyle = '#0F172A';
+        ctx.fillStyle = p.color;
+        ctx.strokeText(p.text, p.x, p.y);
+        ctx.fillText(p.text, p.x, p.y);
+        ctx.restore();
+      } else if (p.kind === 'spark') {
+        const s = Math.max(1.5, p.size * (p.life / p.maxLife));
+        ctx.fillStyle = p.color;
+        ctx.strokeStyle = '#1E293B';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, s, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
       }
 
       nextParticles.push(p);
@@ -283,6 +431,9 @@ export function createOverlayFx(canvasEl, stageEl) {
     spawnStarBurst,
     spawnStarBreak,
     spawnSweat,
+    spawnDamageNumber,
+    spawnPhaseBurst,
+    spawnBossKoBurst,
     triggerBellRings,
     step,
     clear,

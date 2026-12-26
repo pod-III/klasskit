@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { createToonKit } from './toon.js';
 import { createBeast } from './beasts/index.js';
+import { createBoss } from './bosses/index.js';
 
 const MIN_YAW = -1.3;
 const MAX_YAW = 1.3;
@@ -42,14 +43,16 @@ export function createSceneController(mountEl, { onError, onContextLost, onConte
   scene.add(world);
 
   const kit = createToonKit();
-  let activeBeast = null;
+  let activeActor = null;
   let activeKey = null;
+  let cameraMode = 'beast';
   let contextLost = false;
 
   // Horizontal orbit drag (clamped so the underside of the cavern dais never exposes)
   let dragX = null;
   let targetYaw = 0;
   let currentYaw = 0;
+  let punchAmount = 0;
 
   const dom = renderer.domElement;
 
@@ -99,32 +102,66 @@ export function createSceneController(mountEl, { onError, onContextLost, onConte
   dom.addEventListener('webglcontextlost', handleContextLost);
   dom.addEventListener('webglcontextrestored', handleContextRestored);
 
-  function resize() {
+  function applyCamera() {
     const w = Math.max(1, mountEl.clientWidth || 1);
     const h = Math.max(1, mountEl.clientHeight || 1);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    const dist = Math.max(12.6, 14.5 / camera.aspect);
-    camera.position.set(0, 3.05, dist);
-    camera.lookAt(0, 1.72, 0);
+    if (cameraMode === 'boss') {
+      const dist = Math.max(14.8, 16.6 / camera.aspect);
+      camera.position.set(0, 3.3, dist);
+      camera.lookAt(0, 2.15, 0);
+    } else {
+      const dist = Math.max(12.6, 14.5 / camera.aspect);
+      camera.position.set(0, 3.05, dist);
+      camera.lookAt(0, 1.72, 0);
+    }
     camera.updateProjectionMatrix();
+  }
+
+  function resize() {
+    applyCamera();
   }
 
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => resize()) : null;
   if (ro) ro.observe(mountEl);
   resize();
 
+  function unmountActive() {
+    if (!activeActor) return;
+    world.remove(activeActor.root);
+    activeActor.dispose();
+    activeActor = null;
+    activeKey = null;
+  }
+
   function mountBeast(key = 'dragon') {
-    if (activeBeast && activeKey === key) return activeBeast;
-    if (activeBeast) {
-      world.remove(activeBeast.root);
-      activeBeast.dispose();
-      activeBeast = null;
+    const nextKey = `beast:${key}`;
+    if (cameraMode !== 'beast') {
+      cameraMode = 'beast';
+      applyCamera();
     }
-    activeBeast = createBeast(key, kit);
-    activeKey = key;
-    world.add(activeBeast.root);
-    return activeBeast;
+    if (activeActor && activeKey === nextKey) return activeActor;
+    unmountActive();
+    activeActor = createBeast(key, kit);
+    activeKey = nextKey;
+    world.add(activeActor.root);
+    return activeActor;
+  }
+
+  function mountBoss(archetype = 'slime', variant = 0) {
+    const safeVariant = variant === 1 ? 1 : 0;
+    const nextKey = `boss:${archetype}:${safeVariant}`;
+    if (cameraMode !== 'boss') {
+      cameraMode = 'boss';
+      applyCamera();
+    }
+    if (activeActor && activeKey === nextKey) return activeActor;
+    unmountActive();
+    activeActor = createBoss(archetype, safeVariant, kit);
+    activeKey = nextKey;
+    world.add(activeActor.root);
+    return activeActor;
   }
 
   function resetView() {
@@ -146,6 +183,10 @@ export function createSceneController(mountEl, { onError, onContextLost, onConte
     return targetYaw;
   }
 
+  function triggerPunch(strength = 0.7) {
+    punchAmount = Math.max(punchAmount, Math.min(1.2, Number(strength) || 0.7));
+  }
+
   function render(frameState) {
     if (contextLost) return;
     const dt = frameState.dt || 0;
@@ -153,8 +194,22 @@ export function createSceneController(mountEl, { onError, onContextLost, onConte
     currentYaw += (targetYaw - currentYaw) * damp;
     world.rotation.y = currentYaw;
 
-    if (activeBeast) {
-      activeBeast.update(frameState);
+    // Subtle camera hit-shake / micro-punch on phase breaks and K.O.
+    if (punchAmount > 0.005) {
+      punchAmount = Math.max(0, punchAmount - dt * 3.2);
+      const scale = frameState.reducedMotion ? 0.2 : 1;
+      const t = frameState.elapsed || 0;
+      world.position.set(
+        Math.sin(t * 58) * 0.18 * punchAmount * scale,
+        Math.cos(t * 47) * 0.11 * punchAmount * scale,
+        0
+      );
+    } else if (world.position.x !== 0 || world.position.y !== 0) {
+      world.position.set(0, 0, 0);
+    }
+
+    if (activeActor) {
+      activeActor.update(frameState);
     }
     renderer.render(scene, camera);
   }
@@ -169,23 +224,21 @@ export function createSceneController(mountEl, { onError, onContextLost, onConte
     dom.removeEventListener('webglcontextlost', handleContextLost);
     dom.removeEventListener('webglcontextrestored', handleContextRestored);
 
-    if (activeBeast) {
-      world.remove(activeBeast.root);
-      activeBeast.dispose();
-      activeBeast = null;
-    }
+    unmountActive();
     kit.disposeKit();
     renderer.dispose();
   }
 
   return {
     mountBeast,
+    mountBoss,
     render,
     resize,
     resetView,
     setYaw,
     getYaw,
     getTargetYaw,
+    triggerPunch,
     dispose
   };
 }

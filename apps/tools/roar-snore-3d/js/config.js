@@ -26,6 +26,29 @@ export const BEAST_META = {
 
 export const BEAST_KEYS = Object.keys(BEAST_META);
 
+export const BOSS_LEVELS = [
+  { level: 1,  title: 'Grumble Blob',       archetype: 'slime',   variant: 0, target: 42, maxHp: 100, dpsBase: 32, dpsBonus: 36, regenRate: 3 },
+  { level: 2,  title: 'Rumble Imp',         archetype: 'goblin',  variant: 0, target: 48, maxHp: 120, dpsBase: 30, dpsBonus: 38, regenRate: 4 },
+  { level: 3,  title: 'Frost Stomper',      archetype: 'yeti',    variant: 0, target: 54, maxHp: 145, dpsBase: 28, dpsBonus: 40, regenRate: 5 },
+  { level: 4,  title: 'Cinder Crusher',     archetype: 'golem',   variant: 0, target: 60, maxHp: 170, dpsBase: 27, dpsBonus: 42, regenRate: 6 },
+  { level: 5,  title: 'Volt-Bot 9000',      archetype: 'mecha',   variant: 0, target: 64, maxHp: 190, dpsBase: 26, dpsBonus: 44, regenRate: 6 },
+  { level: 6,  title: 'Gloom Phantom',      archetype: 'phantom', variant: 0, target: 68, maxHp: 215, dpsBase: 25, dpsBonus: 45, regenRate: 7 },
+  { level: 7,  title: 'Storm Wyvern',       archetype: 'shadow',  variant: 0, target: 72, maxHp: 240, dpsBase: 25, dpsBonus: 46, regenRate: 7 },
+  { level: 8,  title: 'King Mega-Slime',    archetype: 'slime',   variant: 1, target: 75, maxHp: 265, dpsBase: 24, dpsBonus: 48, regenRate: 8 },
+  { level: 9,  title: 'Warlord Snarl',      archetype: 'goblin',  variant: 1, target: 78, maxHp: 290, dpsBase: 24, dpsBonus: 49, regenRate: 9 },
+  { level: 10, title: 'Blizzard Titan',     archetype: 'yeti',    variant: 1, target: 82, maxHp: 320, dpsBase: 23, dpsBonus: 50, regenRate: 10 },
+  { level: 11, title: 'Volcano Colossus',   archetype: 'golem',   variant: 1, target: 86, maxHp: 355, dpsBase: 22, dpsBonus: 52, regenRate: 11 },
+  { level: 12, title: 'Supernova Overlord', archetype: 'shadow',  variant: 1, target: 90, maxHp: 400, dpsBase: 22, dpsBonus: 56, regenRate: 12 }
+];
+
+export const BATTLE_DURATIONS = {
+  quick: { key: 'quick', label: 'Arcade Burst (~8s)', seconds: 0 },
+  '60':  { key: '60',    label: '1 Min Speech',       seconds: 60 },
+  '120': { key: '120',   label: '2 Min Speech',       seconds: 120 },
+  '180': { key: '180',   label: '3 Min Speech',       seconds: 180 },
+  '300': { key: '300',   label: '5 Min Speech',       seconds: 300 }
+};
+
 export const BELL_TONES = {
   classic: 'Classic Desk Bell',
   double:  'Double Attention Ding',
@@ -47,9 +70,11 @@ export const STAR_BREAK_MODES = {
 };
 
 export const DEFAULT_PREFS = {
+  mode: 'quiet',
   character: 'dragon',
   micGain: 1.2,
   quietThreshold: 60,
+  speechThreshold: 42,
   smoothingLevel: 2,
   sfxVolume: 0.8,
   stars: 0,
@@ -60,6 +85,11 @@ export const DEFAULT_PREFS = {
   autoCalm: true,
   sfxEnabled: true,
   alertSound: 'roar',
+  loudLevelIdx: 0,
+  battleDuration: 'quick',
+  battleCustomSec: 90,
+  autoNextBoss: false,
+  autoNextBossDelaySec: 3,
   timerMode: 'countdown',
   timerInitialSec: 180,
   timerCelebrate: true,
@@ -82,17 +112,34 @@ export function sanitizePrefs(raw) {
     Object.assign(merged, raw);
   }
 
+  if (!['quiet', 'loud'].includes(merged.mode)) {
+    merged.mode = DEFAULT_PREFS.mode;
+  }
+
   if (!BEAST_META[merged.character]?.implemented) {
     merged.character = DEFAULT_PREFS.character;
   }
 
   merged.micGain = clampNum(merged.micGain, 0.5, 3.0, DEFAULT_PREFS.micGain);
   merged.quietThreshold = Math.round(clampNum(merged.quietThreshold, 10, 95, DEFAULT_PREFS.quietThreshold));
+  merged.speechThreshold = Math.round(clampNum(merged.speechThreshold, 10, 95, DEFAULT_PREFS.speechThreshold));
   merged.smoothingLevel = Math.round(clampNum(merged.smoothingLevel, 1, 3, DEFAULT_PREFS.smoothingLevel));
   merged.sfxVolume = clampNum(merged.sfxVolume, 0.1, 1.0, DEFAULT_PREFS.sfxVolume);
   merged.stars = Math.max(0, Math.round(clampNum(merged.stars, 0, 999, DEFAULT_PREFS.stars)));
   merged.starGoal = Math.max(1, Math.round(clampNum(merged.starGoal, 1, 100, DEFAULT_PREFS.starGoal)));
   merged.starIntervalSec = Math.round(clampNum(merged.starIntervalSec, 5, 600, DEFAULT_PREFS.starIntervalSec));
+
+  merged.loudLevelIdx = Math.round(clampNum(merged.loudLevelIdx, 0, BOSS_LEVELS.length - 1, DEFAULT_PREFS.loudLevelIdx));
+  if (String(merged.battleDuration) === 'custom') {
+    merged.battleDuration = 'custom';
+  } else if (!BATTLE_DURATIONS[String(merged.battleDuration)]) {
+    merged.battleDuration = DEFAULT_PREFS.battleDuration;
+  } else {
+    merged.battleDuration = String(merged.battleDuration);
+  }
+  merged.battleCustomSec = Math.round(clampNum(merged.battleCustomSec, 5, 3600, DEFAULT_PREFS.battleCustomSec));
+  merged.autoNextBoss = Boolean(merged.autoNextBoss);
+  merged.autoNextBossDelaySec = Math.round(clampNum(merged.autoNextBossDelaySec, 1, 30, DEFAULT_PREFS.autoNextBossDelaySec));
 
   if (!STAR_BREAK_MODES[merged.starBreakMode]) {
     merged.starBreakMode = DEFAULT_PREFS.starBreakMode;
@@ -123,9 +170,11 @@ export function sanitizePrefs(raw) {
 
 export function buildPayload(state) {
   return {
+    mode: ['quiet', 'loud'].includes(state.mode) ? state.mode : DEFAULT_PREFS.mode,
     character: BEAST_META[state.character]?.implemented ? state.character : DEFAULT_PREFS.character,
     micGain: state.micGain,
     quietThreshold: state.quietThreshold,
+    speechThreshold: state.speechThreshold,
     smoothingLevel: state.smoothingLevel,
     sfxVolume: state.sfxVolume,
     stars: state.stars,
@@ -136,6 +185,11 @@ export function buildPayload(state) {
     autoCalm: Boolean(state.autoCalm),
     sfxEnabled: Boolean(state.sfxEnabled),
     alertSound: state.alertSound,
+    loudLevelIdx: Math.max(0, Math.min(BOSS_LEVELS.length - 1, Math.round(Number(state.loudLevelIdx) || 0))),
+    battleDuration: String(state.battleDuration || 'quick'),
+    battleCustomSec: Math.round(clampNum(state.battleCustomSec, 5, 3600, DEFAULT_PREFS.battleCustomSec)),
+    autoNextBoss: Boolean(state.autoNextBoss),
+    autoNextBossDelaySec: Math.round(clampNum(state.autoNextBossDelaySec, 1, 30, DEFAULT_PREFS.autoNextBossDelaySec)),
     timerMode: state.timerMode,
     timerInitialSec: state.timerInitialSec,
     timerCelebrate: Boolean(state.timerCelebrate),

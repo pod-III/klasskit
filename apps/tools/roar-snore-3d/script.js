@@ -19,11 +19,12 @@ const prefs = Config.loadPrefs();
 
 const state = {
   ...prefs,
+  mode: prefs.mode || 'quiet', // 'quiet' | 'loud'
   micActive: false,
   micDeviceId: '',
   rawVol: 0,
   smoothVol: 0,
-  threshold: prefs.quietThreshold,
+  threshold: prefs.mode === 'loud' ? prefs.speechThreshold : prefs.quietThreshold,
   testMode: false,
   holdShout: false,
 
@@ -32,6 +33,22 @@ const state = {
   wakeUpMeter: 0,
   quietStreakSec: 0,
   awakeQuietSec: 0,
+
+  // Roar Battle & Speech Pacing State
+  bossHp: 100,
+  bossMaxHp: 100,
+  bossDisplayTrailHp: 100,
+  isAttacking: false,
+  isRegenerating: false,
+  bossDefeated: false,
+  lastAttackTime: 0,
+  lastHitSfxTime: 0,
+  lastDmgNumTime: 0,
+  bossHitFlash: 0,
+  lastBossPhase: 0,
+  activeSpeechSec: 0,
+  targetSpeechSec: 0,
+  speechGraceSec: 0,
 
   // Classroom Timer & Star Streak State
   timerRunning: false,
@@ -45,6 +62,8 @@ let fx = null;
 let bellVfxTimer = null;
 let starEventTimer = null;
 let fsWakeTimer = null;
+let autoNextBossTimer = null;
+let autoNextBossCountdownTimer = null;
 let cloudSaveTimer = null;
 let lastRenderedStarSig = '';
 let rafId = null;
@@ -302,11 +321,39 @@ function getBeastMeta() {
   return Config.BEAST_META[state.character] || Config.BEAST_META.dragon;
 }
 
+const BOSS_BG_CLASSES = [
+  'stage-bg-battle',
+  'stage-bg-boss-slime',
+  'stage-bg-boss-slime-royal',
+  'stage-bg-boss-goblin',
+  'stage-bg-boss-goblin-warlord',
+  'stage-bg-boss-yeti',
+  'stage-bg-boss-golem',
+  'stage-bg-boss-mecha',
+  'stage-bg-boss-phantom',
+  'stage-bg-boss-shadow',
+  'stage-bg-boss-shadow-overlord'
+];
+
+function getBossBgClass(lvl) {
+  if (!lvl) return 'stage-bg-battle';
+  if (lvl.archetype === 'slime') return lvl.variant === 1 ? 'stage-bg-boss-slime-royal' : 'stage-bg-boss-slime';
+  if (lvl.archetype === 'goblin') return lvl.variant === 1 ? 'stage-bg-boss-goblin-warlord' : 'stage-bg-boss-goblin';
+  if (lvl.archetype === 'shadow') return lvl.variant === 1 ? 'stage-bg-boss-shadow-overlord' : 'stage-bg-boss-shadow';
+  return `stage-bg-boss-${lvl.archetype}`;
+}
+
 function updateHabitatBackdrop() {
   const frame = el('stageFrame');
   if (!frame) return;
   Config.BEAST_KEYS.forEach((k) => frame.classList.remove(`stage-bg-${k}`));
-  frame.classList.add(`stage-bg-${state.character}`);
+  BOSS_BG_CLASSES.forEach((cls) => frame.classList.remove(cls));
+  if (state.mode === 'loud') {
+    const lvl = Config.BOSS_LEVELS[state.loudLevelIdx];
+    frame.classList.add(getBossBgClass(lvl));
+  } else {
+    frame.classList.add(`stage-bg-${state.character}`);
+  }
 }
 
 function updateBeastSwitcherUI() {
@@ -322,16 +369,390 @@ function setCharacter(charKey, shouldSave = true) {
   state.character = charKey;
   updateBeastSwitcherUI();
   updateHabitatBackdrop();
-  if (sceneCtrl) {
+  if (sceneCtrl && state.mode === 'quiet') {
     sceneCtrl.mountBeast(charKey);
     sceneCtrl.resetView();
   }
   const meta = getBeastMeta();
-  if (state.quietState === 'awake') {
+  if (state.mode === 'quiet' && state.quietState === 'awake') {
     if (el('awakeMessage')) el('awakeMessage').textContent = `You woke ${meta.name}!`;
     setBanner(`ROAR! ${meta.short.toUpperCase()} IS AWAKE!`, 'var(--status-danger)', 'var(--status-danger-ink)');
   }
   if (shouldSave) persist();
+}
+
+/* =========================================================================
+   ROAR BATTLE BOSS ENGINE (12 Boss Levels, 7 3D Archetypes)
+   ========================================================================= */
+function initBossLevels() {
+  const sel = el('levelSelect');
+  if (!sel) return;
+  sel.innerHTML = '';
+  Config.BOSS_LEVELS.forEach((lvl, idx) => {
+    const opt = document.createElement('option');
+    opt.value = String(idx);
+    opt.textContent = `BOSS ${lvl.level}: ${lvl.title}`;
+    sel.appendChild(opt);
+  });
+}
+
+function clearAutoNextBossTimer() {
+  if (autoNextBossTimer) {
+    clearTimeout(autoNextBossTimer);
+    autoNextBossTimer = null;
+  }
+  if (autoNextBossCountdownTimer) {
+    clearInterval(autoNextBossCountdownTimer);
+    autoNextBossCountdownTimer = null;
+  }
+}
+
+function getBattleTargetSeconds() {
+  if (String(state.battleDuration) === 'custom') {
+    return Math.max(5, Math.min(3600, Math.round(Number(state.battleCustomSec) || 90)));
+  }
+  return Config.BATTLE_DURATIONS[String(state.battleDuration)]?.seconds || 0;
+}
+
+function syncBattleTimeUI() {
+  const durKey = String(state.battleDuration || 'quick');
+  const targetSec = getBattleTargetSeconds();
+
+  const durSel = el('battleDurationSelect');
+  if (durSel) {
+    let customOpt = durSel.querySelector('option[value="custom"]');
+    if (durKey === 'custom') {
+      if (!customOpt) {
+        customOpt = document.createElement('option');
+        customOpt.value = 'custom';
+        durSel.appendChild(customOpt);
+      }
+      customOpt.textContent = `Custom (${formatTime(targetSec)})`;
+    } else if (customOpt) {
+      customOpt.remove();
+    }
+    durSel.value = durKey;
+  }
+
+  const readout = el('drawerBattleTimeReadout');
+  if (readout) {
+    readout.textContent = targetSec > 0 ? formatTime(targetSec) : 'Burst';
+  }
+
+  const inputMin = el('inputBattleMin');
+  const inputSec = el('inputBattleSec');
+  const displaySec = targetSec > 0 ? targetSec : state.battleCustomSec;
+  if (inputMin && document.activeElement !== inputMin) inputMin.value = String(Math.floor(displaySec / 60));
+  if (inputSec && document.activeElement !== inputSec) inputSec.value = String(displaySec % 60);
+
+  document.querySelectorAll('[data-battledur]').forEach((btn) => {
+    btn.classList.toggle('kk-solid-blue', btn.getAttribute('data-battledur') === durKey);
+  });
+  document.querySelectorAll('[data-battlesec]').forEach((btn) => {
+    const secVal = parseInt(btn.getAttribute('data-battlesec'), 10);
+    btn.classList.toggle('kk-solid-blue', durKey === 'custom' && targetSec === secVal);
+  });
+
+  if (el('chkAutoNextBoss')) el('chkAutoNextBoss').checked = Boolean(state.autoNextBoss);
+  if (el('inputAutoNextDelay') && document.activeElement !== el('inputAutoNextDelay')) {
+    el('inputAutoNextDelay').value = String(state.autoNextBossDelaySec);
+  }
+}
+
+function updateBossHudUI(lvl) {
+  if (!lvl) return;
+  const hpPct = Math.max(0, Math.min(100, (state.bossHp / state.bossMaxHp) * 100));
+  const trailPct = Math.max(hpPct, Math.min(100, (state.bossDisplayTrailHp / state.bossMaxHp) * 100));
+
+  const levelTag = el('bossLevelTag');
+  const nameLbl = el('bossNameLabel');
+  const speechTag = el('bossSpeechTimerTag');
+  const phaseBadge = el('bossPhaseBadge');
+  const hpReadout = el('bossHpReadout');
+  const hpFill = el('bossHpFill');
+  const hpTrail = el('bossHpTrail');
+  const dockLbl = el('loudChargeLabel');
+  const dockFill = el('loudChargeFill');
+  const dockPct = el('loudChargePct');
+
+  if (levelTag) levelTag.textContent = `BOSS ${lvl.level}`;
+  if (nameLbl) nameLbl.textContent = lvl.title;
+
+  if (speechTag) {
+    const isSpeech = state.mode === 'loud' && state.targetSpeechSec > 0;
+    speechTag.classList.toggle('is-hidden', !isSpeech);
+    if (isSpeech) {
+      speechTag.textContent = `${formatTime(state.activeSpeechSec)} / ${formatTime(state.targetSpeechSec)}`;
+    }
+  }
+
+  if (hpReadout) hpReadout.textContent = `${Math.ceil(state.bossHp)} / ${state.bossMaxHp} HP`;
+  if (hpFill) hpFill.style.width = `${hpPct.toFixed(1)}%`;
+  if (hpTrail) hpTrail.style.width = `${trailPct.toFixed(1)}%`;
+  if (dockFill) dockFill.style.width = `${hpPct.toFixed(1)}%`;
+
+  if (dockLbl) {
+    dockLbl.textContent = state.targetSpeechSec > 0 ? 'Speech Battle' : 'Boss HP Remaining';
+  }
+  if (dockPct) {
+    dockPct.textContent = state.targetSpeechSec > 0
+      ? `${formatTime(state.activeSpeechSec)} / ${formatTime(state.targetSpeechSec)}`
+      : `${Math.ceil(hpPct)}%`;
+  }
+
+  if (phaseBadge) {
+    if (state.bossDefeated || hpPct <= 0) {
+      phaseBadge.textContent = 'K.O.!';
+      phaseBadge.style.background = '#FACC15';
+      phaseBadge.style.color = '#0F172A';
+    } else if (state.isRegenerating) {
+      phaseBadge.textContent = 'Shield Regen';
+      phaseBadge.style.background = '#38BDF8';
+      phaseBadge.style.color = '#0F172A';
+    } else if (hpPct <= 33) {
+      phaseBadge.textContent = 'Critical!';
+      phaseBadge.style.background = '#EF4444';
+      phaseBadge.style.color = '#FFFFFF';
+    } else if (hpPct <= 66) {
+      phaseBadge.textContent = 'Cracking!';
+      phaseBadge.style.background = '#F59E0B';
+      phaseBadge.style.color = '#0F172A';
+    } else {
+      phaseBadge.textContent = state.targetSpeechSec > 0 ? 'Endurance' : 'Full Armor';
+      phaseBadge.style.background = 'var(--bg-tertiary)';
+      phaseBadge.style.color = 'var(--text-primary)';
+    }
+  }
+}
+
+function loadBossLevel(idx) {
+  clearAutoNextBossTimer();
+  state.loudLevelIdx = Math.max(0, Math.min(Config.BOSS_LEVELS.length - 1, Number(idx) || 0));
+  const lvl = Config.BOSS_LEVELS[state.loudLevelIdx];
+  const targetSec = getBattleTargetSeconds();
+
+  state.bossMaxHp = lvl.maxHp;
+  state.bossHp = lvl.maxHp;
+  state.bossDisplayTrailHp = lvl.maxHp;
+  state.isAttacking = false;
+  state.isRegenerating = false;
+  state.bossDefeated = false;
+  state.lastAttackTime = performance.now();
+  state.bossHitFlash = 0;
+  state.lastBossPhase = 0;
+  state.targetSpeechSec = targetSec;
+  state.activeSpeechSec = 0;
+  state.speechGraceSec = 0;
+
+  const sel = el('levelSelect');
+  if (sel) sel.value = String(state.loudLevelIdx);
+  syncBattleTimeUI();
+  updateHabitatBackdrop();
+  el('overlayVictory')?.classList.add('is-hidden');
+  el('stampCrit')?.classList.add('is-hidden');
+
+  if (sceneCtrl && state.mode === 'loud') {
+    sceneCtrl.mountBoss(lvl.archetype, lvl.variant);
+    sceneCtrl.resetView();
+  }
+
+  const targetVal = targetSec > 0 ? state.speechThreshold : lvl.target;
+  setThreshold(targetVal, false);
+  updateBossHudUI(lvl);
+
+  if (targetSec > 0) {
+    setBanner(`BOSS ${lvl.level}: SPEAK ABOVE ${targetVal} (${formatTime(targetSec)})!`, 'var(--color-blue)', 'var(--on-blue)');
+  } else {
+    setBanner(`BOSS ${lvl.level}: ROAR ABOVE ${targetVal} TO ATTACK!`, 'var(--color-blue)', 'var(--on-blue)');
+  }
+}
+
+function setBattleDuration(durKey, shouldSave = true) {
+  const key = String(durKey || 'quick');
+  if (key === 'custom') {
+    state.battleDuration = 'custom';
+  } else {
+    state.battleDuration = Config.BATTLE_DURATIONS[key] ? key : 'quick';
+    const presetSec = Config.BATTLE_DURATIONS[state.battleDuration]?.seconds || 0;
+    if (presetSec > 0) state.battleCustomSec = presetSec;
+  }
+  if (state.mode === 'loud') {
+    loadBossLevel(state.loudLevelIdx);
+  } else {
+    syncBattleTimeUI();
+  }
+  if (shouldSave) persist();
+}
+
+function setBattleCustomTime(seconds, shouldSave = true) {
+  const parsed = Number(seconds);
+  const clamped = Number.isFinite(parsed) ? Math.max(5, Math.min(3600, Math.round(parsed))) : 90;
+  const matchingPreset = Object.keys(Config.BATTLE_DURATIONS).find(
+    (k) => Config.BATTLE_DURATIONS[k].seconds === clamped
+  );
+  state.battleCustomSec = clamped;
+  state.battleDuration = matchingPreset || 'custom';
+  if (state.mode === 'loud') {
+    loadBossLevel(state.loudLevelIdx);
+  } else {
+    syncBattleTimeUI();
+  }
+  if (shouldSave) {
+    persist();
+    showToast(`Boss battle time set to ${formatTime(clamped)}`, 'info');
+  }
+}
+
+function setAutoNextBoss(enabled, shouldSave = true) {
+  state.autoNextBoss = Boolean(enabled);
+  if (!state.autoNextBoss) clearAutoNextBossTimer();
+  syncBattleTimeUI();
+  if (shouldSave) {
+    persist();
+    showToast(state.autoNextBoss ? 'Auto-Next Boss enabled' : 'Auto-Next Boss disabled', 'info');
+  }
+}
+
+function setAutoNextBossDelay(seconds, shouldSave = true) {
+  const parsed = Number(seconds);
+  state.autoNextBossDelaySec = Number.isFinite(parsed) ? Math.max(1, Math.min(30, Math.round(parsed))) : 3;
+  syncBattleTimeUI();
+  if (shouldSave) persist();
+}
+
+function selectBossLevel(idx) {
+  loadBossLevel(idx);
+  persist();
+}
+
+function replayBossLevel() {
+  loadBossLevel(state.loudLevelIdx);
+}
+
+function prevBossLevel() {
+  const prevIdx = state.loudLevelIdx > 0 ? state.loudLevelIdx - 1 : Config.BOSS_LEVELS.length - 1;
+  loadBossLevel(prevIdx);
+  persist();
+}
+
+function nextBossLevel() {
+  const nextIdx = state.loudLevelIdx < Config.BOSS_LEVELS.length - 1 ? state.loudLevelIdx + 1 : 0;
+  loadBossLevel(nextIdx);
+  persist();
+}
+
+function triggerBossDefeat() {
+  if (state.bossDefeated) return;
+  state.bossDefeated = true;
+  state.bossHp = 0;
+  state.isAttacking = false;
+  state.isRegenerating = false;
+
+  el('stampCrit')?.classList.add('is-hidden');
+
+  const lvl = Config.BOSS_LEVELS[state.loudLevelIdx];
+  updateBossHudUI(lvl);
+
+  if (AudioMod) AudioMod.playSfx('bossKo', state.sfxEnabled, state.sfxVolume);
+  if (fx) fx.spawnBossKoBurst();
+  if (sceneCtrl) sceneCtrl.triggerPunch(1.0);
+  triggerStageShake();
+  addClassStars(1);
+
+  const isFinal = state.loudLevelIdx === Config.BOSS_LEVELS.length - 1;
+  const isSpeech = state.targetSpeechSec > 0;
+  const totalBosses = Config.BOSS_LEVELS.length;
+  const vTitle = el('victoryTitle');
+  const vMsg = el('victoryMessage');
+  const btnNext = el('btnNextLevel');
+  const btnReplay = el('btnReplayLevel');
+
+  if (vTitle) {
+    vTitle.textContent = isSpeech
+      ? `${formatTime(state.targetSpeechSec)} Speech Victory!`
+      : isFinal
+        ? `All ${totalBosses} Bosses Defeated!`
+        : `${lvl.title} K.O.!`;
+  }
+  if (vMsg) {
+    vMsg.textContent = isSpeech
+      ? `Fantastic steady voice projection! ${lvl.title} defeated! +1 Class Star!`
+      : isFinal
+        ? 'Unstoppable class roar! You conquered every boss monster! +1 Class Star!'
+        : 'Awesome sonic roar! +1 Class Star earned!';
+  }
+  if (btnNext) btnNext.textContent = isFinal ? 'Play Again' : 'Next Boss →';
+  if (btnReplay) btnReplay.textContent = 'Rematch';
+  el('overlayVictory')?.classList.remove('is-hidden');
+
+  setBanner('BOSS DEFEATED! K.O.!', 'var(--color-orange)', 'var(--on-orange)');
+
+  clearAutoNextBossTimer();
+  if (state.autoNextBoss) {
+    let remaining = Math.max(1, Math.round(Number(state.autoNextBossDelaySec) || 3));
+    const baseLabel = isFinal ? 'Play Again' : 'Next Boss';
+    if (btnNext) btnNext.textContent = `${baseLabel} (${remaining}s) →`;
+    autoNextBossCountdownTimer = setInterval(() => {
+      remaining -= 1;
+      if (remaining > 0 && btnNext) {
+        btnNext.textContent = `${baseLabel} (${remaining}s) →`;
+      }
+    }, 1000);
+    autoNextBossTimer = setTimeout(() => {
+      clearAutoNextBossTimer();
+      if (state.mode === 'loud' && state.bossDefeated) {
+        nextBossLevel();
+      }
+    }, remaining * 1000);
+  }
+}
+
+/* =========================================================================
+   MODE SWITCHER (Quiet Beast | Roar Battle)
+   ========================================================================= */
+function setMode(mode, shouldSave = true) {
+  if (!['quiet', 'loud'].includes(mode)) mode = 'quiet';
+  clearAutoNextBossTimer();
+  state.mode = mode;
+  if (shouldSave) persist();
+  if (fx) fx.clear();
+
+  const isQuiet = mode === 'quiet';
+  const isLoud = mode === 'loud';
+
+  el('tabQuiet')?.classList.toggle('active', isQuiet);
+  el('tabLoud')?.classList.toggle('active', isLoud);
+
+  el('beastSwitcher')?.classList.toggle('is-hidden', !isQuiet);
+  el('battleBossInfo')?.classList.toggle('is-hidden', !isLoud);
+  el('trafficPill')?.classList.toggle('is-hidden', isLoud);
+  el('battleQuickActions')?.classList.toggle('is-hidden', !isLoud);
+  el('bossHud')?.classList.toggle('is-hidden', !isLoud);
+
+  el('dockQuietBox')?.classList.toggle('is-hidden', !isQuiet);
+  el('dockLoudBox')?.classList.toggle('is-hidden', !isLoud);
+  if (el('dockResetLabel')) el('dockResetLabel').textContent = isLoud ? 'Rematch' : 'Calm';
+
+  el('overlayAwake')?.classList.add('is-hidden');
+  el('overlayVictory')?.classList.add('is-hidden');
+  el('stampShhh')?.classList.add('is-hidden');
+  el('stampRoar')?.classList.add('is-hidden');
+  el('stampCrit')?.classList.add('is-hidden');
+
+  if (isQuiet) {
+    state.threshold = state.quietThreshold;
+    updateHabitatBackdrop();
+    if (sceneCtrl) {
+      sceneCtrl.mountBeast(state.character);
+      sceneCtrl.resetView();
+    }
+    putBackToSleep(true);
+    updateThresholdUI();
+  } else {
+    loadBossLevel(state.loudLevelIdx);
+  }
+  updateStarUI();
+  renderStageStarProgress(state.micActive, false);
 }
 
 function setBanner(text, bg, color) {
@@ -378,23 +799,40 @@ function triggerBeastWakeUp(now = performance.now()) {
 }
 
 function resetCurrentRound() {
-  putBackToSleep(false);
-  showToast(`${getBeastMeta().short} is back to sleep!`, 'info');
+  if (fx) fx.clear();
+  if (state.mode === 'loud') {
+    replayBossLevel();
+    const lvl = Config.BOSS_LEVELS[state.loudLevelIdx];
+    showToast(`Rematch: ${lvl ? lvl.title : 'Boss'}!`, 'info');
+  } else {
+    putBackToSleep(false);
+    showToast(`${getBeastMeta().short} is back to sleep!`, 'info');
+  }
 }
 
 /* =========================================================================
    THRESHOLD, PRESETS & CALIBRATION
    ========================================================================= */
+function isTargetThresholdMode() {
+  return state.mode === 'loud' && state.battleDuration !== 'quick';
+}
+
 function setThreshold(val, shouldSave = true) {
   const clamped = Math.max(10, Math.min(95, Math.round(Number(val) || 60)));
   state.threshold = clamped;
-  state.quietThreshold = clamped;
+  if (shouldSave) {
+    if (isTargetThresholdMode()) state.speechThreshold = clamped;
+    else if (state.mode !== 'loud') state.quietThreshold = clamped;
+  }
   updateThresholdUI();
   if (shouldSave) persist();
 }
 
 function updateThresholdUI() {
-  const labelText = `LIMIT ${state.threshold}`;
+  const prefix = state.mode === 'loud'
+    ? (state.targetSpeechSec > 0 ? 'TARGET' : 'ROAR')
+    : 'LIMIT';
+  const labelText = `${prefix} ${state.threshold}`;
   const handle = el('thresholdHandle');
   if (handle) {
     handle.style.left = `${state.threshold}%`;
@@ -574,11 +1012,25 @@ function flashStageStarEvent(label, kind = 'earn') {
 }
 
 function renderStageStarProgress(isMonitoring, isNoisyPause = false) {
-  const interval = Math.max(5, Number(state.starIntervalSec) || 15);
-  const progress = Math.max(0, Math.min(interval, state.quietStreakSec));
   const fill = el('stageStarProgressFill');
   const nextTxt = el('stageStarNextText');
   const intPill = el('stageStarIntervalPill');
+
+  if (state.mode === 'loud') {
+    const pct = state.targetSpeechSec > 0
+      ? (state.activeSpeechSec / Math.max(1, state.targetSpeechSec)) * 100
+      : (100 - (state.bossHp / Math.max(1, state.bossMaxHp)) * 100);
+    if (fill) {
+      fill.style.width = `${Math.max(0, Math.min(100, pct)).toFixed(1)}%`;
+      fill.style.background = 'linear-gradient(90deg, #F59E0B, #FDE047)';
+    }
+    if (intPill) intPill.textContent = state.targetSpeechSec > 0 ? `${formatTime(state.targetSpeechSec)}` : 'K.O. = +1 ★';
+    if (nextTxt) nextTxt.textContent = state.bossDefeated ? 'Boss Defeated!' : 'Defeat Boss = +1 ★';
+    return;
+  }
+
+  const interval = Math.max(5, Number(state.starIntervalSec) || 15);
+  const progress = Math.max(0, Math.min(interval, state.quietStreakSec));
 
   if (fill) {
     fill.style.width = `${Math.min(100, (progress / interval) * 100).toFixed(1)}%`;
@@ -617,7 +1069,10 @@ function updateStarUI() {
 
   const badge = el('stageStarRuleBadge');
   if (badge) {
-    if (state.starBreakMode === 'lose-star') {
+    if (state.mode === 'loud') {
+      badge.textContent = 'Boss Bonus';
+      badge.className = 'star-rule-pill rule-safe';
+    } else if (state.starBreakMode === 'lose-star') {
       badge.textContent = 'Strict -1 ★';
       badge.className = 'star-rule-pill rule-danger';
     } else if (state.starBreakMode === 'reset-streak') {
@@ -838,8 +1293,13 @@ function stepSimulation(dt, now) {
 
   // 4. Sound Meter UI
   let meterBg = 'var(--status-safe)';
-  if (vol >= state.threshold) meterBg = 'var(--status-danger)';
-  else if (vol >= state.threshold * 0.68) meterBg = 'var(--status-warn)';
+  if (state.mode === 'loud') {
+    meterBg = vol >= state.threshold ? 'var(--status-warn)' : 'var(--color-blue)';
+  } else if (vol >= state.threshold) {
+    meterBg = 'var(--status-danger)';
+  } else if (vol >= state.threshold * 0.68) {
+    meterBg = 'var(--status-warn)';
+  }
 
   const fill = el('meterFill');
   if (fill) {
@@ -855,79 +1315,213 @@ function stepSimulation(dt, now) {
   if (el('meterReadout')) el('meterReadout').textContent = meterText;
   if (el('fullscreenMeterReadout')) el('fullscreenMeterReadout').textContent = meterText;
 
-  // 5. Quiet Beast State Machine
-  const starInterval = Math.max(5, Number(state.starIntervalSec) || 15);
-  let isQuietPausedByNoise = false;
+  // 5. Active Mode State Machine (Quiet Beast | Roar Battle)
+  let sceneExtra = null;
+  if (state.mode === 'quiet') {
+    const starInterval = Math.max(5, Number(state.starIntervalSec) || 15);
+    let isQuietPausedByNoise = false;
 
-  if (state.quietState !== 'awake') {
-    const danger = state.threshold;
-    const warn = state.threshold * 0.68;
+    if (state.quietState !== 'awake') {
+      const danger = state.threshold;
+      const warn = state.threshold * 0.68;
 
-    if (vol >= danger) {
-      isQuietPausedByNoise = true;
-      const excess = (vol - danger) / Math.max(10, 100 - danger);
-      state.wakeUpMeter = Math.min(100, state.wakeUpMeter + (40 + excess * 65) * dt);
-      state.quietState = 'stirring';
-      if (fx && Math.random() < 0.2) fx.spawnSweat();
-      state.starNoiseAcc += dt;
-      if (state.starNoiseAcc >= 0.55) {
+      if (vol >= danger) {
+        isQuietPausedByNoise = true;
+        const excess = (vol - danger) / Math.max(10, 100 - danger);
+        state.wakeUpMeter = Math.min(100, state.wakeUpMeter + (40 + excess * 65) * dt);
+        state.quietState = 'stirring';
+        if (fx && Math.random() < 0.2) fx.spawnSweat();
+        state.starNoiseAcc += dt;
+        if (state.starNoiseAcc >= 0.55) {
+          state.starNoiseAcc = 0;
+          handleSilenceFailure(now, false);
+        }
+      } else if (vol >= warn) {
+        isQuietPausedByNoise = true;
         state.starNoiseAcc = 0;
-        handleSilenceFailure(now, false);
+        state.wakeUpMeter = Math.min(100, state.wakeUpMeter + 10 * dt);
+        state.quietState = 'stirring';
+        if (fx && Math.random() < 0.08) fx.spawnSweat();
+      } else {
+        state.starNoiseAcc = 0;
+        state.wakeUpMeter = Math.max(0, state.wakeUpMeter - 24 * dt);
+        if (state.wakeUpMeter < 10) state.quietState = 'sleeping';
       }
-    } else if (vol >= warn) {
-      isQuietPausedByNoise = true;
-      state.starNoiseAcc = 0;
-      state.wakeUpMeter = Math.min(100, state.wakeUpMeter + 10 * dt);
-      state.quietState = 'stirring';
-      if (fx && Math.random() < 0.08) fx.spawnSweat();
-    } else {
-      state.starNoiseAcc = 0;
-      state.wakeUpMeter = Math.max(0, state.wakeUpMeter - 24 * dt);
-      if (state.wakeUpMeter < 10) state.quietState = 'sleeping';
-    }
 
-    if (state.wakeUpMeter >= 100) {
-      triggerBeastWakeUp(now);
-    } else if (state.quietState === 'sleeping') {
-      if (state.micActive) {
-        state.quietStreakSec += dt;
-        if (state.quietStreakSec >= starInterval) {
-          state.quietStreakSec = 0;
-          addClassStars(1);
-          if (fx) fx.spawnConfetti(28);
-          showToast('Quiet Streak! +1 Class Star', 'success');
+      if (state.wakeUpMeter >= 100) {
+        triggerBeastWakeUp(now);
+      } else if (state.quietState === 'sleeping') {
+        if (state.micActive) {
+          state.quietStreakSec += dt;
+          if (state.quietStreakSec >= starInterval) {
+            state.quietStreakSec = 0;
+            addClassStars(1);
+            if (fx) fx.spawnConfetti(28);
+            showToast('Quiet Streak! +1 Class Star', 'success');
+          }
+        }
+        el('stampShhh')?.classList.add('is-hidden');
+        setBanner('ZZZ... DEEP SLEEP', 'var(--status-safe)', 'var(--status-safe-ink)');
+      } else {
+        el('stampShhh')?.classList.remove('is-hidden');
+        setBanner('SHHH! STIRRING...', 'var(--status-warn)', 'var(--status-warn-ink)');
+      }
+    } else {
+      isQuietPausedByNoise = true;
+      if (state.autoCalm) {
+        if (vol < state.threshold * 0.5) {
+          state.awakeQuietSec += dt;
+          if (state.awakeQuietSec >= 3.5) putBackToSleep(true);
+        } else {
+          state.awakeQuietSec = 0;
         }
       }
-      el('stampShhh')?.classList.add('is-hidden');
-      setBanner('ZZZ... DEEP SLEEP', 'var(--status-safe)', 'var(--status-safe-ink)');
-    } else {
-      el('stampShhh')?.classList.remove('is-hidden');
-      setBanner('SHHH! STIRRING...', 'var(--status-warn)', 'var(--status-warn-ink)');
     }
+
+    const wakeFill = el('wakeUpFill');
+    if (wakeFill) wakeFill.style.width = `${Math.round(state.wakeUpMeter)}%`;
+
+    const streakReadout = el('quietStreakReadout');
+    if (streakReadout) {
+      streakReadout.textContent = !state.micActive
+        ? 'Start Mic'
+        : (isQuietPausedByNoise && state.starBreakMode === 'pause')
+          ? 'Paused'
+          : `★ in ${formatStarDuration(Math.max(1, Math.ceil(starInterval - state.quietStreakSec)))}`;
+    }
+    renderStageStarProgress(state.micActive, isQuietPausedByNoise);
   } else {
-    isQuietPausedByNoise = true;
-    if (state.autoCalm) {
-      if (vol < state.threshold * 0.5) {
-        state.awakeQuietSec += dt;
-        if (state.awakeQuietSec >= 3.5) putBackToSleep(true);
+    // Roar Battle State Machine
+    const lvl = Config.BOSS_LEVELS[state.loudLevelIdx];
+    if (!state.bossDefeated && lvl) {
+      if (state.targetSpeechSec > 0) {
+        // Speech Endurance Battle (1–5 min / Custom)
+        if (vol >= state.threshold) {
+          state.speechGraceSec = 0.35;
+        } else {
+          state.speechGraceSec = Math.max(0, state.speechGraceSec - dt);
+        }
+
+        if (state.speechGraceSec > 0) {
+          const excess = Math.max(0, Math.min(1, (vol - state.threshold) / Math.max(10, 100 - state.threshold)));
+          const paceMult = vol >= state.threshold ? (1 + Math.min(0.12, excess * 0.12)) : 1.0;
+          state.activeSpeechSec = Math.min(state.targetSpeechSec, state.activeSpeechSec + dt * paceMult);
+          state.bossHp = Math.max(0, state.bossMaxHp * (1 - state.activeSpeechSec / state.targetSpeechSec));
+          state.isAttacking = true;
+          state.isRegenerating = false;
+          state.lastAttackTime = now;
+          state.bossHitFlash = 0.85;
+
+          const isCrit = excess > 0.6;
+          el('stampCrit')?.classList.toggle('is-hidden', !isCrit);
+
+          if (AudioMod && now - state.lastHitSfxTime >= 420) {
+            AudioMod.playSfx('battleHit', state.sfxEnabled, state.sfxVolume, { isCrit });
+            state.lastHitSfxTime = now;
+          }
+          if (fx && now - state.lastDmgNumTime >= 360) {
+            const approxDmg = Math.max(1, Math.round((state.bossMaxHp / state.targetSpeechSec) * 0.36 * paceMult));
+            fx.spawnDamageNumber(approxDmg, isCrit);
+            state.lastDmgNumTime = now;
+          }
+
+          const hpPct = (state.bossHp / state.bossMaxHp) * 100;
+          const phase = hpPct <= 33 ? 2 : hpPct <= 66 ? 1 : 0;
+          if (phase > state.lastBossPhase) {
+            state.lastBossPhase = phase;
+            if (fx) fx.spawnPhaseBurst();
+            if (sceneCtrl) sceneCtrl.triggerPunch(0.65);
+            triggerStageShake();
+          }
+
+          setBanner(
+            `SPEECH ATTACK — ${formatTime(state.activeSpeechSec)} / ${formatTime(state.targetSpeechSec)}`,
+            'var(--color-orange)',
+            'var(--on-orange)'
+          );
+
+          if (state.bossHp <= 0 || state.activeSpeechSec >= state.targetSpeechSec) {
+            triggerBossDefeat();
+          }
+        } else {
+          state.isAttacking = false;
+          state.isRegenerating = false;
+          el('stampCrit')?.classList.add('is-hidden');
+          setBanner(
+            `PAUSED — SPEAK ABOVE ${state.threshold} (${formatTime(state.activeSpeechSec)} / ${formatTime(state.targetSpeechSec)})`,
+            'var(--color-blue)',
+            'var(--on-blue)'
+          );
+        }
+      } else if (vol >= state.threshold) {
+        // Arcade Burst (~8s)
+        const excess = Math.min(1, (vol - state.threshold) / Math.max(10, 100 - state.threshold));
+        const dps = lvl.dpsBase + excess * lvl.dpsBonus;
+        state.bossHp = Math.max(0, state.bossHp - dps * dt);
+        state.isAttacking = true;
+        state.isRegenerating = false;
+        state.lastAttackTime = now;
+        state.bossHitFlash = 1;
+
+        const isCrit = excess > 0.55;
+        el('stampCrit')?.classList.toggle('is-hidden', !isCrit);
+
+        if (AudioMod && now - state.lastHitSfxTime >= 280) {
+          AudioMod.playSfx('battleHit', state.sfxEnabled, state.sfxVolume, { isCrit });
+          state.lastHitSfxTime = now;
+        }
+        if (fx && now - state.lastDmgNumTime >= 220) {
+          fx.spawnDamageNumber(Math.max(1, Math.round(dps * 0.25)), isCrit);
+          state.lastDmgNumTime = now;
+        }
+
+        const hpPct = (state.bossHp / state.bossMaxHp) * 100;
+        const phase = hpPct <= 33 ? 2 : hpPct <= 66 ? 1 : 0;
+        if (phase > state.lastBossPhase) {
+          state.lastBossPhase = phase;
+          if (fx) fx.spawnPhaseBurst();
+          if (sceneCtrl) sceneCtrl.triggerPunch(0.65);
+          triggerStageShake();
+        }
+
+        setBanner(isCrit ? 'MEGA SONIC ROAR!!' : `ATTACKING! KEEP ABOVE ${state.threshold}!`, 'var(--color-orange)', 'var(--on-orange)');
+
+        if (state.bossHp <= 0) {
+          triggerBossDefeat();
+        }
       } else {
-        state.awakeQuietSec = 0;
+        state.isAttacking = false;
+        el('stampCrit')?.classList.add('is-hidden');
+
+        if (now - state.lastAttackTime > 1500 && state.bossHp < state.bossMaxHp) {
+          state.isRegenerating = true;
+          state.bossHp = Math.min(state.bossMaxHp, state.bossHp + lvl.regenRate * dt);
+          state.bossDisplayTrailHp = Math.max(state.bossDisplayTrailHp, state.bossHp);
+        } else {
+          state.isRegenerating = false;
+        }
+        setBanner(`BOSS ${lvl.level}: ROAR ABOVE ${state.threshold} TO ATTACK!`, 'var(--color-blue)', 'var(--on-blue)');
       }
     }
-  }
 
-  const wakeFill = el('wakeUpFill');
-  if (wakeFill) wakeFill.style.width = `${Math.round(state.wakeUpMeter)}%`;
+    if (state.bossDisplayTrailHp > state.bossHp) {
+      state.bossDisplayTrailHp = Math.max(state.bossHp, state.bossDisplayTrailHp - state.bossMaxHp * 0.38 * dt);
+    } else {
+      state.bossDisplayTrailHp = state.bossHp;
+    }
+    state.bossHitFlash = Math.max(0, state.bossHitFlash - dt * 5.2);
 
-  const streakReadout = el('quietStreakReadout');
-  if (streakReadout) {
-    streakReadout.textContent = !state.micActive
-      ? 'Start Mic'
-      : (isQuietPausedByNoise && state.starBreakMode === 'pause')
-        ? 'Paused'
-        : `★ in ${formatStarDuration(Math.max(1, Math.ceil(starInterval - state.quietStreakSec)))}`;
+    if (lvl) updateBossHudUI(lvl);
+    renderStageStarProgress(state.micActive, false);
+
+    sceneExtra = {
+      hpPct: (state.bossHp / state.bossMaxHp) * 100,
+      isAttacking: state.isAttacking,
+      isRegenerating: state.isRegenerating,
+      isDefeated: state.bossDefeated,
+      hitFlash: state.bossHitFlash
+    };
   }
-  renderStageStarProgress(state.micActive, isQuietPausedByNoise);
 
   // 6. Render 3D Scene & 2D Overlay FX
   if (!document.hidden) {
@@ -940,7 +1534,8 @@ function stepSimulation(dt, now) {
         meter: state.wakeUpMeter,
         vol,
         threshold: state.threshold,
-        reducedMotion: Boolean(reducedMotionQuery?.matches)
+        reducedMotion: Boolean(reducedMotionQuery?.matches),
+        ...(sceneExtra || {})
       });
     }
     if (fx) fx.step(dt);
@@ -992,6 +1587,9 @@ function bindEvents() {
     if (!document.hidden) lastTime = performance.now();
   });
 
+  el('tabQuiet')?.addEventListener('click', () => setMode('quiet'));
+  el('tabLoud')?.addEventListener('click', () => setMode('loud'));
+
   el('btnTimerPill')?.addEventListener('click', toggleTimerQuick);
   el('btnAddStarQuick')?.addEventListener('click', () => addClassStars(1));
   el('btnStageStarAdd')?.addEventListener('click', () => addClassStars(1));
@@ -1010,6 +1608,14 @@ function bindEvents() {
 
   el('trafficPill')?.addEventListener('click', cycleVoicePreset);
   el('btnPutBackToSleep')?.addEventListener('click', () => putBackToSleep(true));
+
+  // Roar Battle Controls
+  el('levelSelect')?.addEventListener('change', (e) => selectBossLevel(parseInt(e.target.value, 10)));
+  el('battleDurationSelect')?.addEventListener('change', (e) => setBattleDuration(e.target.value, true));
+  el('btnQuickRematch')?.addEventListener('click', replayBossLevel);
+  el('btnQuickNextBoss')?.addEventListener('click', nextBossLevel);
+  el('btnNextLevel')?.addEventListener('click', nextBossLevel);
+  el('btnReplayLevel')?.addEventListener('click', replayBossLevel);
 
   document.querySelectorAll('#beastSwitcher [data-beast]').forEach((btn) => {
     btn.addEventListener('click', () => setCharacter(btn.dataset.beast));
@@ -1091,6 +1697,23 @@ function bindEvents() {
   el('selectAlertSound')?.addEventListener('change', (e) => {
     state.alertSound = e.target.value;
     persist();
+  });
+
+  // Roar Battle Boss Setup (Drawer)
+  el('chkAutoNextBoss')?.addEventListener('change', (e) => setAutoNextBoss(e.target.checked, true));
+  el('inputAutoNextDelay')?.addEventListener('change', (e) => setAutoNextBossDelay(e.target.value, true));
+  document.querySelectorAll('[data-battledur]').forEach((btn) => {
+    btn.addEventListener('click', () => setBattleDuration(btn.getAttribute('data-battledur'), true));
+  });
+  document.querySelectorAll('[data-battlesec]').forEach((btn) => {
+    btn.addEventListener('click', () => setBattleCustomTime(parseInt(btn.getAttribute('data-battlesec'), 10), true));
+  });
+  el('btnApplyBattleTime')?.addEventListener('click', () => {
+    const parsedMin = parseInt(el('inputBattleMin')?.value || '0', 10);
+    const parsedSec = parseInt(el('inputBattleSec')?.value || '0', 10);
+    const m = Number.isFinite(parsedMin) ? Math.max(0, Math.min(60, parsedMin)) : 0;
+    const s = Number.isFinite(parsedSec) ? Math.max(0, Math.min(59, parsedSec)) : 0;
+    setBattleCustomTime(m * 60 + s, true);
   });
 
   // Timer
@@ -1177,9 +1800,17 @@ function bindEvents() {
       resetCurrentRound();
     } else if (k === 's') {
       toggleDrawer();
+    } else if (e.key === 'ArrowRight' && state.mode === 'loud') {
+      nextBossLevel();
+    } else if (e.key === 'ArrowLeft' && state.mode === 'loud') {
+      prevBossLevel();
     } else if (['1', '2', '3', '4', '5', '6'].includes(k)) {
-      const targetKey = Config.BEAST_KEYS[Number(k) - 1];
-      if (targetKey) setCharacter(targetKey);
+      if (state.mode === 'loud') {
+        selectBossLevel(Number(k) - 1);
+      } else {
+        const targetKey = Config.BEAST_KEYS[Number(k) - 1];
+        if (targetKey) setCharacter(targetKey);
+      }
     }
   });
 
@@ -1196,6 +1827,12 @@ function bindEvents() {
   });
 
   window.addEventListener('beforeunload', () => {
+    if (cloudSaveTimer && typeof window.saveProgress === 'function' && (typeof window.isSandbox !== 'function' || !window.isSandbox())) {
+      clearTimeout(cloudSaveTimer);
+      cloudSaveTimer = null;
+      const payload = Config.buildPayload(state);
+      window.saveProgress(Config.CLOUD_KEY, payload).catch(() => {});
+    }
     if (rafId) window.cancelAnimationFrame(rafId);
     if (fx) fx.dispose();
     if (sceneCtrl) sceneCtrl.dispose();
@@ -1227,11 +1864,12 @@ function hydrateControlsFromState() {
   if (el('chkTimerCelebrate')) el('chkTimerCelebrate').checked = Boolean(state.timerCelebrate);
 
   updateBeastSwitcherUI();
-  updateHabitatBackdrop();
+  syncBattleTimeUI();
   updateThresholdUI();
   updateTimerUI();
   updateStarUI();
   updateMicButtonUI();
+  setMode(state.mode, false);
 }
 
 function showWebglFallback(message) {
@@ -1251,15 +1889,16 @@ async function init() {
   }
 
   syncWebsiteTheme();
+  initBossLevels();
   renderIcons();
 
-  // Merge cloud progress if available
-  if (typeof window.loadProgress === 'function') {
+  // Merge cloud progress if authenticated (never overwrite local prefs with stale sandbox cache)
+  if (typeof window.loadProgress === 'function' && typeof window.isSandbox === 'function' && !window.isSandbox()) {
     try {
       const cloudRaw = await window.loadProgress(Config.CLOUD_KEY);
       if (cloudRaw && typeof cloudRaw === 'object') {
         Object.assign(state, Config.sanitizePrefs({ ...state, ...cloudRaw }));
-        state.threshold = state.quietThreshold;
+        state.threshold = state.mode === 'loud' ? state.speechThreshold : state.quietThreshold;
         state.timerSec = state.timerMode === 'countdown' ? state.timerInitialSec : 0;
         Config.savePrefs(state);
       }
@@ -1277,9 +1916,6 @@ async function init() {
       onContextLost: () => showWebglFallback('The 3D graphics context was lost. Refresh the page or switch to Voice Meter 2D.'),
       onContextRestored: () => hideWebglFallback()
     });
-    if (sceneCtrl) {
-      sceneCtrl.mountBeast(state.character);
-    }
   }
 
   hydrateControlsFromState();
@@ -1313,6 +1949,17 @@ window.RoarSnore3D = {
   triggerBell: (opts) => triggerAttentionBell(opts),
   addStar: (n = 1) => addClassStars(n),
   setCharacter,
+  setMode,
+  loadBossLevel,
+  setBattleDuration,
+  setBattleCustomTime,
+  setAutoNextBoss,
+  setAutoNextBossDelay,
+  replayBossLevel,
+  nextBossLevel,
+  prevBossLevel,
+  triggerBossDefeat,
+  setThreshold,
   toggleDrawer,
   toggleFullscreen
 };

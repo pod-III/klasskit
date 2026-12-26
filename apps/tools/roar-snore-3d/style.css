@@ -189,6 +189,48 @@ html.dark .bg-float-icon {
   cursor: default;
 }
 
+/* Compact Mode Switcher (Quiet Beast | Roar Battle) */
+.mode-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  background: var(--bg-tertiary);
+  border: 2px solid var(--border-primary);
+  border-radius: 1rem;
+  box-shadow: var(--shadow-sm);
+  flex-shrink: 0;
+}
+.mode-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 5px 11px;
+  border-radius: 0.7rem;
+  border: 2px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all var(--transition-fast);
+}
+.mode-tab:hover:not(.active) {
+  color: var(--text-primary);
+}
+.mode-tab.active {
+  background: var(--color-blue);
+  color: var(--on-blue);
+  border-color: var(--border-primary);
+  box-shadow: 0 2px 0 var(--shadow-color);
+}
+
 /* Header Pills */
 .header-pill {
   display: inline-flex;
@@ -285,6 +327,39 @@ html.dark .bg-float-icon {
 }
 .stage-bg-kraken {
   background: radial-gradient(circle at 50% 44%, #0e7490 0%, #164e63 58%, #082032 100%);
+}
+.stage-bg-battle {
+  background: radial-gradient(circle at 50% 44%, #7f1d1d 0%, #3b1730 56%, #0f172a 100%);
+}
+.stage-bg-boss-slime {
+  background: radial-gradient(circle at 50% 44%, #14532d 0%, #0f3a36 56%, #0b1921 100%);
+}
+.stage-bg-boss-slime-royal {
+  background: radial-gradient(circle at 50% 44%, #831843 0%, #4c1d4b 56%, #140f26 100%);
+}
+.stage-bg-boss-goblin {
+  background: radial-gradient(circle at 50% 44%, #3f6212 0%, #263322 56%, #111827 100%);
+}
+.stage-bg-boss-goblin-warlord {
+  background: radial-gradient(circle at 50% 44%, #581c87 0%, #311a4a 56%, #120f24 100%);
+}
+.stage-bg-boss-yeti {
+  background: radial-gradient(circle at 50% 44%, #0369a1 0%, #1e3a5f 56%, #0b1628 100%);
+}
+.stage-bg-boss-golem {
+  background: radial-gradient(circle at 50% 44%, #9a3412 0%, #3b2220 56%, #131117 100%);
+}
+.stage-bg-boss-mecha {
+  background: radial-gradient(circle at 50% 44%, #1d4ed8 0%, #1e293b 56%, #0b1120 100%);
+}
+.stage-bg-boss-phantom {
+  background: radial-gradient(circle at 50% 44%, #4c1d95 0%, #241948 56%, #0b0d1f 100%);
+}
+.stage-bg-boss-shadow {
+  background: radial-gradient(circle at 50% 44%, #3730a3 0%, #1e1b4b 56%, #090b1d 100%);
+}
+.stage-bg-boss-shadow-overlord {
+  background: radial-gradient(circle at 50% 44%, #6b21a8 0%, #2e1065 56%, #0e071c 100%);
 }
 
 .stage-dots {
@@ -425,6 +500,90 @@ html.dark .bg-float-icon {
 }
 .view-reset-btn:hover { transform: translateY(-1px); box-shadow: 3px 3px 0 var(--shadow-color); }
 .view-reset-btn:active { transform: translateY(2px); box-shadow: 0 0 0 var(--shadow-color); }
+
+.battle-controls-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Roar Battle Boss Health Bar HUD */
+.boss-hud {
+  position: relative;
+  z-index: 24;
+  width: min(560px, calc(100% - 28px));
+  margin: 4px auto 0;
+  padding: 7px 14px 9px;
+  background: var(--bg-secondary);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 2.5px solid var(--border-primary);
+  border-radius: 1.1rem;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.boss-hud-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.boss-hp-track {
+  position: relative;
+  height: 18px;
+  background: var(--bg-tertiary);
+  border: 2px solid var(--border-primary);
+  border-radius: 999px;
+  overflow: hidden;
+  box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.14);
+}
+
+.boss-hp-trail {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 100%;
+  background: #FDE047;
+  transition: width 0.25s ease-out;
+  z-index: 1;
+}
+
+.boss-hp-fill {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #EF4444, #F97316);
+  border-right: 2px solid var(--border-primary);
+  transition: width 0.08s linear;
+  z-index: 2;
+}
+
+.boss-hp-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: rgba(15, 23, 42, 0.35);
+  z-index: 3;
+  pointer-events: none;
+}
+
+.boss-phase-badge {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-primary);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  white-space: nowrap;
+}
 
 .stage-orbit-hint {
   position: absolute;
@@ -726,6 +885,13 @@ html.dark .star-rule-pill.rule-safe {
   color: #FFFFFF;
   animation: kk-stamp-pop-r 0.24s ease-in-out infinite alternate;
 }
+.stamp-crit {
+  top: 24%;
+  right: 5%;
+  background: #FACC15;
+  color: #0F172A;
+  animation: kk-stamp-pop-r 0.2s ease-in-out infinite alternate;
+}
 
 /* =========================================================================
    BEAST-ONLY FULLSCREEN MODE (body.fullscreen-stage)
@@ -765,6 +931,17 @@ body.fullscreen-stage .stage-star-hud {
   right: auto;
   z-index: 90;
   width: min(296px, calc(100vw - 240px));
+  box-shadow: var(--shadow-md);
+}
+
+body.fullscreen-stage .boss-hud {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  z-index: 88;
+  width: min(490px, calc(100vw - 600px));
   box-shadow: var(--shadow-md);
 }
 
@@ -1278,6 +1455,54 @@ input[type="range"]::-webkit-slider-thumb {
   pointer-events: none;
 }
 
+.stage-overlay-victory {
+  align-items: center;
+  justify-content: flex-end;
+  padding: 88px 18px 54px;
+  background: transparent;
+  pointer-events: none;
+}
+
+body.fullscreen-stage .stage-overlay-victory {
+  align-items: center;
+  justify-content: flex-end;
+  padding: 86px 20px 96px;
+}
+
+.stage-overlay-victory .victory-side-card {
+  position: relative;
+  width: min(292px, 100%);
+  max-width: 100%;
+  padding: 20px 16px 14px;
+  overflow: hidden;
+  border-radius: 1.35rem;
+  border: 3px solid var(--border-primary);
+  box-shadow: 0 7px 0 var(--shadow-color), 0 16px 32px rgba(15, 23, 42, 0.32);
+  pointer-events: auto;
+  animation: kk-slide-in-right 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.stage-overlay-victory .victory-side-card::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 8px;
+  content: "";
+  background: repeating-linear-gradient(135deg, #FACC15 0 12px, #FF8C42 12px 24px);
+}
+
+.stage-overlay-victory .victory-emblem {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 10px;
+}
+
+@keyframes kk-slide-in-right {
+  0%   { opacity: 0; transform: translateX(36px) scale(0.94); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+
 .stage-overlay-awake {
   align-items: flex-start;
   justify-content: flex-end;
@@ -1420,14 +1645,114 @@ body.fullscreen-stage .stage-overlay-awake {
   font-weight: 700;
 }
 
+@media (max-width: 1120px) {
+  body.fullscreen-stage .boss-hud {
+    top: 134px;
+    width: min(480px, calc(100vw - 36px));
+  }
+}
+
 @media (max-width: 900px) {
   .app-workspace { padding: 8px 10px 12px; gap: 8px; }
   .control-dock { padding: 9px 10px; gap: 10px; }
   .mic-btn-main { width: 100%; }
-  .stage-orbit-hint { display: none; }
+  .battle-controls-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Roar Battle Boss Health Bar HUD */
+.boss-hud {
+  position: relative;
+  z-index: 24;
+  width: min(560px, calc(100% - 28px));
+  margin: 4px auto 0;
+  padding: 7px 14px 9px;
+  background: var(--bg-secondary);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 2.5px solid var(--border-primary);
+  border-radius: 1.1rem;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.boss-hud-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.boss-hp-track {
+  position: relative;
+  height: 18px;
+  background: var(--bg-tertiary);
+  border: 2px solid var(--border-primary);
+  border-radius: 999px;
+  overflow: hidden;
+  box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.14);
+}
+
+.boss-hp-trail {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 100%;
+  background: #FDE047;
+  transition: width 0.25s ease-out;
+  z-index: 1;
+}
+
+.boss-hp-fill {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #EF4444, #F97316);
+  border-right: 2px solid var(--border-primary);
+  transition: width 0.08s linear;
+  z-index: 2;
+}
+
+.boss-hp-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: rgba(15, 23, 42, 0.35);
+  z-index: 3;
+  pointer-events: none;
+}
+
+.boss-phase-badge {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-primary);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.stage-orbit-hint { display: none; }
 }
 
 @media (max-width: 720px) {
+  .stage-overlay-victory {
+    align-items: flex-end;
+    justify-content: center;
+    padding: 12px 12px 12px;
+  }
+  .stage-overlay-victory .victory-side-card {
+    width: 100%;
+    padding: 14px 14px 12px;
+  }
   .stage-star-hud {
     width: min(246px, calc(100% - 24px));
     padding: 7px 10px;

@@ -115,6 +115,18 @@
         </nav>
       </div>
 
+      <!-- Center: Quiet Beast | Roar Battle Mode Switcher -->
+      <nav class="mode-switcher" aria-label="App Modes">
+        <button id="tabQuiet" type="button" class="mode-tab active">
+          <i data-lucide="moon" class="w-4 h-4"></i>
+          <span>Quiet Beast</span>
+        </button>
+        <button id="tabLoud" type="button" class="mode-tab">
+          <i data-lucide="swords" class="w-4 h-4"></i>
+          <span>Roar Battle</span>
+        </button>
+      </nav>
+
       <!-- Right: Timer, Stars, Fullscreen, Tools, Help -->
       <div class="flex items-center gap-2 flex-wrap">
         <button id="btnTimerPill" type="button" class="header-pill timer-pill" title="Click to Start/Pause Class Timer">
@@ -210,12 +222,24 @@
           </button>
         </div>
 
+        <!-- Left: Roar Battle Boss & Duration Selector (Roar Battle Mode) -->
+        <div id="battleBossInfo" class="is-hidden battle-controls-group">
+          <select id="levelSelect" class="nb-select" aria-label="Select Boss Monster Level"></select>
+          <select id="battleDurationSelect" class="nb-select" aria-label="Select Battle Pacing Duration">
+            <option value="quick">Arcade Burst (~8s)</option>
+            <option value="60">1 Min Speech</option>
+            <option value="120">2 Min Speech</option>
+            <option value="180">3 Min Speech</option>
+            <option value="300">5 Min Speech</option>
+          </select>
+        </div>
+
         <!-- Center: Dynamic Status Banner -->
         <div id="statusBanner" class="status-banner" role="status" aria-live="polite">
           ZZZ... DEEP SLEEP
         </div>
 
-        <!-- Right: Reset View + Traffic Light Preset Pill -->
+        <!-- Right: Reset View + Traffic Light Preset Pill / Quick Battle Actions -->
         <div class="flex items-center gap-2 flex-wrap">
           <button id="btnResetView" type="button" class="view-reset-btn" title="Recenter 3D view (or double-click canvas)">
             <i data-lucide="compass" class="w-3.5 h-3.5"></i>
@@ -230,6 +254,38 @@
             </span>
             <span id="trafficLabel">Group (60)</span>
           </button>
+
+          <div id="battleQuickActions" class="is-hidden flex items-center gap-1.5">
+            <button id="btnQuickRematch" type="button" class="btn-chunky px-2.5 py-1.5 text-xs" title="Reset Boss HP (R)">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              <span>Rematch</span>
+            </button>
+            <button id="btnQuickNextBoss" type="button" class="btn-chunky kk-solid-blue px-2.5 py-1.5 text-xs" title="Jump to Next Boss (→)">
+              <i data-lucide="swords" class="w-3.5 h-3.5"></i>
+              <span>Next Boss</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Roar Battle Boss Health Bar HUD (Visible in Normal & Fullscreen) -->
+      <div id="bossHud" class="boss-hud is-hidden" aria-live="polite">
+        <div class="boss-hud-top">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="bossLevelTag" class="px-2 py-0.5 rounded-lg border-2 border-line kk-solid-pink font-heading text-xs font-bold uppercase shrink-0">BOSS 1</span>
+            <span id="bossNameLabel" class="font-heading text-sm sm:text-base font-bold uppercase tracking-tight truncate">Grumble Blob</span>
+            <span id="bossSpeechTimerTag" class="is-hidden px-2 py-0.5 rounded-lg border-2 border-line kk-solid-blue font-mono text-xs font-bold shrink-0">00:00 / 02:00</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span id="bossPhaseBadge" class="boss-phase-badge">Full Armor</span>
+            <span id="bossHpReadout" class="font-mono text-xs font-bold">100 / 100 HP</span>
+          </div>
+        </div>
+        <div class="boss-hp-track">
+          <div id="bossHpTrail" class="boss-hp-trail" style="width: 100%;"></div>
+          <div id="bossHpFill" class="boss-hp-fill" style="width: 100%;"></div>
+          <span class="boss-hp-tick" style="left: 33.3%;" aria-hidden="true"></span>
+          <span class="boss-hp-tick" style="left: 66.6%;" aria-hidden="true"></span>
         </div>
       </div>
 
@@ -285,6 +341,10 @@
         <i data-lucide="zap" class="w-6 h-6"></i>
         <span>ROAR!</span>
       </div>
+      <div id="stampCrit" class="comic-stamp stamp-crit is-hidden">
+        <i data-lucide="sparkles" class="w-6 h-6"></i>
+        <span>SONIC HIT!</span>
+      </div>
 
       <!-- Stage Overlay: Beast Woken Up -->
       <div id="overlayAwake" class="stage-overlay stage-overlay-awake is-hidden">
@@ -299,6 +359,24 @@
             <i data-lucide="moon" class="w-4 h-4"></i>
             <span>Put Back to Sleep</span>
           </button>
+        </div>
+      </div>
+      <!-- Stage Overlay: Boss Defeated K.O. Victory (Docked to Side so K.O. Animation Stays Clear) -->
+      <div id="overlayVictory" class="stage-overlay stage-overlay-victory is-hidden">
+        <div class="kk-modal-card victory-side-card text-center">
+          <div class="kk-modal-emblem kk-solid-orange victory-emblem">
+            <i data-lucide="trophy" class="w-6 h-6"></i>
+          </div>
+          <h3 id="victoryTitle" class="font-heading text-xl font-bold uppercase mb-1 leading-tight">Boss Defeated!</h3>
+          <p id="victoryMessage" class="font-bold text-xs mb-4 opacity-85">Awesome classroom roar! +1 Class Star earned!</p>
+          <div class="flex flex-col gap-2">
+            <button id="btnNextLevel" type="button" class="btn-chunky kk-solid-blue w-full py-2.5 text-sm">
+              Next Boss →
+            </button>
+            <button id="btnReplayLevel" type="button" class="btn-chunky w-full py-2 text-xs">
+              Rematch
+            </button>
+          </div>
         </div>
       </div>
     </main>
@@ -328,12 +406,24 @@
       </div>
 
       <div class="mode-progress-box">
-        <div class="meter-header">
-          <span>Wake-Up Danger</span>
-          <span class="font-mono" id="quietStreakReadout">Start Mic</span>
+        <div id="dockQuietBox">
+          <div class="meter-header">
+            <span>Wake-Up Danger</span>
+            <span class="font-mono" id="quietStreakReadout">Start Mic</span>
+          </div>
+          <div class="mini-bar-track">
+            <div id="wakeUpFill" class="mini-bar-fill wake-fill"></div>
+          </div>
         </div>
-        <div class="mini-bar-track">
-          <div id="wakeUpFill" class="mini-bar-fill wake-fill"></div>
+
+        <div id="dockLoudBox" class="is-hidden">
+          <div class="meter-header">
+            <span id="loudChargeLabel">Boss HP Remaining</span>
+            <span class="font-mono" id="loudChargePct">100%</span>
+          </div>
+          <div class="mini-bar-track">
+            <div id="loudChargeFill" class="mini-bar-fill" style="background: #EF4444; width: 100%;"></div>
+          </div>
         </div>
       </div>
 
@@ -356,9 +446,9 @@
           <i data-lucide="flask-conical" class="w-3.5 h-3.5"></i>
           <span>Demo</span>
         </button>
-        <button id="btnDockReset" type="button" class="btn-chunky px-3 py-2 text-xs" title="Calm Ember down / Reset round (R)">
+        <button id="btnDockReset" type="button" class="btn-chunky px-3 py-2 text-xs" title="Calm beast down / Rematch boss (R)">
           <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-          <span>Calm</span>
+          <span id="dockResetLabel">Calm</span>
         </button>
       </div>
     </footer>
@@ -519,6 +609,51 @@
           </select>
         </section>
 
+        <!-- 3b. Roar Battle Boss Setup -->
+        <section class="drawer-section">
+          <div class="drawer-title">
+            <span class="inline-flex items-center gap-1.5">
+              <i data-lucide="swords" class="w-4 h-4"></i>
+              <span>Roar Battle Boss Setup</span>
+            </span>
+            <span id="drawerBattleTimeReadout" class="font-mono">Burst</span>
+          </div>
+
+          <label class="nb-switch">
+            <input type="checkbox" id="chkAutoNextBoss" />
+            <span>Auto-Next Boss after K.O.</span>
+          </label>
+
+          <div class="flex items-center justify-between gap-2">
+            <label for="inputAutoNextDelay" class="text-xs font-extrabold uppercase tracking-wider opacity-75">Auto-Next Delay</label>
+            <div class="flex items-center gap-1.5">
+              <input id="inputAutoNextDelay" class="nb-input" type="number" min="1" max="30" value="3" style="width: 64px;" aria-label="Auto-next boss delay in seconds" />
+              <span class="text-xs font-bold opacity-75">sec</span>
+            </div>
+          </div>
+
+          <div class="bell-subcard">
+            <div class="bell-subcard-header">
+              <span>Boss Battle Time</span>
+              <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+            </div>
+            <div class="flex gap-1.5 flex-wrap">
+              <button type="button" class="btn-chunky px-2 py-1 text-xs" data-battledur="quick">Burst</button>
+              <button type="button" class="btn-chunky px-2 py-1 text-xs" data-battlesec="30">30s</button>
+              <button type="button" class="btn-chunky px-2 py-1 text-xs" data-battledur="60">1m</button>
+              <button type="button" class="btn-chunky px-2 py-1 text-xs" data-battledur="120">2m</button>
+              <button type="button" class="btn-chunky px-2 py-1 text-xs" data-battledur="180">3m</button>
+              <button type="button" class="btn-chunky px-2 py-1 text-xs" data-battledur="300">5m</button>
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+              <input id="inputBattleMin" class="nb-input" type="number" min="0" max="60" value="1" aria-label="Boss battle minutes" />
+              <span class="font-mono font-bold">:</span>
+              <input id="inputBattleSec" class="nb-input" type="number" min="0" max="59" value="30" aria-label="Boss battle seconds" />
+              <button id="btnApplyBattleTime" type="button" class="btn-chunky kk-solid-blue px-3 py-1.5 text-xs">Set</button>
+            </div>
+          </div>
+        </section>
+
         <!-- 4. Classroom Timer -->
         <section class="drawer-section">
           <div class="drawer-title">
@@ -636,12 +771,13 @@
       </div>
       <div class="p-5 space-y-1">
         <div class="shortcut-row"><span>Start / Stop Microphone</span><span class="kbd-hint">Space</span></div>
-        <div class="shortcut-row"><span>Switch Guardian Beast (Ember → Ollie)</span><span class="kbd-hint">1 – 6</span></div>
+        <div class="shortcut-row"><span>Switch Guardian Beast (Quiet) / Boss 1–6 (Battle)</span><span class="kbd-hint">1 – 6</span></div>
+        <div class="shortcut-row"><span>Previous / Next Boss (Roar Battle)</span><span class="kbd-hint">← / →</span></div>
         <div class="shortcut-row"><span>Rotate 3D Camera</span><span class="kbd-hint">Drag</span></div>
         <div class="shortcut-row"><span>Recenter 3D Camera</span><span class="kbd-hint">Double-click</span></div>
-        <div class="shortcut-row"><span>Beast-Only Fullscreen Stage</span><span class="kbd-hint">F</span></div>
+        <div class="shortcut-row"><span>Beast / Boss Fullscreen Stage</span><span class="kbd-hint">F</span></div>
         <div class="shortcut-row"><span>Ring Classroom Attention Bell</span><span class="kbd-hint">B</span></div>
-        <div class="shortcut-row"><span>Calm Beast Down / Reset</span><span class="kbd-hint">R</span></div>
+        <div class="shortcut-row"><span>Calm Beast / Rematch Boss</span><span class="kbd-hint">R</span></div>
         <div class="shortcut-row"><span>Open / Close Tools Drawer</span><span class="kbd-hint">S</span></div>
         <p class="text-xs opacity-75 pt-3">
           Tip: Click or drag directly on the bottom sound meter to move the Noise Limit in 1 second! Use the 2D / 3D toggle in the header anytime to switch versions.

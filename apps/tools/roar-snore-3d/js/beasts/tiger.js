@@ -18,19 +18,19 @@ import {
   applyEyelidClose
 } from './shared.js';
 
-// Pose table: [sleeping, stirring, awake]
+// Pose table: [sleeping, stirring, awake] — compact neck tucked neatly into shoulders
 const POSES = {
   bs:      [1.3, 3.6, 7.4],
-  ba:      [0.045, 0.032, 0.052],
-  chestY:  [0.7, 1.0, 1.18],
-  hx:      [0.06, 0.04, 0.0],
-  hy:      [0.54, 1.44, 1.98],
-  hz:      [1.64, 1.52, 1.4],
-  pitch:   [0.14, 0.02, -0.16],
-  turn:    [-0.12, 0.0, 0.16],
+  ba:      [0.04, 0.028, 0.046],
+  chestY:  [0.64, 0.96, 1.12],
+  hx:      [0.04, 0.02, 0.0],
+  hy:      [0.48, 1.24, 1.54],
+  hz:      [1.34, 1.24, 1.12],
+  pitch:   [0.14, 0.02, -0.14],
+  turn:    [-0.1, 0.0, 0.14],
   ts:      [0.85, 2.4, 5.4],
   ta:      [0.16, 0.4, 0.78],
-  open:    [0.0, 0.14, 0.84],
+  open:    [0.0, 0.14, 0.8],
   close:   [1.0, 0.42, 0.0],
   earBack: [0.12, 0.0, -0.3]
 };
@@ -107,188 +107,185 @@ export function createTigerBeast(kit) {
   const bone = mat(0xf1f5f9);
   const earInnerMat = mat(0xfda4af);
 
-  // Sleek athletic high-shouldered torso (no mane!)
-  const chest = group(tiger, 0, 0.7, 0.0);
-  add(chest, ball(0.65, 0.59, 0.88), fur, 0, 0.08, 0.24);          // deep ribcage
-  add(chest, ball(0.51, 0.39, 0.8), white, 0, -0.25, 0.24, false); // crisp white belly
-  add(chest, ball(0.58, 0.44, 0.54), fur, 0, 0.34, 0.5);           // muscular shoulder hump
-  // Tapered athletic waist
-  add(chest, ball(0.47, 0.44, 0.74), fur, 0, -0.02, -0.46);
-  add(chest, ball(0.36, 0.26, 0.6), white, 0, -0.25, -0.44, false);
-  // Muscular hindquarters
-  add(chest, ball(0.54, 0.5, 0.64), fur, 0, -0.04, -0.88);
+  // Lean, athletic high-shouldered tiger torso (no mane, trimmed proportions!)
+  const chest = group(tiger, 0, 0.64, 0.0);
+  add(chest, ball(0.55, 0.49, 0.88), fur, 0, 0.06, 0.22);          // lean deep ribcage
+  add(chest, ball(0.41, 0.31, 0.78), white, 0, -0.22, 0.22, false); // crisp white belly
+  add(chest, ball(0.48, 0.37, 0.48), fur, 0, 0.26, 0.48);           // muscular shoulder blades
+  // Tucked athletic waist
+  add(chest, ball(0.39, 0.36, 0.72), fur, 0, -0.01, -0.46);
+  add(chest, ball(0.28, 0.21, 0.58), white, 0, -0.2, -0.44, false);
+  // Defined hindquarters
+  add(chest, ball(0.47, 0.43, 0.6), fur, 0, -0.02, -0.88);
 
-  // White chest bib blending cleanly under the sleek tiger neck
-  add(chest, ball(0.42, 0.38, 0.34), white, 0, 0.08, 0.84, false);
+  // Trim white chest bib blending cleanly under the short tiger neck
+  add(chest, ball(0.32, 0.3, 0.28), white, 0, 0.06, 0.76, false);
 
-  // Organic dark charcoal tiger stripes wrapped across flanks, shoulders & spine
+  // Organic dark charcoal tiger stripes wrapped snugly across flanks, shoulders & spine
   [
-    [0.54, 0.26, 0.6, 0.22],
-    [0.24, 0.16, 0.64, 0.32],
-    [-0.08, 0.14, 0.56, 0.3],
-    [-0.4, 0.12, 0.48, 0.26],
-    [-0.74, 0.14, 0.52, 0.28]
+    [0.52, 0.21, 0.49, 0.19],
+    [0.24, 0.13, 0.54, 0.27],
+    [-0.08, 0.11, 0.47, 0.25],
+    [-0.4, 0.1, 0.4, 0.22],
+    [-0.74, 0.12, 0.44, 0.24]
   ].forEach(([z, y, xOff, h]) => {
     [-1, 1].forEach((s) => {
-      const st = add(chest, ball(0.11, h, 0.065), stripeMat, s * xOff, y, z, false);
+      const st = add(chest, ball(0.095, h, 0.058), stripeMat, s * xOff, y, z, false);
       st.rotation.z = s * 0.28;
       st.rotation.y = s * -0.18;
     });
     // Dorsal spine bar
-    add(chest, ball(0.24, 0.065, 0.065), stripeMat, 0, y + h + 0.09, z, false);
+    add(chest, ball(0.2, 0.058, 0.058), stripeMat, 0, y + h + 0.075, z, false);
   });
 
-  // 4 Sturdy Multi-Jointed Tiger Legs with white-mitt paws & leg stripes
+  // 4 Lean Athletic Tiger Legs with trim white-mitt paws & leg stripes
   const foreLegs = [-1, 1].map((s) => {
-    const leg = group(tiger, s * 0.5, 0, 0.64);
-    const upper = add(leg, ball(0.24, 0.48, 0.28), fur, 0, 0.58, -0.04);
-    // Upper arm tiger stripes
-    add(upper, ball(0.18, 0.055, 0.16), stripeMat, s * 0.1, 0.08, 0.14, false);
-    add(upper, ball(0.17, 0.05, 0.15), stripeMat, s * 0.09, -0.1, 0.14, false);
+    const leg = group(tiger, s * 0.42, 0, 0.6);
+    const upper = add(leg, ball(0.205, 0.46, 0.24), fur, 0, 0.54, -0.04);
+    add(upper, ball(0.155, 0.048, 0.135), stripeMat, s * 0.085, 0.07, 0.12, false);
+    add(upper, ball(0.145, 0.044, 0.125), stripeMat, s * 0.075, -0.09, 0.12, false);
 
-    const lower = group(leg, s * 0.02, 0.3, 0.08);
-    add(lower, ball(0.17, 0.32, 0.19), furLight, 0, -0.02, 0.04);
-    add(lower, ball(0.135, 0.045, 0.14), stripeMat, 0, 0.06, 0.12, false);
+    const lower = group(leg, s * 0.02, 0.28, 0.08);
+    add(lower, ball(0.14, 0.3, 0.16), furLight, 0, -0.02, 0.04);
+    add(lower, ball(0.115, 0.04, 0.12), stripeMat, 0, 0.05, 0.1, false);
 
-    // Broad white-mitt tiger paw with 4 plump toes
-    const paw = group(leg, s * 0.02, 0.08, 0.32);
-    add(paw, ball(0.24, 0.12, 0.33), white, 0, 0, 0);
-    [-0.11, -0.035, 0.035, 0.11].forEach((tx) => {
-      add(paw, ball(0.065, 0.062, 0.092), white, tx, -0.015, 0.25, false);
+    const paw = group(leg, s * 0.02, 0.075, 0.3);
+    add(paw, ball(0.205, 0.105, 0.29), white, 0, 0, 0);
+    [-0.095, -0.032, 0.032, 0.095].forEach((tx) => {
+      add(paw, ball(0.055, 0.052, 0.08), white, tx, -0.012, 0.22, false);
     });
     return { leg, upper, lower, paw };
   });
 
   const hindLegs = [-1, 1].map((s) => {
-    const leg = group(tiger, s * 0.55, 0, -0.84);
-    const thigh = add(leg, ball(0.27, 0.47, 0.36), fur, 0, 0.54, -0.02);
+    const leg = group(tiger, s * 0.46, 0, -0.82);
+    const thigh = add(leg, ball(0.235, 0.44, 0.32), fur, 0, 0.5, -0.02);
     thigh.rotation.x = 0.35;
-    add(thigh, ball(0.2, 0.06, 0.2), stripeMat, s * 0.12, 0.1, 0.16, false);
-    add(thigh, ball(0.18, 0.055, 0.18), stripeMat, s * 0.1, -0.08, 0.16, false);
+    add(thigh, ball(0.175, 0.052, 0.17), stripeMat, s * 0.105, 0.09, 0.14, false);
+    add(thigh, ball(0.155, 0.048, 0.155), stripeMat, s * 0.085, -0.07, 0.14, false);
 
-    add(leg, ball(0.165, 0.33, 0.19), furLight, s * 0.02, 0.26, 0.08).rotation.x = -0.22;
-    const paw = group(leg, s * 0.02, 0.08, 0.24);
-    add(paw, ball(0.22, 0.115, 0.3), white, 0, 0, 0);
-    [-0.1, -0.03, 0.03, 0.1].forEach((tx) => {
-      add(paw, ball(0.06, 0.058, 0.082), white, tx, -0.015, 0.21, false);
+    add(leg, ball(0.14, 0.31, 0.165), furLight, s * 0.02, 0.24, 0.08).rotation.x = -0.22;
+    const paw = group(leg, s * 0.02, 0.07, 0.22);
+    add(paw, ball(0.19, 0.1, 0.26), white, 0, 0, 0);
+    [-0.085, -0.028, 0.028, 0.085].forEach((tx) => {
+      add(paw, ball(0.05, 0.048, 0.072), white, tx, -0.012, 0.19, false);
     });
     return leg;
   });
 
-  // Sleek continuous striped Tiger Tail (no heavy beaded black rings!)
+  // Sleek continuous striped Tiger Tail (trimmer feline profile)
   const tailGeo = new THREE.SphereGeometry(1, 20, 14);
   const tail = Array.from({ length: 18 }, (_, i) => {
-    const r = 0.115 - i * 0.0022;
+    const r = 0.095 - i * 0.0019;
     const isStripe = i > 1 && i < 16 && i % 3 === 0;
     const m = i >= 16 ? white : isStripe ? stripeMat : fur;
-    const seg = add(tiger, tailGeo.clone().scale(r, r, r * 2.15), m, 0, 0, 0, false);
+    const seg = add(tiger, tailGeo.clone().scale(r, r, r * 2.2), m, 0, 0, 0, false);
     seg.add(new THREE.Mesh(seg.geometry, kit.ink));
     return seg;
   });
 
   const tailCurve = new THREE.CubicBezierCurve3(
-    V(0, 0.62, -1.24),
-    V(-0.48, 0.22, -2.2),
-    V(-1.95, 0.2, -1.08),
-    V(-1.72, 0.26, 0.42)
+    V(0, 0.58, -1.2),
+    V(-0.48, 0.2, -2.12),
+    V(-1.92, 0.18, -1.04),
+    V(-1.68, 0.24, 0.4)
   );
   const scratchTan = new THREE.Vector3();
 
-  // --- Sculpted Tiger Head (True Feline Skull + White Cheek Ruffs, NO Mane!) ---
-  const head = group(tiger, 0.06, 0.54, 1.64);
+  // --- Sculpted Tiger Head (Leaner Skull, Shorter Neck, Sleek Cheek Ruffs) ---
+  const head = group(tiger, 0.04, 0.48, 1.34);
 
-  // Sleek muscular striped neck connecting head cleanly to shoulders
-  const neckBridge = add(head, ball(0.42, 0.38, 0.52), fur, 0, -0.08, -0.44);
-  neckBridge.scale.set(1.04, 1.0, 1.15);
-  add(head, ball(0.32, 0.24, 0.38), white, 0, -0.26, -0.36, false);
-  // Subtle neck stripes
+  // Short sturdy muscular neck tucked neatly into the shoulders
+  const neckBridge = add(head, ball(0.37, 0.33, 0.36), fur, 0, -0.1, -0.32);
+  neckBridge.scale.set(1.04, 0.96, 1.05);
+  add(head, ball(0.27, 0.21, 0.28), white, 0, -0.24, -0.27, false);
   [-1, 1].forEach((s) => {
-    add(head, ball(0.08, 0.22, 0.07), stripeMat, s * 0.39, -0.02, -0.38, false).rotation.z = s * 0.22;
-    add(head, ball(0.08, 0.2, 0.07), stripeMat, s * 0.39, 0.0, -0.58, false).rotation.z = s * 0.18;
+    add(head, ball(0.068, 0.18, 0.058), stripeMat, s * 0.34, -0.04, -0.26, false).rotation.z = s * 0.22;
+    add(head, ball(0.068, 0.16, 0.058), stripeMat, s * 0.35, -0.02, -0.4, false).rotation.z = s * 0.18;
   });
 
-  // Broad Bengal Tiger Cranium & Iconic Flared White Cheek Ruffs
-  add(head, ball(0.49, 0.41, 0.45), fur, 0, 0.06, 0.06);
+  // Lean Bengal Tiger Cranium & Sleek Swept-Back White Cheek Ruffs
+  add(head, ball(0.42, 0.35, 0.42), fur, 0, 0.05, 0.06);
   [-1, 1].forEach((s) => {
-    // Cheekbone volume
-    add(head, ball(0.24, 0.2, 0.24), fur, s * 0.35, -0.01, 0.2);
-    // Layered white Bengal cheek ruffs (flared sideways, zero mane!)
-    add(head, ball(0.26, 0.19, 0.2), white, s * 0.49, -0.1, 0.14).rotation.z = s * -0.25;
-    add(head, cone(0.18, 0.34), white, s * 0.62, -0.12, 0.1).rotation.z = s * -1.62;
-    add(head, cone(0.14, 0.28), white, s * 0.56, -0.23, 0.14).rotation.z = s * -1.95;
+    // Defined cheekbone volume
+    add(head, ball(0.2, 0.16, 0.21), fur, s * 0.3, -0.02, 0.18);
+    // Sleek swept-back white cheek ruffs (no puffy side spheres!)
+    add(head, ball(0.19, 0.14, 0.14), white, s * 0.41, -0.1, 0.12).rotation.z = s * -0.24;
+    add(head, cone(0.13, 0.3), white, s * 0.51, -0.11, 0.08).rotation.z = s * -1.6;
+    add(head, cone(0.1, 0.24), white, s * 0.46, -0.2, 0.12).rotation.z = s * -1.92;
 
     // Classic tiger cheek stripes
-    add(head, ball(0.17, 0.036, 0.065), stripeMat, s * 0.44, 0.04, 0.35, false).rotation.y = s * -0.52;
-    add(head, ball(0.16, 0.034, 0.06), stripeMat, s * 0.46, -0.06, 0.36, false).rotation.y = s * -0.5;
+    add(head, ball(0.15, 0.03, 0.055), stripeMat, s * 0.38, 0.03, 0.32, false).rotation.y = s * -0.54;
+    add(head, ball(0.14, 0.028, 0.052), stripeMat, s * 0.39, -0.06, 0.33, false).rotation.y = s * -0.52;
     // Crown brow stripes
-    add(head, ball(0.12, 0.035, 0.065), stripeMat, s * 0.26, 0.33, 0.34, false).rotation.z = s * 0.32;
+    add(head, ball(0.1, 0.03, 0.055), stripeMat, s * 0.22, 0.29, 0.3, false).rotation.z = s * 0.32;
   });
 
   // Iconic forehead "King" (王) stripes
-  add(head, ball(0.19, 0.036, 0.065), stripeMat, 0, 0.43, 0.3, false);
-  add(head, ball(0.15, 0.034, 0.065), stripeMat, 0, 0.35, 0.38, false);
-  add(head, ball(0.17, 0.034, 0.065), stripeMat, 0, 0.27, 0.44, false);
-  add(head, ball(0.04, 0.14, 0.065), stripeMat, 0, 0.35, 0.38, false);
+  add(head, ball(0.165, 0.03, 0.055), stripeMat, 0, 0.37, 0.26, false);
+  add(head, ball(0.13, 0.028, 0.055), stripeMat, 0, 0.3, 0.34, false);
+  add(head, ball(0.145, 0.028, 0.055), stripeMat, 0, 0.23, 0.4, false);
+  add(head, ball(0.035, 0.12, 0.055), stripeMat, 0, 0.3, 0.34, false);
 
-  // Short, wide, deep boxy tiger muzzle (matching Leo's feline skull proportions)
-  add(head, ball(0.32, 0.22, 0.28), furLight, 0, -0.06, 0.44);
-  add(head, ball(0.26, 0.15, 0.22), white, 0, -0.14, 0.5);
+  // Sleek boxy tiger muzzle
+  add(head, ball(0.25, 0.18, 0.26), furLight, 0, -0.06, 0.43);
+  add(head, ball(0.2, 0.12, 0.2), white, 0, -0.13, 0.49);
 
-  // Plump white divided whisker pads & curved dark whiskers
+  // Trim white divided whisker pads & curved dark whiskers
   [-1, 1].forEach((s) => {
-    add(head, ball(0.165, 0.135, 0.16), white, s * 0.135, -0.16, 0.58);
-    add(head, taper([[s * 0.2, -0.14, 0.66], [s * 0.56, -0.08, 0.56]], 0.013, 0.006), dk, 0, 0, 0, false);
-    add(head, taper([[s * 0.2, -0.18, 0.66], [s * 0.58, -0.19, 0.56]], 0.013, 0.006), dk, 0, 0, 0, false);
-    add(head, taper([[s * 0.19, -0.22, 0.64], [s * 0.52, -0.29, 0.54]], 0.012, 0.006), dk, 0, 0, 0, false);
+    add(head, ball(0.13, 0.105, 0.13), white, s * 0.11, -0.14, 0.56);
+    add(head, taper([[s * 0.17, -0.12, 0.63], [s * 0.52, -0.07, 0.53]], 0.012, 0.005), dk, 0, 0, 0, false);
+    add(head, taper([[s * 0.17, -0.16, 0.63], [s * 0.54, -0.17, 0.53]], 0.012, 0.005), dk, 0, 0, 0, false);
+    add(head, taper([[s * 0.16, -0.2, 0.61], [s * 0.48, -0.27, 0.51]], 0.011, 0.005), dk, 0, 0, 0, false);
   });
 
   // Broad rose-pink tiger nose with highlight
-  const nose = add(head, ball(0.125, 0.09, 0.095), noseMat, 0, -0.06, 0.68);
+  const nose = add(head, ball(0.1, 0.072, 0.078), noseMat, 0, -0.05, 0.66);
   nose.scale.set(1.18, 0.9, 0.85);
-  add(head, ball(0.042, 0.02, 0.022), flat(0xffffff, 0.65), -0.04, -0.02, 0.74, false);
+  add(head, ball(0.034, 0.016, 0.018), flat(0xffffff, 0.65), -0.03, -0.015, 0.71, false);
 
-  // Heavy hinged lower jaw, inner mouth, tongue & sharp fangs
-  const jaw = group(head, 0, -0.17, 0.24);
-  add(jaw, ball(0.23, 0.11, 0.3), white, 0, -0.05, 0.26);
-  add(jaw, ball(0.14, 0.055, 0.22), tongueMat, 0, 0.02, 0.3, false);
+  // Tightened hinged lower jaw, inner mouth, tongue & sharp fangs
+  const jaw = group(head, 0, -0.15, 0.22);
+  add(jaw, ball(0.19, 0.095, 0.26), white, 0, -0.045, 0.24);
+  add(jaw, ball(0.115, 0.048, 0.2), tongueMat, 0, 0.018, 0.28, false);
 
-  const mouthCavity = add(head, ball(0.22, 0.2, 0.26), innerMouth, 0, -0.18, 0.44, false);
+  const mouthCavity = add(head, ball(0.18, 0.17, 0.22), innerMouth, 0, -0.16, 0.41, false);
   mouthCavity.visible = false;
 
-  [-0.14, 0.14].forEach((tx) => {
-    add(head, cone(0.036, 0.16), bone, tx, -0.24, 0.58).rotation.x = Math.PI;
-    add(jaw, cone(0.03, 0.12), bone, tx * 0.86, 0.06, 0.42);
+  [-0.115, 0.115].forEach((tx) => {
+    add(head, cone(0.03, 0.14), bone, tx, -0.21, 0.54).rotation.x = Math.PI;
+    add(jaw, cone(0.025, 0.105), bone, tx * 0.86, 0.05, 0.4);
   });
-  [-0.07, 0, 0.07].forEach((tx) => {
-    add(head, cone(0.02, 0.065), bone, tx, -0.21, 0.64).rotation.x = Math.PI;
+  [-0.055, 0, 0.055].forEach((tx) => {
+    add(head, cone(0.018, 0.058), bone, tx, -0.185, 0.6).rotation.x = Math.PI;
   });
 
-  // Authentic Rounded Tiger Ears (dark back with crisp white ocelli spot!)
+  // Refined Rounded Tiger Ears (dark back with crisp white ocelli spot)
   const ears = [-1, 1].map((s) => {
-    const e = group(head, s * 0.44, 0.4, 0.02);
+    const e = group(head, s * 0.39, 0.36, 0.02);
     e.rotation.z = -s * 0.36;
-    add(e, ball(0.16, 0.175, 0.085), fur);
-    add(e, ball(0.12, 0.125, 0.055), stripeMat, 0, 0.04, -0.046, false);
-    add(e, ball(0.065, 0.055, 0.03), white, 0, 0.05, -0.085, false); // iconic tiger ear spot
-    add(e, ball(0.095, 0.105, 0.048), earInnerMat, 0, -0.01, 0.052, false);
+    add(e, ball(0.135, 0.145, 0.075), fur);
+    add(e, ball(0.102, 0.108, 0.048), stripeMat, 0, 0.035, -0.04, false);
+    add(e, ball(0.055, 0.048, 0.026), white, 0, 0.042, -0.075, false);
+    add(e, ball(0.08, 0.088, 0.04), earInnerMat, 0, -0.01, 0.045, false);
     return e;
   });
 
-  // Luminous Emerald-Green Feline Eyes & Dark Brow Ridges
+  // Sharper Emerald-Green Feline Eyes & Dark Brow Ridges
   const eyes = [
     createCuteEye(kit, head, {
-      x: -0.24, y: 0.11, z: 0.42,
-      rx: 0.105, ry: 0.095, rz: 0.065,
-      irisColor: 0x10b981, lidColor: 0xf48c32, rotY: -0.34, verticalPupil: true
+      x: -0.21, y: 0.095, z: 0.39,
+      rx: 0.095, ry: 0.078, rz: 0.058,
+      irisColor: 0x10b981, lidColor: 0xf48c32, rotY: -0.36, verticalPupil: true
     }),
     createCuteEye(kit, head, {
-      x: 0.24, y: 0.11, z: 0.42,
-      rx: 0.105, ry: 0.095, rz: 0.065,
-      irisColor: 0x10b981, lidColor: 0xf48c32, rotY: 0.34, verticalPupil: true
+      x: 0.21, y: 0.095, z: 0.39,
+      rx: 0.095, ry: 0.078, rz: 0.058,
+      irisColor: 0x10b981, lidColor: 0xf48c32, rotY: 0.36, verticalPupil: true
     })
   ];
   const brows = [-1, 1].map((s) =>
-    add(head, taper([[s * 0.11, 0.22, 0.46], [s * 0.32, 0.25, 0.34]], 0.046, 0.022), stripeMat, 0, 0, 0, false)
+    add(head, taper([[s * 0.09, 0.19, 0.42], [s * 0.28, 0.215, 0.31]], 0.042, 0.02), stripeMat, 0, 0, 0, false)
   );
 
   // Pure Acoustic Roar FX (NO fire!): jade-emerald & sky-blue shockwave rings
@@ -338,19 +335,19 @@ export function createTigerBeast(kit) {
     chest.position.y = anim.chestY + br * 0.02;
     chest.scale.set(1 + br * anim.ba * 0.45, 1 + br * anim.ba, 1);
 
-    const standFactor = Math.max(0, Math.min(1, (anim.chestY - 0.7) / 0.48));
+    const standFactor = Math.max(0, Math.min(1, (anim.chestY - 0.64) / 0.48));
     foreLegs.forEach(({ upper, lower, paw }) => {
-      upper.position.y = 0.46 + standFactor * 0.22;
-      upper.rotation.x = -0.35 + standFactor * 0.2;
-      lower.position.y = 0.2 + standFactor * 0.14;
-      lower.position.z = 0.22 - standFactor * 0.14;
-      paw.position.z = 0.56 - standFactor * 0.24;
+      upper.position.y = 0.42 + standFactor * 0.2;
+      upper.rotation.x = -0.34 + standFactor * 0.19;
+      lower.position.y = 0.19 + standFactor * 0.13;
+      lower.position.z = 0.21 - standFactor * 0.13;
+      paw.position.z = 0.52 - standFactor * 0.22;
     });
     hindLegs.forEach((leg) => {
       leg.position.y = standFactor * 0.08;
     });
 
-    head.position.set(anim.hx + shake, anim.hy + br * 0.035, anim.hz);
+    head.position.set(anim.hx + shake, anim.hy + br * 0.03, anim.hz);
     head.rotation.set(
       anim.pitch + (s === 1 ? Math.sin(elapsed * 2.6) * 0.04 : 0),
       anim.turn + (s === 1 ? Math.sin(elapsed * 1.45) * 0.24 : 0),
@@ -358,9 +355,9 @@ export function createTigerBeast(kit) {
     );
 
     const wag = Math.sin(phase.t) * anim.ta;
-    tailCurve.v0.set(0, anim.chestY - 0.06, -1.24);
-    tailCurve.v2.set(-2.0 + wag * 0.35, 0.22 + (awake ? 0.3 : 0), -1.08 + wag * 0.42);
-    tailCurve.v3.set(-1.72 + wag, 0.28 + (awake ? Math.abs(wag) * 0.75 : 0), 0.42);
+    tailCurve.v0.set(0, anim.chestY - 0.04, -1.2);
+    tailCurve.v2.set(-1.96 + wag * 0.35, 0.2 + (awake ? 0.3 : 0), -1.04 + wag * 0.42);
+    tailCurve.v3.set(-1.68 + wag, 0.26 + (awake ? Math.abs(wag) * 0.72 : 0), 0.4);
 
     const last = tail.length - 1;
     for (let i = 0; i <= last; i++) {
@@ -382,7 +379,7 @@ export function createTigerBeast(kit) {
     mouthCavity.visible = awake || s === 1;
 
     const q = head.position;
-    rings.update(elapsed, awake, q.x, q.y - 0.08, q.z + 0.78, 0.95, 2.7);
+    rings.update(elapsed, awake, q.x, q.y - 0.06, q.z + 0.72, 0.9, 2.6);
 
     for (let i = 0; i < specks.length; i++) {
       const d = specks[i];
@@ -400,7 +397,7 @@ export function createTigerBeast(kit) {
       d.rotation.set(elapsed * 2.2, elapsed * 1.6, 0);
     }
 
-    zFx.update(elapsed, s === 0, 1.35, 1.0, 1.72);
+    zFx.update(elapsed, s === 0, 1.25, 0.92, 1.5);
   }
 
   function dispose() {
