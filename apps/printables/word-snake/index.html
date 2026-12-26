@@ -20,12 +20,13 @@
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@500;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Montserrat:wght@600;700;800&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@500;800&display=swap" rel="stylesheet">
 
     <!-- Libraries -->
     <script src="https://unpkg.com/lucide@1.16.0"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js"></script>
+    <script src="../../../js/vendor/konva/konva.min.js"></script>
     <script src="../../../components/bulk-import-modal.js"></script>
     <script src="../../../components/media-input.js"></script>
     <script src="../../../components/sets-library.js"></script>
@@ -365,13 +366,30 @@
             }
         }
 
-        /* ---------- Snake artwork & Answer Highlighter Bands ---------- */
+        /* Match Word Search: leave breathing room for top-right #view-switch in Game Mode */
+        @media (min-width: 1024px) {
+            html:not(.player-mode) #play-controls {
+                padding-top: 3.5rem;
+            }
+        }
+
+        /* ---------- Snake Konva Stage & Lasso Pill ---------- */
         #svg-wrapper {
+            position: relative;
             display: flex;
             align-items: center;
             justify-content: center;
             transition: transform 0.2s ease;
             transform-origin: center center;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            cursor: crosshair;
+        }
+
+        #svg-wrapper .konvajs-content {
+            margin: 0 auto;
         }
 
         #svg-wrapper svg {
@@ -381,6 +399,25 @@
             max-height: 100%;
             filter: drop-shadow(4px 4px 0 var(--shadow));
             user-select: none;
+        }
+
+        @keyframes wsnLassoShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-3px); }
+        }
+
+        #lasso-pill {
+            transition: background-color 0.16s ease, color 0.16s ease, transform 0.16s ease, border-color 0.16s ease;
+        }
+
+        #lasso-pill.is-error {
+            animation: wsnLassoShake 0.36s ease;
+        }
+
+        #lasso-pill.is-active {
+            transform: scale(1.04);
         }
 
         .snake-edge { stroke: var(--line); }
@@ -562,20 +599,20 @@
                 box-sizing: border-box;
                 margin: 3mm 0 3.5mm;
                 padding: 3.5mm 4.5mm;
-                border: 1.5px solid #cbd5e1;
+                border: 1.5px solid #d9d0ec;
                 border-radius: 12px;
-                background-color: #f8fafc !important;
-                background-image: radial-gradient(#cbd5e1 0.65px, transparent 0.65px) !important;
-                background-size: 4.5mm 4.5mm !important;
+                background-color: #ffffff !important;
+                background-image: radial-gradient(rgba(84, 50, 138, 0.14) 0.65px, transparent 0.65px) !important;
+                background-size: 5mm 5mm !important;
                 overflow: hidden;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
             }
 
             #print-area.print-answer-key .wsn-print-stage {
-                border-color: #f9a8d4;
-                background-color: #fffafb !important;
-                background-image: radial-gradient(#f5c2d7 0.65px, transparent 0.65px) !important;
+                border-color: rgba(216, 45, 126, 0.45);
+                background-color: #ffffff !important;
+                background-image: radial-gradient(rgba(216, 45, 126, 0.16) 0.65px, transparent 0.65px) !important;
             }
 
             .print-separate-pages .wsn-print-stage {
@@ -593,11 +630,13 @@
                 overflow: hidden !important;
             }
 
-            #print-svg-container svg {
+            #print-svg-container svg,
+            #print-svg-container img {
                 width: 100% !important;
                 height: 100% !important;
                 max-width: 100% !important;
                 max-height: 100% !important;
+                object-fit: contain !important;
                 display: block !important;
                 filter: none !important;
             }
@@ -898,19 +937,19 @@
                 box-sizing: border-box;
                 margin: 3mm 0 3.5mm;
                 padding: 3.5mm 4.5mm;
-                border: 1.5px solid #cbd5e1;
+                border: 1.5px solid #d9d0ec;
                 border-radius: 12px;
-                background-color: #f8fafc !important;
-                background-image: radial-gradient(#cbd5e1 0.65px, transparent 0.65px) !important;
-                background-size: 4.5mm 4.5mm !important;
+                background-color: #ffffff !important;
+                background-image: radial-gradient(rgba(84, 50, 138, 0.14) 0.65px, transparent 0.65px) !important;
+                background-size: 5mm 5mm !important;
                 overflow: hidden;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
             }
     .kk-sheet-screen #print-area.print-answer-key .wsn-print-stage {
-                border-color: #f9a8d4;
-                background-color: #fffafb !important;
-                background-image: radial-gradient(#f5c2d7 0.65px, transparent 0.65px) !important;
+                border-color: rgba(216, 45, 126, 0.45);
+                background-color: #ffffff !important;
+                background-image: radial-gradient(rgba(216, 45, 126, 0.16) 0.65px, transparent 0.65px) !important;
             }
     .kk-sheet-screen .print-separate-pages .wsn-print-stage {
                 margin: 4mm 0 4.5mm;
@@ -925,11 +964,13 @@
                 align-items: center !important;
                 overflow: hidden !important;
             }
-    .kk-sheet-screen #print-svg-container svg {
+    .kk-sheet-screen #print-svg-container svg,
+    .kk-sheet-screen #print-svg-container img {
                 width: 100% !important;
                 height: 100% !important;
                 max-width: 100% !important;
                 max-height: 100% !important;
+                object-fit: contain !important;
                 display: block !important;
                 filter: none !important;
             }
@@ -1527,7 +1568,7 @@
         <main class="flex-1 relative h-[50%] md:h-full bg-surface-muted/40 flex flex-col lg:flex-row overflow-hidden group transition-colors">
 
             <!-- Floating Controls (Settings, Theme, Sound, Reveal, Clear, Help) -->
-            <div class="absolute top-3 left-3 z-20 no-print flex gap-2">
+            <div class="absolute top-3 left-3 z-20 no-print flex gap-1.5">
                 <button id="toggle-sidebar-btn" type="button" onclick="toggleControlPanel(false)"
                     class="p-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] transition-transform text-ink"
                     title="Toggle Setup Panel" aria-label="Toggle setup panel">
@@ -1558,18 +1599,28 @@
                     title="How to Use Snake Puzzle" aria-label="How to Use">
                     <i data-lucide="help-circle" class="w-5 h-5"></i>
                 </button>
-                <button type="button" id="ws-game-settings-btn" title="Open Custom Settings &amp; Control Panel"
-                    class="px-2.5 py-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue text-ink text-xs font-heading font-bold uppercase tracking-wider inline-flex items-center gap-1.5 transition-all">
-                    <i data-lucide="sliders-horizontal" class="w-4 h-4 text-blue-ink"></i><span class="hidden sm:inline">Settings</span>
+                <button type="button" id="ws-game-settings-btn" title="Open Custom Settings &amp; Control Panel" aria-label="Settings"
+                    class="p-2 2xl:px-2.5 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue text-ink text-xs font-heading font-bold uppercase tracking-wider inline-flex items-center gap-1.5 transition-all">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4 text-blue-ink"></i><span class="hidden 2xl:inline">Settings</span>
                 </button>
-                <button type="button" id="ws-inline-edit-btn" aria-pressed="false" title="Edit Directly on Board"
-                    class="px-2.5 py-2 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue text-ink text-xs font-heading font-bold uppercase tracking-wider inline-flex items-center gap-1.5 transition-all">
-                    <i data-lucide="pen-line" class="w-4 h-4 text-orange-ink"></i><span class="hidden sm:inline">Edit Board</span>
+                <button type="button" id="ws-inline-edit-btn" aria-pressed="false" title="Edit Directly on Board" aria-label="Edit Board"
+                    class="p-2 2xl:px-2.5 bg-card border-2 border-line rounded-xl shadow-hard-sm hover:translate-y-[-2px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue text-ink text-xs font-heading font-bold uppercase tracking-wider inline-flex items-center gap-1.5 transition-all">
+                    <i data-lucide="pen-line" class="w-4 h-4 text-orange-ink"></i><span class="hidden 2xl:inline">Edit Board</span>
                 </button>
             </div>
 
             <!-- Puzzle Canvas Area -->
-            <div class="flex-1 h-full relative flex items-center justify-center p-4 overflow-hidden">
+            <div class="flex-1 h-full relative flex flex-col items-center justify-center pt-[4.25rem] pb-12 px-4 overflow-hidden">
+                <!-- Live Lasso Spelling Pill -->
+                <div id="lasso-pill-bar" class="mb-2 h-9 flex items-center justify-center z-20 shrink-0 no-print">
+                    <div id="lasso-pill" class="px-4 py-1.5 rounded-2xl border-2 border-line bg-card shadow-hard-sm flex items-center gap-2">
+                        <i data-lucide="lasso" class="w-4 h-4 text-pink-ink shrink-0" id="lasso-pill-icon"></i>
+                        <span id="lasso-pill-text" class="font-heading font-bold text-xs md:text-sm tracking-wide text-ink-muted whitespace-nowrap">
+                            Drag along the snake to lasso a word!
+                        </span>
+                    </div>
+                </div>
+
                 <!-- Empty state -->
                 <div id="empty-state"
                     class="hidden absolute inset-0 flex flex-col items-center justify-center text-ink-muted opacity-50 pointer-events-none text-center p-6">
@@ -1578,8 +1629,16 @@
                     <p class="text-xs font-mono mt-1">Press BUILD SNAKE on the left.</p>
                 </div>
 
-                <!-- Snake SVG rendered here -->
-                <div id="svg-wrapper" class="relative z-10 w-full h-full"></div>
+                <!-- Snake Konva Canvas rendered here -->
+                <div id="snake-stage-frame" class="relative z-10 flex-1 w-full min-h-0 flex items-center justify-center overflow-hidden">
+                    <div id="svg-wrapper" class="relative z-10 w-full h-full"></div>
+                </div>
+
+                <!-- Bottom-Left Lasso Tip HUD -->
+                <div class="absolute bottom-3 left-3 z-20 hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-card border-2 border-line shadow-hard-sm no-print">
+                    <i data-lucide="lasso" class="w-3.5 h-3.5 text-pink-ink"></i>
+                    <span class="text-[11px] font-bold text-ink-muted">Drag along snake · Or tap start &amp; end</span>
+                </div>
 
                 <!-- Zoom Controls -->
                 <div class="absolute bottom-3 right-3 z-20 flex gap-2 no-print">
@@ -1609,7 +1668,7 @@
                 <!-- Status Feedback -->
                 <div id="status-bar"
                     class="p-2 bg-surface-muted/70 border-b border-line-muted text-[10px] font-bold text-center text-ink-muted uppercase tracking-widest">
-                    Tap Snake Letters · Tap Pill to Spotlight
+                    Drag to Lasso Words · Tap Pill to Spotlight
                 </div>
 
                 <!-- Word Bank -->
@@ -1676,7 +1735,7 @@
                     <h4 class="font-heading text-sm uppercase text-ink mb-1 flex items-center gap-1.5">
                         <i data-lucide="monitor-play" class="w-4 h-4 text-green-ink"></i> 2. Live Smartboard &amp; Broadcast
                     </h4>
-                    <p class="text-xs leading-relaxed">Click <b>BROADCAST</b> to open on your projector, or let students tap letters directly on the snake! Click any pill in the right-hand Vocabulary panel to spotlight that word on the snake.</p>
+                    <p class="text-xs leading-relaxed">Click <b>BROADCAST</b> to open on your projector, or let students <b>drag across the snake to lasso hidden words</b> (or tap the first &amp; last letter of a word)! Click any pill in the right-hand Vocabulary panel to spotlight that word on the snake.</p>
                 </div>
                 <div class="flex justify-end pt-1">
                     <button id="help-got-it-btn" type="button" class="btn-chunky px-6 py-2.5 rounded-xl text-xs bg-green text-on-green">Got It!</button>
@@ -1834,8 +1893,8 @@
                     const a1 = Math.atan2(start[1] - c[1], start[0] - c[0]);
                     let da = Math.atan2(end[1] - c[1], end[0] - c[0]) - a1;
                     da = Math.atan2(Math.sin(da), Math.cos(da));
-                    for (let k = 0; k <= 10; k++) {
-                        const a = a1 + (da * k) / 10;
+                    for (let k = 0; k <= 16; k++) {
+                        const a = a1 + (da * k) / 16;
                         out.push([c[0] + ri * Math.cos(a), c[1] + ri * Math.sin(a)]);
                     }
                 }
@@ -1985,8 +2044,36 @@
                 for (let i = 0; i < numChars; i++) {
                     const s = mt.startGap + (i + 0.5) * slot;
                     const p = at(s), a = at(s - delta), b = at(s + delta);
-                    slots.push({ x: p[0], y: p[1], deg: (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI });
+                    slots.push({ x: p[0], y: p[1], deg: (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI, s });
                 }
+
+                // Extend a smooth gently-curved whip tail past the final letter slot
+                const tailPts = [];
+                const tailCum = [];
+                const lastPt = pts[pts.length - 1];
+                const prevPt = pts[pts.length - 2] || pts[0];
+                const prev2Pt = pts[Math.max(0, pts.length - 5)] || prevPt;
+                let ang = Math.atan2(lastPt[1] - prevPt[1], lastPt[0] - prevPt[0]);
+                const angBack = Math.atan2(prevPt[1] - prev2Pt[1], prevPt[0] - prev2Pt[0]);
+                let dAng = Math.atan2(Math.sin(ang - angBack), Math.cos(ang - angBack));
+                const segBack = Math.max(1, Math.hypot(prevPt[0] - prev2Pt[0], prevPt[1] - prev2Pt[1]));
+                // Clamp curvature so the whip tail curls gracefully without looping onto itself
+                const curvature = Math.max(-0.022, Math.min(0.022, (dAng / segBack) * 0.65));
+                const tailExt = Math.max(26, mt.bodyW * 0.78);
+                const tailSteps = 8;
+                const stepLen = tailExt / tailSteps;
+                let cx = lastPt[0], cy = lastPt[1], acc = length;
+                for (let k = 1; k <= tailSteps; k++) {
+                    ang += curvature * stepLen;
+                    cx += Math.cos(ang) * stepLen;
+                    cy += Math.sin(ang) * stepLen;
+                    acc += stepLen;
+                    tailPts.push([cx, cy]);
+                    tailCum.push(acc);
+                }
+                const fullPts = pts.concat(tailPts);
+                const fullCum = cum.concat(tailCum);
+                const fullLength = acc;
 
                 const tx = pts[1][0] - pts[0][0], ty = pts[1][1] - pts[0][1], tl = Math.hypot(tx, ty);
                 const head = {
@@ -2001,20 +2088,36 @@
                     minX = Math.min(minX, x - pad); maxX = Math.max(maxX, x + pad);
                     minY = Math.min(minY, y - pad); maxY = Math.max(maxY, y + pad);
                 };
-                for (const [x, y] of pts) grow(x, y, mt.bodyW / 2);
+                for (const [x, y] of fullPts) grow(x, y, mt.bodyW / 2 + 4);
                 const rad = (head.deg * Math.PI) / 180, cos = Math.cos(rad), sin = Math.sin(rad);
-                for (const [lx, ly] of [[-40, -28], [40, -28], [40, 60], [-40, 60], [0, 95]]) {
+                for (const [lx, ly] of [[-46, -30], [46, -30], [46, 66], [-46, 66], [0, 102]]) {
                     const x = lx * head.scale, y = ly * head.scale;
-                    grow(head.x + x * cos - y * sin, head.y + x * sin + y * cos, 3);
+                    grow(head.x + x * cos - y * sin, head.y + x * sin + y * cos, 6);
                 }
-                const margin = 14;
+                const margin = 16;
                 const vb = {
                     x: round1(minX - margin), y: round1(minY - margin),
                     w: round1(maxX - minX + margin * 2), h: round1(maxY - minY + margin * 2),
                 };
 
-                const d = pts.map((p, i) => `${i ? 'L' : 'M'}${round1(p[0])} ${round1(p[1])}`).join(' ');
-                return { d, bodyW: mt.bodyW, edge: mt.edge, fontSize: mt.fontSize, slot, numChars, slots, head, vb };
+                const d = fullPts.map((p, i) => `${i ? 'L' : 'M'}${round1(p[0])} ${round1(p[1])}`).join(' ');
+                return {
+                    d,
+                    pts: fullPts,
+                    cum: fullCum,
+                    length,
+                    fullLength,
+                    tailStartLen: length,
+                    startGap: mt.startGap,
+                    bodyW: mt.bodyW,
+                    edge: mt.edge,
+                    fontSize: mt.fontSize,
+                    slot,
+                    numChars,
+                    slots,
+                    head,
+                    vb,
+                };
             }
 
             const letterLimit = (numChars, wordCount, fillerMode) =>
@@ -2053,7 +2156,705 @@
                 return chars;
             }
 
-            /** Build the complete SVG markup (with optional pastel Answer Highlighter Bands). */
+            // ===== KONVA PLAYFUL OVERPRINT EDITORIAL SNAKE RENDERER =============
+            // Risograph-inspired flat vector palette (translucent multiply layers,
+            // thin colored monoline outlines, halftone dots, zero glossy gradients).
+
+            const RISO = {
+                magenta: '#D82D7E',
+                indigo: '#54328A',
+                teal: '#4CB299',
+                yellow: '#F2C94C',
+                cerulean: '#57A4D4',
+            };
+
+            const RIBBON_PALETTE = [
+                RISO.magenta,
+                RISO.cerulean,
+                RISO.teal,
+                RISO.yellow,
+                RISO.indigo,
+            ];
+
+            // Cache subtle diagonal risograph halftone dot patterns
+            const halftonePatternCache = new Map();
+            function getHalftonePattern(ctx, color, spacing = 10, dotR = 1.45, alpha = 0.28) {
+                const key = `${color}|${spacing}|${dotR}|${alpha}`;
+                if (halftonePatternCache.has(key)) return halftonePatternCache.get(key);
+                if (typeof document === 'undefined') return null;
+                const tile = document.createElement('canvas');
+                tile.width = spacing * 2;
+                tile.height = spacing * 2;
+                const tctx = tile.getContext('2d');
+                tctx.fillStyle = color;
+                tctx.globalAlpha = alpha;
+                const pts = [
+                    [spacing * 0.5, spacing * 0.5],
+                    [spacing * 1.5, spacing * 1.5],
+                ];
+                pts.forEach(([px, py]) => {
+                    tctx.beginPath();
+                    tctx.arc(px, py, dotR, 0, Math.PI * 2);
+                    tctx.fill();
+                });
+                const pat = ctx.createPattern(tile, 'repeat');
+                if (pat) halftonePatternCache.set(key, pat);
+                return pat;
+            }
+
+            function getCssVar(name, fallback) {
+                try {
+                    const val = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+                    return val || fallback;
+                } catch (_) {
+                    return fallback;
+                }
+            }
+
+            function getSnakePalette(forPrint = false) {
+                if (forPrint) {
+                    return {
+                        isPrint: true,
+                        isDark: false,
+                        outline: RISO.indigo,
+                        belly: '#ffffff',
+                        flankA: RISO.teal,
+                        flankB: RISO.yellow,
+                        flankC: RISO.cerulean,
+                        accent: RISO.magenta,
+                        shadow: RISO.cerulean,
+                        shadowDotAlpha: 0.28,
+                        scaleStroke: RISO.indigo,
+                        letter: RISO.indigo,
+                        letterMuted: 'rgba(84, 50, 138, 0.32)',
+                        headBase: '#ffffff',
+                        headFillA: RISO.teal,
+                        headFillB: RISO.yellow,
+                        headFillC: RISO.cerulean,
+                        tongue: RISO.magenta,
+                        eyeDot: RISO.indigo,
+                        accentBlue: RISO.cerulean,
+                        accentPink: RISO.magenta,
+                        accentOrange: RISO.yellow,
+                        answerBands: [
+                            'rgba(216, 45, 126, 0.24)',
+                            'rgba(87, 164, 212, 0.28)',
+                            'rgba(76, 178, 153, 0.28)',
+                            'rgba(242, 201, 76, 0.34)',
+                        ],
+                    };
+                }
+
+                const isDark = document.documentElement.classList.contains('dark');
+                if (isDark) {
+                    return {
+                        isPrint: false,
+                        isDark: true,
+                        outline: '#B9A3E3',
+                        belly: '#1D182C',
+                        flankA: RISO.teal,
+                        flankB: RISO.yellow,
+                        flankC: RISO.cerulean,
+                        accent: RISO.magenta,
+                        shadow: RISO.indigo,
+                        shadowDotAlpha: 0.40,
+                        scaleStroke: '#C8B8EA',
+                        letter: '#F8F6FC',
+                        letterMuted: 'rgba(200, 184, 234, 0.34)',
+                        headBase: '#28203D',
+                        headFillA: RISO.teal,
+                        headFillB: RISO.yellow,
+                        headFillC: RISO.cerulean,
+                        tongue: '#F062A2',
+                        eyeDot: '#F8F6FC',
+                        accentBlue: RISO.cerulean,
+                        accentPink: RISO.magenta,
+                        accentOrange: RISO.yellow,
+                        answerBands: [
+                            'rgba(216, 45, 126, 0.40)',
+                            'rgba(87, 164, 212, 0.38)',
+                            'rgba(76, 178, 153, 0.38)',
+                            'rgba(242, 201, 76, 0.38)',
+                        ],
+                    };
+                }
+
+                return {
+                    isPrint: false,
+                    isDark: false,
+                    outline: RISO.indigo,
+                    belly: '#ffffff',
+                    flankA: RISO.teal,
+                    flankB: RISO.yellow,
+                    flankC: RISO.cerulean,
+                    accent: RISO.magenta,
+                    shadow: RISO.cerulean,
+                    shadowDotAlpha: 0.32,
+                    scaleStroke: RISO.indigo,
+                    letter: RISO.indigo,
+                    letterMuted: 'rgba(84, 50, 138, 0.30)',
+                    headBase: '#ffffff',
+                    headFillA: RISO.teal,
+                    headFillB: RISO.yellow,
+                    headFillC: RISO.cerulean,
+                    tongue: RISO.magenta,
+                    eyeDot: RISO.indigo,
+                    accentBlue: RISO.cerulean,
+                    accentPink: RISO.magenta,
+                    accentOrange: RISO.yellow,
+                    answerBands: [
+                        'rgba(216, 45, 126, 0.24)',
+                        'rgba(87, 164, 212, 0.28)',
+                        'rgba(76, 178, 153, 0.28)',
+                        'rgba(242, 201, 76, 0.34)',
+                    ],
+                };
+            }
+
+            function sampleGeoAt(geo, s) {
+                const { pts, cum, fullLength } = geo;
+                if (!pts || pts.length < 2) return [0, 0];
+                const clamped = Math.max(0, Math.min(fullLength, s));
+                let lo = 0, hi = cum.length - 1;
+                while (hi - lo > 1) {
+                    const mid = (lo + hi) >> 1;
+                    if (cum[mid] <= clamped) lo = mid; else hi = mid;
+                }
+                const span = cum[hi] - cum[lo];
+                const f = span > 1e-6 ? (clamped - cum[lo]) / span : 0;
+                return [
+                    pts[lo][0] + (pts[hi][0] - pts[lo][0]) * f,
+                    pts[lo][1] + (pts[hi][1] - pts[lo][1]) * f
+                ];
+            }
+
+            const spineSampleCache = new WeakMap();
+            function getSpineSamples(geo) {
+                if (spineSampleCache.has(geo)) return spineSampleCache.get(geo);
+                const { bodyW, fullLength, tailStartLen, startGap } = geo;
+                const halfW = bodyW / 2;
+                const step = Math.max(4.5, bodyW * 0.14);
+                const count = Math.max(12, Math.ceil(fullLength / step));
+                const raw = [];
+                const d = Math.max(3, step * 0.75);
+
+                for (let i = 0; i <= count; i++) {
+                    const s = (i / count) * fullLength;
+                    const p = sampleGeoAt(geo, s);
+                    const a = sampleGeoAt(geo, s - d);
+                    const b = sampleGeoAt(geo, s + d);
+                    const tx = b[0] - a[0], ty = b[1] - a[1];
+                    const len = Math.hypot(tx, ty) || 1;
+                    raw.push({ x: p[0], y: p[1], tx: tx / len, ty: ty / len, s });
+                }
+
+                // Smooth normals across a small window to prevent micro-kinks on bends
+                const tailTaperStart = Math.max(0, tailStartLen - Math.max(6, geo.slot * 0.16));
+                const tailSpan = Math.max(1, fullLength - tailTaperStart);
+                const neckSpan = Math.max(14, startGap * 0.85);
+
+                const samples = raw.map((pt, i) => {
+                    let stx = 0, sty = 0;
+                    const lo = Math.max(0, i - 2), hi = Math.min(raw.length - 1, i + 2);
+                    for (let k = lo; k <= hi; k++) {
+                        stx += raw[k].tx;
+                        sty += raw[k].ty;
+                    }
+                    const tl = Math.hypot(stx, sty) || 1;
+                    const ux = stx / tl, uy = sty / tl;
+                    const nx = -uy, ny = ux;
+
+                    let radius = halfW;
+                    if (pt.s < neckSpan) {
+                        const u = pt.s / neckSpan;
+                        radius = halfW * (0.86 + 0.14 * Math.sin(u * Math.PI * 0.5));
+                    } else if (pt.s > tailTaperStart) {
+                        const u = Math.min(1, (pt.s - tailTaperStart) / tailSpan);
+                        // Smooth cosine-weighted organic whip taper
+                        radius = Math.max(1.6, halfW * Math.pow(1 - u, 1.48));
+                    }
+
+                    return {
+                        x: pt.x, y: pt.y,
+                        tx: ux, ty: uy,
+                        nx, ny,
+                        angle: Math.atan2(uy, ux),
+                        radius,
+                        s: pt.s
+                    };
+                });
+
+                const leftHull = samples.map((sp) => ({ x: sp.x + sp.nx * sp.radius, y: sp.y + sp.ny * sp.radius }));
+                const rightHull = [];
+                for (let i = samples.length - 1; i >= 0; i--) {
+                    const sp = samples[i];
+                    rightHull.push({ x: sp.x - sp.nx * sp.radius, y: sp.y - sp.ny * sp.radius });
+                }
+
+                const result = { samples, leftHull, rightHull, hull: leftHull.concat(rightHull), tailTaperStart };
+                spineSampleCache.set(geo, result);
+                return result;
+            }
+
+            function tracePolygon(ctx, pts, ox = 0, oy = 0) {
+                if (!pts.length) return;
+                ctx.beginPath();
+                ctx.moveTo(pts[0].x + ox, pts[0].y + oy);
+                for (let i = 1; i < pts.length; i++) {
+                    ctx.lineTo(pts[i].x + ox, pts[i].y + oy);
+                }
+                ctx.closePath();
+            }
+
+            function tracePolyline(ctx, pts, ox = 0, oy = 0) {
+                if (!pts.length) return;
+                ctx.beginPath();
+                ctx.moveTo(pts[0].x + ox, pts[0].y + oy);
+                for (let i = 1; i < pts.length; i++) {
+                    ctx.lineTo(pts[i].x + ox, pts[i].y + oy);
+                }
+            }
+
+            function traceSpineRange(ctx, geo, sStart, sEnd) {
+                const start = Math.max(0, Math.min(geo.fullLength, sStart));
+                const end = Math.max(0, Math.min(geo.fullLength, sEnd));
+                const lo = Math.min(start, end), hi = Math.max(start, end);
+                const step = Math.max(5, geo.bodyW * 0.16);
+                const p0 = sampleGeoAt(geo, lo);
+                ctx.beginPath();
+                ctx.moveTo(p0[0], p0[1]);
+                for (let s = lo + step; s < hi; s += step) {
+                    const p = sampleGeoAt(geo, s);
+                    ctx.lineTo(p[0], p[1]);
+                }
+                const p1 = sampleGeoAt(geo, hi);
+                ctx.lineTo(p1[0], p1[1]);
+            }
+
+            function drawRealisticSnakeHead(ctx, head, pal) {
+                const { x, y, deg, scale } = head;
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate((deg * Math.PI) / 180);
+                ctx.scale(scale, scale);
+                // Nudge head forward so the first letter behind the neck breathes cleanly
+                ctx.translate(0, 7);
+
+                const blendMode = pal.isDark ? 'screen' : 'multiply';
+
+                // Clean geometric editorial snake head (sharp-cornered rounded diamond/kite)
+                const traceSkull = (ox = 0, oy = 0) => {
+                    ctx.beginPath();
+                    ctx.moveTo(ox, -26 + oy);
+                    ctx.lineTo(26 + ox, -20 + oy);
+                    ctx.quadraticCurveTo(42 + ox, -14 + oy, 40 + ox, 8 + oy);
+                    ctx.lineTo(28 + ox, 38 + oy);
+                    ctx.quadraticCurveTo(18 + ox, 57 + oy, ox, 57 + oy);
+                    ctx.quadraticCurveTo(-18 + ox, 57 + oy, -28 + ox, 38 + oy);
+                    ctx.lineTo(-40 + ox, 8 + oy);
+                    ctx.quadraticCurveTo(-42 + ox, -14 + oy, -26 + ox, -20 + oy);
+                    ctx.closePath();
+                };
+
+                // 1. Offset risograph halftone shadow (flat, airy, zero dark mud)
+                ctx.save();
+                traceSkull(pal.isPrint ? 5 : 6, pal.isPrint ? 5 : 6);
+                const shadowPat = getHalftonePattern(ctx, pal.shadow, 7, 1.8, pal.isPrint ? 0.36 : 0.42);
+                ctx.fillStyle = shadowPat || pal.shadow;
+                if (!shadowPat) ctx.globalAlpha = 0.28;
+                ctx.fill();
+                ctx.restore();
+
+                // 2. Crisp thin monoline forked tongue (Raspberry Magenta)
+                ctx.save();
+                // Offset playful echo line behind tongue
+                ctx.beginPath();
+                ctx.moveTo(2, 54);
+                ctx.lineTo(2, 79);
+                ctx.lineTo(-9, 93);
+                ctx.moveTo(2, 79);
+                ctx.lineTo(13, 93);
+                ctx.strokeStyle = pal.headFillB;
+                ctx.globalAlpha = pal.isDark ? 0.55 : 0.65;
+                ctx.lineWidth = 3.2;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.stroke();
+
+                // Crisp main magenta monoline forked tongue
+                ctx.globalAlpha = 1;
+                ctx.beginPath();
+                ctx.moveTo(0, 54);
+                ctx.lineTo(0, 78);
+                ctx.lineTo(-11, 92);
+                ctx.moveTo(0, 78);
+                ctx.lineTo(11, 92);
+                ctx.strokeStyle = pal.tongue;
+                ctx.lineWidth = 3.6;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.stroke();
+                ctx.restore();
+
+                // 3. Flat white/paper base skull
+                traceSkull();
+                ctx.fillStyle = pal.headBase;
+                ctx.fill();
+
+                // 4. Translucent risograph overprint geometric blocks clipped inside the skull
+                ctx.save();
+                traceSkull();
+                ctx.clip();
+
+                ctx.globalCompositeOperation = blendMode;
+
+                // Mint Teal left geometric flank sweep (creates overprint band!)
+                ctx.beginPath();
+                ctx.moveTo(-48, -32);
+                ctx.lineTo(4, -32);
+                ctx.lineTo(-6, 62);
+                ctx.lineTo(-48, 62);
+                ctx.closePath();
+                ctx.fillStyle = pal.headFillA;
+                ctx.globalAlpha = pal.isDark ? 0.52 : 0.72;
+                ctx.fill();
+
+                // Warm Golden Yellow overlapping diagonal wedge (mixes to fresh riso green where overlapping teal!)
+                ctx.beginPath();
+                ctx.moveTo(-28, -30);
+                ctx.lineTo(48, -10);
+                ctx.lineTo(48, 30);
+                ctx.lineTo(-14, 10);
+                ctx.closePath();
+                ctx.fillStyle = pal.headFillB;
+                ctx.globalAlpha = pal.isDark ? 0.48 : 0.68;
+                ctx.fill();
+
+                // Bright Cerulean Blue translucent snout circle cutout
+                ctx.beginPath();
+                ctx.arc(10, 42, 24, 0, Math.PI * 2);
+                ctx.fillStyle = pal.headFillC;
+                ctx.globalAlpha = pal.isDark ? 0.45 : 0.42;
+                ctx.fill();
+
+                // Raspberry Magenta playful geometric diamond crown accent
+                ctx.beginPath();
+                ctx.moveTo(0, -14);
+                ctx.lineTo(13, 2);
+                ctx.lineTo(0, 18);
+                ctx.lineTo(-13, 2);
+                ctx.closePath();
+                ctx.fillStyle = pal.accent;
+                ctx.globalAlpha = pal.isDark ? 0.62 : 0.65;
+                ctx.fill();
+
+                // Subtle halftone dot texture across rear crown band
+                ctx.globalCompositeOperation = 'source-over';
+                const crownDots = getHalftonePattern(ctx, pal.outline, 6.5, 1.3, pal.isDark ? 0.25 : 0.16);
+                if (crownDots) {
+                    ctx.beginPath();
+                    ctx.rect(-46, -30, 92, 34);
+                    ctx.fillStyle = crownDots;
+                    ctx.fill();
+                }
+
+                // Thin geometric collar stripe
+                ctx.beginPath();
+                ctx.moveTo(-40, -14);
+                ctx.lineTo(0, -6);
+                ctx.lineTo(40, -14);
+                ctx.strokeStyle = pal.outline;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.restore();
+
+                // 5. Crisp, thin colored monoline skull outline (NO heavy black!)
+                traceSkull();
+                ctx.lineWidth = 2.8;
+                ctx.lineJoin = 'round';
+                ctx.strokeStyle = pal.outline;
+                ctx.stroke();
+
+                // 6. Minimalist stylized editorial dot eyes inside crisp white flat circles
+                [-20, 20].forEach((ex) => {
+                    // Crisp white eye disk (punching cleanly through overprint layers)
+                    ctx.beginPath();
+                    ctx.arc(ex, 16, 10.5, 0, Math.PI * 2);
+                    ctx.fillStyle = pal.isDark ? '#1D182C' : '#ffffff';
+                    ctx.fill();
+                    ctx.lineWidth = 2.2;
+                    ctx.strokeStyle = pal.outline;
+                    ctx.stroke();
+
+                    // Minimalist solid dot eye
+                    ctx.beginPath();
+                    ctx.arc(ex + (ex < 0 ? 1.5 : -1.5), 18, 4.4, 0, Math.PI * 2);
+                    ctx.fillStyle = pal.eyeDot;
+                    ctx.fill();
+                });
+
+                // 7. Minimalist geometric nostril dots (colored monoline accent)
+                [-9, 9].forEach((nx) => {
+                    ctx.beginPath();
+                    ctx.arc(nx, 44, 2.2, 0, Math.PI * 2);
+                    ctx.fillStyle = pal.outline;
+                    ctx.fill();
+                });
+
+                // 8. Tiny playful flat geometric cheek dots (Raspberry Magenta overprint pop)
+                [-29, 29].forEach((cx) => {
+                    ctx.beginPath();
+                    ctx.arc(cx, 31, 4.6, 0, Math.PI * 2);
+                    ctx.fillStyle = pal.tongue;
+                    ctx.globalAlpha = 0.62;
+                    ctx.fill();
+                    ctx.globalAlpha = 1;
+                });
+
+                ctx.restore();
+            }
+
+            function drawRealisticCartoonSnake(ctx, geo, chars, options = {}) {
+                const pal = options.palette || getSnakePalette(Boolean(options.forPrint));
+                const showBands = Boolean(options.showAnswerBands);
+                const spotlightWord = options.spotlightWord || null;
+                const { bodyW, edge, slot, slots, head, fullLength } = geo;
+                const { samples, leftHull, rightHull, hull, tailTaperStart } = getSpineSamples(geo);
+                const blendMode = pal.isDark ? 'screen' : 'multiply';
+                const thinLine = Math.max(1.8, edge * 0.62);
+
+                // 1. Flat risograph offset halftone shadow (airy Cerulean/Indigo dots — zero dark mud!)
+                ctx.save();
+                tracePolygon(ctx, hull, pal.isPrint ? 5 : 6, pal.isPrint ? 5 : 6);
+                const shadowPat = getHalftonePattern(ctx, pal.shadow, 8, 1.85, pal.shadowDotAlpha);
+                ctx.fillStyle = shadowPat || pal.shadow;
+                if (!shadowPat) ctx.globalAlpha = 0.22;
+                ctx.fill();
+                ctx.restore();
+
+                // 2. Crisp white / paper-colored body base
+                ctx.save();
+                tracePolygon(ctx, hull);
+                ctx.fillStyle = pal.belly;
+                ctx.fill();
+                ctx.restore();
+
+                // 3. Clipped translucent overprint editorial stripes, geometric bands & halftones
+                ctx.save();
+                tracePolygon(ctx, hull);
+                ctx.clip();
+
+                // Translucent outer flank overprint strips (keeps center white corridor super crisp for letters!)
+                const paintOverprintEdge = (pts, color, widthRatio, alpha) => {
+                    tracePolyline(ctx, pts);
+                    ctx.save();
+                    ctx.globalCompositeOperation = blendMode;
+                    ctx.globalAlpha = alpha;
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = bodyW * widthRatio;
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                    ctx.stroke();
+                    ctx.restore();
+                };
+
+                // Mint Teal along left flank + Warm Golden Yellow along right flank (classic riso color contrast!)
+                paintOverprintEdge(leftHull, pal.flankA, 0.26, pal.isDark ? 0.56 : 0.72);
+                paintOverprintEdge(rightHull, pal.flankB, 0.26, pal.isDark ? 0.54 : 0.72);
+                // Thin Cerulean Blue inner kiss strip along both edges for lively overprint color mixing
+                paintOverprintEdge(leftHull, pal.flankC, 0.10, pal.isDark ? 0.40 : 0.46);
+                paintOverprintEdge(rightHull, pal.accent, 0.10, pal.isDark ? 0.38 : 0.40);
+
+                // Playful geometric overprint cutouts (alternating flat circles & sharp diamonds on flanks!)
+                const motifSpacing = Math.max(38, bodyW * 0.85);
+                let nextMotifS = geo.startGap * 0.8;
+                let mIdx = 0;
+                const motifColors = [pal.accent, pal.flankC, pal.flankA, pal.flankB];
+                for (let i = 1; i < samples.length - 2; i++) {
+                    const sp = samples[i];
+                    if (sp.s < nextMotifS || sp.s > tailTaperStart - 4) continue;
+                    const side = mIdx % 2 === 0 ? 1 : -1;
+                    const color = motifColors[mIdx % motifColors.length];
+                    const px = sp.x + sp.nx * side * (sp.radius * 0.86);
+                    const py = sp.y + sp.ny * side * (sp.radius * 0.86);
+
+                    ctx.save();
+                    ctx.globalCompositeOperation = blendMode;
+                    ctx.globalAlpha = pal.isDark ? 0.50 : 0.62;
+                    ctx.translate(px, py);
+                    ctx.rotate(sp.angle);
+                    ctx.fillStyle = color;
+
+                    if (mIdx % 3 === 0) {
+                        // Crisp diamond geometric saddle
+                        const rx = bodyW * 0.16;
+                        const ry = bodyW * 0.11;
+                        ctx.beginPath();
+                        ctx.moveTo(-rx, 0);
+                        ctx.lineTo(0, -ry);
+                        ctx.lineTo(rx, 0);
+                        ctx.lineTo(0, ry);
+                        ctx.closePath();
+                        ctx.fill();
+                    } else if (mIdx % 3 === 1) {
+                        // Playful flat dot overprint bubble
+                        ctx.beginPath();
+                        ctx.arc(0, 0, bodyW * 0.115, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else {
+                        // Crisp angled bar chevron
+                        const bw = bodyW * 0.11;
+                        const bh = bodyW * 0.18;
+                        ctx.fillRect(-bw * 0.5, -bh * 0.5, bw, bh);
+                    }
+                    ctx.restore();
+
+                    nextMotifS += motifSpacing;
+                    mIdx++;
+                }
+
+                // Subtle halftone dotted texture bands running inside the outer edge strips
+                const flankDots = getHalftonePattern(ctx, pal.outline, 7, 1.15, pal.isDark ? 0.24 : 0.17);
+                if (flankDots) {
+                    tracePolyline(ctx, leftHull);
+                    ctx.strokeStyle = flankDots;
+                    ctx.lineWidth = bodyW * 0.22;
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                    ctx.stroke();
+
+                    tracePolyline(ctx, rightHull);
+                    ctx.stroke();
+                }
+
+                // Clean minimal geometric tick marks along the belly corridor between letter slots
+                ctx.save();
+                ctx.strokeStyle = pal.outline;
+                ctx.globalAlpha = pal.isDark ? 0.22 : 0.16;
+                ctx.lineWidth = Math.max(1.0, bodyW * 0.02);
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                const tickStep = Math.max(12, slot || bodyW * 0.45);
+                for (let k = 0; k <= geo.numChars; k++) {
+                    const s = geo.startGap + k * tickStep;
+                    if (s > tailTaperStart - 4) break;
+                    const p = sampleGeoAt(geo, s);
+                    const a = sampleGeoAt(geo, s - 4);
+                    const b = sampleGeoAt(geo, s + 4);
+                    const tx = b[0] - a[0], ty = b[1] - a[1];
+                    const tl = Math.hypot(tx, ty) || 1;
+                    const nx = -ty / tl, ny = tx / tl;
+                    // Short delicate outer tick notches (leaves center wide open for Montserrat glyphs!)
+                    const innerR = bodyW * 0.30;
+                    const outerR = bodyW * 0.37;
+                    ctx.moveTo(p[0] + nx * innerR, p[1] + ny * innerR);
+                    ctx.lineTo(p[0] + nx * outerR, p[1] + ny * outerR);
+                    ctx.moveTo(p[0] - nx * innerR, p[1] - ny * innerR);
+                    ctx.lineTo(p[0] - nx * outerR, p[1] - ny * outerR);
+                }
+                ctx.stroke();
+                ctx.restore();
+
+                // Graphic risograph color-blocked tail tip stripes
+                const tailBands = [
+                    { u: 0.18, color: pal.accent },
+                    { u: 0.44, color: pal.flankB },
+                    { u: 0.70, color: pal.flankC },
+                ];
+                tailBands.forEach(({ u, color }) => {
+                    const s = tailTaperStart + (fullLength - tailTaperStart) * u;
+                    const sp = samples.find((it) => it.s >= s);
+                    if (!sp) return;
+                    ctx.save();
+                    ctx.globalCompositeOperation = blendMode;
+                    ctx.globalAlpha = pal.isDark ? 0.65 : 0.78;
+                    ctx.translate(sp.x, sp.y);
+                    ctx.rotate(sp.angle);
+                    ctx.fillStyle = color;
+                    const w = Math.max(4, bodyW * 0.12);
+                    ctx.fillRect(-w * 0.5, -sp.radius * 1.3, w, sp.radius * 2.6);
+                    ctx.restore();
+                });
+
+                // Optional translucent risograph Answer Highlighter Bands (clipped inside body!)
+                if (showBands && Array.isArray(chars) && chars.length) {
+                    const ext = (slot || 24) * 0.44;
+                    const bandW = Math.max(10, bodyW - edge * 2 - 2);
+                    ctx.save();
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                    ctx.lineWidth = bandW;
+                    let i = 0;
+                    while (i < chars.length) {
+                        const entry = chars[i];
+                        if (!entry.isWord || entry.wordRunId === undefined || !slots[i]) {
+                            i++;
+                            continue;
+                        }
+                        const runId = entry.wordRunId;
+                        let j = i;
+                        while (j + 1 < chars.length && chars[j + 1].isWord && chars[j + 1].wordRunId === runId && slots[j + 1]) {
+                            j++;
+                        }
+                        traceSpineRange(ctx, geo, slots[i].s - ext, slots[j].s + ext);
+                        ctx.strokeStyle = pal.answerBands[runId % pal.answerBands.length];
+                        ctx.stroke();
+                        i = j + 1;
+                    }
+                    ctx.restore();
+                }
+
+                // Spotlight highlight band along matching word slots (Warm Golden Yellow overprint!)
+                if (spotlightWord && Array.isArray(chars) && chars.length) {
+                    const ext = (slot || 24) * 0.44;
+                    const bandW = Math.max(12, bodyW - edge * 2);
+                    ctx.save();
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                    let i = 0;
+                    while (i < chars.length) {
+                        const entry = chars[i];
+                        if (!entry.isWord || entry.word !== spotlightWord || !slots[i]) {
+                            i++;
+                            continue;
+                        }
+                        const runId = entry.wordRunId;
+                        let j = i;
+                        while (j + 1 < chars.length && chars[j + 1].isWord && chars[j + 1].wordRunId === runId && slots[j + 1]) {
+                            j++;
+                        }
+                        traceSpineRange(ctx, geo, slots[i].s - ext, slots[j].s + ext);
+                        ctx.strokeStyle = pal.outline;
+                        ctx.lineWidth = bandW + 2;
+                        ctx.globalAlpha = 0.55;
+                        ctx.stroke();
+                        ctx.strokeStyle = pal.accentOrange;
+                        ctx.lineWidth = bandW;
+                        ctx.globalAlpha = pal.isDark ? 0.85 : 0.78;
+                        ctx.stroke();
+                        i = j + 1;
+                    }
+                    ctx.restore();
+                }
+
+                ctx.restore();
+
+                // 4. Crisp, thin colored monoline outer contour (NO heavy black!)
+                ctx.save();
+                tracePolygon(ctx, hull);
+                ctx.lineJoin = 'round';
+                ctx.lineCap = 'round';
+                ctx.strokeStyle = pal.outline;
+                ctx.lineWidth = thinLine;
+                ctx.stroke();
+                ctx.restore();
+
+                // 5. Stylized editorial risograph snake head on top
+                drawRealisticSnakeHead(ctx, head, pal);
+            }
+
+            /** Build legacy SVG markup (kept exported on window.WordSnakeApp). */
             function snakeSVG(geo, chars, wordCount, options = {}) {
                 const { d, bodyW, edge, fontSize, slot, slots, head, vb } = geo;
                 const includeAnswerBands = options.includeAnswerBands !== false;
@@ -2208,7 +3009,11 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
                 soundToggle: $('sound-toggle'),
                 help: $('help-btn'),
                 empty: $('empty-state'),
+                stageFrame: $('snake-stage-frame'),
                 wrapper: $('svg-wrapper'),
+                lassoPill: $('lasso-pill'),
+                lassoPillText: $('lasso-pill-text'),
+                lassoPillIcon: $('lasso-pill-icon'),
                 bank: $('word-bank'),
                 bankEmpty: $('word-bank-empty'),
                 foundCount: $('found-count'),
@@ -2235,9 +3040,519 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
             let showAnswers = false;
             let currentWords = [];
             let foundWords = new Set();
+            let foundRuns = []; // [{ word, startIdx, endIdx, colorIdx }]
             let spotlightedWord = null;
             let lastSnakeData = null;
             let zoomLevel = 1;
+            let printImgCache = { key: '', dataUrl: '' };
+
+            const LassoState = {
+                isDragging: false,
+                dragMoved: false,
+                tapMode: false,
+                pointerId: null,
+                pointerWorld: null,
+                startIdx: -1,
+                endIdx: -1,
+                errorFlash: false,
+                errorTimer: null,
+                dashOffset: 0
+            };
+
+            function getActiveLassoRange() {
+                if (LassoState.startIdx < 0 || LassoState.endIdx < 0) return null;
+                return [
+                    Math.min(LassoState.startIdx, LassoState.endIdx),
+                    Math.max(LassoState.startIdx, LassoState.endIdx)
+                ];
+            }
+
+            function drawRibbonOnCanvas(ctx, geo, startIdx, endIdx, color, options = {}) {
+                const slots = geo.slots;
+                if (!slots || !slots[startIdx] || !slots[endIdx]) return;
+                const lo = Math.min(startIdx, endIdx);
+                const hi = Math.max(startIdx, endIdx);
+                const ext = (geo.slot || 22) * 0.42;
+                const ribbonW = Math.max(12, (geo.bodyW - geo.edge * 2) * 0.86);
+                const outline = options.outline || '#1e293b';
+                const opacity = options.opacity ?? 0.92;
+
+                ctx.save();
+                ctx.globalAlpha = opacity;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+
+                // Thin colored monoline outer border (editorial risograph crispness)
+                traceSpineRange(ctx, geo, slots[lo].s - ext, slots[hi].s + ext);
+                ctx.strokeStyle = outline;
+                ctx.lineWidth = ribbonW + 3;
+                ctx.stroke();
+
+                // Flat saturated overprint fill band
+                traceSpineRange(ctx, geo, slots[lo].s - ext, slots[hi].s + ext);
+                ctx.strokeStyle = color;
+                ctx.lineWidth = ribbonW;
+                ctx.stroke();
+
+                // Optional marching ants dash along the active lasso
+                if (options.dashed) {
+                    traceSpineRange(ctx, geo, slots[lo].s - ext, slots[hi].s + ext);
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = Math.max(2.6, geo.bodyW * 0.055);
+                    ctx.setLineDash([8, 8]);
+                    ctx.lineDashOffset = -(options.dashOffset || 0);
+                    ctx.globalAlpha = 0.95;
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+
+                ctx.restore();
+            }
+
+            class KonvaSnakeRenderer {
+                constructor(container) {
+                    this.container = container;
+                    this.stage = null;
+                    this.snakeLayer = null;
+                    this.lassoLayer = null;
+                    this.letterLayer = null;
+                    this.fit = { scale: 1, offsetX: 0, offsetY: 0, stageW: 0, stageH: 0 };
+                    this.data = null;
+                    this.antsAnim = null;
+                    this.resizeObserver = null;
+                }
+
+                ensureStage() {
+                    if (this.stage || !this.container || typeof Konva === 'undefined') return Boolean(this.stage);
+                    const w = Math.max(100, this.container.clientWidth || 640);
+                    const h = Math.max(100, this.container.clientHeight || 480);
+
+                    this.stage = new Konva.Stage({
+                        container: this.container,
+                        width: w,
+                        height: h
+                    });
+                    this.snakeLayer = new Konva.Layer({ listening: false });
+                    this.lassoLayer = new Konva.Layer({ listening: false });
+                    this.letterLayer = new Konva.Layer({ listening: false });
+                    this.stage.add(this.snakeLayer, this.lassoLayer, this.letterLayer);
+
+                    this.snakeShape = new Konva.Shape({
+                        sceneFunc: (ctx) => {
+                            if (!this.data?.geo) return;
+                            drawRealisticCartoonSnake(ctx, this.data.geo, this.data.chars, {
+                                forPrint: false,
+                                showAnswerBands: showAnswers,
+                                spotlightWord: spotlightedWord
+                            });
+                        }
+                    });
+                    this.snakeLayer.add(this.snakeShape);
+
+                    this.lassoShape = new Konva.Shape({
+                        sceneFunc: (ctx) => {
+                            if (!this.data?.geo) return;
+                            const pal = getSnakePalette(false);
+                            // Found word pastel ribbons
+                            foundRuns.forEach((run) => {
+                                const color = RIBBON_PALETTE[run.colorIdx % RIBBON_PALETTE.length];
+                                drawRibbonOnCanvas(ctx, this.data.geo, run.startIdx, run.endIdx, color, {
+                                    outline: pal.outline,
+                                    opacity: 0.90
+                                });
+                            });
+                            // Active dragging / tap-mode lasso ribbon + cord
+                            const active = getActiveLassoRange();
+                            if (active) {
+                                const activeColor = LassoState.errorFlash ? '#f97316' : pal.accentBlue;
+                                drawRibbonOnCanvas(ctx, this.data.geo, active[0], active[1], activeColor, {
+                                    outline: pal.outline,
+                                    opacity: LassoState.errorFlash ? 0.95 : 0.88,
+                                    dashed: !LassoState.errorFlash,
+                                    dashOffset: LassoState.dashOffset
+                                });
+
+                                if (LassoState.isDragging && LassoState.pointerWorld && !LassoState.errorFlash) {
+                                    const endSlot = this.data.geo.slots[LassoState.endIdx];
+                                    if (endSlot) {
+                                        const dist = Math.hypot(
+                                            LassoState.pointerWorld.x - endSlot.x,
+                                            LassoState.pointerWorld.y - endSlot.y
+                                        );
+                                        if (dist > (this.data.geo.slot || 20) * 0.45) {
+                                            ctx.save();
+                                            ctx.beginPath();
+                                            ctx.moveTo(endSlot.x, endSlot.y);
+                                            ctx.lineTo(LassoState.pointerWorld.x, LassoState.pointerWorld.y);
+                                            ctx.strokeStyle = pal.outline;
+                                            ctx.lineWidth = Math.max(3, this.data.geo.bodyW * 0.055);
+                                            ctx.lineCap = 'round';
+                                            ctx.setLineDash([6, 6]);
+                                            ctx.lineDashOffset = -(LassoState.dashOffset * 0.9);
+                                            ctx.stroke();
+                                            ctx.setLineDash([]);
+
+                                            ctx.beginPath();
+                                            ctx.arc(LassoState.pointerWorld.x, LassoState.pointerWorld.y, Math.max(7, this.data.geo.bodyW * 0.12), 0, Math.PI * 2);
+                                            ctx.fillStyle = pal.accentPink;
+                                            ctx.fill();
+                                            ctx.lineWidth = Math.max(2.2, this.data.geo.bodyW * 0.045);
+                                            ctx.strokeStyle = pal.outline;
+                                            ctx.stroke();
+                                            ctx.restore();
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    });
+                    this.lassoLayer.add(this.lassoShape);
+
+                    this.lettersShape = new Konva.Shape({
+                        sceneFunc: (ctx) => {
+                            if (!this.data?.geo || !this.data?.chars) return;
+                            drawSnakeLetters(ctx, this.data.geo, this.data.chars, {
+                                forPrint: false,
+                                showAnswerBands: showAnswers,
+                                spotlightWord: spotlightedWord,
+                                foundRuns,
+                                activeRange: getActiveLassoRange(),
+                                errorFlash: LassoState.errorFlash
+                            });
+                        }
+                    });
+                    this.letterLayer.add(this.lettersShape);
+
+                    if (typeof ResizeObserver !== 'undefined' && !this.resizeObserver) {
+                        this.resizeObserver = new ResizeObserver(() => this.resize());
+                        this.resizeObserver.observe(el.stageFrame || this.container);
+                    }
+                    return true;
+                }
+
+                resize() {
+                    if (!this.stage || !this.container) return;
+                    const frame = el.stageFrame || this.container;
+                    const w = frame.clientWidth;
+                    const h = frame.clientHeight;
+                    if (!w || !h) return;
+                    this.stage.size({ width: w, height: h });
+                    this.applyFit();
+                    this.redrawAll();
+                }
+
+                applyFit() {
+                    if (!this.stage || !this.data?.geo) return;
+                    const vb = this.data.geo.vb;
+                    const w = this.stage.width();
+                    const h = this.stage.height();
+                    if (!w || !h || !vb.w || !vb.h) return;
+                    const pad = 10;
+                    const scale = Math.min((w - pad * 2) / vb.w, (h - pad * 2) / vb.h);
+                    const offsetX = (w - vb.w * scale) / 2 - vb.x * scale;
+                    const offsetY = (h - vb.h * scale) / 2 - vb.y * scale;
+                    this.fit = { scale, offsetX, offsetY, stageW: w, stageH: h };
+
+                    [this.snakeLayer, this.lassoLayer, this.letterLayer].forEach((layer) => {
+                        layer.scale({ x: scale, y: scale });
+                        layer.position({ x: offsetX, y: offsetY });
+                    });
+                }
+
+                clientToWorld(clientX, clientY) {
+                    if (!this.stage) return null;
+                    const rect = this.stage.container().getBoundingClientRect();
+                    if (!rect.width || !rect.height) return null;
+                    const sx = ((clientX - rect.left) / rect.width) * this.stage.width();
+                    const sy = ((clientY - rect.top) / rect.height) * this.stage.height();
+                    return {
+                        x: (sx - this.fit.offsetX) / this.fit.scale,
+                        y: (sy - this.fit.offsetY) / this.fit.scale
+                    };
+                }
+
+                setData(geo, chars) {
+                    this.data = geo ? { geo, chars: chars || [] } : null;
+                    if (!this.data) {
+                        this.stopAnts();
+                        if (this.stage) this.redrawAll();
+                        return;
+                    }
+                    if (!this.ensureStage()) return;
+                    this.resize();
+                    this.redrawAll();
+                }
+
+                redrawAll() {
+                    if (!this.stage) return;
+                    this.snakeLayer.batchDraw();
+                    this.lassoLayer.batchDraw();
+                    this.letterLayer.batchDraw();
+                }
+
+                redrawLassoAndLetters() {
+                    if (!this.stage) return;
+                    this.lassoLayer.batchDraw();
+                    this.letterLayer.batchDraw();
+                }
+
+                startAnts() {
+                    if (this.antsAnim || !this.lassoLayer || typeof Konva === 'undefined') return;
+                    this.antsAnim = new Konva.Animation((frame) => {
+                        if (!getActiveLassoRange() || LassoState.errorFlash) {
+                            this.stopAnts();
+                            return false;
+                        }
+                        LassoState.dashOffset = (frame.time * 0.032) % 16;
+                        return true;
+                    }, this.lassoLayer);
+                    this.antsAnim.start();
+                }
+
+                stopAnts() {
+                    if (this.antsAnim) {
+                        this.antsAnim.stop();
+                        this.antsAnim = null;
+                    }
+                }
+            }
+
+            function drawSnakeLetters(ctx, geo, chars, options = {}) {
+                const pal = options.palette || getSnakePalette(Boolean(options.forPrint));
+                const showBands = Boolean(options.showAnswerBands);
+                const spotlightWord = options.spotlightWord || null;
+                const activeRange = options.activeRange || null;
+                const { slots, fontSize } = geo;
+
+                const foundSet = new Set();
+                if (Array.isArray(options.foundRuns)) {
+                    options.foundRuns.forEach((run) => {
+                        const lo = Math.min(run.startIdx, run.endIdx);
+                        const hi = Math.max(run.startIdx, run.endIdx);
+                        for (let k = lo; k <= hi; k++) foundSet.add(k);
+                    });
+                }
+
+                ctx.save();
+                ctx.font = `700 ${fontSize * 0.96}px 'Montserrat', 'Nunito', sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+
+                for (let i = 0; i < chars.length; i++) {
+                    const entry = chars[i];
+                    const s = slots[i];
+                    if (!s || !entry) continue;
+                    const ch = entry.ch;
+                    const isFound = foundSet.has(i);
+                    const isActive = Boolean(activeRange && i >= activeRange[0] && i <= activeRange[1]);
+                    const isSpot = Boolean(spotlightWord && entry.isWord && entry.word === spotlightWord);
+
+                    ctx.save();
+                    ctx.translate(s.x, s.y);
+                    ctx.rotate((s.deg * Math.PI) / 180);
+                    if (WIDE_LETTERS.has(ch)) ctx.scale(0.84, 1);
+
+                    if (isActive || isFound) {
+                        ctx.fillStyle = '#ffffff';
+                        ctx.strokeStyle = RISO.indigo;
+                        ctx.lineWidth = Math.max(1.8, fontSize * 0.11);
+                        ctx.lineJoin = 'round';
+                        ctx.strokeText(ch, 0, fontSize * 0.03);
+                        ctx.fillText(ch, 0, fontSize * 0.03);
+                    } else if (isSpot) {
+                        ctx.fillStyle = RISO.indigo;
+                        ctx.fillText(ch, 0, fontSize * 0.03);
+                    } else if (showBands && !entry.isWord) {
+                        ctx.fillStyle = pal.letterMuted;
+                        ctx.fillText(ch, 0, fontSize * 0.03);
+                    } else {
+                        ctx.fillStyle = pal.letter;
+                        ctx.fillText(ch, 0, fontSize * 0.03);
+                    }
+
+                    ctx.restore();
+                }
+
+                ctx.restore();
+            }
+
+            function exportSnakeDataURL(geo, chars, options = {}) {
+                if (!geo || typeof Konva === 'undefined') return '';
+                const asKey = Boolean(options.asKey);
+                const vb = geo.vb;
+                const maxDim = options.maxDim || 1500;
+                const aspect = vb.w / Math.max(1, vb.h);
+                const stageW = aspect >= 1 ? maxDim : Math.max(300, Math.round(maxDim * aspect));
+                const stageH = aspect >= 1 ? Math.max(300, Math.round(maxDim / aspect)) : maxDim;
+                const scale = Math.min(stageW / vb.w, stageH / vb.h);
+                const offsetX = (stageW - vb.w * scale) / 2 - vb.x * scale;
+                const offsetY = (stageH - vb.h * scale) / 2 - vb.y * scale;
+
+                const holder = document.createElement('div');
+                holder.style.position = 'fixed';
+                holder.style.left = '-99999px';
+                holder.style.top = '0';
+                holder.style.width = `${stageW}px`;
+                holder.style.height = `${stageH}px`;
+                document.body.appendChild(holder);
+
+                let dataUrl = '';
+                let stage = null;
+                try {
+                    stage = new Konva.Stage({ container: holder, width: stageW, height: stageH });
+                    const layer = new Konva.Layer({ listening: false });
+                    layer.scale({ x: scale, y: scale });
+                    layer.position({ x: offsetX, y: offsetY });
+                    const shape = new Konva.Shape({
+                        sceneFunc: (ctx) => {
+                            drawRealisticCartoonSnake(ctx, geo, chars, {
+                                forPrint: true,
+                                showAnswerBands: asKey
+                            });
+                            drawSnakeLetters(ctx, geo, chars, {
+                                forPrint: true,
+                                showAnswerBands: asKey
+                            });
+                        }
+                    });
+                    layer.add(shape);
+                    stage.add(layer);
+                    layer.draw();
+                    dataUrl = stage.toDataURL({ pixelRatio: options.pixelRatio || 2, mimeType: 'image/png' });
+                } catch (e) {
+                    dataUrl = '';
+                } finally {
+                    try { stage?.destroy(); } catch (_) {}
+                    holder.remove();
+                }
+                return dataUrl;
+            }
+
+            const konvaRenderer = new KonvaSnakeRenderer(el.wrapper);
+
+            function updateLassoPill(spelled = '', isError = false) {
+                if (!el.lassoPill || !el.lassoPillText) return;
+                el.lassoPill.classList.remove('is-error', 'is-active');
+                if (!spelled) {
+                    el.lassoPill.style.background = '';
+                    el.lassoPill.style.borderColor = '';
+                    el.lassoPillText.className = 'font-heading font-bold text-xs md:text-sm tracking-wide text-ink-muted whitespace-nowrap';
+                    el.lassoPillText.textContent = LassoState.tapMode
+                        ? 'Tap the ending letter along the snake!'
+                        : 'Drag along the snake to lasso a word!';
+                    if (el.lassoPillIcon) el.lassoPillIcon.className = 'w-4 h-4 text-pink-ink shrink-0';
+                    return;
+                }
+
+                const letterCase = choice('letter-case', 'upper');
+                const formatted = letterCase === 'lower' ? spelled.toLowerCase() : spelled.toUpperCase();
+                if (isError) {
+                    el.lassoPill.style.background = 'var(--color-orange)';
+                    el.lassoPill.style.borderColor = 'var(--border-ink)';
+                    el.lassoPill.classList.add('is-error');
+                    el.lassoPillText.className = 'font-heading font-bold text-sm md:text-base tracking-[0.2em] text-on-orange whitespace-nowrap';
+                    el.lassoPillText.textContent = `${formatted} ✕`;
+                    if (el.lassoPillIcon) el.lassoPillIcon.className = 'w-4 h-4 text-on-orange shrink-0';
+                } else {
+                    el.lassoPill.style.background = 'var(--color-blue)';
+                    el.lassoPill.style.borderColor = 'var(--border-ink)';
+                    el.lassoPill.classList.add('is-active');
+                    el.lassoPillText.className = 'font-heading font-bold text-sm md:text-base tracking-[0.22em] text-on-blue whitespace-nowrap';
+                    el.lassoPillText.textContent = formatted;
+                    if (el.lassoPillIcon) el.lassoPillIcon.className = 'w-4 h-4 text-on-blue shrink-0';
+                }
+            }
+
+            function cancelActiveLasso(silent = false) {
+                if (LassoState.errorTimer) {
+                    clearTimeout(LassoState.errorTimer);
+                    LassoState.errorTimer = null;
+                }
+                LassoState.isDragging = false;
+                LassoState.dragMoved = false;
+                LassoState.tapMode = false;
+                LassoState.pointerId = null;
+                LassoState.pointerWorld = null;
+                LassoState.startIdx = -1;
+                LassoState.endIdx = -1;
+                LassoState.errorFlash = false;
+                LassoState.dashOffset = 0;
+                konvaRenderer.stopAnts();
+                if (!silent) {
+                    updateLassoPill('');
+                    konvaRenderer.redrawLassoAndLetters();
+                }
+            }
+
+            function findNearestSnakeSlot(worldPt, anchorIdx = -1, maxWindow = 6) {
+                if (!worldPt || !lastSnakeData?.geo?.slots?.length) return -1;
+                const { slots, bodyW } = lastSnakeData.geo;
+                const maxDist = Math.max(26, bodyW * 0.72);
+                const lo = anchorIdx >= 0 ? Math.max(0, anchorIdx - maxWindow) : 0;
+                const hi = anchorIdx >= 0 ? Math.min(slots.length - 1, anchorIdx + maxWindow) : slots.length - 1;
+                let bestIdx = -1;
+                let bestDist = maxDist;
+                for (let i = lo; i <= hi; i++) {
+                    const d = Math.hypot(worldPt.x - slots[i].x, worldPt.y - slots[i].y);
+                    if (d < bestDist) {
+                        bestDist = d;
+                        bestIdx = i;
+                    }
+                }
+                return bestIdx;
+            }
+
+            function evaluateLassoSelection(startIdx, endIdx) {
+                if (!lastSnakeData?.chars?.length) {
+                    cancelActiveLasso();
+                    return;
+                }
+                const lo = Math.min(startIdx, endIdx);
+                const hi = Math.max(startIdx, endIdx);
+                if (hi - lo < 1) {
+                    cancelActiveLasso();
+                    return;
+                }
+                const chars = lastSnakeData.chars;
+                let spelled = '';
+                for (let i = lo; i <= hi; i++) {
+                    spelled += (chars[i]?.ch || '').toUpperCase();
+                }
+                const rev = spelled.split('').reverse().join('');
+                const match = currentWords.find((w) => !foundWords.has(w) && (w === spelled || w === rev));
+
+                if (match) {
+                    const colorIdx = foundRuns.length % RIBBON_PALETTE.length;
+                    foundWords.add(match);
+                    foundRuns.push({ word: match, startIdx: lo, endIdx: hi, colorIdx });
+                    if (spotlightedWord === match) spotlightedWord = null;
+                    cancelActiveLasso(true);
+                    updateLassoPill('');
+                    Sound.success();
+                    renderWordBank(currentWords);
+                    konvaRenderer.redrawAll();
+                    if (currentWords.length > 0 && foundWords.size === currentWords.length) {
+                        Sound.win();
+                        if (typeof confetti === 'function') {
+                            confetti({ particleCount: 120, spread: 70, origin: { y: 0.6 } });
+                        }
+                        showToast(`All ${currentWords.length} words lassoed!`, 'success');
+                    }
+                    broadcastState({ immediate: true });
+                } else {
+                    Sound.error();
+                    LassoState.isDragging = false;
+                    LassoState.pointerWorld = null;
+                    LassoState.errorFlash = true;
+                    konvaRenderer.stopAnts();
+                    updateLassoPill(spelled, true);
+                    konvaRenderer.redrawLassoAndLetters();
+                    if (LassoState.errorTimer) clearTimeout(LassoState.errorTimer);
+                    LassoState.errorTimer = setTimeout(() => {
+                        cancelActiveLasso();
+                    }, 380);
+                }
+            }
 
             const choice = (name, fallback = '') => document.querySelector(`input[name="${name}"]:checked`)?.value || fallback;
             const setRadio = (name, val) => {
@@ -2547,10 +3862,14 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
                     currentWords = [];
                     lastSnakeData = null;
                     foundWords.clear();
+                    foundRuns = [];
                     spotlightedWord = null;
+                    printImgCache = { key: '', dataUrl: '' };
+                    cancelActiveLasso(true);
+                    updateLassoPill('');
+                    konvaRenderer.setData(null, null);
                     el.wrapper.classList.add('hidden');
                     el.empty.classList.remove('hidden');
-                    el.wrapper.innerHTML = '';
                     el.printSvg.innerHTML = '';
                     el.bank.replaceChildren();
                     el.bankEmpty?.classList.remove('hidden');
@@ -2570,7 +3889,11 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
                 clearStatus();
                 currentWords = words;
                 foundWords.clear();
+                foundRuns = [];
                 spotlightedWord = null;
+                printImgCache = { key: '', dataUrl: '' };
+                cancelActiveLasso(true);
+                updateLassoPill('');
 
                 const shape = choice('shape', 'circle');
                 const fillerMode = choice('filler-mode', 'random');
@@ -2578,13 +3901,12 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
                 const orderedWords = el.shuffleWords.checked ? shuffleArray(words) : words;
                 const geo = geometryFor(shape, currentSize());
                 const chars = placeWords(orderedWords, geo.numChars, fillerMode, letterCase);
-                const svg = snakeSVG(geo, chars, words.length, { includeAnswerBands: true });
 
                 lastSnakeData = { geo, chars, words, shape, fillerMode, letterCase };
 
-                el.wrapper.innerHTML = svg;
                 el.empty.classList.add('hidden');
                 el.wrapper.classList.remove('hidden');
+                konvaRenderer.setData(geo, chars);
                 renderWordBank(words);
                 preparePrintVersion(false);
                 el.print.disabled = false;
@@ -2631,12 +3953,26 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
                 if (page2Title) page2Title.textContent = asKey ? `${baseTitle} — Word Bank (Key)` : `${baseTitle} — Word Bank`;
 
                 if (lastSnakeData) {
-                    el.printSvg.innerHTML = snakeSVG(
-                        lastSnakeData.geo,
-                        lastSnakeData.chars,
-                        lastSnakeData.words.length,
-                        { includeAnswerBands: Boolean(asKey) }
-                    );
+                    const cacheKey = `${lastSnakeData.shape}|${lastSnakeData.geo.numChars}|${asKey ? 1 : 0}|${lastSnakeData.chars.map((c) => c.ch).join('')}`;
+                    let dataUrl = printImgCache.key === cacheKey ? printImgCache.dataUrl : '';
+                    if (!dataUrl) {
+                        dataUrl = exportSnakeDataURL(lastSnakeData.geo, lastSnakeData.chars, { asKey, maxDim: 1450, pixelRatio: 2 });
+                        if (dataUrl) printImgCache = { key: cacheKey, dataUrl };
+                    }
+                    if (dataUrl) {
+                        const img = document.createElement('img');
+                        img.className = 'wsn-print-snake-img';
+                        img.alt = `Word snake puzzle hiding ${lastSnakeData.words.length} word${lastSnakeData.words.length === 1 ? '' : 's'}`;
+                        img.src = dataUrl;
+                        el.printSvg.replaceChildren(img);
+                    } else {
+                        el.printSvg.innerHTML = snakeSVG(
+                            lastSnakeData.geo,
+                            lastSnakeData.chars,
+                            lastSnakeData.words.length,
+                            { includeAnswerBands: Boolean(asKey) }
+                        );
+                    }
                 } else {
                     el.printSvg.innerHTML = '';
                 }
@@ -2713,6 +4049,10 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
                 else el.printArea.classList.remove('print-separate-pages');
 
                 printingAsKey = Boolean(asKey);
+                if (document.fonts?.ready) {
+                    try { await document.fonts.ready; } catch (_) {}
+                }
+                printImgCache = { key: '', dataUrl: '' };
                 preparePrintVersion(printingAsKey);
                 if (window.KlassKitMediaInput?.waitForImages) {
                     await window.KlassKitMediaInput.waitForImages(el.printArea);
@@ -2738,6 +4078,7 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
                 if (window.KlassKitTheme) KlassKitTheme.setDark(dark);
                 else document.documentElement.classList.toggle('dark', dark);
                 el.theme?.setAttribute('aria-pressed', String(dark));
+                konvaRenderer.redrawAll();
                 Sound.click();
             }
 
@@ -2749,6 +4090,7 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
                 el.answerToggle.classList.toggle('text-on-pink', showAnswers);
                 el.answerToggle.classList.toggle('text-orange-ink', !showAnswers);
                 el.answerToggle.title = showAnswers ? 'Hide Solution' : 'Reveal Solution';
+                konvaRenderer.redrawAll();
                 Sound.click();
                 broadcastState();
             }
@@ -2793,17 +4135,29 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
             }
 
             function _performBroadcast() {
-                const pickedIndices = [];
-                el.wrapper.querySelectorAll('text.user-picked').forEach((node) => {
-                    if (node.dataset.idx !== undefined) pickedIndices.push(node.dataset.idx);
-                });
                 bc.postMessage({
                     type: 'state-update',
-                    svgHtml: lastSnakeData ? snakeSVG(lastSnakeData.geo, lastSnakeData.chars, lastSnakeData.words.length, { includeAnswerBands: true }) : '',
+                    snakeGeo: lastSnakeData ? {
+                        pts: lastSnakeData.geo.pts,
+                        cum: lastSnakeData.geo.cum,
+                        length: lastSnakeData.geo.length,
+                        fullLength: lastSnakeData.geo.fullLength,
+                        tailStartLen: lastSnakeData.geo.tailStartLen,
+                        startGap: lastSnakeData.geo.startGap,
+                        bodyW: lastSnakeData.geo.bodyW,
+                        edge: lastSnakeData.geo.edge,
+                        fontSize: lastSnakeData.geo.fontSize,
+                        slot: lastSnakeData.geo.slot,
+                        numChars: lastSnakeData.geo.numChars,
+                        slots: lastSnakeData.geo.slots,
+                        head: lastSnakeData.geo.head,
+                        vb: lastSnakeData.geo.vb
+                    } : null,
+                    snakeChars: lastSnakeData ? lastSnakeData.chars : [],
                     words: currentWords,
                     wordImages: { ...wordImages },
                     foundWords: [...foundWords],
-                    pickedIndices,
+                    foundRuns: foundRuns.map((r) => ({ ...r })),
                     spotlightedWord,
                     showAnswers,
                     bankMode: el.bankMode.value,
@@ -2823,6 +4177,7 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
                     currentWords = data.words || [];
                     wordImages = normalizeWordImagesMap(data.wordImages);
                     foundWords = new Set(data.foundWords || []);
+                    foundRuns = Array.isArray(data.foundRuns) ? data.foundRuns : [];
                     spotlightedWord = data.spotlightedWord || null;
                     showAnswers = Boolean(data.showAnswers);
                     if (data.bankMode) el.bankMode.value = data.bankMode;
@@ -2830,23 +4185,17 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
                     zoomLevel = data.zoomLevel || 1;
                     applyZoom();
 
-                    if (data.svgHtml) {
-                        el.wrapper.innerHTML = data.svgHtml;
+                    if (data.snakeGeo) {
+                        lastSnakeData = { geo: data.snakeGeo, chars: data.snakeChars || [], words: currentWords };
                         el.empty.classList.add('hidden');
                         el.wrapper.classList.remove('hidden');
+                        konvaRenderer.setData(data.snakeGeo, data.snakeChars || []);
                     } else {
-                        el.wrapper.innerHTML = '';
+                        lastSnakeData = null;
+                        konvaRenderer.setData(null, null);
                         el.wrapper.classList.add('hidden');
                         el.empty.classList.remove('hidden');
                     }
-
-                    el.wrapper.classList.toggle('show-answers', showAnswers);
-
-                    const pickedSet = new Set(data.pickedIndices || []);
-                    el.wrapper.querySelectorAll('text[data-idx]').forEach((t) => {
-                        t.classList.toggle('user-picked', pickedSet.has(t.dataset.idx));
-                        t.classList.toggle('word-spotlight', Boolean(spotlightedWord && t.getAttribute('data-target') === spotlightedWord));
-                    });
 
                     renderWordBank(currentWords);
 
@@ -2957,15 +4306,124 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
                 persistState();
             });
 
-            // Interactive Smartboard clicking on snake letters
-            el.wrapper?.addEventListener('click', (e) => {
-                if (IS_PLAYER_WINDOW) return;
-                const textNode = e.target.closest('text[data-idx]');
-                if (!textNode) return;
-                textNode.classList.toggle('user-picked');
+            // Interactive Lasso Control (drag along snake OR tap start & end!)
+            el.wrapper?.addEventListener('pointerdown', (e) => {
+                if (IS_PLAYER_WINDOW || !lastSnakeData?.geo?.slots?.length) return;
+                if (e.pointerType === 'mouse' && e.button > 0) return;
+                if (LassoState.isDragging && e.pointerId !== LassoState.pointerId) return;
+
+                const worldPt = konvaRenderer.clientToWorld(e.clientX, e.clientY);
+                const hitIdx = findNearestSnakeSlot(worldPt);
+                if (hitIdx < 0) {
+                    if (LassoState.tapMode) cancelActiveLasso();
+                    return;
+                }
+
+                e.preventDefault();
+                if (LassoState.errorTimer) {
+                    clearTimeout(LassoState.errorTimer);
+                    LassoState.errorTimer = null;
+                    LassoState.errorFlash = false;
+                }
+
+                // If user already tapped a starting letter, complete or cancel the lasso on second tap
+                if (LassoState.tapMode && LassoState.startIdx >= 0) {
+                    if (hitIdx === LassoState.startIdx) {
+                        cancelActiveLasso();
+                        Sound.back();
+                        return;
+                    }
+                    if (Math.abs(hitIdx - LassoState.startIdx) <= 28) {
+                        LassoState.endIdx = hitIdx;
+                        evaluateLassoSelection(LassoState.startIdx, LassoState.endIdx);
+                        return;
+                    }
+                }
+
+                try { el.wrapper.setPointerCapture(e.pointerId); } catch (_) {}
+                LassoState.isDragging = true;
+                LassoState.dragMoved = false;
+                LassoState.tapMode = false;
+                LassoState.pointerId = e.pointerId;
+                LassoState.pointerWorld = worldPt;
+                LassoState.startIdx = hitIdx;
+                LassoState.endIdx = hitIdx;
+
                 Sound.tap();
-                checkSmartboardCompletion();
+                updateLassoPill(lastSnakeData.chars[hitIdx]?.ch || '');
+                konvaRenderer.startAnts();
+                konvaRenderer.redrawLassoAndLetters();
             });
+
+            el.wrapper?.addEventListener('pointermove', (e) => {
+                if (!LassoState.isDragging || e.pointerId !== LassoState.pointerId) return;
+                if (!lastSnakeData?.geo?.slots?.length) return;
+                e.preventDefault();
+
+                const worldPt = konvaRenderer.clientToWorld(e.clientX, e.clientY);
+                LassoState.pointerWorld = worldPt;
+
+                // Constrained search around current endIdx prevents accidentally jumping across spiral coils!
+                const nextIdx = findNearestSnakeSlot(worldPt, LassoState.endIdx, 4);
+                if (nextIdx >= 0 && nextIdx !== LassoState.endIdx) {
+                    const prevSpan = Math.abs(LassoState.endIdx - LassoState.startIdx);
+                    const nextSpan = Math.abs(nextIdx - LassoState.startIdx);
+                    LassoState.endIdx = nextIdx;
+                    if (nextIdx !== LassoState.startIdx) LassoState.dragMoved = true;
+                    if (nextSpan < prevSpan) Sound.back();
+                    else Sound.tap();
+
+                    const lo = Math.min(LassoState.startIdx, LassoState.endIdx);
+                    const hi = Math.max(LassoState.startIdx, LassoState.endIdx);
+                    let spelled = '';
+                    for (let i = lo; i <= hi; i++) spelled += lastSnakeData.chars[i]?.ch || '';
+                    updateLassoPill(spelled);
+                }
+                konvaRenderer.redrawLassoAndLetters();
+            });
+
+            const finishSnakeLasso = (e) => {
+                if (!LassoState.isDragging || e.pointerId !== LassoState.pointerId) return;
+                LassoState.isDragging = false;
+                LassoState.pointerId = null;
+                LassoState.pointerWorld = null;
+                try {
+                    if (el.wrapper.hasPointerCapture?.(e.pointerId)) {
+                        el.wrapper.releasePointerCapture(e.pointerId);
+                    }
+                } catch (_) {}
+
+                if (LassoState.dragMoved && LassoState.startIdx !== LassoState.endIdx) {
+                    evaluateLassoSelection(LassoState.startIdx, LassoState.endIdx);
+                } else if (LassoState.startIdx >= 0) {
+                    LassoState.tapMode = true;
+                    updateLassoPill(lastSnakeData?.chars[LassoState.startIdx]?.ch || '');
+                    konvaRenderer.redrawLassoAndLetters();
+                } else {
+                    cancelActiveLasso();
+                }
+            };
+
+            el.wrapper?.addEventListener('pointerup', finishSnakeLasso);
+            el.wrapper?.addEventListener('pointercancel', finishSnakeLasso);
+            el.wrapper?.addEventListener('lostpointercapture', finishSnakeLasso);
+            el.wrapper?.addEventListener('contextmenu', (e) => {
+                if (!IS_PLAYER_WINDOW && lastSnakeData) e.preventDefault();
+            });
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && (LassoState.isDragging || LassoState.tapMode)) {
+                    cancelActiveLasso();
+                    Sound.back();
+                }
+            });
+
+            // Re-render Konva snake automatically when dark mode or KlassKit theme changes
+            if (typeof MutationObserver !== 'undefined') {
+                const themeObs = new MutationObserver(() => {
+                    if (lastSnakeData?.geo) konvaRenderer.redrawAll();
+                });
+                themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+            }
 
             // Spotlight a word when clicking its pill in the word bank
             el.bank?.addEventListener('click', (e) => {
@@ -2974,22 +4432,21 @@ ${includeAnswerBands && answerBands.length ? `<g class="snake-answer-bands">${an
                 if (!btn) return;
                 const w = btn.dataset.word;
                 spotlightedWord = spotlightedWord === w ? null : w;
-                el.wrapper.querySelectorAll('text').forEach((t) => {
-                    t.classList.toggle('word-spotlight', Boolean(spotlightedWord && t.getAttribute('data-target') === spotlightedWord));
-                });
                 Sound.click();
                 renderWordBank(currentWords);
+                konvaRenderer.redrawAll();
                 broadcastState();
             });
 
             el.resetBoard?.addEventListener('click', () => {
                 spotlightedWord = null;
                 foundWords.clear();
-                el.wrapper.querySelectorAll('text').forEach((t) => {
-                    t.classList.remove('user-picked', 'word-spotlight');
-                });
+                foundRuns = [];
+                cancelActiveLasso(true);
+                updateLassoPill('');
                 Sound.back();
                 renderWordBank(currentWords);
+                konvaRenderer.redrawAll();
                 broadcastFullState();
             });
 
@@ -3203,11 +4660,13 @@ CRAYON`,
                 buildGeometry,
                 placeWords,
                 snakeSVG,
+                drawRealisticCartoonSnake,
+                exportSnakeDataURL,
                 letterLimit,
                 capacityFor,
                 preparePrintVersion,
                 generate,
-                getState: () => ({ currentWords, lastSnakeData })
+                getState: () => ({ currentWords, foundWords: [...foundWords], foundRuns, lastSnakeData })
             };
 
             // ----- Startup -----
@@ -3248,6 +4707,15 @@ CRAYON`,
                 updateSizeLabel();
                 updateCapacity();
                 generate(true);
+                if (document.fonts?.ready) {
+                    document.fonts.ready.then(() => {
+                        if (lastSnakeData?.geo) {
+                            printImgCache = { key: '', dataUrl: '' };
+                            konvaRenderer.redrawAll();
+                            preparePrintVersion(printingAsKey);
+                        }
+                    }).catch(() => {});
+                }
                 if (window.innerWidth < 768) window.toggleControlPanel(true);
                 wsSetsLib?.renderBar();
                 renderWordImagesPanel();
