@@ -1,18 +1,17 @@
 /* =========================================================
- * KlassKit tool: Happy House 2.0 — Living Classroom Diorama
+ * KlassKit tool: Happy House — Konva.js Living Classroom Diorama
  * Auth guard runs via requireAuth() from /supabase.js;
  * theme tokens come from js/theme-init.js + tailwind.generated.css.
+ * Visuals & interactive animations are powered by Konva.js (HappyHouseScene).
  * ========================================================= */
 (function () {
   'use strict';
 
   const C = window.HappyHouseConfig;
-  const Art = window.HappyHouseArt;
   const Audio = window.HappyHouseAudio;
   const FX = window.HappyHouseFX;
 
-  const RING_CIRCUMFERENCE = 2 * Math.PI * 30; // r = 30
-
+  let scene = null;
   let state = {
     students: [],
     weather: 'sunny',
@@ -29,6 +28,7 @@
   let quietRemaining = 0;
   let activePopoverId = null;
   let dragCtx = null;
+  let resizeRaf = 0;
   const alertedReadyIds = new Set();
   const dom = {};
 
@@ -176,6 +176,19 @@
     } catch (_) {}
   }
 
+  function getSceneState() {
+    const total = state.students.length;
+    const houseCount = state.students.filter(s => s.zone === 'house').length;
+    return {
+      weather: state.weather,
+      warmth: total ? houseCount / total : 0,
+      isFullHouse: total > 0 && houseCount === total,
+      isPresenting: dom.world.classList.contains('is-presenting'),
+      rechargeSec: state.rechargeSec,
+      students: state.students
+    };
+  }
+
   function pushUndo(label) {
     undoStack.push({
       label,
@@ -193,7 +206,8 @@
     closePopover();
     saveState();
     playTone('undo');
-    renderAllBuddies();
+    if (scene) scene.syncStudents(state.students);
+    renderAllBuddyProxies();
     renderCountsAndAtmosphere();
     syncUndoButton();
     syncRechargeTicker();
@@ -205,15 +219,74 @@
   }
 
   // =========================================================
-  // THEME, WEATHER & ATMOSPHERE
+  // LAYOUT ALIGNMENT (Syncs DOM Overlay & Hitboxes to Konva!)
   // =========================================================
-  function currentColorTheme() {
-    if (window.KlassKitTheme && typeof KlassKitTheme.getColorTheme === 'function') {
-      return KlassKitTheme.getColorTheme();
-    }
-    return document.documentElement.getAttribute('data-theme') || 'nusantara';
+  function applyRect(el, r) {
+    if (!el || !r) return;
+    el.style.left = `${Math.round(r.x)}px`;
+    el.style.top = `${Math.round(r.y)}px`;
+    el.style.width = `${Math.round(r.w)}px`;
+    el.style.height = `${Math.round(r.h)}px`;
   }
 
+  function applyOverlayLayout(layout) {
+    if (!layout) return;
+    if (layout.compact) {
+      dom.world.style.height = `${layout.H}px`;
+      dom.konvaMount.style.height = `${layout.H}px`;
+    } else {
+      dom.world.style.height = '';
+      dom.konvaMount.style.height = '';
+    }
+
+    applyRect(dom.zoneLoft, layout.house.loft);
+    applyRect(dom.zoneLiving, layout.house.living);
+    applyRect(dom.zoneYard, layout.yard);
+    applyRect(dom.zoneRecharge, layout.recharge);
+
+    // Gazebo roof & interior inside #zoneRecharge
+    dom.gazeboRoofBar.style.height = `${Math.round(layout.recharge.roofH)}px`;
+    applyRect(dom.gazeboInterior, {
+      x: layout.recharge.interior.x - layout.recharge.x,
+      y: layout.recharge.interior.y - layout.recharge.y,
+      w: layout.recharge.interior.w,
+      h: layout.recharge.interior.h
+    });
+
+    // Hit props aligned pixel-for-pixel to Konva drawings
+    const orb = layout.skyOrb;
+    const orbHit = orb.r * 2 + 24;
+    applyRect(dom.skyOrbBtn, { x: orb.cx - orbHit / 2, y: orb.cy - orbHit / 2, w: orbHit, h: orbHit });
+
+    applyRect(dom.frontDoorBtn, {
+      x: layout.house.door.x - layout.house.living.x - 18,
+      y: layout.house.door.y - layout.house.living.y,
+      w: layout.house.door.w + 22,
+      h: layout.house.door.h + 4
+    });
+
+    applyRect(dom.mailboxBtn, {
+      x: layout.yard.mailbox.x - layout.yard.x,
+      y: layout.yard.mailbox.y - layout.yard.y,
+      w: layout.yard.mailbox.w,
+      h: layout.yard.mailbox.h
+    });
+
+    // Wall Goal Banner & Progress Strip inside Living Room
+    dom.editGoalBtn.style.left = `${Math.round(layout.house.goalBanner.x - layout.house.living.x)}px`;
+    dom.editGoalBtn.style.top = `${Math.round(layout.house.goalBanner.y - layout.house.living.y)}px`;
+    dom.editGoalBtn.style.maxWidth = `${Math.round(layout.house.goalBanner.maxW)}px`;
+
+    dom.roomProgressStrip.style.left = `${Math.round(layout.house.progressBar.x - layout.house.living.x)}px`;
+    dom.roomProgressStrip.style.top = `${Math.round(layout.house.progressBar.y - layout.house.living.y - 6)}px`;
+
+    // Re-position all buddy proxies smoothly
+    updateAllBuddyProxyCoords(layout);
+  }
+
+  // =========================================================
+  // THEME, WEATHER & ATMOSPHERE
+  // =========================================================
   function applyThemeUI() {
     const isDark = document.documentElement.classList.contains('dark');
     dom.modeToggle.innerHTML = isDark
@@ -239,6 +312,11 @@
     const showQuiet = state.weather === 'rainy';
     dom.quietTimerBtn.classList.toggle('hidden', !showQuiet);
     if (!showQuiet) stopQuietTimer();
+
+    if (scene) {
+      const l = scene.refreshAll(getSceneState(), { rebuildWorld: true, syncBuddies: false });
+      applyOverlayLayout(l);
+    }
   }
 
   function renderCountsAndAtmosphere() {
@@ -262,8 +340,6 @@
 
     dom.world.style.setProperty('--house-warmth', ratio.toFixed(2));
     dom.world.classList.toggle('party-mode', isFullHouse);
-    dom.world.classList.remove('density-roomy', 'density-cozy', 'density-class');
-    dom.world.classList.add(total <= 12 ? 'density-roomy' : (total <= 20 ? 'density-cozy' : 'density-class'));
 
     dom.activeClassBadge.textContent = state.activeClassName;
     dom.houseCountBadge.textContent = `${houseCount} / ${total}`;
@@ -282,145 +358,107 @@
     dom.partyStatusHint.textContent = isFullHouse
       ? `🎉 ${state.goalText.toUpperCase()}`
       : `Goal: ${total - houseCount} left → ${state.goalText}`;
+
+    if (scene) scene.updateWarmthAndAtmosphere(ratio, isFullHouse);
   }
 
   // =========================================================
-  // BUDDY TOKEN CREATION & IN-PLACE UPDATES
+  // TRANSPARENT ACCESSIBLE BUDDY PROXIES (Synced to Konva!)
   // =========================================================
-  function getStampIconsHtml(student) {
-    const stamps = student.stamps || {};
-    const icons = [];
-    for (let i = 0; i < C.STAMPS.length; i++) {
-      const st = C.STAMPS[i];
-      if ((stamps[st.id] || 0) > 0) icons.push(`<span>${st.emoji}</span>`);
-    }
-    return icons.join('');
+  function getZoneElement(zoneKey) {
+    if (zoneKey === 'loft') return dom.zoneLoft;
+    if (zoneKey === 'living') return dom.zoneLiving;
+    if (zoneKey === 'recharge') return dom.gazeboInterior;
+    return dom.zoneYard;
   }
 
-  function computeRechargeStats(student, now) {
-    const dur = state.rechargeSec || 60;
-    const elapsed = student.rechargeAt ? Math.max(0, Math.floor((now - student.rechargeAt) / 1000)) : 0;
-    const remaining = Math.max(0, dur - elapsed);
-    const pct = remaining === 0 ? 1 : Math.min(0.99, Math.max(0.03, elapsed / dur));
-    return { pct, remaining, ready: remaining === 0 };
+  function buddyLabel(student) {
+    const place = student.zone === 'house' ? 'Inside Happy House' : (student.zone === 'recharge' ? 'Calm Corner' : 'The Yard');
+    return `${student.name} — ${place}`;
   }
 
-  function buildBuddyElement(student) {
+  function positionBuddyProxy(el, student, layout) {
+    if (!layout) return;
+    const size = layout.buddySize || 62;
+    const hitW = Math.round(size * 0.96);
+    const hitH = Math.round(size * 1.18);
+    el.style.width = `${hitW}px`;
+    el.style.height = `${hitH}px`;
+    el.style.left = `${student.spotX}%`;
+    el.style.top = `${student.spotY}%`;
+  }
+
+  function updateAllBuddyProxyCoords(layout) {
+    state.students.forEach(s => {
+      const el = document.querySelector(`.hh-buddy[data-student-id="${CSS.escape(s.id)}"]`);
+      if (el) positionBuddyProxy(el, s, layout);
+    });
+  }
+
+  function buildBuddyProxy(student) {
     const el = document.createElement('div');
     el.className = 'hh-buddy';
     el.dataset.studentId = student.id;
     el.setAttribute('role', 'button');
     el.setAttribute('tabindex', '0');
-    updateBuddyElement(el, student);
+    el.setAttribute('aria-label', buddyLabel(student));
+    el.innerHTML = `<button type="button" class="hh-more-btn" data-action="menu" aria-label="Shout-out menu for ${escapeHtml(student.name)}" title="Shout-out &amp; move">⋯</button>`;
+    if (scene) positionBuddyProxy(el, student, scene.getLayout());
     return el;
   }
 
-  function updateBuddyElement(el, student) {
-    const mood = student.zone === 'house' ? 'happy' : (student.zone === 'recharge' ? 'recharge' : 'yard');
-    const starEmpty = (student.cheers || 0) === 0;
-    let ringHtml = '';
-    let timerHtml = '';
-    let readyClass = false;
-
-    if (student.zone === 'recharge') {
-      const stats = computeRechargeStats(student, Date.now());
-      readyClass = stats.ready;
-      const offset = (RING_CIRCUMFERENCE * (1 - stats.pct)).toFixed(1);
-      ringHtml = `<svg class="hh-lantern-ring" viewBox="0 0 74 74" aria-hidden="true">
-        <circle class="hh-lantern-track" cx="37" cy="37" r="30"/>
-        <circle class="hh-lantern-progress" cx="37" cy="37" r="30"
-          stroke-dasharray="${RING_CIRCUMFERENCE.toFixed(1)}" stroke-dashoffset="${offset}"/>
-      </svg>`;
-      timerHtml = `<span class="hh-timer-chip" data-timer-chip>${stats.ready ? 'READY!' : stats.remaining + 's'}</span>`;
-    }
-
-    el.classList.toggle('is-ready', readyClass);
-    el.style.left = `${student.spotX}%`;
-    el.style.top = `${student.spotY}%`;
-    el.setAttribute('aria-label', `${student.name} — ${mood === 'happy' ? 'Inside Happy House' : (mood === 'recharge' ? 'Calm Corner' : 'The Yard')}`);
-
-    el.innerHTML = `
-      <div class="hh-buddy-body">
-        ${ringHtml}
-        <button type="button" class="hh-more-btn" data-action="menu" aria-label="Shout-out menu for ${escapeHtml(student.name)}" title="Shout-out &amp; move">⋯</button>
-        ${Art.renderBuddySVG(student, mood)}
-        <span class="hh-star-pill ${starEmpty ? 'is-empty' : ''}" data-star-pill>★ ${student.cheers || 0}</span>
-        ${timerHtml}
-      </div>
-      <div class="hh-name-tag">${escapeHtml(student.name)}</div>
-      <div class="hh-stamp-row" data-stamp-row>${getStampIconsHtml(student)}</div>`;
-  }
-
-  function getZoneElement(zoneKey) {
-    if (zoneKey === 'loft') return dom.zoneLoft;
-    if (zoneKey === 'living') return dom.zoneLiving;
-    if (zoneKey === 'recharge') return dom.zoneRechargeInterior;
-    return dom.zoneYard;
-  }
-
-  function renderAllBuddies() {
+  function renderAllBuddyProxies() {
     document.querySelectorAll('.hh-buddy').forEach(n => n.remove());
-
     const buckets = { loft: [], living: [], yard: [], recharge: [] };
     for (let i = 0; i < state.students.length; i++) {
       const s = state.students[i];
-      buckets[getZoneContainerKey(s)].push(buildBuddyElement(s));
+      buckets[getZoneContainerKey(s)].push(buildBuddyProxy(s));
     }
-
     Object.keys(buckets).forEach(key => {
       const list = buckets[key];
-      if (list.length === 0) return;
+      if (!list.length) return;
       const frag = document.createDocumentFragment();
       for (let i = 0; i < list.length; i++) frag.appendChild(list[i]);
       getZoneElement(key).appendChild(frag);
     });
   }
 
-  function syncSingleBuddy(student, animateSpotlight = false) {
+  function syncSingleBuddyProxy(student) {
     let el = document.querySelector(`.hh-buddy[data-student-id="${CSS.escape(student.id)}"]`);
     const targetParent = getZoneElement(getZoneContainerKey(student));
     if (!el) {
-      el = buildBuddyElement(student);
+      el = buildBuddyProxy(student);
       targetParent.appendChild(el);
     } else {
       if (el.parentElement !== targetParent) targetParent.appendChild(el);
-      updateBuddyElement(el, student);
-    }
-    if (animateSpotlight) {
-      el.classList.remove('anim-spotlight');
-      void el.offsetWidth;
-      el.classList.add('anim-spotlight');
-      window.setTimeout(() => el.classList.remove('anim-spotlight'), 1450);
+      el.setAttribute('aria-label', buddyLabel(student));
+      const menuBtn = el.querySelector('.hh-more-btn');
+      if (menuBtn) menuBtn.setAttribute('aria-label', `Shout-out menu for ${student.name}`);
+      if (scene) positionBuddyProxy(el, student, scene.getLayout());
     }
     return el;
   }
 
   // =========================================================
-  // RECHARGE LANTERN IN-PLACE TICKER
+  // RECHARGE READY ALERT CHECK (Konva draws 60fps ring arc!)
   // =========================================================
-  function updateRechargeRingsInPlace() {
+  function checkRechargeReady() {
     if (document.hidden) return;
     const now = Date.now();
+    const dur = state.rechargeSec || 60;
     let anyActive = false;
 
     for (let i = 0; i < state.students.length; i++) {
       const s = state.students[i];
       if (s.zone !== 'recharge') continue;
       anyActive = true;
-      const el = dom.zoneRechargeInterior.querySelector(`.hh-buddy[data-student-id="${CSS.escape(s.id)}"]`);
-      if (!el) continue;
-
-      const { pct, remaining, ready } = computeRechargeStats(s, now);
-      el.classList.toggle('is-ready', ready);
-      const prog = el.querySelector('.hh-lantern-progress');
-      if (prog) prog.setAttribute('stroke-dashoffset', (RING_CIRCUMFERENCE * (1 - pct)).toFixed(1));
-      const chip = el.querySelector('[data-timer-chip]');
-      if (chip) chip.textContent = ready ? 'READY!' : `${remaining}s`;
-
-      if (ready && !alertedReadyIds.has(s.id)) {
+      const elapsed = s.rechargeAt ? Math.max(0, Math.floor((now - s.rechargeAt) / 1000)) : 0;
+      if (elapsed >= dur && !alertedReadyIds.has(s.id)) {
         alertedReadyIds.add(s.id);
         playTone('ready');
+        const el = dom.gazeboInterior.querySelector(`.hh-buddy[data-student-id="${CSS.escape(s.id)}"]`);
         FX.spawnSpeechBubble(el, 'Recharged! ✨', 'var(--green)', 'var(--on-green)', 1800);
+        if (scene) scene.triggerBuddyCheer(s.id);
         toast(`${s.name} is recharged and ready!`, 'success');
       }
     }
@@ -430,7 +468,7 @@
 
   function syncRechargeTicker() {
     const has = state.students.some(s => s.zone === 'recharge');
-    if (has && !rechargeTimerId) rechargeTimerId = window.setInterval(updateRechargeRingsInPlace, 1000);
+    if (has && !rechargeTimerId) rechargeTimerId = window.setInterval(checkRechargeReady, 1000);
     else if (!has && rechargeTimerId) stopRechargeTicker();
   }
 
@@ -498,9 +536,9 @@
     if (targetZone !== 'recharge') alertedReadyIds.delete(id);
 
     if (opts.customPos) {
-      const yBounds = zoneKey === 'recharge' ? [58, 88]
-        : (zoneKey === 'loft' ? [48, 88]
-        : (zoneKey === 'yard' ? [34, 90] : [38, 90]));
+      const yBounds = zoneKey === 'recharge' ? [60, 88]
+        : (zoneKey === 'loft' ? [52, 88]
+        : (zoneKey === 'yard' ? [34, 90] : [42, 90]));
       student.spotX = Math.max(9, Math.min(91, opts.customPos.x));
       student.spotY = Math.max(yBounds[0], Math.min(yBounds[1], opts.customPos.y));
     } else if (!sameSpot) {
@@ -510,21 +548,27 @@
     }
 
     saveState();
-    const el = syncSingleBuddy(student, Boolean(opts.spotlight));
+    const el = syncSingleBuddyProxy(student);
+    if (scene) {
+      scene.syncStudents(state.students, { instant: Boolean(opts.instant) });
+      if (opts.spotlight) scene.triggerBuddySpotlight(id);
+    }
     renderCountsAndAtmosphere();
     syncRechargeTicker();
 
     if (targetZone === 'house' && wasOutside) {
       const allHome = state.students.length > 0 && state.students.every(s => s.zone === 'house');
-      const rect = el.getBoundingClientRect();
-      FX.spawnSparkles(document.body, rect.left + rect.width / 2, rect.top + rect.height / 2, allHome ? 12 : 6);
+      if (scene) {
+        const anchor = scene.getBuddyAnchor(id);
+        if (anchor) scene.spawnSparkles(anchor.x, anchor.y - anchor.size * 0.5, allHome ? 14 : 7);
+      }
       if (allHome) {
         playTone('party');
-        FX.launchConfetti(56);
+        if (scene) scene.launchConfetti(64);
         toast(`Full House! ${state.goalText}`, 'success');
       } else if (opts.spotlight) {
         playTone('pick');
-        FX.spawnSpeechBubble(el, `Hi! ✨`, 'var(--green)', 'var(--on-green)');
+        FX.spawnSpeechBubble(el, 'Hi! ✨', 'var(--green)', 'var(--on-green)');
       } else {
         playTone('happy');
         FX.spawnSpeechBubble(el, 'Home! 🏡', 'var(--orange)', 'var(--on-orange)');
@@ -550,16 +594,12 @@
     student.cheers = (student.cheers || 0) + 1;
     saveState();
 
-    const pill = el.querySelector('[data-star-pill]');
-    if (pill) {
-      pill.textContent = `★ ${student.cheers}`;
-      pill.classList.remove('is-empty');
+    if (scene) {
+      scene.updateBuddyCheer(id, student.cheers);
+      scene.triggerBuddyCheer(id);
     }
     renderCountsAndAtmosphere();
     playTone('cheer');
-    FX.triggerCheerBounce(el);
-    const rect = el.getBoundingClientRect();
-    FX.spawnSparkles(document.body, rect.left + rect.width / 2, rect.top + 18, 5);
     FX.spawnSpeechBubble(el, C.CHEER_LINES[Math.floor(Math.random() * C.CHEER_LINES.length)]);
   }
 
@@ -573,10 +613,13 @@
     student.cheers = (student.cheers || 0) + 1;
     saveState();
 
-    const el = syncSingleBuddy(student);
+    const el = syncSingleBuddyProxy(student);
+    if (scene) {
+      scene.syncStudents(state.students);
+      scene.triggerBuddyCheer(id);
+    }
     renderCountsAndAtmosphere();
     playTone('stamp');
-    FX.triggerCheerBounce(el);
     FX.spawnSpeechBubble(el, `${stamp.emoji} ${stamp.label}!`, stamp.tone, stamp.onTone, 1650);
     closePopover();
   }
@@ -587,7 +630,10 @@
     const idx = C.ACCESSORIES.indexOf(student.accessory || 'none');
     student.accessory = C.ACCESSORIES[(idx + 1) % C.ACCESSORIES.length];
     saveState();
-    syncSingleBuddy(student);
+    if (scene) {
+      scene.syncStudents(state.students);
+      scene.triggerBuddyCheer(id);
+    }
     playTone('weather');
     toast(`${student.name}: ${C.ACCESSORY_LABELS[student.accessory]}`, 'info');
   }
@@ -612,31 +658,15 @@
     const next = typeof force === 'boolean' ? force : !dom.world.classList.contains('is-presenting');
     dom.world.classList.toggle('is-presenting', next);
     if (next) closePopover();
-  }
-
-  // =========================================================
-  // UNIFIED POINTER DRAG-AND-DROP (Mouse, Touch & Smartboard)
-  // =========================================================
-  function findDropZoneAt(clientX, clientY) {
-    const zones = [
-      { key: 'loft', el: dom.zoneLoft },
-      { key: 'living', el: dom.zoneLiving },
-      { key: 'recharge', el: dom.zoneRecharge },
-      { key: 'yard', el: dom.zoneYard }
-    ];
-    for (let i = 0; i < zones.length; i++) {
-      const r = zones[i].el.getBoundingClientRect();
-      if (clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom) {
-        return zones[i];
-      }
+    if (scene) {
+      const l = scene.refreshAll(getSceneState(), { rebuildWorld: true, syncBuddies: true, instant: true });
+      applyOverlayLayout(l);
     }
-    return null;
   }
 
-  function clearDropHighlights() {
-    [dom.zoneLoft, dom.zoneLiving, dom.zoneYard, dom.zoneRecharge].forEach(z => z.classList.remove('is-drop-target'));
-  }
-
+  // =========================================================
+  // UNIFIED POINTER DRAG-AND-DROP (Routed straight to Konva!)
+  // =========================================================
   function onStagePointerDown(e) {
     if (e.button !== 0) return;
     const menuBtn = e.target.closest('button[data-action="menu"]');
@@ -667,11 +697,11 @@
     if (!dragCtx) return;
     const ctx = dragCtx;
     dragCtx = null;
-    clearDropHighlights();
     ctx.el.classList.remove('is-dragging');
-    ctx.el.style.position = '';
-    const s = state.students.find(st => st.id === ctx.id);
-    if (s) syncSingleBuddy(s);
+    if (scene) {
+      scene.endBuddyDrag(ctx.id);
+      scene.syncStudents(state.students);
+    }
   }
 
   function onStagePointerMove(e) {
@@ -683,47 +713,41 @@
     if (!dragCtx.moved) {
       dragCtx.moved = true;
       dragCtx.el.classList.add('is-dragging');
-      // Lift visually to viewport fixed coordinates while dragging
-      const r = dragCtx.el.getBoundingClientRect();
-      dragCtx.el.style.position = 'fixed';
-      dragCtx.el.style.left = `${r.left + r.width / 2}px`;
-      dragCtx.el.style.top = `${r.top + r.height * 0.82}px`;
-      document.body.appendChild(dragCtx.el);
+      if (scene) scene.startBuddyDrag(dragCtx.id, e.clientX, e.clientY);
+    } else if (scene) {
+      scene.updateBuddyDrag(e.clientX, e.clientY);
     }
-
-    dragCtx.el.style.left = `${e.clientX}px`;
-    dragCtx.el.style.top = `${e.clientY}px`;
-
-    clearDropHighlights();
-    const dz = findDropZoneAt(e.clientX, e.clientY);
-    if (dz) dz.el.classList.add('is-drop-target');
   }
 
   function onStagePointerUp(e) {
     if (!dragCtx || e.pointerId !== dragCtx.pointerId) return;
     const ctx = dragCtx;
     dragCtx = null;
-    clearDropHighlights();
+    ctx.el.classList.remove('is-dragging');
 
     if (!ctx.moved) {
       cheerBuddy(ctx.id, ctx.el);
       return;
     }
 
-    ctx.el.classList.remove('is-dragging');
-    ctx.el.style.position = '';
-    const dz = findDropZoneAt(e.clientX, e.clientY);
-    if (!dz) {
-      const s = state.students.find(st => st.id === ctx.id);
-      if (s) syncSingleBuddy(s);
+    const box = dom.konvaMount.getBoundingClientRect();
+    const lx = e.clientX - box.left;
+    const ly = e.clientY - box.top;
+    const dzKey = scene ? scene.findDropZoneAtPoint(lx, ly) : null;
+    if (scene) scene.endBuddyDrag(ctx.id);
+
+    if (!dzKey) {
+      if (scene) scene.syncStudents(state.students);
       return;
     }
 
-    const coordEl = dz.key === 'recharge' ? dom.zoneRechargeInterior : dz.el;
-    const r = coordEl.getBoundingClientRect();
-    const xPct = ((e.clientX - r.left) / r.width) * 100;
-    const yPct = ((e.clientY - r.top) / r.height) * 100;
-    moveStudent(ctx.id, dz.key, { customPos: { x: xPct, y: yPct } });
+    const layout = scene.getLayout();
+    const r = dzKey === 'loft' ? layout.house.loft
+      : (dzKey === 'living' ? layout.house.living
+      : (dzKey === 'recharge' ? layout.recharge.interior : layout.yard));
+    const xPct = ((lx - r.x) / r.w) * 100;
+    const yPct = ((ly - r.y) / r.h) * 100;
+    moveStudent(ctx.id, dzKey, { customPos: { x: xPct, y: yPct }, instant: true });
   }
 
   // =========================================================
@@ -736,8 +760,8 @@
     dom.popoverBuddyName.textContent = student.name;
 
     const r = anchorEl.getBoundingClientRect();
-    const popW = 212;
-    const popH = 225;
+    const popW = 214;
+    const popH = 228;
     let left = r.left + r.width / 2 - popW / 2;
     let top = r.bottom + 8;
     left = Math.max(10, Math.min(window.innerWidth - popW - 10, left));
@@ -832,7 +856,11 @@
 
     alertedReadyIds.clear();
     saveState();
-    renderAllBuddies();
+    if (scene) {
+      const l = scene.refreshAll(getSceneState(), { rebuildWorld: false, syncBuddies: true, forceRebuild: true, instant: true });
+      applyOverlayLayout(l);
+    }
+    renderAllBuddyProxies();
     renderCountsAndAtmosphere();
     syncRechargeTicker();
   }
@@ -879,11 +907,12 @@
   // =========================================================
   function cacheDom() {
     const ids = [
-      'hhWorld', 'skyOrbBtn', 'activeClassBadge', 'houseCountBadge', 'totalCheersBadge',
+      'hhWorld', 'hhKonvaMount', 'skyOrbBtn', 'activeClassBadge', 'houseCountBadge', 'totalCheersBadge',
       'quietTimerBtn', 'quietTimerLabel', 'callNextBtn', 'celebrateAllBtn', 'undoBtn',
       'openRosterBtn', 'presentBtn', 'presentExitBtn', 'presentCountText',
       'modeToggle', 'soundToggle', 'resetAllBtn',
       'dioramaStage', 'zoneLoft', 'zoneLiving', 'zoneYard', 'zoneRecharge',
+      'gazeboRoofBar', 'gazeboInterior', 'roomProgressStrip',
       'houseProgressWrap', 'houseProgressBar', 'editGoalBtn', 'partyStatusHint',
       'frontDoorBtn', 'mailboxBtn', 'yardCountBadge', 'yardEmptyHint',
       'rechargeCountBadge', 'rechargeDurationSelect', 'rechargeEmptyHint',
@@ -894,22 +923,43 @@
     ];
     ids.forEach(id => { dom[id] = document.getElementById(id); });
     dom.world = dom.hhWorld;
-    dom.zoneRechargeInterior = dom.zoneRecharge.querySelector('.hh-gazebo-interior');
+    dom.konvaMount = dom.hhKonvaMount;
     dom.weatherBtns = document.querySelectorAll('.weather-btn');
 
-    // Populate stamp buttons once
     dom.popoverStamps.innerHTML = C.STAMPS.map(st =>
       `<button type="button" data-stamp="${st.id}" class="hh-pop-btn" style="background:${st.tone}; color:${st.onTone};">${st.emoji} ${st.label}</button>`
     ).join('');
   }
 
+  function handleResize() {
+    if (resizeRaf) window.cancelAnimationFrame(resizeRaf);
+    resizeRaf = window.requestAnimationFrame(() => {
+      resizeRaf = 0;
+      closePopover();
+      if (scene) {
+        const l = scene.refreshAll(getSceneState(), { rebuildWorld: true, syncBuddies: true, instant: true });
+        applyOverlayLayout(l);
+      }
+    });
+  }
+
   function bindEvents() {
-    // Pointer DnD on stage + window pointerup/move (handles dragged buddy fixed on body)
+    // Pointer DnD on stage overlay routed directly to Konva
     dom.dioramaStage.addEventListener('pointerdown', onStagePointerDown);
     window.addEventListener('pointermove', onStagePointerMove);
     window.addEventListener('pointerup', onStagePointerUp);
     window.addEventListener('pointercancel', cancelDrag);
-    window.addEventListener('resize', closePopover);
+    window.addEventListener('resize', handleResize);
+
+    // Subtle Konva hover reactions on buddy proxies
+    dom.dioramaStage.addEventListener('pointerover', (e) => {
+      const b = e.target.closest('.hh-buddy[data-student-id]');
+      if (b && scene) scene.setBuddyHover(b.dataset.studentId, true);
+    });
+    dom.dioramaStage.addEventListener('pointerout', (e) => {
+      const b = e.target.closest('.hh-buddy[data-student-id]');
+      if (b && !b.contains(e.relatedTarget) && scene) scene.setBuddyHover(b.dataset.studentId, false);
+    });
 
     // Keyboard activation on focused buddies
     dom.dioramaStage.addEventListener('keydown', (e) => {
@@ -929,20 +979,24 @@
       openPopover(buddy.dataset.studentId, buddy);
     });
 
-    // Interactive props
+    // Interactive props synced to Konva animations
+    dom.frontDoorBtn.addEventListener('pointerenter', () => scene && scene.setDoorHover(true));
+    dom.frontDoorBtn.addEventListener('pointerleave', () => scene && scene.setDoorHover(false));
     dom.frontDoorBtn.addEventListener('click', () => {
       playTone('doorbell');
-      const r = dom.frontDoorBtn.getBoundingClientRect();
-      FX.spawnSparkles(document.body, r.left + r.width / 2, r.top + 30, 5);
+      if (scene) scene.triggerDoorbellFX();
       FX.spawnWorldToastBubble(dom.zoneLiving, 86, 48, 'Ding-dong! Welcome! 🔔');
     });
 
     dom.mailboxBtn.addEventListener('click', () => {
       playTone('mailbox');
+      if (scene) scene.triggerMailboxFX();
       const note = C.AFFIRMATIONS[Math.floor(Math.random() * C.AFFIRMATIONS.length)];
-      FX.spawnWorldToastBubble(dom.zoneYard, 28, 66, note, 2800);
+      FX.spawnWorldToastBubble(dom.zoneYard, 26, 28, note, 2800);
     });
 
+    dom.skyOrbBtn.addEventListener('pointerenter', () => scene && scene.setSunHover(true));
+    dom.skyOrbBtn.addEventListener('pointerleave', () => scene && scene.setSunHover(false));
     dom.skyOrbBtn.addEventListener('click', () => {
       const order = ['sunny', 'breezy', 'rainy'];
       const next = order[(order.indexOf(state.weather) + 1) % order.length];
@@ -963,7 +1017,7 @@
       const anyOut = state.students.some(s => s.zone !== 'house');
       if (!anyOut && state.students.length > 0) {
         playTone('party');
-        FX.launchConfetti(56);
+        if (scene) scene.launchConfetti(64);
         return;
       }
       pushUndo('All Home');
@@ -978,11 +1032,12 @@
       ensureAllSpots();
       alertedReadyIds.clear();
       saveState();
-      renderAllBuddies();
+      if (scene) scene.syncStudents(state.students);
+      renderAllBuddyProxies();
       renderCountsAndAtmosphere();
       syncRechargeTicker();
       playTone('party');
-      FX.launchConfetti(56);
+      if (scene) scene.launchConfetti(68);
       toast(`Full House! ${state.goalText}`, 'success');
     });
 
@@ -1007,7 +1062,7 @@
     dom.rechargeDurationSelect.addEventListener('change', (e) => {
       state.rechargeSec = Number(e.target.value) || 60;
       saveState();
-      updateRechargeRingsInPlace();
+      if (scene) scene.refreshAll(getSceneState(), { rebuildWorld: false, syncBuddies: false });
     });
 
     dom.resetAllBtn.addEventListener('click', async () => {
@@ -1037,7 +1092,8 @@
       alertedReadyIds.clear();
       saveState();
       renderWeather();
-      renderAllBuddies();
+      if (scene) scene.syncStudents(state.students);
+      renderAllBuddyProxies();
       renderCountsAndAtmosphere();
       syncRechargeTicker();
       toast('Fresh round started — everyone’s in The Yard!', 'info');
@@ -1085,7 +1141,7 @@
       });
       saveState();
       syncActiveClassSnapshot();
-      renderAllBuddies();
+      if (scene) scene.syncStudents(state.students, { forceRebuild: true, instant: true });
       playTone('weather');
       toast('Mixed up everyone’s buddies & accessories!', 'info');
     });
@@ -1164,7 +1220,8 @@
         updateRosterPreview();
         saveState();
         renderSavedClasses();
-        renderAllBuddies();
+        if (scene) scene.syncStudents(state.students, { forceRebuild: true, instant: true });
+        renderAllBuddyProxies();
         renderCountsAndAtmosphere();
         syncRechargeTicker();
         toast(`Loaded "${cls.name}"`, 'info');
@@ -1218,14 +1275,22 @@
     });
 
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) updateRechargeRingsInPlace();
+      if (!document.hidden) checkRechargeReady();
     });
     window.addEventListener('beforeunload', () => {
       stopRechargeTicker();
       stopQuietTimer();
+      if (scene) scene.destroy();
     });
 
-    const obs = new MutationObserver(() => applyThemeUI());
+    // Live 10-theme + dark mode repaint in Konva!
+    const obs = new MutationObserver(() => {
+      applyThemeUI();
+      if (scene) {
+        const l = scene.refreshAll(getSceneState(), { rebuildWorld: true, syncBuddies: true, themeChanged: true, instant: true });
+        applyOverlayLayout(l);
+      }
+    });
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
   }
 
@@ -1235,14 +1300,32 @@
       await requireAuth();
     }
     loadState();
+
+    // Initialize full-viewport Konva.js living diorama
+    scene = window.HappyHouseScene.create(dom.konvaMount, {
+      onAmbientTap: (prop) => playTone(prop)
+    });
+    window.HappyHouseSceneInstance = scene;
+
+    const layout = scene.init();
+    applyOverlayLayout(layout);
+
     bindEvents();
     applyThemeUI();
     renderWeather();
     renderCountsAndAtmosphere();
-    renderAllBuddies();
+    scene.syncStudents(state.students, { instant: true, forceRebuild: true });
+    renderAllBuddyProxies();
     syncUndoButton();
     syncRechargeTicker();
     refreshIcons();
+
+    // Refresh Konva text metrics once custom webfonts finish loading
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        if (scene) scene.refreshAll(getSceneState(), { rebuildWorld: true, syncBuddies: true, forceRebuild: true, instant: true });
+      }).catch(() => {});
+    }
   }
 
   if (document.readyState === 'loading') {

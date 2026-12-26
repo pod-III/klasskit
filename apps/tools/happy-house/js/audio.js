@@ -87,6 +87,21 @@ window.HappyHouseAudio = (function () {
         case 'undo':
           beep(480, 0, 0.14, 0.08, 'sine', 350);
           break;
+        case 'cloud':
+          beep(520, 0, 0.14, 0.06, 'sine', 760);
+          break;
+        case 'fireplace':
+          beep(220, 0, 0.08, 0.06, 'triangle', 140);
+          beep(440, 0.04, 0.07, 0.04, 'square', 680);
+          break;
+        case 'sofa':
+          beep(280, 0, 0.12, 0.08, 'sine', 190);
+          beep(360, 0.08, 0.11, 0.06, 'sine', 420);
+          break;
+        case 'flower':
+          beep(698.46, 0, 0.12, 0.06, 'sine');
+          beep(1046.5, 0.06, 0.16, 0.06, 'sine');
+          break;
         default:
           break;
       }

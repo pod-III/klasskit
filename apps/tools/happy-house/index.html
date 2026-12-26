@@ -19,132 +19,31 @@
   <link rel="stylesheet" href="../../../css/tailwind.generated.css?v=5" />
   <link rel="stylesheet" href="../../../css/base.css?v=5" />
   <link rel="stylesheet" href="../../../css/components.css?v=5" />
-  <link rel="stylesheet" href="./style.css?v=5" />
+  <link rel="stylesheet" href="./style.css?v=6" />
 
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4"></script>
   <script defer src="/supabase.js"></script>
   <script defer src="https://unpkg.com/lucide@1.16.0"></script>
+  <script defer src="../../../js/vendor/konva/konva.min.js"></script>
   <script defer src="../../../components/modal-toast.js"></script>
   <script defer src="../../../components/input-modal.js"></script>
-  <script defer src="./js/config.js?v=5"></script>
-  <script defer src="./js/audio.js?v=5"></script>
-  <script defer src="./js/fx.js?v=5"></script>
-  <script defer src="./js/art.js?v=5"></script>
-  <script defer src="./script.js?v=5"></script>
+  <script defer src="./js/config.js?v=6"></script>
+  <script defer src="./js/audio.js?v=6"></script>
+  <script defer src="./js/fx.js?v=6"></script>
+  <script defer src="./js/konva-art.js?v=6"></script>
+  <script defer src="./js/konva-scene.js?v=6"></script>
+  <script defer src="./script.js?v=6"></script>
   <script defer src="/js/analytics.js"></script>
 </head>
 <body class="hh-body">
 
   <!-- =========================================================
-       FULL-VIEWPORT LIVING CLASSROOM WORLD
+       FULL-VIEWPORT KONVA.JS LIVING CLASSROOM DIORAMA
        ========================================================= -->
   <div id="hhWorld" class="hh-world is-sunny" style="--house-warmth: 0.4;">
 
-    <!-- FULL-BLEED LIVING SKY & HORIZON -->
-    <div id="skyBackdrop" class="hh-sky-backdrop" aria-hidden="false">
-      <!-- Interactive Sun / Moon -->
-      <button id="skyOrbBtn" type="button" class="hh-sky-orb" title="Click to cycle weather mood (Keys 1–3)" aria-label="Cycle classroom weather mood">
-        <svg viewBox="0 0 110 110" class="w-full h-full overflow-visible">
-          <g class="sun-only">
-            <g class="sun-rays" stroke="var(--line)" stroke-width="3.2" stroke-linecap="round">
-              <line x1="55" y1="6" x2="55" y2="20" />
-              <line x1="55" y1="90" x2="55" y2="104" />
-              <line x1="6" y1="55" x2="20" y2="55" />
-              <line x1="90" y1="55" x2="104" y2="55" />
-              <line x1="20" y1="20" x2="30" y2="30" />
-              <line x1="80" y1="80" x2="90" y2="90" />
-              <line x1="90" y1="20" x2="80" y2="30" />
-              <line x1="30" y1="80" x2="20" y2="90" />
-            </g>
-            <g class="sun-core">
-              <circle cx="55" cy="55" r="28" fill="#FDE047" stroke="var(--line)" stroke-width="3.4"/>
-              <circle cx="47" cy="51" r="2.7" fill="var(--line)"/>
-              <circle cx="63" cy="51" r="2.7" fill="var(--line)"/>
-              <path d="M48 60 Q55 66 62 60" fill="none" stroke="var(--line)" stroke-width="2.8" stroke-linecap="round"/>
-              <circle cx="41" cy="58" r="3.4" fill="#FB7185" opacity="0.55"/>
-              <circle cx="69" cy="58" r="3.4" fill="#FB7185" opacity="0.55"/>
-            </g>
-          </g>
-          <g class="moon-only">
-            <path d="M68 25 A28 28 0 1 0 84 74 A22 22 0 1 1 68 25 Z" fill="#FEF08A" stroke="var(--line)" stroke-width="3.2" stroke-linejoin="round"/>
-            <circle cx="38" cy="24" r="3" fill="#FEF9C3"/>
-            <circle cx="88" cy="30" r="2.2" fill="#FEF9C3"/>
-          </g>
-        </svg>
-      </button>
-
-      <!-- Atmospheric SVG Layer (Clouds, Birds, Wind, Leaves, Rain) -->
-      <svg class="hh-sky-svg" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
-        <!-- Drifting Clouds -->
-        <g class="cloud-a">
-          <path d="M120 112 H240 C258 112 268 100 268 85 C268 71 257 60 242 61 C234 45 216 38 198 46 C185 37 162 42 154 60 C134 57 116 70 116 89 C116 102 108 112 120 112 Z"
-                class="hh-cloud-fill" stroke="var(--line)" stroke-width="3" stroke-linejoin="round"/>
-        </g>
-        <g class="cloud-b">
-          <path d="M760 96 H860 C876 96 884 85 884 73 C884 61 875 51 862 52 C855 39 840 33 825 40 C814 32 794 37 788 51 C772 49 757 60 757 76 C757 87 750 96 760 96 Z"
-                class="hh-cloud-fill" stroke="var(--line)" stroke-width="2.8" stroke-linejoin="round"/>
-        </g>
-        <g class="cloud-c">
-          <path d="M1140 132 H1228 C1242 132 1249 122 1249 111 C1249 101 1241 92 1229 93 C1223 82 1210 77 1197 83 C1187 76 1170 80 1164 92 C1150 90 1137 100 1137 114 C1137 124 1131 132 1140 132 Z"
-                class="hh-cloud-fill" stroke="var(--line)" stroke-width="2.6" stroke-linejoin="round"/>
-        </g>
-
-        <!-- Sunny: Birds & Butterflies -->
-        <g class="layer-sunny">
-          <g class="bird-group">
-            <path class="bird-wings" transform="translate(0, 128)" d="M0 6 Q8 -5 16 6 Q24 -5 32 6" fill="none" stroke="var(--line)" stroke-width="2.8" stroke-linecap="round"/>
-            <path class="bird-wings" style="animation-delay:0.2s" transform="translate(44, 148) scale(0.75)" d="M0 6 Q8 -5 16 6 Q24 -5 32 6" fill="none" stroke="var(--line)" stroke-width="2.8" stroke-linecap="round"/>
-          </g>
-        </g>
-
-        <!-- Breezy: Wind streaks & tumbling leaves -->
-        <g class="layer-breezy">
-          <path class="wind-line" d="M60 118 Q240 88 430 118 T790 106" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
-          <path class="wind-line" style="animation-delay:1.1s" d="M520 176 Q730 148 960 182 T1320 162" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
-          <path class="wind-line" style="animation-delay:1.9s" d="M180 218 Q360 198 560 222" fill="none" stroke="var(--line)" stroke-width="2" stroke-linecap="round" opacity="0.28"/>
-          <g class="leaf-fly" transform="translate(90, 108)">
-            <path d="M0 10 Q14 -6 26 7 Q12 20 0 10 Z" fill="#84CC16" stroke="var(--line)" stroke-width="2.2"/>
-          </g>
-          <g class="leaf-fly" style="animation-delay:1.8s" transform="translate(320, 152)">
-            <path d="M0 10 Q14 -6 26 7 Q12 20 0 10 Z" fill="#F59E0B" stroke="var(--line)" stroke-width="2.2"/>
-          </g>
-          <g class="leaf-fly" style="animation-delay:3s" transform="translate(680, 128)">
-            <path d="M0 10 Q14 -6 26 7 Q12 20 0 10 Z" fill="#FB7185" stroke="var(--line)" stroke-width="2.2"/>
-          </g>
-        </g>
-
-        <!-- Rainy: Falling raindrops -->
-        <g class="layer-rainy" stroke="#BAE6FD" stroke-width="3" stroke-linecap="round">
-          <line class="rain-drop" x1="120" y1="0" x2="106" y2="30" style="animation-delay:0.0s"/>
-          <line class="rain-drop" x1="250" y1="20" x2="236" y2="50" style="animation-delay:0.3s"/>
-          <line class="rain-drop" x1="390" y1="10" x2="376" y2="40" style="animation-delay:0.65s"/>
-          <line class="rain-drop" x1="530" y1="0" x2="516" y2="30" style="animation-delay:0.15s"/>
-          <line class="rain-drop" x1="680" y1="30" x2="666" y2="60" style="animation-delay:0.5s"/>
-          <line class="rain-drop" x1="820" y1="10" x2="806" y2="40" style="animation-delay:0.8s"/>
-          <line class="rain-drop" x1="970" y1="0" x2="956" y2="30" style="animation-delay:0.25s"/>
-          <line class="rain-drop" x1="1120" y1="24" x2="1106" y2="54" style="animation-delay:0.55s"/>
-          <line class="rain-drop" x1="1270" y1="6" x2="1256" y2="36" style="animation-delay:0.1s"/>
-          <line class="rain-drop" x1="1380" y1="18" x2="1366" y2="48" style="animation-delay:0.45s"/>
-        </g>
-
-        <!-- Distant Party Stars (Dark / Full House) -->
-        <g class="layer-stars" fill="#FEF08A">
-          <circle cx="140" cy="52" r="2.5"/><circle cx="310" cy="78" r="2"/><circle cx="480" cy="40" r="3"/>
-          <circle cx="660" cy="64" r="2.2"/><circle cx="880" cy="44" r="2.8"/><circle cx="1050" cy="82" r="2"/>
-          <circle cx="1220" cy="48" r="2.6"/><circle cx="1360" cy="90" r="2.2"/>
-        </g>
-      </svg>
-
-      <!-- Rolling Hills & Unified Ground Meadow -->
-      <svg class="hh-ground-svg" viewBox="0 0 1440 340" preserveAspectRatio="none" aria-hidden="true">
-        <!-- Back soft hill -->
-        <path d="M0 118 Q260 40 540 108 T1080 96 T1440 112 L1440 340 L0 340 Z" class="hh-hill-back"/>
-        <!-- Mid rolling hill -->
-        <path d="M0 156 Q340 94 710 148 T1440 128 L1440 340 L0 340 Z" class="hh-hill-mid"/>
-        <!-- Foreground lawn meadow -->
-        <path d="M0 186 Q480 166 960 184 T1440 176 L1440 340 L0 340 Z" class="hh-hill-front" stroke="var(--line)" stroke-width="3"/>
-      </svg>
-    </div>
+    <!-- Full-Bleed Konva.js Stage (Sky, House, Yard, Gazebo, Buddies, FX) -->
+    <div id="hhKonvaMount" class="hh-konva-mount" aria-hidden="true"></div>
 
     <!-- =========================================================
          FLOATING SOFT BRUTALISM HUD PILLS
@@ -228,361 +127,79 @@
     </div>
 
     <!-- =========================================================
-         UNIFIED CUTAWAY DOLLHOUSE & FRONT LAWN DIORAMA
+         ALIGNED ACCESSIBLE HITBOX & LABEL OVERLAY (Synced to Konva)
          ========================================================= -->
-    <main id="dioramaStage" class="hh-stage">
+    <main id="dioramaStage" class="hh-stage-overlay" aria-label="Happy House Interactive Diorama">
 
-      <!-- LEFT (~67%): CUTAWAY HAPPY HOUSE -->
-      <section id="houseDiorama" class="hh-house-shell" aria-label="Inside the Happy House">
+      <!-- Transparent clickable hit-target synced to Konva Sun / Moon -->
+      <button id="skyOrbBtn" type="button" class="hh-hit-prop hh-sky-orb-hit" title="Click to cycle weather mood (Keys 1–3)" aria-label="Cycle classroom weather mood"></button>
 
-        <!-- CHUNKY PITCHED ROOF + CHIMNEY + SKYLIGHT + PARTY LIGHTS -->
-        <div class="hh-roof-wrap">
-          <svg viewBox="0 0 920 112" preserveAspectRatio="none" class="hh-roof-svg" aria-hidden="true">
-            <!-- Chimney -->
-            <g transform="translate(690, 0)">
-              <circle class="smoke-1" cx="28" cy="24" r="9" fill="#FFFFFF" stroke="var(--line)" stroke-width="2.4"/>
-              <circle class="smoke-2" cx="34" cy="18" r="11" fill="#FFFFFF" stroke="var(--line)" stroke-width="2.4"/>
-              <circle class="smoke-3" cx="24" cy="20" r="8" fill="#FFFFFF" stroke="var(--line)" stroke-width="2.4"/>
-              <!-- Party Hearts rising from chimney at 100% -->
-              <text class="heart-1" x="20" y="24" font-size="16">💛</text>
-              <text class="heart-2" x="34" y="16" font-size="14">💖</text>
-              <rect x="8" y="26" width="42" height="50" rx="5" fill="var(--pink)" stroke="var(--line)" stroke-width="3.4"/>
-              <rect x="2" y="22" width="54" height="12" rx="4" fill="var(--orange)" stroke="var(--line)" stroke-width="3.4"/>
-            </g>
+      <!-- COZY LOFT -->
+      <section id="zoneLoft" class="hh-zone-overlay" data-drop-zone="loft" aria-label="Cozy Loft"></section>
 
-            <!-- Main Roof Slope -->
-            <path d="M12 108 L112 24 L808 24 L908 108 Z" fill="var(--pink)" stroke="var(--line)" stroke-width="4.2" stroke-linejoin="round"/>
-            <!-- Subtle Shingle Scallops / Lines -->
-            <line x1="78" y1="54" x2="842" y2="54" stroke="var(--line)" stroke-width="2.2" stroke-dasharray="16 12" opacity="0.22"/>
-            <line x1="46" y1="82" x2="874" y2="82" stroke="var(--line)" stroke-width="2.2" stroke-dasharray="16 12" opacity="0.22"/>
+      <!-- MAIN LIVING ROOM -->
+      <section id="zoneLiving" class="hh-zone-overlay" data-drop-zone="living" aria-label="Main Living Room">
+        <!-- Interactive Framed Goal Banner hung on the wall -->
+        <button id="editGoalBtn" type="button" class="hh-goal-banner" title="Click to edit your Full House reward goal">
+          <i data-lucide="award" class="w-3.5 h-3.5 shrink-0"></i>
+          <span id="partyStatusHint">Goal: Full House Party 🎉</span>
+        </button>
 
-            <!-- Center Attic Gable & Glowing Round Skylight -->
-            <path d="M358 108 L460 12 L562 108 Z" fill="var(--green)" stroke="var(--line)" stroke-width="4.2" stroke-linejoin="round"/>
-            <circle cx="460" cy="68" r="26" class="hh-attic-window" stroke="var(--line)" stroke-width="3.4"/>
-            <line x1="460" y1="42" x2="460" y2="94" stroke="var(--line)" stroke-width="2.6"/>
-            <line x1="434" y1="68" x2="486" y2="68" stroke="var(--line)" stroke-width="2.6"/>
+        <!-- Transparent clickable hit-target synced to Konva swinging Front Door -->
+        <button id="frontDoorBtn" type="button" class="hh-hit-prop hh-door-hit" title="Ding-dong! Tap to ring the doorbell" aria-label="Ring front doorbell"></button>
 
-            <!-- Eave Trim -->
-            <rect x="6" y="100" width="908" height="12" rx="6" fill="var(--orange)" stroke="var(--line)" stroke-width="3.4"/>
-
-            <!-- Party Fairy Lights Garland (glows brightly in Party / Dark mode) -->
-            <g class="hh-fairy-lights">
-              <path d="M32 108 Q145 124 250 108 Q350 124 460 108 Q570 124 670 108 Q775 124 888 108" fill="none" stroke="var(--line)" stroke-width="2"/>
-              <circle cx="90" cy="116" r="5" fill="#FDE047" stroke="var(--line)" stroke-width="1.6"/>
-              <circle cx="165" cy="117" r="5" fill="var(--pink)" stroke="var(--line)" stroke-width="1.6"/>
-              <circle cx="240" cy="110" r="5" fill="#4ADE80" stroke="var(--line)" stroke-width="1.6"/>
-              <circle cx="325" cy="117" r="5" fill="#38BDF8" stroke="var(--line)" stroke-width="1.6"/>
-              <circle cx="410" cy="112" r="5" fill="#FDE047" stroke="var(--line)" stroke-width="1.6"/>
-              <circle cx="510" cy="112" r="5" fill="var(--pink)" stroke="var(--line)" stroke-width="1.6"/>
-              <circle cx="595" cy="117" r="5" fill="#FDE047" stroke="var(--line)" stroke-width="1.6"/>
-              <circle cx="680" cy="110" r="5" fill="#38BDF8" stroke="var(--line)" stroke-width="1.6"/>
-              <circle cx="755" cy="117" r="5" fill="#4ADE80" stroke="var(--line)" stroke-width="1.6"/>
-              <circle cx="830" cy="116" r="5" fill="var(--orange)" stroke="var(--line)" stroke-width="1.6"/>
-            </g>
-          </svg>
-        </div>
-
-        <!-- 2-STORY CUTAWAY INTERIOR -->
-        <div class="hh-interior-frame">
-
-          <!-- TOP FLOOR: COZY LOFT -->
-          <div id="zoneLoft" class="hh-room hh-room-loft hh-drop-zone" data-drop-zone="loft" aria-label="Cozy Loft">
-            <!-- Loft Illustrated Furniture Backdrop -->
-            <svg class="hh-room-svg" viewBox="0 0 900 210" preserveAspectRatio="none" aria-hidden="true">
-              <!-- Warm wood rafters -->
-              <rect x="0" y="0" width="900" height="12" fill="var(--surface-muted)" opacity="0.6"/>
-              <!-- Hanging warm string lights -->
-              <path d="M20 20 Q225 46 450 18 Q675 46 880 20" fill="none" stroke="var(--line)" stroke-width="2" opacity="0.55"/>
-              <circle cx="150" cy="34" r="4.5" fill="#FEF08A" stroke="var(--line)" stroke-width="1.5"/>
-              <circle cx="290" cy="32" r="4.5" fill="#FEF08A" stroke="var(--line)" stroke-width="1.5"/>
-              <circle cx="450" cy="19" r="4.5" fill="#FEF08A" stroke="var(--line)" stroke-width="1.5"/>
-              <circle cx="610" cy="32" r="4.5" fill="#FEF08A" stroke="var(--line)" stroke-width="1.5"/>
-              <circle cx="750" cy="34" r="4.5" fill="#FEF08A" stroke="var(--line)" stroke-width="1.5"/>
-
-              <!-- Left Bookshelf -->
-              <g transform="translate(36, 48)">
-                <rect x="0" y="0" width="110" height="130" rx="6" fill="var(--surface-muted)" stroke="var(--line)" stroke-width="3"/>
-                <line x1="0" y1="42" x2="110" y2="42" stroke="var(--line)" stroke-width="2.6"/>
-                <line x1="0" y1="86" x2="110" y2="86" stroke="var(--line)" stroke-width="2.6"/>
-                <!-- Cute books -->
-                <rect x="10" y="14" width="14" height="28" rx="2" fill="var(--pink)" stroke="var(--line)" stroke-width="1.8"/>
-                <rect x="26" y="18" width="12" height="24" rx="2" fill="var(--blue)" stroke="var(--line)" stroke-width="1.8"/>
-                <rect x="40" y="12" width="16" height="30" rx="2" fill="var(--green)" stroke="var(--line)" stroke-width="1.8"/>
-                <rect x="60" y="20" width="22" height="22" rx="2" fill="var(--orange)" stroke="var(--line)" stroke-width="1.8"/>
-                <rect x="12" y="54" width="18" height="32" rx="2" fill="var(--orange)" stroke="var(--line)" stroke-width="1.8"/>
-                <rect x="33" y="58" width="14" height="28" rx="2" fill="var(--pink)" stroke="var(--line)" stroke-width="1.8"/>
-                <rect x="52" y="52" width="15" height="34" rx="2" fill="#FDE047" stroke="var(--line)" stroke-width="1.8"/>
-                <circle cx="88" cy="70" r="10" fill="var(--green)" stroke="var(--line)" stroke-width="1.8"/>
-                <rect x="14" y="96" width="24" height="34" rx="2" fill="var(--blue)" stroke="var(--line)" stroke-width="1.8"/>
-                <rect x="42" y="102" width="14" height="28" rx="2" fill="var(--pink)" stroke="var(--line)" stroke-width="1.8"/>
-                <rect x="62" y="98" width="32" height="32" rx="4" fill="var(--orange)" stroke="var(--line)" stroke-width="1.8"/>
-              </g>
-
-              <!-- Center Cozy Window looking at sky -->
-              <g transform="translate(384, 42)">
-                <rect x="0" y="0" width="132" height="84" rx="14" class="hh-room-window" stroke="var(--line)" stroke-width="3.4"/>
-                <line x1="66" y1="0" x2="66" y2="84" stroke="var(--line)" stroke-width="2.6"/>
-                <line x1="0" y1="42" x2="132" y2="42" stroke="var(--line)" stroke-width="2.6"/>
-                <rect x="-8" y="80" width="148" height="10" rx="4" fill="var(--orange)" stroke="var(--line)" stroke-width="2.6"/>
-              </g>
-
-              <!-- Beanbag Cushions -->
-              <ellipse cx="265" cy="176" rx="58" ry="24" fill="var(--blue)" opacity="0.72" stroke="var(--line)" stroke-width="2.8"/>
-              <ellipse cx="645" cy="176" rx="58" ry="24" fill="var(--pink)" opacity="0.72" stroke="var(--line)" stroke-width="2.8"/>
-
-              <!-- Right Loft Potted Plant & Poster -->
-              <g transform="translate(768, 56)">
-                <rect x="0" y="0" width="68" height="54" rx="6" fill="var(--card)" stroke="var(--line)" stroke-width="2.6"/>
-                <circle cx="34" cy="27" r="14" fill="var(--green)" stroke="var(--line)" stroke-width="2"/>
-                <text x="34" y="32" text-anchor="middle" font-size="14">⭐</text>
-              </g>
-              <g transform="translate(780, 130)">
-                <path d="M16 42 Q8 18 0 10 Q18 14 22 36 Z" fill="#4ADE80" stroke="var(--line)" stroke-width="2"/>
-                <path d="M24 42 Q34 14 44 8 Q34 26 28 42 Z" fill="#86EFAC" stroke="var(--line)" stroke-width="2"/>
-                <polygon points="8,40 36,40 32,62 12,62" fill="var(--orange)" stroke="var(--line)" stroke-width="2.4" stroke-linejoin="round"/>
-              </g>
-
-              <!-- Wooden Loft Floor -->
-              <rect x="0" y="182" width="900" height="28" fill="var(--surface-muted)" stroke="var(--line)" stroke-width="3"/>
-              <!-- Tiny Loft Ladder/Stair rails hint -->
-              <g transform="translate(718, 182)">
-                <line x1="0" y1="0" x2="0" y2="28" stroke="var(--line)" stroke-width="2.5"/>
-                <line x1="36" y1="0" x2="36" y2="28" stroke="var(--line)" stroke-width="2.5"/>
-                <line x1="0" y1="10" x2="36" y2="10" stroke="var(--line)" stroke-width="2.2"/>
-                <line x1="0" y1="20" x2="36" y2="20" stroke="var(--line)" stroke-width="2.2"/>
-              </g>
-            </svg>
-
-            <span class="hh-room-tag" aria-hidden="true">
-              <i data-lucide="book-open" class="w-3 h-3"></i> Cozy Loft
-            </span>
+        <!-- Living Room Progress Strip pinned bottom-left -->
+        <div id="roomProgressStrip" class="hh-room-progress">
+          <span class="hh-room-tag-inline">
+            <i data-lucide="sofa" class="w-3 h-3"></i> Living Room
+          </span>
+          <div class="hh-mini-bar" role="progressbar" id="houseProgressWrap" aria-label="Students inside Happy House" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="houseProgressBar" class="hh-mini-bar-fill" style="width: 0%;"></div>
           </div>
-
-          <!-- BOTTOM FLOOR: MAIN LIVING ROOM -->
-          <div id="zoneLiving" class="hh-room hh-room-living hh-drop-zone" data-drop-zone="living" aria-label="Main Living Room">
-            <!-- Diagonal Sunbeams (Sunny mode) -->
-            <div class="hh-sunbeams" aria-hidden="true"></div>
-            <!-- Warm Floor Lamp Glow (Rainy / Dark mode) -->
-            <div class="hh-lamp-glow" aria-hidden="true"></div>
-
-            <!-- Living Room Illustrated Furniture Backdrop -->
-            <svg class="hh-room-svg" viewBox="0 0 900 340" preserveAspectRatio="none" aria-hidden="true">
-              <!-- Subtle Wallpaper Wainscoting -->
-              <rect x="0" y="196" width="900" height="66" fill="var(--surface-muted)" opacity="0.45"/>
-              <line x1="0" y1="196" x2="900" y2="196" stroke="var(--line-muted)" stroke-width="3"/>
-
-              <!-- Left Cozy Fireplace (glows brighter via --house-warmth!) -->
-              <g transform="translate(38, 118)">
-                <!-- Mantelpiece -->
-                <rect x="-8" y="0" width="136" height="16" rx="5" fill="var(--orange)" stroke="var(--line)" stroke-width="3"/>
-                <rect x="0" y="16" width="120" height="128" fill="var(--pink)" opacity="0.82" stroke="var(--line)" stroke-width="3"/>
-                <!-- Hearth opening -->
-                <path d="M24 144 V82 A36 36 0 0 1 96 82 V144 Z" fill="rgba(18,16,14,0.9)" stroke="var(--line)" stroke-width="3"/>
-                <!-- Dynamic Fire Glow -->
-                <g class="hh-fire-group">
-                  <path d="M36 138 Q42 98 60 88 Q78 98 84 138 Z" fill="#F97316"/>
-                  <path d="M46 138 Q50 110 60 102 Q70 110 74 138 Z" fill="#FDE047"/>
-                </g>
-                <!-- Logs -->
-                <rect x="34" y="132" width="52" height="10" rx="4" fill="#78350F" stroke="var(--line)" stroke-width="2"/>
-              </g>
-
-              <!-- Cozy Floor Lamp next to Fireplace -->
-              <g transform="translate(178, 92)">
-                <line x1="22" y1="42" x2="22" y2="168" stroke="var(--line)" stroke-width="4" stroke-linecap="round"/>
-                <ellipse cx="22" cy="170" rx="16" ry="5" fill="var(--orange)" stroke="var(--line)" stroke-width="2.4"/>
-                <polygon points="4,46 12,10 32,10 40,46" fill="#FEF08A" stroke="var(--line)" stroke-width="2.8" stroke-linejoin="round"/>
-              </g>
-
-              <!-- Plush Big Sofa -->
-              <g transform="translate(274, 152)">
-                <rect x="0" y="18" width="286" height="68" rx="18" fill="var(--green)" opacity="0.85" stroke="var(--line)" stroke-width="3.2"/>
-                <rect x="-12" y="42" width="32" height="58" rx="12" fill="var(--green)" stroke="var(--line)" stroke-width="3.2"/>
-                <rect x="266" y="42" width="32" height="58" rx="12" fill="var(--green)" stroke="var(--line)" stroke-width="3.2"/>
-                <rect x="14" y="56" width="258" height="44" rx="12" fill="var(--card)" opacity="0.32" stroke="var(--line)" stroke-width="2.6"/>
-                <!-- Decorative Cushions -->
-                <rect x="28" y="34" width="46" height="36" rx="10" transform="rotate(-6 51 52)" fill="var(--orange)" stroke="var(--line)" stroke-width="2.4"/>
-                <rect x="212" y="34" width="46" height="36" rx="10" transform="rotate(6 235 52)" fill="var(--pink)" stroke="var(--line)" stroke-width="2.4"/>
-              </g>
-
-              <!-- Big Cozy Arched Window behind sofa -->
-              <g transform="translate(604, 52)">
-                <rect x="0" y="0" width="120" height="106" rx="16" class="hh-room-window" stroke="var(--line)" stroke-width="3.4"/>
-                <line x1="60" y1="0" x2="60" y2="106" stroke="var(--line)" stroke-width="2.6"/>
-                <line x1="0" y1="53" x2="120" y2="53" stroke="var(--line)" stroke-width="2.6"/>
-                <!-- Cute Curtains -->
-                <path d="M0 0 H28 Q22 50 0 88 Z" fill="var(--pink)" opacity="0.7" stroke="var(--line)" stroke-width="2.2"/>
-                <path d="M120 0 H92 Q98 50 120 88 Z" fill="var(--pink)" opacity="0.7" stroke="var(--line)" stroke-width="2.2"/>
-                <rect x="-8" y="102" width="136" height="10" rx="4" fill="var(--orange)" stroke="var(--line)" stroke-width="2.6"/>
-              </g>
-
-              <!-- Living Room Floorboards -->
-              <rect x="0" y="256" width="900" height="84" fill="var(--surface-muted)" stroke="var(--line)" stroke-width="3.2"/>
-              <line x1="0" y1="286" x2="900" y2="286" stroke="var(--line-muted)" stroke-width="2"/>
-              <line x1="0" y1="316" x2="900" y2="316" stroke="var(--line-muted)" stroke-width="2"/>
-
-              <!-- Big Cozy Woven Rug -->
-              <ellipse cx="428" cy="296" rx="252" ry="34" fill="var(--orange)" opacity="0.45" stroke="var(--line)" stroke-width="2.8"/>
-              <ellipse cx="428" cy="296" rx="190" ry="22" fill="var(--card)" opacity="0.55" stroke="var(--line)" stroke-width="2" stroke-dasharray="10 6"/>
-
-              <!-- Potted Blooming Plant -->
-              <g transform="translate(612, 200)" class="hh-bloom-plant">
-                <path d="M22 44 Q8 14 2 4 Q22 10 26 38 Z" fill="#4ADE80" stroke="var(--line)" stroke-width="2.2"/>
-                <path d="M28 44 Q42 12 52 4 Q38 22 32 44 Z" fill="#86EFAC" stroke="var(--line)" stroke-width="2.2"/>
-                <circle class="hh-flower-bud" cx="12" cy="14" r="6" fill="var(--pink)" stroke="var(--line)" stroke-width="1.8"/>
-                <circle class="hh-flower-bud" cx="40" cy="12" r="6" fill="#FDE047" stroke="var(--line)" stroke-width="1.8"/>
-                <polygon points="10,42 42,42 36,68 16,68" fill="var(--orange)" stroke="var(--line)" stroke-width="2.6" stroke-linejoin="round"/>
-              </g>
-
-              <!-- Welcome Doormat (clearly readable beside/before the front door) -->
-              <rect x="688" y="294" width="118" height="26" rx="9" fill="var(--orange)" stroke="var(--line)" stroke-width="2.6"/>
-              <text x="747" y="311" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="11.5" font-weight="700" fill="var(--on-orange)">WELCOME</text>
-            </svg>
-
-            <!-- Interactive Framed Goal Banner hung on the wall -->
-            <button id="editGoalBtn" type="button" class="hh-goal-banner" title="Click to edit your Full House reward goal">
-              <i data-lucide="award" class="w-3.5 h-3.5 shrink-0"></i>
-              <span id="partyStatusHint">Goal: Full House Party 🎉</span>
-            </button>
-
-            <!-- Interactive Front Door leading out to The Yard -->
-            <button id="frontDoorBtn" type="button" class="hh-front-door" title="Ding-dong! Tap to ring the doorbell" aria-label="Ring front doorbell">
-              <div class="hh-door-arch">
-                <div class="hh-door-window"></div>
-                <div class="hh-door-knob"></div>
-              </div>
-              <span class="hh-door-bell-badge" aria-hidden="true">🔔</span>
-            </button>
-
-            <!-- Living Room Progress Strip pinned bottom-left -->
-            <div class="hh-room-progress">
-              <span class="hh-room-tag-inline">
-                <i data-lucide="sofa" class="w-3 h-3"></i> Living Room
-              </span>
-              <div class="hh-mini-bar" role="progressbar" id="houseProgressWrap" aria-label="Students inside Happy House" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                <div id="houseProgressBar" class="hh-mini-bar-fill" style="width: 0%;"></div>
-              </div>
-            </div>
-          </div>
-
         </div>
       </section>
 
-      <!-- RIGHT (~33%): CONNECTED FRONT YARD & CALM CORNER GAZEBO -->
-      <aside class="hh-lawn-col" aria-label="The Yard and Calm Corner">
+      <!-- THE YARD (Outdoor Front Lawn right outside the Front Door) -->
+      <section id="zoneYard" class="hh-zone-overlay" data-drop-zone="yard" aria-label="The Yard">
+        <div class="hh-zone-header">
+          <span class="hh-zone-pill" style="background: var(--green); color: var(--on-green);">
+            <i data-lucide="trees" class="w-3.5 h-3.5"></i>
+            The Yard
+            <span id="yardCountBadge" class="hh-count-num">0</span>
+          </span>
+        </div>
 
-        <!-- THE YARD (Outdoor Grass Lawn connected to the Front Door) -->
-        <section id="zoneYard" class="hh-yard-zone hh-drop-zone" data-drop-zone="yard" aria-label="The Yard">
-          <svg class="hh-yard-svg" viewBox="0 0 420 340" preserveAspectRatio="none" aria-hidden="true">
-            <!-- Charming Picket Fence along horizon -->
-            <g fill="var(--card)" stroke="var(--line)" stroke-width="2.6">
-              <rect x="0" y="34" width="420" height="8"/>
-              <rect x="0" y="64" width="420" height="8"/>
-              <path d="M12 20 L22 10 L32 20 V86 H12 Z"/>
-              <path d="M52 20 L62 10 L72 20 V86 H52 Z"/>
-              <path d="M92 20 L102 10 L112 20 V86 H92 Z"/>
-              <path d="M132 20 L142 10 L152 20 V86 H132 Z"/>
-              <path d="M172 20 L182 10 L192 20 V86 H172 Z"/>
-              <path d="M212 20 L222 10 L232 20 V86 H212 Z"/>
-              <path d="M252 20 L262 10 L272 20 V86 H252 Z"/>
-              <path d="M292 20 L302 10 L312 20 V86 H292 Z"/>
-              <path d="M332 20 L342 10 L352 20 V86 H332 Z"/>
-              <path d="M372 20 L382 10 L392 20 V86 H372 Z"/>
-            </g>
+        <!-- Transparent clickable hit-target synced to Konva Kindness Mailbox -->
+        <button id="mailboxBtn" type="button" class="hh-hit-prop hh-mailbox-hit" title="Tap for a positive classroom note!" aria-label="Open kindness mailbox"></button>
 
-            <!-- Curved Stepping-Stone Path from the Front Door -->
-            <ellipse cx="22" cy="186" rx="22" ry="12" fill="var(--surface-muted)" stroke="var(--line)" stroke-width="2.4"/>
-            <ellipse cx="78" cy="196" rx="24" ry="12" fill="var(--surface-muted)" stroke="var(--line)" stroke-width="2.4"/>
-            <ellipse cx="144" cy="206" rx="22" ry="11" fill="var(--surface-muted)" stroke="var(--line)" stroke-width="2.4"/>
-            <ellipse cx="212" cy="218" rx="24" ry="11" fill="var(--surface-muted)" stroke="var(--line)" stroke-width="2.4"/>
+        <div id="yardEmptyHint" class="hh-empty-pill hidden">
+          Everyone is home! 🎉
+        </div>
+      </section>
 
-            <!-- Swaying Grass Tufts & Wildflowers -->
-            <g class="grass-sway">
-              <path d="M74 134 Q68 118 60 112 M74 134 Q74 114 76 106 M74 134 Q82 118 88 114" stroke="var(--green)" stroke-width="3.6" fill="none" stroke-linecap="round"/>
-            </g>
-            <g class="grass-sway" style="animation-delay:0.7s">
-              <path d="M312 146 Q306 130 298 124 M312 146 Q312 126 314 118 M312 146 Q320 130 326 126" stroke="var(--green)" stroke-width="3.6" fill="none" stroke-linecap="round"/>
-            </g>
-            <circle cx="96" cy="272" r="7" fill="var(--pink)" stroke="var(--line)" stroke-width="2"/>
-            <circle cx="96" cy="272" r="2.5" fill="#FDE047"/>
-            <circle cx="348" cy="264" r="7" fill="#FDE047" stroke="var(--line)" stroke-width="2"/>
-            <circle cx="348" cy="264" r="2.5" fill="var(--orange)"/>
-
-            <!-- Little Spinning Pinwheel (high right corner, clear of yard buddies!) -->
-            <g transform="translate(378, 114)">
-              <line x1="0" y1="0" x2="0" y2="54" stroke="var(--line)" stroke-width="3.2"/>
-              <g class="hh-pinwheel">
-                <path d="M0 0 L-18 -6 L-6 -18 Z" fill="var(--pink)" stroke="var(--line)" stroke-width="2"/>
-                <path d="M0 0 L6 -18 L18 -6 Z" fill="#FDE047" stroke="var(--line)" stroke-width="2"/>
-                <path d="M0 0 L18 6 L6 18 Z" fill="var(--blue)" stroke="var(--line)" stroke-width="2"/>
-                <path d="M0 0 L-6 18 L-18 6 Z" fill="var(--green)" stroke="var(--line)" stroke-width="2"/>
-                <circle cx="0" cy="0" r="3.5" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>
-              </g>
-            </g>
-          </svg>
-
-          <!-- Zone Badge -->
-          <div class="hh-zone-header">
-            <span class="hh-zone-pill" style="background: var(--green); color: var(--on-green);">
-              <i data-lucide="trees" class="w-3.5 h-3.5"></i>
-              The Yard
-              <span id="yardCountBadge" class="hh-count-num">0</span>
-            </span>
+      <!-- CALM CORNER / RECHARGE GAZEBO -->
+      <section id="zoneRecharge" class="hh-zone-overlay" data-drop-zone="recharge" aria-label="Calm Corner Recharge Nook">
+        <div id="gazeboRoofBar" class="hh-gazebo-roof">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <i data-lucide="battery-charging" class="w-4 h-4 shrink-0"></i>
+            <span class="font-display font-bold text-sm uppercase tracking-wide truncate">Calm Corner</span>
+            <span id="rechargeCountBadge" class="hh-count-num">0</span>
           </div>
+          <select id="rechargeDurationSelect" aria-label="Recharge timer length" class="hh-mini-select">
+            <option value="30">30s</option>
+            <option value="60" selected>60s</option>
+            <option value="90">90s</option>
+            <option value="120">2m</option>
+          </select>
+        </div>
 
-          <!-- Interactive Mailbox Prop -->
-          <button id="mailboxBtn" type="button" class="hh-mailbox" title="Tap for a positive classroom note!" aria-label="Open kindness mailbox">
-            <svg viewBox="0 0 60 80" class="w-full h-full overflow-visible">
-              <rect x="26" y="40" width="8" height="38" fill="var(--orange)" stroke="var(--line)" stroke-width="2.6"/>
-              <path d="M10 42 V24 A18 18 0 0 1 46 24 V42 Z" fill="var(--blue)" stroke="var(--line)" stroke-width="2.8"/>
-              <rect x="22" y="20" width="26" height="22" rx="3" fill="var(--blue)" stroke="var(--line)" stroke-width="2.6"/>
-              <path d="M36 22 V8 L48 11 L36 16" fill="var(--pink)" stroke="var(--line)" stroke-width="2.2" stroke-linejoin="round"/>
-            </svg>
-          </button>
-
-          <!-- Empty State Hint -->
-          <div id="yardEmptyHint" class="hh-empty-pill hidden">
-            Everyone is home! 🎉
+        <div id="gazeboInterior" class="hh-gazebo-interior">
+          <div id="rechargeEmptyHint" class="hh-empty-pill hh-empty-subtle">
+            Drag or send a buddy here for a calm recharge ✨
           </div>
-        </section>
+        </div>
+      </section>
 
-        <!-- CALM CORNER / RECHARGE GAZEBO -->
-        <section id="zoneRecharge" class="hh-recharge-zone hh-drop-zone" data-drop-zone="recharge" aria-label="Calm Corner Recharge Nook">
-          <!-- Gazebo Roof Banner -->
-          <div class="hh-gazebo-roof">
-            <div class="flex items-center gap-1.5 min-w-0">
-              <i data-lucide="battery-charging" class="w-4 h-4 shrink-0"></i>
-              <span class="font-display font-bold text-sm uppercase tracking-wide truncate">Calm Corner</span>
-              <span id="rechargeCountBadge" class="hh-count-num">0</span>
-            </div>
-            <select id="rechargeDurationSelect" aria-label="Recharge timer length" class="hh-mini-select">
-              <option value="30">30s</option>
-              <option value="60" selected>60s</option>
-              <option value="90">90s</option>
-              <option value="120">2m</option>
-            </select>
-          </div>
-
-          <div class="hh-gazebo-interior">
-            <!-- Soft Cushions & Hanging Lanterns Backdrop -->
-            <svg class="hh-gazebo-svg" viewBox="0 0 420 180" preserveAspectRatio="none" aria-hidden="true">
-              <ellipse cx="105" cy="144" rx="54" ry="18" class="hh-cushion hh-cushion-a" stroke="var(--line)" stroke-width="2.2"/>
-              <ellipse cx="210" cy="146" rx="54" ry="18" class="hh-cushion hh-cushion-b" stroke="var(--line)" stroke-width="2.2"/>
-              <ellipse cx="315" cy="144" rx="54" ry="18" class="hh-cushion hh-cushion-c" stroke="var(--line)" stroke-width="2.2"/>
-              <!-- Hanging soft lanterns -->
-              <line x1="90" y1="0" x2="90" y2="20" stroke="var(--line)" stroke-width="2"/>
-              <circle cx="90" cy="26" r="8" fill="#FEF08A" stroke="var(--line)" stroke-width="2"/>
-              <line x1="330" y1="0" x2="330" y2="20" stroke="var(--line)" stroke-width="2"/>
-              <circle cx="330" cy="26" r="8" fill="#FEF08A" stroke="var(--line)" stroke-width="2"/>
-            </svg>
-
-            <div id="rechargeEmptyHint" class="hh-empty-pill hh-empty-subtle">
-              Drag or send a buddy here for a calm recharge ✨
-            </div>
-          </div>
-        </section>
-
-      </aside>
     </main>
 
     <!-- =========================================================

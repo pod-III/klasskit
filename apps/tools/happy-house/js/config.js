@@ -72,33 +72,35 @@ window.HappyHouseConfig = (function () {
     { id: 's10', name: 'Jihan',  zone: 'yard',     room: 'living', species: 'cat',    colorIdx: 4, accessory: 'bow',       cheers: 0, stamps: {} }
   ];
 
-  // Curated standing spots (% inside each drop zone) — clear of fireplace, lamp, plants, door, mailbox & pinwheel.
+  // Curated standing spots (% inside each drop zone) — tuned to Konva furniture, cushions & paths.
   const SLOT_TEMPLATES = {
     loft: [
-      { x: 29, y: 78 }, { x: 71, y: 78 }, { x: 50, y: 80 }, { x: 40, y: 74 },
-      { x: 60, y: 74 }, { x: 21, y: 72 }, { x: 79, y: 72 }, { x: 31, y: 56 },
-      { x: 69, y: 56 }, { x: 44, y: 58 }, { x: 56, y: 58 }, { x: 50, y: 48 }
+      // Beanbag foreground & cozy center rug
+      { x: 30, y: 80 }, { x: 71, y: 80 }, { x: 50, y: 82 }, { x: 41, y: 78 },
+      { x: 60, y: 78 }, { x: 22, y: 76 }, { x: 79, y: 76 }, { x: 32, y: 64 },
+      { x: 68, y: 64 }, { x: 44, y: 66 }, { x: 56, y: 66 }, { x: 50, y: 58 }
     ],
     living: [
-      // Cozy rug & sofa foreground
-      { x: 34, y: 82 }, { x: 46, y: 84 }, { x: 58, y: 82 }, { x: 27, y: 76 },
-      { x: 66, y: 76 }, { x: 40, y: 66 }, { x: 52, y: 66 }, { x: 62, y: 64 },
-      { x: 32, y: 64 },
-      // Second wave (still clear of fireplace 4..18%, lamp 20..24%, plant 69..75%, door 86..98%)
-      { x: 50, y: 74 }, { x: 38, y: 75 }, { x: 61, y: 75 }, { x: 24, y: 86 },
-      { x: 74, y: 84 }, { x: 46, y: 56 }, { x: 56, y: 56 }, { x: 35, y: 56 },
-      { x: 66, y: 54 }, { x: 28, y: 52 }, { x: 79, y: 56 }, { x: 51, y: 46 },
-      { x: 41, y: 46 }, { x: 61, y: 46 }, { x: 77, y: 74 }
+      // Braided rug & sofa foreground (clear of bottom-left progress pill x<25%, fireplace x<18%, door x>85%)
+      { x: 38, y: 82 }, { x: 50, y: 84 }, { x: 62, y: 82 }, { x: 28, y: 76 },
+      { x: 72, y: 78 }, { x: 42, y: 68 }, { x: 54, y: 68 }, { x: 64, y: 66 },
+      { x: 33, y: 64 },
+      // Second wave
+      { x: 46, y: 76 }, { x: 58, y: 76 }, { x: 76, y: 68 }, { x: 29, y: 84 },
+      { x: 74, y: 85 }, { x: 46, y: 56 }, { x: 56, y: 56 }, { x: 36, y: 54 },
+      { x: 66, y: 54 }, { x: 28, y: 52 }, { x: 78, y: 56 }, { x: 50, y: 46 },
+      { x: 40, y: 46 }, { x: 60, y: 46 }, { x: 68, y: 85 }
     ],
     yard: [
-      { x: 24, y: 48 }, { x: 49, y: 46 }, { x: 69, y: 58 }, { x: 34, y: 66 },
-      { x: 58, y: 68 }, { x: 78, y: 78 }, { x: 38, y: 84 }, { x: 60, y: 86 },
-      { x: 24, y: 70 }, { x: 48, y: 78 }, { x: 75, y: 40 }, { x: 34, y: 38 },
-      { x: 58, y: 38 }, { x: 82, y: 64 }, { x: 22, y: 38 }, { x: 48, y: 36 }
+      { x: 34, y: 42 }, { x: 56, y: 42 }, { x: 76, y: 50 }, { x: 38, y: 58 },
+      { x: 60, y: 60 }, { x: 80, y: 68 }, { x: 44, y: 76 }, { x: 66, y: 78 },
+      { x: 28, y: 68 }, { x: 54, y: 82 }, { x: 78, y: 36 }, { x: 26, y: 36 },
+      { x: 46, y: 34 }, { x: 84, y: 56 }, { x: 24, y: 50 }, { x: 68, y: 34 }
     ],
     recharge: [
-      { x: 25, y: 76 }, { x: 50, y: 76 }, { x: 75, y: 76 },
-      { x: 37, y: 62 }, { x: 63, y: 62 }, { x: 18, y: 58 }, { x: 82, y: 58 }
+      // Centered cleanly on the 3 quilted gazebo floor cushions
+      { x: 24, y: 84 }, { x: 50, y: 84 }, { x: 76, y: 84 },
+      { x: 37, y: 70 }, { x: 63, y: 70 }, { x: 17, y: 66 }, { x: 83, y: 66 }
     ]
   };
 
