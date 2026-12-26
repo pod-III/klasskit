@@ -731,6 +731,36 @@
       "iconImage": "./media/app-icons/findball.webp"
     },
     {
+      "id": "findball-3d",
+      "title": "Magic Cups 3D",
+      "category": "game",
+      "path": "./apps/games/findball-3d/index.html",
+      "icon": "box",
+      "color": "text-green",
+      "description": "3D Cup Shuffle & Memory Game with 10 Sculpted Cups",
+      "tags": [
+        "interactive",
+        "memory",
+        "3d",
+        "game"
+      ],
+      "difficulty": "medium",
+      "ageRange": "6+",
+      "guide": {
+        "short": "Track the hidden ball across 10 sculpted 3D cups and 6 diorama scenes — with parabolic 3D arc shuffles, tilt peeks, camera angles, and optional Challenge Cards under each cup.",
+        "steps": [
+          "Choose 2–8 cups, 1+ hidden balls, shuffle speed, 3D cup style, scene, and camera angle in Setup.",
+          "Press Start Game and track the 3D arc swaps closely after the hollow cups lift and tilt to reveal the ball.",
+          "Click a 3D cup or press keys 1–8 to guess, reveal a Challenge Card, and award team points.",
+          "Drag to inspect the 3D table, press V to reset the camera, P to Reveal All, or click Broadcast for a clean 3D projector window."
+        ]
+      },
+      "featured": false,
+      "active": true,
+      "new": true,
+      "iconImage": "./media/app-icons/findball-3d.webp"
+    },
+    {
       "id": "puzzle-maker",
       "title": "Puzzle Maker",
       "category": "printable",

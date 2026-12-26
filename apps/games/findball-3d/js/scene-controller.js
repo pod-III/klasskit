@@ -1,0 +1,793 @@
+/**
+ * Magic Cups 3D — Three.js Scene Controller
+ * Features:
+ *   - Demand-driven zero-idle render loop (0% idle GPU, bit-for-bit identical idle screenshots)
+ *   - Clamped horizontal/vertical orbit drag + smooth preset recentering
+ *   - True 3D semicircular arc swaps with banking & Turbo/Chaos hop arcs
+ *   - Cup Tilt Peek mechanic (hover peek + tilted lift revealing hollow cup interiors)
+ *   - Raycast picking with generous invisible hitboxes
+ *   - Projected floating 3D Cup 1..8 pill positioning
+ *   - WebGL fallback & safe GPU disposal
+ */
+import * as THREE from 'three';
+import { CAMERA_PRESETS, BALL_COLORS, TABLE_METRICS } from './config.js';
+import { createVectorKit } from './shader.js';
+import { createTextureLibrary } from './textures.js';
+import { createCup, createBall } from './cups.js';
+import { createSceneEnvironment } from './scenes.js';
+
+const MIN_YAW = -0.66;
+const MAX_YAW = 0.66;
+const MIN_PITCH = 0.19;
+const MAX_PITCH = 0.86;
+const DRAG_THRESHOLD_PX = 6;
+
+const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const easeOutBack = (t) => {
+  const c1 = 1.70158;
+  const c3 = c1 + 1;
+  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+};
+const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+
+export function createSceneController(mountEl, options = {}) {
+  const {
+    onError,
+    onContextLost,
+    onContextRestored,
+    onCupPick,
+    onCupHover,
+    onLabelsUpdate,
+    isInteractive = () => false,
+    reducedMotion = false
+  } = options;
+
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      powerPreference: 'high-performance',
+      preserveDrawingBuffer: true
+    });
+  } catch (err) {
+    if (typeof onError === 'function') onError(err);
+    return null;
+  }
+
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.NoToneMapping;
+  renderer.shadowMap.enabled = false;
+  renderer.domElement.setAttribute('aria-label', 'Interactive 3D Magic Cups stage');
+  mountEl.replaceChildren(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(36, 1, 0.2, 80);
+
+  const kit = createVectorKit();
+  const texLib = createTextureLibrary();
+  const env = createSceneEnvironment(scene, kit, texLib);
+
+  const cupsGroup = new THREE.Group();
+  cupsGroup.name = 'cups-layer';
+  scene.add(cupsGroup);
+
+  const raycaster = new THREE.Raycaster();
+  const pointerNdc = new THREE.Vector2();
+  const projVec = new THREE.Vector3();
+
+  let cupCount = 3;
+  let cupStyleIndex = 1;
+  let ballColorIndex = 0;
+  let sceneIndex = 1;
+  let isDarkMood = false;
+  let cameraPresetKey = 'front';
+  let contextLost = false;
+
+  let cups = [];      // [{ id, root, bodyGroup, shadowMesh, hitMesh, labelAnchorY, baseShadowScale, ball, slotX, lifted, found, hovered, liftT, squishT }]
+  let hitMeshes = [];
+  let slotPositions = [];
+  let currentOrder = [];
+
+  // Camera orbit state
+  let yaw = CAMERA_PRESETS.front.yaw;
+  let pitch = CAMERA_PRESETS.front.pitch;
+  let camDist = 11;
+  let camTargetY = CAMERA_PRESETS.front.targetY;
+  let camGlide = null; // { fromYaw, fromPitch, toYaw, toPitch, start, dur }
+
+  // Drag vs click tracking
+  let pointerDown = false;
+  let isDragging = false;
+  let downX = 0;
+  let downY = 0;
+  let lastX = 0;
+  let lastY = 0;
+  let hoveredCupId = null;
+
+  // Demand-driven render loop state
+  let rafId = 0;
+  let renderFrameCount = 0;
+  let swapAnims = [];     // Active 3D swap arcs
+  let liftAnims = new Map(); // cupId -> { from, to, start, dur }
+  let squishAnims = new Map(); // cupId -> { start, dur }
+  let hoverAnims = new Map();  // cupId -> { from, to, start, dur }
+  let disposed = false;
+
+  function computeSlotPositions(count) {
+    const spacing = TABLE_METRICS.getSpacing(count);
+    const totalSpan = Math.max(0, count - 1) * spacing;
+    const out = [];
+    for (let s = 0; s < count; s++) {
+      out.push(-totalSpan / 2 + s * spacing);
+    }
+    return out;
+  }
+
+  function computeCameraDistance() {
+    const preset = CAMERA_PRESETS[cameraPresetKey] || CAMERA_PRESETS.front;
+    const w = Math.max(1, mountEl.clientWidth || 960);
+    const h = Math.max(1, mountEl.clientHeight || 640);
+    const aspect = w / h;
+
+    const spacing = TABLE_METRICS.getSpacing(cupCount);
+    const cupsWidth = Math.max(1, cupCount - 1) * spacing + 2.8;
+    const stageHeight = 5.95; // Keeps lifted tilted cups + pills + Challenge Card cleanly separated!
+
+    const vFovRad = THREE.MathUtils.degToRad(preset.fov);
+    const hFovRad = 2 * Math.atan(Math.tan(vFovRad / 2) * aspect);
+
+    const distH = (cupsWidth / 2) / Math.tan(hFovRad / 2);
+    const distV = (stageHeight / 2) / Math.tan(vFovRad / 2);
+    // Extra zoom headroom on slightly narrow portrait screens
+    return Math.max(9.0, Math.max(distH, distV) * preset.pad);
+  }
+
+  function applyCameraTransform() {
+    const preset = CAMERA_PRESETS[cameraPresetKey] || CAMERA_PRESETS.front;
+    camTargetY = preset.targetY;
+    camDist = computeCameraDistance();
+
+    const horiz = Math.cos(pitch) * camDist;
+    const cx = Math.sin(yaw) * horiz;
+    const cy = camTargetY + Math.sin(pitch) * camDist;
+    const cz = Math.cos(yaw) * horiz;
+
+    camera.fov = preset.fov;
+    camera.position.set(cx, cy, cz);
+    camera.lookAt(0, camTargetY, 0);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+  }
+
+  function emitLabels() {
+    if (typeof onLabelsUpdate !== 'function' || disposed) return;
+    const w = mountEl.clientWidth || 1;
+    const h = mountEl.clientHeight || 1;
+    const list = cups.map((c) => {
+      const liftY = c.bodyGroup.position.y;
+      projVec.set(
+        c.root.position.x,
+        liftY + c.labelAnchorY,
+        c.root.position.z
+      );
+      projVec.project(camera);
+      const visible = projVec.z >= -1 && projVec.z <= 1;
+      return {
+        id: c.id,
+        x: (projVec.x * 0.5 + 0.5) * w,
+        y: (-projVec.y * 0.5 + 0.5) * h,
+        visible
+      };
+    });
+    onLabelsUpdate(list);
+  }
+
+  function drawFrame() {
+    if (contextLost || disposed) return;
+    applyCameraTransform();
+    renderer.render(scene, camera);
+    renderFrameCount++;
+    emitLabels();
+  }
+
+  function hasActiveAnimations() {
+    return (
+      swapAnims.length > 0 ||
+      liftAnims.size > 0 ||
+      squishAnims.size > 0 ||
+      hoverAnims.size > 0 ||
+      camGlide !== null
+    );
+  }
+
+  function updateCupBodyVisual(c) {
+    const hoverAmt = c.hoverT || 0;
+    const liftAmt = c.liftT || 0;
+    const combinedLift = liftAmt * TABLE_METRICS.liftHeight + (1 - liftAmt) * hoverAmt * TABLE_METRICS.hoverLiftY;
+    const combinedTilt = liftAmt * TABLE_METRICS.liftTiltX + (1 - liftAmt) * hoverAmt * TABLE_METRICS.hoverTiltX;
+
+    c.bodyGroup.position.y = combinedLift;
+    c.bodyGroup.rotation.x = combinedTilt;
+
+    // Grounded contact shadow shrinks & softens as cup rises
+    const s = 1 - liftAmt * 0.30 - hoverAmt * 0.06;
+    c.shadowMesh.scale.set(
+      c.baseShadowScale[0] * s,
+      c.baseShadowScale[1] * s,
+      1
+    );
+    if (c.shadowMesh.material) {
+      c.shadowMesh.material.opacity = Math.max(0.18, 0.58 - liftAmt * 0.34 - hoverAmt * 0.08);
+    }
+  }
+
+  function tick(now) {
+    rafId = 0;
+    if (disposed || contextLost) return;
+
+    // 1. Camera glide to preset
+    if (camGlide) {
+      const p = Math.min(1, (now - camGlide.start) / Math.max(1, camGlide.dur));
+      const e = easeOutCubic(p);
+      yaw = camGlide.fromYaw + (camGlide.toYaw - camGlide.fromYaw) * e;
+      pitch = camGlide.fromPitch + (camGlide.toPitch - camGlide.fromPitch) * e;
+      if (p >= 1) camGlide = null;
+    }
+
+    // 2. Active 3D arc swaps
+    for (let i = swapAnims.length - 1; i >= 0; i--) {
+      const sw = swapAnims[i];
+      const p = Math.min(1, (now - sw.start) / Math.max(1, sw.dur));
+      const e = easeInOutCubic(p);
+      const arc = Math.sin(p * Math.PI);
+
+      const nodeA = cups[sw.cupIdA];
+      const nodeB = cups[sw.cupIdB];
+      if (nodeA && nodeB) {
+        const dirSign = sw.arcDir || 1;
+        const dx = sw.toXA - sw.fromXA;
+        const bank = Math.sign(dx || 1) * arc * 0.075;
+
+        nodeA.root.position.x = sw.fromXA + (sw.toXA - sw.fromXA) * e;
+        nodeA.root.position.z = arc * sw.arcZ * dirSign;
+        nodeA.root.rotation.z = -bank;
+        nodeA.bodyGroup.position.y = sw.hop ? arc * 0.34 : 0;
+
+        nodeB.root.position.x = sw.fromXB + (sw.toXB - sw.fromXB) * e;
+        nodeB.root.position.z = -arc * sw.arcZ * dirSign;
+        nodeB.root.rotation.z = bank;
+        nodeB.bodyGroup.position.y = 0;
+      }
+
+      if (p >= 1) {
+        if (nodeA) {
+          nodeA.root.position.set(sw.toXA, 0, 0);
+          nodeA.root.rotation.z = 0;
+          updateCupBodyVisual(nodeA);
+        }
+        if (nodeB) {
+          nodeB.root.position.set(sw.toXB, 0, 0);
+          nodeB.root.rotation.z = 0;
+          updateCupBodyVisual(nodeB);
+        }
+        swapAnims.splice(i, 1);
+        sw.resolve?.();
+      }
+    }
+
+    // 3. Cup lift & tilt peek animations
+    liftAnims.forEach((anim, cupId) => {
+      const c = cups[cupId];
+      if (!c) {
+        liftAnims.delete(cupId);
+        return;
+      }
+      const p = Math.min(1, (now - anim.start) / Math.max(1, anim.dur));
+      const e = anim.to > anim.from ? easeOutBack(p) : easeOutCubic(p);
+      // Prevent overshoot below tabletop when lowering
+      const next = anim.from + (anim.to - anim.from) * e;
+      c.liftT = Math.max(0, Math.min(1.14, next));
+      if (p >= 1) {
+        c.liftT = anim.to;
+        liftAnims.delete(cupId);
+      }
+      updateCupBodyVisual(c);
+    });
+
+    // 4. Hover tilt peek
+    hoverAnims.forEach((anim, cupId) => {
+      const c = cups[cupId];
+      if (!c) {
+        hoverAnims.delete(cupId);
+        return;
+      }
+      const p = Math.min(1, (now - anim.start) / Math.max(1, anim.dur));
+      c.hoverT = anim.from + (anim.to - anim.from) * easeOutCubic(p);
+      if (p >= 1) {
+        c.hoverT = anim.to;
+        hoverAnims.delete(cupId);
+      }
+      updateCupBodyVisual(c);
+    });
+
+    // 5. Tap squish pop
+    squishAnims.forEach((anim, cupId) => {
+      const c = cups[cupId];
+      if (!c) {
+        squishAnims.delete(cupId);
+        return;
+      }
+      const p = Math.min(1, (now - anim.start) / Math.max(1, anim.dur));
+      const bell = Math.sin(p * Math.PI);
+      const sx = 1 + bell * 0.11;
+      const sy = 1 - bell * 0.12;
+      c.bodyGroup.scale.set(sx, sy, sx);
+      if (p >= 1) {
+        c.bodyGroup.scale.set(1, 1, 1);
+        squishAnims.delete(cupId);
+      }
+    });
+
+    drawFrame();
+
+    if (hasActiveAnimations()) {
+      rafId = requestAnimationFrame(tick);
+    }
+  }
+
+  function requestRender() {
+    if (disposed || contextLost || rafId) return;
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function renderImmediate() {
+    if (disposed || contextLost) return;
+    drawFrame();
+  }
+
+  function clearCups() {
+    swapAnims.forEach((s) => s.resolve?.());
+    swapAnims = [];
+    liftAnims.clear();
+    hoverAnims.clear();
+    squishAnims.clear();
+    hoveredCupId = null;
+
+    cups.forEach((c) => {
+      cupsGroup.remove(c.root);
+      kit.disposeObject(c.root);
+    });
+    cups = [];
+    hitMeshes = [];
+  }
+
+  function rebuildCups(count, styleIdx, ballIdx, order = null) {
+    cupCount = Math.min(8, Math.max(2, parseInt(count, 10) || 3));
+    cupStyleIndex = Math.min(10, Math.max(1, parseInt(styleIdx, 10) || 1));
+    ballColorIndex = Math.min(BALL_COLORS.length - 1, Math.max(0, parseInt(ballIdx, 10) || 0));
+
+    clearCups();
+
+    const tableW = TABLE_METRICS.getTableWidth(cupCount);
+    env.setTableWidth(tableW);
+
+    slotPositions = computeSlotPositions(cupCount);
+    currentOrder = Array.isArray(order) && order.length === cupCount
+      ? order.slice()
+      : Array.from({ length: cupCount }, (_, i) => i);
+
+    const ballHex = BALL_COLORS[ballColorIndex]?.value || BALL_COLORS[0].value;
+
+    for (let id = 0; id < cupCount; id++) {
+      const built = createCup(id, cupStyleIndex, kit, texLib);
+      // Create ball inside cup.root at local (0,0,0) so it stays glued to tabletop under cup during X/Z swaps & lifts!
+      const ball = createBall(ballHex, kit);
+      built.root.add(ball.root);
+
+      const slot = Math.max(0, currentOrder.indexOf(id));
+      built.root.position.set(slotPositions[slot] ?? 0, 0, 0);
+
+      cupsGroup.add(built.root);
+      hitMeshes.push(built.hitMesh);
+      cups.push({
+        ...built,
+        ball,
+        lifted: false,
+        found: false,
+        liftT: 0,
+        hoverT: 0
+      });
+    }
+
+    renderImmediate();
+  }
+
+  function setScene(index) {
+    sceneIndex = Math.min(6, Math.max(1, parseInt(index, 10) || 1));
+    env.setScene(sceneIndex);
+    renderImmediate();
+  }
+
+  function setMood(isDark) {
+    isDarkMood = Boolean(isDark);
+    env.setMood(isDarkMood);
+    renderImmediate();
+  }
+
+  function setBallColor(idx) {
+    ballColorIndex = Math.min(BALL_COLORS.length - 1, Math.max(0, parseInt(idx, 10) || 0));
+    const hex = BALL_COLORS[ballColorIndex]?.value || BALL_COLORS[0].value;
+    cups.forEach((c) => c.ball.setColor(hex));
+    renderImmediate();
+  }
+
+  function setCupLift(cupId, lifted, immediate = false) {
+    const c = cups[cupId];
+    if (!c) return;
+    c.lifted = Boolean(lifted);
+    if (c.lifted) {
+      hoverAnims.delete(cupId);
+      c.hoverT = 0;
+    }
+    const target = c.lifted ? 1 : 0;
+    if (immediate || reducedMotion) {
+      liftAnims.delete(cupId);
+      c.liftT = target;
+      updateCupBodyVisual(c);
+      renderImmediate();
+      return;
+    }
+    liftAnims.set(cupId, {
+      from: c.liftT,
+      to: target,
+      start: performance.now(),
+      dur: c.lifted ? 290 : 230
+    });
+    requestRender();
+  }
+
+  function setCupBallVisible(cupId, visible, found = false) {
+    const c = cups[cupId];
+    if (!c) return;
+    c.ball.root.visible = Boolean(visible);
+    c.found = Boolean(found);
+    renderImmediate();
+  }
+
+  function playCupSquish(cupId) {
+    if (reducedMotion || !cups[cupId]) return;
+    squishAnims.set(cupId, { start: performance.now(), dur: 150 });
+    requestRender();
+  }
+
+  function resetAllCupsState(order = null) {
+    swapAnims.forEach((s) => s.resolve?.());
+    swapAnims = [];
+    liftAnims.clear();
+    hoverAnims.clear();
+    squishAnims.clear();
+    hoveredCupId = null;
+
+    if (Array.isArray(order) && order.length === cupCount) {
+      currentOrder = order.slice();
+    } else {
+      currentOrder = Array.from({ length: cupCount }, (_, i) => i);
+    }
+
+    cups.forEach((c) => {
+      const slot = Math.max(0, currentOrder.indexOf(c.id));
+      c.root.position.set(slotPositions[slot] ?? 0, 0, 0);
+      c.root.rotation.set(0, 0, 0);
+      c.bodyGroup.scale.set(1, 1, 1);
+      c.lifted = false;
+      c.found = false;
+      c.liftT = 0;
+      c.hoverT = 0;
+      c.ball.root.visible = false;
+      updateCupBodyVisual(c);
+    });
+    renderImmediate();
+  }
+
+  function syncCupOrderImmediate(order) {
+    if (!Array.isArray(order) || order.length !== cupCount) return;
+    currentOrder = order.slice();
+    cups.forEach((c) => {
+      const slot = Math.max(0, currentOrder.indexOf(c.id));
+      c.root.position.set(slotPositions[slot] ?? 0, 0, 0);
+      c.root.rotation.z = 0;
+    });
+    renderImmediate();
+  }
+
+  function animateSwap(cupIdA, cupIdB, slotA, slotB, durationMs, { hop = false, arcDir = 1 } = {}) {
+    const nodeA = cups[cupIdA];
+    const nodeB = cups[cupIdB];
+    if (!nodeA || !nodeB) return Promise.resolve();
+
+    const fromXA = slotPositions[slotA] ?? 0;
+    const toXA = slotPositions[slotB] ?? 0;
+    const fromXB = slotPositions[slotB] ?? 0;
+    const toXB = slotPositions[slotA] ?? 0;
+
+    currentOrder[slotA] = cupIdB;
+    currentOrder[slotB] = cupIdA;
+
+    if (reducedMotion || durationMs <= 40) {
+      nodeA.root.position.set(toXA, 0, 0);
+      nodeB.root.position.set(toXB, 0, 0);
+      renderImmediate();
+      return Promise.resolve();
+    }
+
+    const spanDist = Math.abs(toXA - fromXA);
+    const arcZ = Math.min(1.42, Math.max(0.95, 0.85 + spanDist * 0.08));
+
+    return new Promise((resolve) => {
+      swapAnims.push({
+        cupIdA,
+        cupIdB,
+        fromXA,
+        toXA,
+        fromXB,
+        toXB,
+        arcZ,
+        arcDir,
+        hop,
+        start: performance.now(),
+        dur: durationMs,
+        resolve
+      });
+      requestRender();
+    });
+  }
+
+  function setCameraPreset(presetKey, { glide = true } = {}) {
+    const key = CAMERA_PRESETS[presetKey] ? presetKey : 'front';
+    cameraPresetKey = key;
+    const preset = CAMERA_PRESETS[key];
+    if (!glide || reducedMotion) {
+      camGlide = null;
+      yaw = preset.yaw;
+      pitch = preset.pitch;
+      renderImmediate();
+      return;
+    }
+    camGlide = {
+      fromYaw: yaw,
+      fromPitch: pitch,
+      toYaw: preset.yaw,
+      toPitch: preset.pitch,
+      start: performance.now(),
+      dur: 340
+    };
+    requestRender();
+  }
+
+  function resetCamera(glide = true) {
+    setCameraPreset(cameraPresetKey, { glide });
+  }
+
+  function pickCupFromEvent(e) {
+    const rect = renderer.domElement.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointerNdc, camera);
+    const hits = raycaster.intersectObjects(hitMeshes, false);
+    if (hits.length === 0) return null;
+    const id = hits[0].object?.userData?.cupId;
+    return typeof id === 'number' ? id : null;
+  }
+
+  function setHoveredCup(nextId) {
+    if (nextId === hoveredCupId) return;
+    if (hoveredCupId !== null && cups[hoveredCupId] && !cups[hoveredCupId].lifted) {
+      const prev = cups[hoveredCupId];
+      hoverAnims.set(hoveredCupId, { from: prev.hoverT, to: 0, start: performance.now(), dur: 140 });
+      requestRender();
+    }
+    hoveredCupId = nextId;
+    if (nextId !== null && cups[nextId] && !cups[nextId].lifted) {
+      const cur = cups[nextId];
+      hoverAnims.set(nextId, { from: cur.hoverT, to: 1, start: performance.now(), dur: 140 });
+      if (typeof onCupHover === 'function') onCupHover(nextId);
+      requestRender();
+    }
+    renderer.domElement.style.cursor = nextId !== null ? 'pointer' : (isDragging ? 'grabbing' : 'grab');
+  }
+
+  function clearHover() {
+    if (hoveredCupId !== null) setHoveredCup(null);
+  }
+
+  // Pointer handlers (cleanly distinguish click vs clamped orbit drag)
+  const domEl = renderer.domElement;
+  domEl.style.cursor = 'grab';
+
+  const onPointerDown = (e) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    pointerDown = true;
+    isDragging = false;
+    downX = lastX = e.clientX;
+    lastY = e.clientY;
+    downY = e.clientY;
+  };
+
+  const onPointerMove = (e) => {
+    if (pointerDown) {
+      const totalDist = Math.hypot(e.clientX - downX, e.clientY - downY);
+      if (!isDragging && totalDist >= DRAG_THRESHOLD_PX) {
+        isDragging = true;
+        camGlide = null;
+        clearHover();
+        domEl.style.cursor = 'grabbing';
+        try { domEl.setPointerCapture(e.pointerId); } catch {}
+      }
+      if (isDragging) {
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        yaw = Math.max(MIN_YAW, Math.min(MAX_YAW, yaw - dx * 0.0065));
+        pitch = Math.max(MIN_PITCH, Math.min(MAX_PITCH, pitch + dy * 0.0055));
+        renderImmediate();
+        return;
+      }
+    }
+
+    if (isInteractive()) {
+      const hitId = pickCupFromEvent(e);
+      if (hitId !== null && cups[hitId] && !cups[hitId].lifted) {
+        setHoveredCup(hitId);
+        return;
+      }
+    }
+    setHoveredCup(null);
+  };
+
+  const onPointerUp = (e) => {
+    const wasDragging = isDragging;
+    pointerDown = false;
+    isDragging = false;
+    domEl.style.cursor = hoveredCupId !== null ? 'pointer' : 'grab';
+
+    if (!wasDragging && isInteractive()) {
+      const hitId = pickCupFromEvent(e);
+      if (hitId !== null && typeof onCupPick === 'function') {
+        onCupPick(hitId);
+      }
+    }
+  };
+
+  const onPointerLeave = () => {
+    if (!isDragging) clearHover();
+  };
+
+  const onDblClick = () => {
+    resetCamera(true);
+  };
+
+  const handleContextLost = (e) => {
+    e.preventDefault();
+    contextLost = true;
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    if (typeof onContextLost === 'function') onContextLost();
+  };
+
+  const handleContextRestored = () => {
+    contextLost = false;
+    renderImmediate();
+    if (typeof onContextRestored === 'function') onContextRestored();
+  };
+
+  domEl.addEventListener('pointerdown', onPointerDown);
+  window.addEventListener('pointermove', onPointerMove);
+  window.addEventListener('pointerup', onPointerUp);
+  domEl.addEventListener('pointerleave', onPointerLeave);
+  domEl.addEventListener('dblclick', onDblClick);
+  domEl.addEventListener('webglcontextlost', handleContextLost);
+  domEl.addEventListener('webglcontextrestored', handleContextRestored);
+
+  function resize() {
+    if (disposed) return;
+    const w = Math.max(1, mountEl.clientWidth || 1);
+    const h = Math.max(1, mountEl.clientHeight || 1);
+    renderer.setSize(w, h, true);
+    camera.aspect = w / h;
+    renderImmediate();
+  }
+
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
+  if (ro) ro.observe(mountEl);
+
+  // Initial mount
+  env.setScene(sceneIndex);
+  env.setMood(isDarkMood);
+  rebuildCups(cupCount, cupStyleIndex, ballColorIndex);
+  resize();
+
+  function getCupScreenBounds() {
+    const rect = mountEl.getBoundingClientRect();
+    return cups.map((c) => {
+      projVec.set(c.root.position.x, c.bodyGroup.position.y + c.height * 0.5, c.root.position.z);
+      projVec.project(camera);
+      return {
+        id: c.id,
+        x: rect.left + (projVec.x * 0.5 + 0.5) * rect.width,
+        y: rect.top + (-projVec.y * 0.5 + 0.5) * rect.height,
+        worldX: c.root.position.x,
+        worldZ: c.root.position.z,
+        lifted: c.lifted
+      };
+    });
+  }
+
+  function getTelemetry() {
+    return {
+      renderFrameCount,
+      isAnimating: hasActiveAnimations(),
+      yaw,
+      pitch,
+      cameraPreset: cameraPresetKey,
+      cupCount,
+      cupStyleIndex,
+      sceneIndex,
+      currentOrder: currentOrder.slice()
+    };
+  }
+
+  function dispose() {
+    disposed = true;
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    if (ro) ro.disconnect();
+    domEl.removeEventListener('pointerdown', onPointerDown);
+    window.removeEventListener('pointermove', onPointerMove);
+    window.removeEventListener('pointerup', onPointerUp);
+    domEl.removeEventListener('pointerleave', onPointerLeave);
+    domEl.removeEventListener('dblclick', onDblClick);
+    domEl.removeEventListener('webglcontextlost', handleContextLost);
+    domEl.removeEventListener('webglcontextrestored', handleContextRestored);
+
+    clearCups();
+    env.dispose();
+    texLib.dispose();
+    kit.disposeKit();
+    renderer.dispose();
+  }
+
+  return {
+    rebuildCups,
+    setScene,
+    setMood,
+    setBallColor,
+    setCupLift,
+    setCupBallVisible,
+    playCupSquish,
+    resetAllCupsState,
+    syncCupOrderImmediate,
+    animateSwap,
+    setCameraPreset,
+    resetCamera,
+    clearHover,
+    resize,
+    renderImmediate,
+    getCupScreenBounds,
+    getTelemetry,
+    getCupStates: () => cups.map((c) => ({
+      id: c.id,
+      slot: currentOrder.indexOf(c.id),
+      lifted: c.lifted,
+      found: c.found,
+      ballVisible: c.ball.root.visible
+    })),
+    dispose
+  };
+}

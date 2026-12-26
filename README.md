@@ -18,7 +18,7 @@ KlassKit is a curated, **no-build ecosystem of 97 active interactive tools, prin
 - [🛡️ Operating Modes: Sandbox vs. Cloud & Storage Isolation](#️-operating-modes-sandbox-vs-cloud--storage-isolation)
 - [🎨 Design System: Soft Brutalism & 10-Theme Engine](#-design-system-soft-brutalism--10-theme-engine)
 - [🏗️ System Architecture & Core Subsystems](#️-system-architecture--core-subsystems)
-- [🧩 The KlassKit Library (99 Active Modules)](#-the-klasskit-library)
+- [🧩 The KlassKit Library (100 Active Modules)](#-the-klasskit-library)
 - [🛡️ Admin Panel](#️-admin-panel)
 - [📁 Repository Structure](#-repository-structure)
 - [🤖 Developer Reference](./docs/DEVELOPMENT.md)
@@ -201,7 +201,7 @@ Following [`ref/broadcast_channel_pattern.md`](./ref/broadcast_channel_pattern.m
 
 ## 🧩 The KlassKit Library
 
-The catalog in `games.json` organizes **99 active modules** into five core zones, plus **3 Work in Progress** modules:
+The catalog in `games.json` organizes **100 active modules** into five core zones, plus **3 Work in Progress** modules:
 
 <!-- BEGIN GENERATED LIBRARY: npm run docs:build -->
 
@@ -270,7 +270,7 @@ The catalog in `games.json` organizes **99 active modules** into five core zones
 | **Media Deck** | `media-deck` · [`apps/tools/media-deck/`](./apps/tools/media-deck/index.html) | Instant Multi-Media Classroom Slide Deck |
 | **Voice Meter 3D** | `roar-snore-3d` · [`apps/tools/roar-snore-3d/`](./apps/tools/roar-snore-3d/index.html) | 3D Classroom Sound Monitor with 6 guardian beasts, bell, timer & star rewards |
 
-### 🎮 Classroom Games (36)
+### 🎮 Classroom Games (37)
 
 *High-engagement battles, team challenges, and language games.*
 
@@ -312,6 +312,7 @@ The catalog in `games.json` organizes **99 active modules** into five core zones
 | **Word Rush** `?player` | `word-rush` · [`apps/games/word-rush/`](./apps/games/word-rush/index.html) | High-Speed Countdown Vocabulary Race |
 | **Word Sort** `?player` | `word-sort` · [`apps/games/word-sort/`](./apps/games/word-sort/index.html) | Strategic Category Sorting Team Battle |
 | **Detective Stories** `?player` | `detective-stories` · [`apps/games/detective-stories/`](./apps/games/detective-stories/index.html) | ESL Yes/No Lateral-Thinking Mystery Game |
+| **Magic Cups 3D** `?player` | `findball-3d` · [`apps/games/findball-3d/`](./apps/games/findball-3d/index.html) | 3D Cup Shuffle & Memory Game with 10 hollow sculpted cups, 6 diorama scenes, parabolic arc swaps & Challenge Cards |
 
 ### 🛠️ Classroom Workshop (4)
 
@@ -409,7 +410,7 @@ klasskit/
 │   ├── analytics.js              # Cookieless Cloudflare Web Analytics loader
 │   └── hub/                      # Hub modules (core, ui, views, workspace, timer, app)
 │
-├── apps/                         # Self-contained activity modules (99 active)
+├── apps/                         # Self-contained activity modules (100 active)
 │   ├── printables/               # A4 printable generators & word puzzle makers (26)
 │   ├── tools/                    # Live teaching tools & classroom utilities (22)
 │   ├── games/                    # Interactive classroom games (36)
