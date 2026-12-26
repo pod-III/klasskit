@@ -120,28 +120,102 @@
         }
     };
 
-    const PLAYER_COLORS = [
-        { name: 'Team 1', color: '#ff4785', light: '#ffe4ed', label: 'P1' },
-        { name: 'Team 2', color: '#1ea7fd', light: '#e0f2fe', label: 'P2' },
-        { name: 'Team 3', color: '#00d063', light: '#dcfce7', label: 'P3' },
-        { name: 'Team 4', color: '#ff7e33', light: '#ffedd5', label: 'P4' },
-        { name: 'Team 5', color: '#7C4DFF', light: '#ede9fe', label: 'P5' },
-        { name: 'Team 6', color: '#14b8a6', light: '#ccfbf1', label: 'P6' }
+    // Playful Isometric Vector palette anchors
+    const ISO = {
+        teal: '#1EB2B8',      // Primary: Bright Teal
+        sky: '#4FC3F7',       // Secondary: Sky Blue
+        pink: '#F46197',      // Accent: Candy Pink
+        shadow: '#5A6B9C',    // Shadow: Slate Shadow Blue
+        bg: '#F7F7F5',        // Background: Warm Cream
+        white: '#FFFFFF',
+        yellow: '#FFD166',
+        coral: '#FF9472',
+        purple: '#8E7CE6'
+    };
+
+    // Candy-bright linear gradient pairs for lineless isometric tiles
+    const ISO_TILE_GRADS = {
+        vibrant: [
+            ['#DFF7F8', '#C3F0F4'], // soft teal-sky
+            ['#E3F5FE', '#CEEBFB'], // sky-ice
+            ['#FDE6EF', '#FBD3E3'], // candy pink tint
+            ['#FFF5D9', '#FFE8B6'], // sunny cream
+            ['#ECE8FD', '#DDD5FB'], // lavender sky
+            ['#E2F8F0', '#C5F0E3']  // mint breeze
+        ],
+        pastel: [
+            ['#F4FBFB', '#E5F5F7'],
+            ['#F2F9FE', '#E4F3FD'],
+            ['#FEF2F6', '#FCE5ED'],
+            ['#FFFAEB', '#FFF2D1'],
+            ['#F6F3FE', '#ECE6FC'],
+            ['#F2FBF7', '#E3F6EE']
+        ],
+        jungle: [
+            ['#E0F7EE', '#C4EFE2'],
+            ['#FFF6DC', '#FFE9BA'],
+            ['#DDF5F6', '#BFECEF'],
+            ['#EAF9E6', '#D2F2CE'],
+            ['#E5F5FE', '#CCEAFD'],
+            ['#FEF2E6', '#FDE2C8']
+        ],
+        ocean: [
+            ['#E1F6FD', '#C2EBFA'],
+            ['#E0F5F6', '#BEEBEF'],
+            ['#ECE8FE', '#DAD3FC'],
+            ['#E6F9FB', '#CCF2F6'],
+            ['#E4F2FE', '#CAE5FD'],
+            ['#F0ECFE', '#E2DCFC']
+        ],
+        bw: [
+            ['#FFFFFF', '#F4F4F6'],
+            ['#FFFFFF', '#ECEEF2'],
+            ['#FFFFFF', '#F4F4F6'],
+            ['#FFFFFF', '#ECEEF2'],
+            ['#FFFFFF', '#F4F4F6'],
+            ['#FFFFFF', '#ECEEF2']
+        ]
+    };
+
+    const ISO_LINK_GRADS = [
+        ['#F46197', '#FFD166'], // pink-to-yellow
+        ['#4FC3F7', '#8E7CE6'], // cyan-to-purple
+        ['#FF9472', '#F46197'], // orange-to-magenta
+        ['#1EB2B8', '#4FC3F7']  // teal-to-sky
     ];
 
+    function hexToRgba(hex, alpha) {
+        const clean = hex.replace('#', '');
+        const n = parseInt(clean, 16);
+        const r = (n >> 16) & 255;
+        const g = (n >> 8) & 255;
+        const b = n & 255;
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    const PLAYER_COLORS = [
+        { name: 'Team 1', color: '#F46197', light: '#FDE6EF', label: 'P1' },
+        { name: 'Team 2', color: '#4FC3F7', light: '#E3F5FE', label: 'P2' },
+        { name: 'Team 3', color: '#1EB2B8', light: '#DFF7F8', label: 'P3' },
+        { name: 'Team 4', color: '#FF9472', light: '#FFEDE6', label: 'P4' },
+        { name: 'Team 5', color: '#8E7CE6', light: '#ECE8FD', label: 'P5' },
+        { name: 'Team 6', color: '#FFD166', light: '#FFF5D9', label: 'P6' }
+    ];
+
+    // Kept for compatibility with any references expecting solid hexes
     const TILE_PALETTES = {
-        vibrant: ['#fef08a', '#bae6fd', '#fbcfe8', '#bbf7d0', '#fed7aa', '#ddd6fe'],
-        pastel: ['#fef9c3', '#e0f2fe', '#fce7f3', '#dcfce7', '#ffedd5', '#ede9fe'],
-        jungle: ['#dcfce7', '#fef3c7', '#bbf7d0', '#fde68a', '#d9f99d', '#ecfccb'],
-        ocean: ['#e0f2fe', '#cffafe', '#dbeafe', '#ccfbf1', '#ede9fe', '#f0f9ff'],
-        bw: ['#ffffff', '#f1f5f9', '#ffffff', '#e2e8f0', '#ffffff', '#f1f5f9']
+        vibrant: ['#DFF7F8', '#E3F5FE', '#FDE6EF', '#FFF5D9', '#ECE8FD', '#E2F8F0'],
+        pastel: ['#F4FBFB', '#F2F9FE', '#FEF2F6', '#FFFAEB', '#F6F3FE', '#F2FBF7'],
+        jungle: ['#E0F7EE', '#FFF6DC', '#DDF5F6', '#EAF9E6', '#E5F5FE', '#FEF2E6'],
+        ocean: ['#E1F6FD', '#E0F5F6', '#ECE8FE', '#E6F9FB', '#E4F2FE', '#F0ECFE'],
+        bw: ['#FFFFFF', '#F4F4F6', '#FFFFFF', '#ECEEF2', '#FFFFFF', '#F4F4F6']
     };
 
     const SNAKE_PALETTES = [
-        { body: '#ff4785', belly: '#ff85ad', pattern: '#fef08a', cheek: '#ffb3c6' },
-        { body: '#10b981', belly: '#6ee7b7', pattern: '#fef08a', cheek: '#fda4af' },
-        { body: '#8b5cf6', belly: '#c4b5fd', pattern: '#a7f3d0', cheek: '#f9a8d4' },
-        { body: '#f97316', belly: '#fdba74', pattern: '#fef9c3', cheek: '#fca5a5' }
+        { body: '#F46197', end: '#FFD166', belly: '#FFFFFF', pattern: 'rgba(255,255,255,0.65)', cheek: '#FFE0EC' },
+        { body: '#4FC3F7', end: '#8E7CE6', belly: '#FFFFFF', pattern: 'rgba(255,255,255,0.65)', cheek: '#F46197' },
+        { body: '#1EB2B8', end: '#4FC3F7', belly: '#FFFFFF', pattern: 'rgba(255,255,255,0.65)', cheek: '#FFD166' },
+        { body: '#FF9472', end: '#F46197', belly: '#FFFFFF', pattern: 'rgba(255,255,255,0.65)', cheek: '#FFF3B0' }
     ];
 
     const BONUS_TYPES = {
@@ -151,8 +225,8 @@
             badge: '+2 BONUS',
             title: 'Boost Forward +2!',
             desc: 'Move ahead 2 extra squares!',
-            bg: '#00d063',
-            fg: '#1e293b'
+            bg: '#1EB2B8',
+            fg: '#FFFFFF'
         },
         back2: {
             code: '-2',
@@ -160,8 +234,8 @@
             badge: 'BACK 2',
             title: 'Slip Back 2 Squares!',
             desc: 'Step back 2 squares!',
-            bg: '#ff4785',
-            fg: '#ffffff'
+            bg: '#F46197',
+            fg: '#FFFFFF'
         },
         roll_again: {
             code: 'ROLL',
@@ -169,8 +243,8 @@
             badge: 'ROLL AGAIN',
             title: 'Bonus Free Roll!',
             desc: 'Take an extra die roll!',
-            bg: '#ff7e33',
-            fg: '#1e293b'
+            bg: '#FFD166',
+            fg: '#5A6B9C'
         },
         skip: {
             code: 'SKIP',
@@ -178,8 +252,8 @@
             badge: 'REST 1',
             title: 'Pause Next Turn',
             desc: 'Rest for 1 turn next round.',
-            bg: '#1ea7fd',
-            fg: '#ffffff'
+            bg: '#4FC3F7',
+            fg: '#FFFFFF'
         }
     };
 
@@ -696,7 +770,7 @@
     }
 
     // ============================
-    // SVG BOARD RENDERER
+    // SVG BOARD RENDERER (PLAYFUL ISOMETRIC VECTOR + THIN OUTLINES)
     // ============================
     function buildLadderSVG(x1, y1, x2, y2, idx, isBW) {
         const dx = x2 - x1;
@@ -708,7 +782,7 @@
         const px = -uy;
         const py = ux;
 
-        const halfW = 13.5;
+        const halfW = 14;
         const trim = 18;
         const sx = x1 + ux * trim;
         const sy = y1 + uy * trim;
@@ -722,29 +796,54 @@
         const l2x2 = ex - px * halfW, l2y2 = ey - py * halfW;
 
         const rungsCount = Math.max(3, Math.floor(effLen / 24));
-        let rungs = '';
-        const fillRail = isBW ? '#ffffff' : '#00d063';
-        const fillRung = isBW ? '#e2e8f0' : '#fef08a';
+        const shadowCol = isBW ? 'rgba(90,107,156,0.22)' : 'rgba(90,107,156,0.34)';
+        const outlineCol = isBW ? '#475569' : ISO.shadow;
+        const railPaint = isBW ? '#CBD5E1' : 'url(#iso-ladder-rail)';
+        const rungPaint = isBW ? '#E2E8F0' : 'url(#iso-ladder-rung)';
 
+        let shadowRungs = '';
+        let rungs = '';
+        let joints = '';
         for (let i = 1; i <= rungsCount; i++) {
             const t = i / (rungsCount + 1);
             const rx = sx + (ex - sx) * t;
             const ry = sy + (ey - sy) * t;
-            const rx1 = rx + px * halfW, ry1 = ry + py * halfW;
-            const rx2 = rx - px * halfW, ry2 = ry - py * halfW;
+            const rx1 = rx + px * (halfW - 0.5), ry1 = ry + py * (halfW - 0.5);
+            const rx2 = rx - px * (halfW - 0.5), ry2 = ry - py * (halfW - 0.5);
+            shadowRungs += `<line x1="${(rx1 + 4).toFixed(1)}" y1="${(ry1 + 5).toFixed(1)}" x2="${(rx2 + 4).toFixed(1)}" y2="${(ry2 + 5).toFixed(1)}" stroke="${shadowCol}" stroke-width="9" stroke-linecap="round"/>`;
             rungs += `
-                <line x1="${rx1.toFixed(1)}" y1="${ry1.toFixed(1)}" x2="${rx2.toFixed(1)}" y2="${ry2.toFixed(1)}" stroke="#1e293b" stroke-width="8.5" stroke-linecap="round"/>
-                <line x1="${rx1.toFixed(1)}" y1="${ry1.toFixed(1)}" x2="${rx2.toFixed(1)}" y2="${ry2.toFixed(1)}" stroke="${fillRung}" stroke-width="4.2" stroke-linecap="round"/>
+                <line x1="${rx1.toFixed(1)}" y1="${ry1.toFixed(1)}" x2="${rx2.toFixed(1)}" y2="${ry2.toFixed(1)}" stroke="${outlineCol}" stroke-width="10.4" stroke-linecap="round"/>
+                <line x1="${rx1.toFixed(1)}" y1="${ry1.toFixed(1)}" x2="${rx2.toFixed(1)}" y2="${ry2.toFixed(1)}" stroke="${rungPaint}" stroke-width="7.4" stroke-linecap="round"/>
+                <line x1="${(rx1 - ux * 1.3).toFixed(1)}" y1="${(ry1 - uy * 1.3).toFixed(1)}" x2="${(rx2 - ux * 1.3).toFixed(1)}" y2="${(ry2 - uy * 1.3).toFixed(1)}" stroke="rgba(255,255,255,0.62)" stroke-width="1.8" stroke-linecap="round"/>
             `;
+            [1, -1].forEach(side => {
+                const jx = rx + px * halfW * side;
+                const jy = ry + py * halfW * side;
+                joints += `<circle cx="${jx.toFixed(1)}" cy="${jy.toFixed(1)}" r="2.6" fill="#FFFFFF" stroke="${outlineCol}" stroke-width="1.2"/>`;
+            });
         }
 
+        const bx = sx + ux * 12, by = sy + uy * 12;
+        const chev1 = `M ${(bx + px * 5.2 - ux * 3.5).toFixed(1)},${(by + py * 5.2 - uy * 3.5).toFixed(1)} L ${(bx + ux * 4.5).toFixed(1)},${(by + uy * 4.5).toFixed(1)} L ${(bx - px * 5.2 - ux * 3.5).toFixed(1)},${(by - py * 5.2 - uy * 3.5).toFixed(1)}`;
+        const bx2 = bx - ux * 6.5, by2 = by - uy * 6.5;
+        const chev2 = `M ${(bx2 + px * 4.5 - ux * 3).toFixed(1)},${(by2 + py * 4.5 - uy * 3).toFixed(1)} L ${(bx2 + ux * 3.8).toFixed(1)},${(by2 + uy * 3.8).toFixed(1)} L ${(bx2 - px * 4.5 - ux * 3).toFixed(1)},${(by2 - py * 4.5 - uy * 3).toFixed(1)}`;
+
         return `
-            <g class="link-group" data-link-idx="${idx}" opacity="0.95">
+            <g class="link-group" data-link-idx="${idx}" opacity="0.97">
+                ${shadowRungs}
+                <line x1="${(l1x1 + 4).toFixed(1)}" y1="${(l1y1 + 5).toFixed(1)}" x2="${(l1x2 + 4).toFixed(1)}" y2="${(l1y2 + 5).toFixed(1)}" stroke="${shadowCol}" stroke-width="12" stroke-linecap="round"/>
+                <line x1="${(l2x1 + 4).toFixed(1)}" y1="${(l2y1 + 5).toFixed(1)}" x2="${(l2x2 + 4).toFixed(1)}" y2="${(l2y2 + 5).toFixed(1)}" stroke="${shadowCol}" stroke-width="12" stroke-linecap="round"/>
                 ${rungs}
-                <line x1="${l1x1.toFixed(1)}" y1="${l1y1.toFixed(1)}" x2="${l1x2.toFixed(1)}" y2="${l1y2.toFixed(1)}" stroke="#1e293b" stroke-width="9.5" stroke-linecap="round"/>
-                <line x1="${l1x1.toFixed(1)}" y1="${l1y1.toFixed(1)}" x2="${l1x2.toFixed(1)}" y2="${l1y2.toFixed(1)}" stroke="${fillRail}" stroke-width="4.8" stroke-linecap="round"/>
-                <line x1="${l2x1.toFixed(1)}" y1="${l2y1.toFixed(1)}" x2="${l2x2.toFixed(1)}" y2="${l2y2.toFixed(1)}" stroke="#1e293b" stroke-width="9.5" stroke-linecap="round"/>
-                <line x1="${l2x1.toFixed(1)}" y1="${l2y1.toFixed(1)}" x2="${l2x2.toFixed(1)}" y2="${l2y2.toFixed(1)}" stroke="${fillRail}" stroke-width="4.8" stroke-linecap="round"/>
+                <line x1="${l1x1.toFixed(1)}" y1="${l1y1.toFixed(1)}" x2="${l1x2.toFixed(1)}" y2="${l1y2.toFixed(1)}" stroke="${outlineCol}" stroke-width="12.2" stroke-linecap="round"/>
+                <line x1="${l1x1.toFixed(1)}" y1="${l1y1.toFixed(1)}" x2="${l1x2.toFixed(1)}" y2="${l1y2.toFixed(1)}" stroke="${railPaint}" stroke-width="9" stroke-linecap="round"/>
+                <line x1="${l2x1.toFixed(1)}" y1="${l2y1.toFixed(1)}" x2="${l2x2.toFixed(1)}" y2="${l2y2.toFixed(1)}" stroke="${outlineCol}" stroke-width="12.2" stroke-linecap="round"/>
+                <line x1="${l2x1.toFixed(1)}" y1="${l2y1.toFixed(1)}" x2="${l2x2.toFixed(1)}" y2="${l2y2.toFixed(1)}" stroke="${railPaint}" stroke-width="9" stroke-linecap="round"/>
+                <line x1="${(l1x1 - px * 1.6).toFixed(1)}" y1="${(l1y1 - py * 1.6).toFixed(1)}" x2="${(l1x2 - px * 1.6).toFixed(1)}" y2="${(l1y2 - py * 1.6).toFixed(1)}" stroke="rgba(255,255,255,0.6)" stroke-width="2" stroke-linecap="round"/>
+                <line x1="${(l2x1 - px * 1.6).toFixed(1)}" y1="${(l2y1 - py * 1.6).toFixed(1)}" x2="${(l2x2 - px * 1.6).toFixed(1)}" y2="${(l2y2 - py * 1.6).toFixed(1)}" stroke="rgba(255,255,255,0.6)" stroke-width="2" stroke-linecap="round"/>
+                ${joints}
+                <path d="${chev1}" fill="none" stroke="${outlineCol}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/>
+                <path d="${chev1}" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="${chev2}" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.82"/>
             </g>
         `;
     }
@@ -754,16 +853,21 @@
         if (!geom) return '';
         const { p0, p1, p2, p3 } = geom;
         const pathD = `M ${p0.x.toFixed(1)} ${p0.y.toFixed(1)} C ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}, ${p3.x.toFixed(1)} ${p3.y.toFixed(1)}`;
+        const shadowCol = isBW ? 'rgba(90,107,156,0.22)' : 'rgba(90,107,156,0.34)';
+        const outlineCol = isBW ? '#475569' : ISO.shadow;
 
         if (variant === 'snake') {
-            const bodyColor = isBW ? '#cbd5e1' : (idx % 2 === 0 ? '#ff4785' : '#ff7e33');
-            const spotColor = isBW ? '#ffffff' : '#fef08a';
+            const pal = isBW
+                ? { body: '#CBD5E1', cheek: '#94A3B8' }
+                : SNAKE_PALETTES[idx % SNAKE_PALETTES.length];
+            const fillBody = isBW ? '#CBD5E1' : `url(#iso-link-${idx % ISO_LINK_GRADS.length})`;
             const headAngle = Math.atan2(p1.y - p0.y, p1.x - p0.x) * 180 / Math.PI - 90;
 
-            // Tapered body ribbon from thick neck (t=0) to pointed tail (t=1)
-            const steps = 20;
+            const steps = 28;
             const leftPts = [];
             const rightPts = [];
+            const markings = [];
+            const sheenPts = [];
             for (let i = 0; i <= steps; i++) {
                 const t = i / steps;
                 const pt = cubicBezierPoint(p0, p1, p2, p3, t);
@@ -771,40 +875,75 @@
                 const mag = Math.hypot(tan.x, tan.y) || 1;
                 const nx = -tan.y / mag;
                 const ny = tan.x / mag;
-                const radius = 10 * (1 - t * 0.78);
+                let radius = 11.2 * (1 - t * 0.82);
+                if (t < 0.14) radius *= (0.82 + (t / 0.14) * 0.18);
+                else if (t < 0.42) radius *= 1.06;
                 leftPts.push(`${(pt.x + nx * radius).toFixed(1)},${(pt.y + ny * radius).toFixed(1)}`);
                 rightPts.unshift(`${(pt.x - nx * radius).toFixed(1)},${(pt.y - ny * radius).toFixed(1)}`);
+                sheenPts.push(`${(pt.x + nx * (radius * 0.42)).toFixed(1)},${(pt.y + ny * (radius * 0.42)).toFixed(1)}`);
+
+                if (i >= 3 && i <= steps - 4 && i % 3 === 0) {
+                    const ang = (Math.atan2(tan.y, tan.x) * 180 / Math.PI).toFixed(1);
+                    const rx = Math.max(2, radius * 0.48).toFixed(1);
+                    const ry = Math.max(1.5, radius * 0.34).toFixed(1);
+                    markings.push(`<ellipse cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" rx="${rx}" ry="${ry}" transform="rotate(${ang} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)})" fill="rgba(255,255,255,0.68)"/>`);
+                }
             }
             const polyPoints = leftPts.concat(rightPts).join(' ');
+            const sheenD = 'M ' + sheenPts.join(' L ');
 
             return `
-                <g class="link-group" data-link-idx="${idx}" opacity="0.95">
-                    <polygon points="${polyPoints}" fill="${bodyColor}" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/>
-                    <path d="${pathD}" fill="none" stroke="${spotColor}" stroke-width="5" stroke-dasharray="1 16" stroke-linecap="round"/>
+                <g class="link-group" data-link-idx="${idx}" opacity="0.97">
+                    <polygon points="${polyPoints}" transform="translate(4 5)" fill="${shadowCol}"/>
+                    <polygon points="${polyPoints}" fill="${fillBody}" stroke="${outlineCol}" stroke-width="1.8" stroke-linejoin="round"/>
+                    ${markings.join('')}
+                    <path d="${sheenD}" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="2.4" stroke-linecap="round"/>
                     <g transform="translate(${p0.x.toFixed(1)} ${p0.y.toFixed(1)}) rotate(${headAngle.toFixed(1)})">
-                        <path d="M 0,-12 L 0,-24 L -4.5,-29 M 0,-24 L 4.5,-29" fill="none" stroke="${isBW ? '#1e293b' : '#ff4785'}" stroke-width="2.5" stroke-linecap="round"/>
-                        <ellipse cx="0" cy="0" rx="12.5" ry="14" fill="${bodyColor}" stroke="#1e293b" stroke-width="3.2"/>
-                        <circle cx="-4.8" cy="-3.5" r="3.2" fill="#ffffff" stroke="#1e293b" stroke-width="1.5"/>
-                        <circle cx="4.8" cy="-3.5" r="3.2" fill="#ffffff" stroke="#1e293b" stroke-width="1.5"/>
-                        <circle cx="-4.8" cy="-4.5" r="1.4" fill="#1e293b"/>
-                        <circle cx="4.8" cy="-4.5" r="1.4" fill="#1e293b"/>
+                        <path d="M 0,-12 Q 2,-18 0,-22.5 L -4.2,-27 M 0,-22.5 L 4.2,-27" fill="none" stroke="${isBW ? '#475569' : ISO.pink}" stroke-width="2.4" stroke-linecap="round"/>
+                        <rect x="-9.5" y="-9.5" width="24" height="26" rx="12" fill="${shadowCol}"/>
+                        <rect x="-12" y="-13" width="24" height="26" rx="12" fill="${pal.body}" stroke="${outlineCol}" stroke-width="1.8"/>
+                        <rect x="-10.5" y="-11.5" width="21" height="23" rx="10.5" fill="none" stroke="#FFFFFF" stroke-width="1.8" opacity="0.72"/>
+                        <circle cx="-6.8" cy="3.8" r="2.7" fill="${pal.cheek}" opacity="${isBW ? '0.5' : '0.92'}"/>
+                        <circle cx="6.8" cy="3.8" r="2.7" fill="${pal.cheek}" opacity="${isBW ? '0.5' : '0.92'}"/>
+                        <circle cx="-2.4" cy="-9" r="1" fill="${outlineCol}" opacity="0.65"/>
+                        <circle cx="2.4" cy="-9" r="1" fill="${outlineCol}" opacity="0.65"/>
+                        <circle cx="-4.3" cy="-3.2" r="3.6" fill="#FFFFFF" stroke="${outlineCol}" stroke-width="1.1"/>
+                        <circle cx="4.3" cy="-3.2" r="3.6" fill="#FFFFFF" stroke="${outlineCol}" stroke-width="1.1"/>
+                        <circle cx="-4.3" cy="-3.9" r="1.7" fill="${outlineCol}"/>
+                        <circle cx="4.3" cy="-3.9" r="1.7" fill="${outlineCol}"/>
+                        <circle cx="-5.0" cy="-4.6" r="0.7" fill="#FFFFFF"/>
+                        <circle cx="3.6" cy="-4.6" r="0.7" fill="#FFFFFF"/>
                     </g>
                 </g>
             `;
         }
 
-        const slideColors = ['#ff4785', '#ff7e33', '#1ea7fd'];
-        const outerColor = isBW ? '#cbd5e1' : slideColors[idx % slideColors.length];
-        const innerColor = isBW ? '#ffffff' : '#fff7ed';
+        const fillSlide = isBW ? '#CBD5E1' : `url(#iso-link-${idx % ISO_LINK_GRADS.length})`;
+        const capCol = isBW ? '#94A3B8' : ISO_LINK_GRADS[idx % ISO_LINK_GRADS.length][0];
+        const endCol = isBW ? '#CBD5E1' : ISO_LINK_GRADS[idx % ISO_LINK_GRADS.length][1];
+
+        // Direction chevrons along slide lane
+        let slideChevrons = '';
+        [0.24, 0.5, 0.76].forEach(t => {
+            const pt = cubicBezierPoint(p0, p1, p2, p3, t);
+            const tan = cubicBezierTangent(p0, p1, p2, p3, t);
+            const ang = (Math.atan2(tan.y, tan.x) * 180 / Math.PI).toFixed(1);
+            slideChevrons += `<path d="M -3,-4 L 2.5,0 L -3,4" transform="translate(${pt.x.toFixed(1)} ${pt.y.toFixed(1)}) rotate(${ang})" fill="none" stroke="${outlineCol}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.58"/>`;
+        });
 
         return `
-            <g class="link-group" data-link-idx="${idx}" opacity="0.93">
-                <path d="${pathD}" fill="none" stroke="#1e293b" stroke-width="26" stroke-linecap="round"/>
-                <path d="${pathD}" fill="none" stroke="${outerColor}" stroke-width="19.5" stroke-linecap="round"/>
-                <path d="${pathD}" fill="none" stroke="${innerColor}" stroke-width="10" stroke-linecap="round"/>
-                <path d="${pathD}" fill="none" stroke="${outerColor}" stroke-width="2.8" stroke-dasharray="7 11" stroke-linecap="round"/>
-                <circle cx="${p0.x.toFixed(1)}" cy="${p0.y.toFixed(1)}" r="7.5" fill="${outerColor}" stroke="#1e293b" stroke-width="2.8"/>
-                <circle cx="${p3.x.toFixed(1)}" cy="${p3.y.toFixed(1)}" r="5.5" fill="#ffffff" stroke="#1e293b" stroke-width="2.8"/>
+            <g class="link-group" data-link-idx="${idx}" opacity="0.97">
+                <path d="${pathD}" transform="translate(4 5)" fill="none" stroke="${shadowCol}" stroke-width="25" stroke-linecap="round"/>
+                <path d="${pathD}" fill="none" stroke="${outlineCol}" stroke-width="25.6" stroke-linecap="round"/>
+                <path d="${pathD}" fill="none" stroke="${fillSlide}" stroke-width="22.4" stroke-linecap="round"/>
+                <path d="${pathD}" fill="none" stroke="${outlineCol}" stroke-width="13.2" stroke-linecap="round" opacity="0.22"/>
+                <path d="${pathD}" fill="none" stroke="rgba(255,255,255,0.82)" stroke-width="11" stroke-linecap="round"/>
+                <path d="${pathD}" fill="none" stroke="rgba(255,255,255,0.9)" stroke-width="2" stroke-dasharray="5 12" stroke-linecap="round"/>
+                ${slideChevrons}
+                <circle cx="${p0.x.toFixed(1)}" cy="${p0.y.toFixed(1)}" r="9" fill="${capCol}" stroke="${outlineCol}" stroke-width="1.8"/>
+                <circle cx="${p0.x.toFixed(1)}" cy="${p0.y.toFixed(1)}" r="5.8" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+                <circle cx="${p3.x.toFixed(1)}" cy="${p3.y.toFixed(1)}" r="7" fill="#FFFFFF" stroke="${outlineCol}" stroke-width="1.7"/>
+                <circle cx="${p3.x.toFixed(1)}" cy="${p3.y.toFixed(1)}" r="3.4" fill="${endCol}"/>
             </g>
         `;
     }
@@ -822,19 +961,17 @@
 
         let path = '';
         if (c2.row < c1.row) {
-            // Turning upward to next row
-            path = `M ${mx - 6},${my + 3} L ${mx},${my - 4} L ${mx + 6},${my + 3}`;
+            path = `M ${mx - 4.5},${my + 2.5} L ${mx},${my - 3.5} L ${mx + 4.5},${my + 2.5}`;
         } else if (c2.col > c1.col) {
-            // Moving right
-            path = `M ${mx - 3},${my - 5} L ${mx + 4},${my} L ${mx - 3},${my + 5}`;
+            path = `M ${mx - 2.5},${my - 4} L ${mx + 3.5},${my} L ${mx - 2.5},${my + 4}`;
         } else {
-            // Moving left
-            path = `M ${mx + 3},${my - 5} L ${mx - 4},${my} L ${mx + 3},${my + 5}`;
+            path = `M ${mx + 2.5},${my - 4} L ${mx - 3.5},${my} L ${mx + 2.5},${my + 4}`;
         }
 
         return `
-            <circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="8.5" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
-            <path d="${path}" fill="none" stroke="#1e293b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="${(mx + 1.8).toFixed(1)}" cy="${(my + 2.2).toFixed(1)}" r="8" fill="rgba(90,107,156,0.34)"/>
+            <circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="8" fill="#FFFFFF" stroke="${ISO.shadow}" stroke-width="1.35"/>
+            <path d="${path}" fill="none" stroke="${ISO.teal}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
         `;
     }
 
@@ -843,7 +980,8 @@
         const { cols, rows, cellW, cellH, padX, padY, boardW, boardH, svgW, svgH } = m;
         const N = state.totalTiles;
         const isBW = state.colorTheme === 'bw';
-        const palette = TILE_PALETTES[state.colorTheme] || TILE_PALETTES.vibrant;
+        const gradList = ISO_TILE_GRADS[state.colorTheme] || ISO_TILE_GRADS.vibrant;
+        const outlineCol = isBW ? '#475569' : ISO.shadow;
 
         const linkFromMap = new Map();
         state.links.forEach(l => linkFromMap.set(l.from, l));
@@ -856,14 +994,21 @@
             const { col, row } = getTileCoords(num, cols, rows);
             const x = padX + col * cellW;
             const y = padY + row * cellH;
+            const gradIdx = (num - 1) % gradList.length;
 
-            let fill = palette[(num - 1) % palette.length];
-            if (num === 1) fill = isBW ? '#e2e8f0' : '#00d063';
-            if (num === N) fill = isBW ? '#e2e8f0' : '#ff7e33';
+            let fill = `url(#iso-tile-${gradIdx})`;
+            if (num === 1) fill = isBW ? '#E2E8F0' : 'url(#iso-start)';
+            if (num === N) fill = isBW ? '#E2E8F0' : 'url(#iso-finish)';
 
             const isSelectedStart = !forPrint && state.editLinksMode && state.editLinkStart === num;
-            const strokeCol = isSelectedStart ? '#ff4785' : '#1e293b';
-            const strokeW = isSelectedStart ? 5 : 3;
+            const inset = 4.5;
+            const rx = x + inset;
+            const ry = y + inset;
+            const rw = cellW - inset * 2;
+            const rh = cellH - inset * 2;
+
+            const isEnd = num === 1 || num === N;
+            const textCol = (isEnd && !isBW) ? '#FFFFFF' : ISO.shadow;
 
             let promptObj = null;
             if (num > 1 && num < N && state.prompts.length > 0) {
@@ -873,71 +1018,91 @@
             const specialMeta = specialType ? BONUS_TYPES[specialType] : null;
             const hasAnswerRow = Boolean(showAnswers && promptObj && promptObj.answer);
 
-            const badgeBg = (num === 1 || num === N) ? '#1e293b' : '#ffffff';
-            const badgeText = (num === 1 || num === N) ? '#ffffff' : '#1e293b';
+            const badgeBg = '#FFFFFF';
+            const badgeText = num === 1 ? (isBW ? '#334155' : ISO.teal) : (num === N ? (isBW ? '#334155' : ISO.pink) : ISO.shadow);
 
             let contentSVG = '';
             if (num === 1) {
+                let checkers = '';
+                for (let r = 0; r < 2; r++) {
+                    for (let c = 0; c < 4; c++) {
+                        checkers += `<rect x="${rx + rw - 32 + c * 6}" y="${ry + 8 + r * 6}" width="6" height="6" fill="${(r + c) % 2 === 0 ? '#FFFFFF' : (isBW ? '#94A3B8' : 'rgba(90,107,156,0.55)')}"/>`;
+                    }
+                }
                 contentSVG = `
-                    <text x="${x + cellW / 2}" y="${y + 44}" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="21" fill="#1e293b">START</text>
-                    <text x="${x + cellW / 2}" y="${y + 59}" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="800" font-size="9.5" fill="#1e293b">ROLL TO BEGIN</text>
+                    <g opacity="0.9">${checkers}</g>
+                    <text x="${rx + rw / 2}" y="${ry + rh / 2 + 6}" text-anchor="middle" font-family="Montserrat, sans-serif" font-weight="700" font-size="18.5" letter-spacing="0.06em" fill="${textCol}">START</text>
+                    <text x="${rx + rw / 2}" y="${ry + rh / 2 + 21}" text-anchor="middle" font-family="Montserrat, sans-serif" font-weight="700" font-size="7.5" letter-spacing="0.1em" fill="${isBW ? '#64748B' : 'rgba(255,255,255,0.92)'}">ROLL TO BEGIN</text>
                 `;
             } else if (num === N) {
                 contentSVG = `
-                    <polygon points="${x + cellW / 2},${y + 18} ${x + cellW / 2 + 5},${y + 29} ${x + cellW / 2 + 16},${y + 30} ${x + cellW / 2 + 8},${y + 38} ${x + cellW / 2 + 10},${y + 49} ${x + cellW / 2},${y + 43} ${x + cellW / 2 - 10},${y + 49} ${x + cellW / 2 - 8},${y + 38} ${x + cellW / 2 - 16},${y + 30} ${x + cellW / 2 - 5},${y + 29}" fill="#fef08a" stroke="#1e293b" stroke-width="2"/>
-                    <text x="${x + cellW / 2}" y="${y + cellH / 2 + 15}" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="22" fill="#1e293b">FINISH!</text>
-                    <text x="${x + cellW / 2}" y="${y + cellH / 2 + 31}" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="800" font-size="10" fill="#1e293b">WINNER</text>
+                    <circle cx="${rx + rw / 2 - 18}" cy="${ry + 24}" r="2" fill="#FFFFFF" opacity="0.85"/>
+                    <circle cx="${rx + rw / 2 + 19}" cy="${ry + 27}" r="1.6" fill="#FFFFFF" opacity="0.85"/>
+                    <polygon points="${rx + rw / 2},${ry + 16} ${rx + rw / 2 + 4},${ry + 25} ${rx + rw / 2 + 13},${ry + 26} ${rx + rw / 2 + 6.5},${ry + 32.5} ${rx + rw / 2 + 8},${ry + 41.5} ${rx + rw / 2},${ry + 37} ${rx + rw / 2 - 8},${ry + 41.5} ${rx + rw / 2 - 6.5},${ry + 32.5} ${rx + rw / 2 - 13},${ry + 26} ${rx + rw / 2 - 4},${ry + 25}" fill="${isBW ? '#FFFFFF' : ISO.yellow}" stroke="${outlineCol}" stroke-width="1.3" stroke-linejoin="round"/>
+                    <text x="${rx + rw / 2}" y="${ry + rh / 2 + 16}" text-anchor="middle" font-family="Montserrat, sans-serif" font-weight="700" font-size="18" letter-spacing="0.05em" fill="${textCol}">FINISH</text>
+                    <text x="${rx + rw / 2}" y="${ry + rh / 2 + 30}" text-anchor="middle" font-family="Montserrat, sans-serif" font-weight="700" font-size="7.5" letter-spacing="0.14em" fill="${isBW ? '#64748B' : 'rgba(255,255,255,0.92)'}">WINNER</text>
                 `;
             } else if (promptObj && promptObj.prompt) {
                 const maxLines = hasAnswerRow ? 2 : (specialMeta ? 2 : 3);
                 const fitted = fitTileText(promptObj.prompt, cols, cellW, maxLines);
                 const lineH = fitted.fontSize + 2.5;
-                const centerShift = hasAnswerRow ? -8 : (specialMeta ? 6 : 6);
-                const startY = y + cellH / 2 + centerShift - ((fitted.lines.length - 1) * lineH) / 2;
+                const centerShift = hasAnswerRow ? -8 : 6;
+                const startY = ry + rh / 2 + centerShift - ((fitted.lines.length - 1) * lineH) / 2;
 
                 contentSVG = fitted.lines.map((ln, idx) =>
-                    `<text x="${x + cellW / 2}" y="${(startY + idx * lineH).toFixed(1)}" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="800" font-size="${fitted.fontSize}" fill="#1e293b" paint-order="stroke" stroke="rgba(255,255,255,0.92)" stroke-width="5" stroke-linejoin="round">${escapeXml(ln)}</text>`
+                    `<text x="${rx + rw / 2}" y="${(startY + idx * lineH).toFixed(1)}" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="800" font-size="${fitted.fontSize}" fill="${isBW ? '#334155' : '#3B4A73'}" paint-order="stroke" stroke="rgba(255,255,255,0.92)" stroke-width="4" stroke-linejoin="round">${escapeXml(ln)}</text>`
                 ).join('');
 
                 if (hasAnswerRow) {
                     const ansMax = cols >= 8 ? 14 : 16;
                     const ansClip = promptObj.answer.length > ansMax ? promptObj.answer.slice(0, ansMax - 1) + '…' : promptObj.answer;
                     contentSVG += `
-                        <rect x="${x + 10}" y="${y + cellH - 25}" width="${cellW - 20}" height="19" rx="5.5" fill="#1e293b"/>
-                        <text x="${x + cellW / 2}" y="${y + cellH - 12}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="11" fill="#00d063">${escapeXml(ansClip)}</text>
+                        <rect x="${rx + 8}" y="${ry + rh - 22}" width="${rw - 16}" height="17" rx="8.5" fill="${isBW ? '#334155' : ISO.shadow}"/>
+                        <text x="${rx + rw / 2}" y="${ry + rh - 10}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="10" fill="${isBW ? '#FFFFFF' : ISO.yellow}">${escapeXml(ansClip)}</text>
                     `;
                 }
             } else {
                 contentSVG = `
-                    <text x="${x + cellW / 2}" y="${y + cellH / 2 + 12}" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="33" fill="#1e293b" opacity="0.22">${num}</text>
+                    <text x="${rx + rw / 2}" y="${ry + rh / 2 + 12}" text-anchor="middle" font-family="Montserrat, sans-serif" font-weight="700" font-size="31" fill="${ISO.shadow}" opacity="0.22">${num}</text>
                 `;
             }
 
             const link = linkFromMap.get(num);
             let topRightBadges = '';
             if (link) {
-                const lBg = link.type === 'ladder' ? (isBW ? '#ffffff' : '#00d063') : (isBW ? '#e2e8f0' : '#ff4785');
-                const lFg = link.type === 'ladder' ? '#1e293b' : (isBW ? '#1e293b' : '#ffffff');
+                const lBg = link.type === 'ladder' ? (isBW ? '#FFFFFF' : ISO.teal) : (isBW ? '#E2E8F0' : ISO.pink);
+                const lFg = isBW ? '#334155' : '#FFFFFF';
                 const arrow = link.type === 'ladder' ? '▲' : '▼';
                 topRightBadges = `
-                    <rect x="${x + cellW - 44}" y="${y + 7}" width="37" height="19" rx="5.5" fill="${lBg}" stroke="#1e293b" stroke-width="2"/>
-                    <text x="${x + cellW - 25.5}" y="${y + 20}" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="10.5" fill="${lFg}">${arrow}${link.to}</text>
+                    <rect x="${rx + rw - 38}" y="${ry + 8}" width="34" height="17" rx="7" fill="rgba(90,107,156,0.34)"/>
+                    <rect x="${rx + rw - 40}" y="${ry + 6}" width="34" height="17" rx="7" fill="${lBg}" stroke="#FFFFFF" stroke-width="2.2"/>
+                    <rect x="${rx + rw - 40.6}" y="${ry + 5.4}" width="35.2" height="18.2" rx="7.6" fill="none" stroke="${outlineCol}" stroke-width="1.2"/>
+                    <text x="${rx + rw - 23}" y="${ry + 18}" text-anchor="middle" font-family="Montserrat, sans-serif" font-weight="700" font-size="9.5" fill="${lFg}">${arrow}${link.to}</text>
                 `;
             } else if (specialMeta) {
-                const sBg = isBW ? '#e2e8f0' : specialMeta.bg;
-                const sFg = isBW ? '#1e293b' : specialMeta.fg;
-                const bwW = specialMeta.badge.length > 7 ? 68 : 58;
+                const sBg = isBW ? '#E2E8F0' : specialMeta.bg;
+                const sFg = isBW ? '#334155' : specialMeta.fg;
+                const bwW = specialMeta.badge.length > 7 ? 62 : 52;
                 topRightBadges = `
-                    <rect x="${x + cellW - bwW - 7}" y="${y + 7}" width="${bwW}" height="19" rx="5.5" fill="${sBg}" stroke="#1e293b" stroke-width="2"/>
-                    <text x="${x + cellW - bwW / 2 - 7}" y="${y + 20}" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="9" fill="${sFg}">${escapeXml(specialMeta.badge)}</text>
+                    <rect x="${rx + rw - bwW - 4}" y="${ry + 8}" width="${bwW}" height="17" rx="7" fill="rgba(90,107,156,0.34)"/>
+                    <rect x="${rx + rw - bwW - 6}" y="${ry + 6}" width="${bwW}" height="17" rx="7" fill="${sBg}" stroke="#FFFFFF" stroke-width="2.2"/>
+                    <rect x="${rx + rw - bwW - 6.6}" y="${ry + 5.4}" width="${bwW + 1.2}" height="18.2" rx="7.6" fill="none" stroke="${outlineCol}" stroke-width="1.2"/>
+                    <text x="${rx + rw - bwW / 2 - 6}" y="${ry + 18}" text-anchor="middle" font-family="Montserrat, sans-serif" font-weight="700" font-size="8" letter-spacing="0.04em" fill="${sFg}">${escapeXml(specialMeta.badge)}</text>
                 `;
             }
 
+            const tileStroke = isSelectedStart ? ISO.pink : (isEnd ? outlineCol : (isBW ? '#64748B' : 'rgba(90,107,156,0.52)'));
+            const tileStrokeW = isSelectedStart ? 3.5 : (isEnd ? 1.8 : 1.4);
+
             tilesSVG += `
                 <g class="board-tile" data-tile="${num}">
-                    <rect class="tile-rect" x="${x}" y="${y}" width="${cellW}" height="${cellH}" fill="${fill}" stroke="${strokeCol}" stroke-width="${strokeW}"/>
-                    <rect x="${x + 7}" y="${y + 7}" width="29" height="21" rx="5.5" fill="${badgeBg}" stroke="#1e293b" stroke-width="2"/>
-                    <text x="${x + 21.5}" y="${y + 21.5}" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="12.5" fill="${badgeText}">${num}</text>
+                    <rect x="${rx + 2.5}" y="${ry + 3.5}" width="${rw}" height="${rh}" rx="12" fill="${isBW ? '#CBD5E1' : 'rgba(90,107,156,0.30)'}"/>
+                    <rect class="tile-rect" x="${rx}" y="${ry}" width="${rw}" height="${rh}" rx="12" fill="${fill}" stroke="${tileStroke}" stroke-width="${tileStrokeW}"/>
+                    <line x1="${rx + 12}" y1="${ry + 2.5}" x2="${rx + rw - 12}" y2="${ry + 2.5}" stroke="rgba(255,255,255,0.65)" stroke-width="2" stroke-linecap="round"/>
+                    <rect x="${rx + 8}" y="${ry + 8}" width="24" height="17" rx="7" fill="rgba(90,107,156,0.30)"/>
+                    <rect x="${rx + 6}" y="${ry + 6}" width="24" height="17" rx="7" fill="${badgeBg}" stroke="#FFFFFF" stroke-width="2"/>
+                    <rect x="${rx + 5.4}" y="${ry + 5.4}" width="25.2" height="18.2" rx="7.6" fill="none" stroke="${outlineCol}" stroke-width="1.2"/>
+                    <text x="${rx + 18}" y="${ry + 18}" text-anchor="middle" font-family="Montserrat, sans-serif" font-weight="700" font-size="10.5" fill="${badgeText}">${num}</text>
                     ${topRightBadges}
                 </g>
             `;
@@ -964,7 +1129,7 @@
             const hc = getTileCoords(state.lastSelectedTile, cols, rows);
             const hx = padX + hc.col * cellW;
             const hy = padY + hc.row * cellH;
-            pulseSVG = `<rect x="${hx + 3}" y="${hy + 3}" width="${cellW - 6}" height="${cellH - 6}" rx="6" fill="none" stroke="#1ea7fd" stroke-width="4" opacity="0.6" pointer-events="none"/>`;
+            pulseSVG = `<rect x="${hx + 4.5}" y="${hy + 4.5}" width="${cellW - 9}" height="${cellH - 9}" rx="12" fill="none" stroke="${ISO.sky}" stroke-width="3.2" pointer-events="none"/>`;
         }
 
         let tokensSVG = '';
@@ -978,21 +1143,58 @@
                 const ty = center.y + off.dy;
                 tokensSVG += `
                     <g class="token-group" data-player-id="${p.id}" transform="translate(${tx.toFixed(1)} ${ty.toFixed(1)})">
-                        ${isTurn ? `<circle class="turn-halo" cx="0" cy="0" r="21" fill="none" stroke="${p.color}" stroke-width="3.5" stroke-dasharray="5 4" opacity="0.9"/>` : ''}
-                        <circle cx="2" cy="4" r="15" fill="rgba(30,41,59,0.35)"/>
-                        <circle cx="0" cy="0" r="15" fill="${p.color}" stroke="#1e293b" stroke-width="3.2"/>
-                        <text x="0" y="4.5" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="12" fill="#ffffff">${escapeXml(p.label)}</text>
+                        ${isTurn ? `<circle class="turn-halo" cx="0" cy="0" r="21.5" fill="none" stroke="${p.color}" stroke-width="3" stroke-dasharray="5 4" opacity="0.95"/>` : ''}
+                        <circle cx="3" cy="4" r="15.5" fill="${ISO.shadow}" opacity="0.55"/>
+                        <circle cx="0" cy="0" r="15" fill="${p.color}" stroke="#FFFFFF" stroke-width="3"/>
+                        <circle cx="0" cy="0" r="16.2" fill="none" stroke="${outlineCol}" stroke-width="1.35"/>
+                        <text x="0" y="4" text-anchor="middle" font-family="Montserrat, sans-serif" font-weight="700" font-size="11" fill="#FFFFFF">${escapeXml(p.label)}</text>
                     </g>
                 `;
             });
         }
 
+        const tileGradDefs = gradList.map(([c1, c2], i) => `
+            <linearGradient id="iso-tile-${i}" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="${c1}"/>
+                <stop offset="100%" stop-color="${c2}"/>
+            </linearGradient>
+        `).join('');
+
+        const linkGradDefs = ISO_LINK_GRADS.map(([c1, c2], i) => `
+            <linearGradient id="iso-link-${i}" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="${c1}"/>
+                <stop offset="100%" stop-color="${c2}"/>
+            </linearGradient>
+        `).join('');
+
         return `
             <svg viewBox="0 0 ${svgW} ${svgH}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Slides and Ladders board with ${N} tiles" xmlns="http://www.w3.org/2000/svg" class="${state.editLinksMode && !forPrint ? 'edit-mode' : ''}">
-                <rect x="${padX - 4}" y="${padY - 4}" width="${boardW + 8}" height="${boardH + 8}" rx="14" fill="#1e293b"/>
+                <defs>
+                    ${tileGradDefs}
+                    ${linkGradDefs}
+                    <linearGradient id="iso-start" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="${ISO.teal}"/>
+                        <stop offset="100%" stop-color="${ISO.sky}"/>
+                    </linearGradient>
+                    <linearGradient id="iso-finish" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="${ISO.pink}"/>
+                        <stop offset="100%" stop-color="${ISO.yellow}"/>
+                    </linearGradient>
+                    <linearGradient id="iso-ladder-rail" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="${ISO.sky}"/>
+                        <stop offset="100%" stop-color="${ISO.teal}"/>
+                    </linearGradient>
+                    <linearGradient id="iso-ladder-rung" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="${ISO.yellow}"/>
+                        <stop offset="100%" stop-color="${ISO.coral}"/>
+                    </linearGradient>
+                </defs>
+                <rect x="0" y="0" width="${svgW}" height="${svgH}" rx="18" fill="${ISO.bg}"/>
+                <rect x="${padX - 4}" y="${padY - 2}" width="${boardW + 14}" height="${boardH + 14}" rx="18" fill="${isBW ? '#CBD5E1' : ISO.shadow}" opacity="${isBW ? '0.45' : '0.34'}"/>
+                <rect x="${padX - 7}" y="${padY - 7}" width="${boardW + 14}" height="${boardH + 14}" rx="18" fill="#FFFFFF" stroke="${outlineCol}" stroke-width="1.8"/>
                 <g id="tiles-layer">${tilesSVG}</g>
-                <g id="arrows-layer" pointer-events="none" opacity="0.9">${arrowsSVG}</g>
-                <g id="links-layer" opacity="0.82">${linksSVG}</g>
+                <g id="arrows-layer" pointer-events="none">${arrowsSVG}</g>
+                <g id="links-layer" opacity="0.97">${linksSVG}</g>
                 <g id="labels-layer">${labelsSVG}</g>
                 <g id="pulse-layer">${pulseSVG}</g>
                 <g id="tokens-layer">${tokensSVG}</g>
@@ -1123,91 +1325,89 @@
         }
 
         // -----------------------------------------------------
-        // A. BOARD ENVIRONMENTS (Grass, Road, Wood, Paper)
+        // A. BOARD ENVIRONMENTS (Playful Isometric Vector + Thin Outlines)
         // -----------------------------------------------------
         _renderEnvironment(padX, padY, boardW, boardH, isBW) {
-            const bgPalettes = {
-                grass: { base: '#62d183', accent: '#36a85b' },
-                road: { base: '#cbd5e1', accent: '#94a3b8' },
-                wood: { base: '#d99b52', accent: '#b87732' },
-                paper: { base: '#fafaf9', accent: '#e2e8f0' }
-            };
-            const env = isBW ? { base: '#ffffff', accent: '#cbd5e1' } : (bgPalettes[state.boardBackground] || bgPalettes.grass);
+            const stageW = this.baseW || (boardW + padX * 2);
+            const stageH = this.baseH || (boardH + padY * 2);
+            const outlineCol = isBW ? '#475569' : ISO.shadow;
 
+            // Warm Cream clean background
             this.layers.bg.add(new Konva.Rect({
-                x: padX - 8,
-                y: padY - 8,
-                width: boardW + 16,
-                height: boardH + 16,
-                cornerRadius: 16,
-                fill: env.base,
-                stroke: '#1e293b',
-                strokeWidth: 4.5,
+                x: 0,
+                y: 0,
+                width: stageW,
+                height: stageH,
+                cornerRadius: 18,
+                fill: isBW ? '#FFFFFF' : ISO.bg,
                 listening: false
             }));
 
-            if (isBW) return;
+            // Solid Slate Shadow Blue offset drop shadow beneath board tray (no blur!)
+            this.layers.bg.add(new Konva.Rect({
+                x: padX - 2,
+                y: padY,
+                width: boardW + 14,
+                height: boardH + 14,
+                cornerRadius: 18,
+                fill: isBW ? '#CBD5E1' : ISO.shadow,
+                opacity: isBW ? 0.45 : 0.36,
+                listening: false
+            }));
 
-            if (state.boardBackground === 'wood') {
-                for (let y = padY; y < padY + boardH; y += 30) {
-                    this.layers.bg.add(new Konva.Line({
-                        points: [padX - 6, y, padX + boardW + 6, y],
-                        stroke: 'rgba(120, 53, 15, 0.25)',
-                        strokeWidth: 2,
-                        listening: false
-                    }));
-                }
-                const corners = [
-                    [padX, padY], [padX + boardW, padY],
-                    [padX, padY + boardH], [padX + boardW, padY + boardH]
-                ];
-                corners.forEach(([cx, cy]) => {
+            // Framed board tray with thin crisp Slate Shadow Blue outline
+            const bgTrayTints = {
+                grass: ['#EEFAF6', '#FFFFFF'],
+                road: ['#ECF5FC', '#FFFFFF'],
+                wood: ['#FFF7E8', '#FFFFFF'],
+                paper: ['#FFFFFF', '#FFFFFF']
+            };
+            const [t1, t2] = isBW ? ['#FFFFFF', '#FFFFFF'] : (bgTrayTints[state.boardBackground] || bgTrayTints.grass);
+            this.layers.bg.add(new Konva.Rect({
+                x: padX - 7,
+                y: padY - 7,
+                width: boardW + 14,
+                height: boardH + 14,
+                cornerRadius: 18,
+                fillLinearGradientStartPoint: { x: 0, y: 0 },
+                fillLinearGradientEndPoint: { x: boardW + 14, y: boardH + 14 },
+                fillLinearGradientColorStops: [0, t1, 1, t2],
+                stroke: outlineCol,
+                strokeWidth: 1.8,
+                listening: false
+            }));
+
+            // Subtle corner rivets / decorative dots on the tray frame
+            if (!isBW && state.boardBackground !== 'paper') {
+                const dotCol = state.boardBackground === 'grass' ? ISO.teal
+                    : (state.boardBackground === 'road' ? ISO.sky : ISO.yellow);
+                [
+                    [padX - 1, padY - 1],
+                    [padX + boardW + 1, padY - 1],
+                    [padX - 1, padY + boardH + 1],
+                    [padX + boardW + 1, padY + boardH + 1]
+                ].forEach(([cx, cy]) => {
                     this.layers.bg.add(new Konva.Circle({
-                        x: cx, y: cy, radius: 4.5,
-                        fill: '#fbbf24', stroke: '#1e293b', strokeWidth: 1.8,
+                        x: cx, y: cy, radius: 2.2,
+                        fill: dotCol, stroke: outlineCol, strokeWidth: 0.9,
                         listening: false
                     }));
                 });
-            } else if (state.boardBackground === 'grass') {
-                for (let x = padX + 22; x < padX + boardW - 10; x += 56) {
-                    [padY, padY + boardH].forEach((y, rowI) => {
-                        this.layers.bg.add(new Konva.Line({
-                            points: [x - 5, y, x - 2, y - 5, x + 1, y, x + 4, y - 4, x + 7, y],
-                            stroke: '#15803d',
-                            strokeWidth: 2,
-                            lineCap: 'round',
-                            listening: false
-                        }));
-                        if ((x + rowI) % 2 === 0) {
-                            this.layers.bg.add(new Konva.Circle({
-                                x: x + 20, y: y + (rowI === 0 ? 1 : -1), radius: 3,
-                                fill: rowI === 0 ? '#fef08a' : '#ffffff',
-                                stroke: '#15803d', strokeWidth: 1,
-                                listening: false
-                            }));
-                        }
-                    });
-                }
-            } else if (state.boardBackground === 'road') {
-                for (let x = padX + 16; x < padX + boardW; x += 36) {
-                    this.layers.bg.add(new Konva.Circle({ x, y: padY - 4, radius: 1.8, fill: '#64748b', opacity: 0.45, listening: false }));
-                    this.layers.bg.add(new Konva.Circle({ x: x + 12, y: padY + boardH + 4, radius: 1.8, fill: '#64748b', opacity: 0.45, listening: false }));
-                }
             }
         }
 
         // -----------------------------------------------------
-        // B. RICH TILES & TEXT WRAPPING
+        // B. CANDY-GRADIENT ISOMETRIC TILES + THIN OUTLINES
         // -----------------------------------------------------
         _renderTile(num, x, y, cellW, cellH, link, isBW, showAnswers) {
             const N = state.totalTiles;
-            const palette = isBW ? TILE_PALETTES.bw : (TILE_PALETTES[state.colorTheme] || TILE_PALETTES.vibrant);
-            let fill = palette[(num - 1) % palette.length];
-            if (num === 1) fill = isBW ? '#e2e8f0' : '#00d063';
-            if (num === N) fill = isBW ? '#e2e8f0' : '#ff7e33';
+            const outlineCol = isBW ? '#475569' : ISO.shadow;
+            const gradList = isBW ? ISO_TILE_GRADS.bw : (ISO_TILE_GRADS[state.colorTheme] || ISO_TILE_GRADS.vibrant);
+            let [c1, c2] = gradList[(num - 1) % gradList.length];
+            if (num === 1) [c1, c2] = isBW ? ['#E2E8F0', '#E2E8F0'] : [ISO.teal, ISO.sky];
+            if (num === N) [c1, c2] = isBW ? ['#E2E8F0', '#E2E8F0'] : [ISO.pink, ISO.yellow];
 
-            const isSpaced = state.boardBackground === 'road' || state.boardBackground === 'grass';
-            const inset = isSpaced ? 4 : 0;
+            const inset = 4.5;
             const rx = x + inset;
             const ry = y + inset;
             const rw = cellW - inset * 2;
@@ -1215,79 +1415,132 @@
 
             const isSelectedStart = state.editLinksMode && state.editLinkStart === num;
             const isLastSelected = !state.editLinksMode && state.lastSelectedTile === num;
+            const isEnd = num === 1 || num === N;
+
+            const tileStroke = isSelectedStart ? ISO.pink
+                : (isLastSelected ? ISO.sky : (isEnd ? outlineCol : (isBW ? '#64748B' : 'rgba(90,107,156,0.52)')));
+            const tileStrokeW = isSelectedStart ? 3.5 : (isLastSelected ? 3 : (isEnd ? 1.8 : 1.4));
 
             const group = new Konva.Group({ x: rx, y: ry });
 
+            // Solid muted Slate Shadow Blue offset shadow (zero blur!)
+            group.add(new Konva.Rect({
+                x: 2.5,
+                y: 3.5,
+                width: rw,
+                height: rh,
+                cornerRadius: 12,
+                fill: isBW ? '#CBD5E1' : 'rgba(90, 107, 156, 0.30)',
+                listening: false
+            }));
+
+            // Main gradient tile slab with thin Slate Shadow Blue outline
             const rect = new Konva.Rect({
                 width: rw,
                 height: rh,
-                cornerRadius: isSpaced ? 12 : 3,
-                fill,
-                stroke: isSelectedStart ? '#ff4785' : (isLastSelected ? '#1ea7fd' : '#1e293b'),
-                strokeWidth: isSelectedStart ? 5 : (isLastSelected ? 4 : 3),
-                shadowColor: isSpaced ? 'rgba(30,41,59,0.26)' : 'transparent',
-                shadowBlur: 0,
-                shadowOffset: isSpaced ? { x: 2, y: 3 } : { x: 0, y: 0 }
+                cornerRadius: 12,
+                fillLinearGradientStartPoint: { x: 0, y: 0 },
+                fillLinearGradientEndPoint: { x: rw, y: rh },
+                fillLinearGradientColorStops: [0, c1, 1, c2],
+                stroke: tileStroke,
+                strokeWidth: tileStrokeW
             });
             group.add(rect);
 
+            // Soft top sheen highlight (cheerful even lighting)
             if (!isBW) {
                 group.add(new Konva.Line({
-                    points: [10, 4, rw - 10, 4],
-                    stroke: 'rgba(255, 255, 255, 0.55)',
-                    strokeWidth: 2.5,
+                    points: [12, 2.5, rw - 12, 2.5],
+                    stroke: 'rgba(255, 255, 255, 0.68)',
+                    strokeWidth: 2,
                     lineCap: 'round',
                     listening: false
                 }));
             }
 
-            // Number Badge (Top Left)
-            const isEnd = num === 1 || num === N;
+            // Number Badge (Top Left — rounded square with white border + thin outer hairline + offset shadow)
+            const badgeTextCol = num === 1
+                ? (isBW ? '#334155' : ISO.teal)
+                : (num === N ? (isBW ? '#334155' : ISO.pink) : ISO.shadow);
+
             group.add(new Konva.Rect({
-                x: 6, y: 6, width: 28, height: 20, cornerRadius: 6,
-                fill: isEnd ? '#1e293b' : '#ffffff',
-                stroke: '#1e293b', strokeWidth: 2,
+                x: 8, y: 8, width: 24, height: 17, cornerRadius: 7,
+                fill: 'rgba(90, 107, 156, 0.30)',
+                listening: false
+            }));
+            group.add(new Konva.Rect({
+                x: 6, y: 6, width: 24, height: 17, cornerRadius: 7,
+                fill: '#FFFFFF',
+                stroke: '#FFFFFF', strokeWidth: 2,
+                listening: false
+            }));
+            group.add(new Konva.Rect({
+                x: 5.4, y: 5.4, width: 25.2, height: 18.2, cornerRadius: 7.6,
+                fill: 'transparent',
+                stroke: outlineCol, strokeWidth: 1.2,
                 listening: false
             }));
             group.add(new Konva.Text({
-                x: 6, y: 10, width: 28, align: 'center',
+                x: 6, y: 9.2, width: 24, align: 'center',
                 text: String(num),
-                fontFamily: 'Fredoka, sans-serif', fontStyle: 'bold', fontSize: 12,
-                fill: isEnd ? '#ffffff' : '#1e293b',
+                fontFamily: 'Montserrat, sans-serif', fontStyle: 'bold', fontSize: 10.2,
+                fill: badgeTextCol,
                 listening: false
             }));
 
-            // Link / Bonus Badge (Top Right)
+            // Link / Bonus Badge (Top Right — framed signage badge)
             const special = getEffectiveSpecial(num);
             if (link) {
                 const isLadder = link.type === 'ladder';
                 group.add(new Konva.Rect({
-                    x: rw - 44, y: 6, width: 38, height: 20, cornerRadius: 6,
-                    fill: isLadder ? (isBW ? '#ffffff' : '#00d063') : (isBW ? '#e2e8f0' : '#ff4785'),
-                    stroke: '#1e293b', strokeWidth: 2,
+                    x: rw - 38, y: 8, width: 34, height: 17, cornerRadius: 7,
+                    fill: 'rgba(90, 107, 156, 0.34)',
+                    listening: false
+                }));
+                group.add(new Konva.Rect({
+                    x: rw - 40, y: 6, width: 34, height: 17, cornerRadius: 7,
+                    fill: isLadder ? (isBW ? '#FFFFFF' : ISO.teal) : (isBW ? '#E2E8F0' : ISO.pink),
+                    stroke: '#FFFFFF', strokeWidth: 2.2,
+                    listening: false
+                }));
+                group.add(new Konva.Rect({
+                    x: rw - 40.6, y: 5.4, width: 35.2, height: 18.2, cornerRadius: 7.6,
+                    fill: 'transparent',
+                    stroke: outlineCol, strokeWidth: 1.2,
                     listening: false
                 }));
                 group.add(new Konva.Text({
-                    x: rw - 44, y: 10, width: 38, align: 'center',
+                    x: rw - 40, y: 9.5, width: 34, align: 'center',
                     text: `${isLadder ? '▲' : '▼'}${link.to}`,
-                    fontFamily: 'Fredoka, sans-serif', fontStyle: 'bold', fontSize: 10.5,
-                    fill: (isLadder || isBW) ? '#1e293b' : '#ffffff',
+                    fontFamily: 'Montserrat, sans-serif', fontStyle: 'bold', fontSize: 9.2,
+                    fill: isBW ? '#334155' : '#FFFFFF',
                     listening: false
                 }));
             } else if (special && BONUS_TYPES[special]) {
                 const meta = BONUS_TYPES[special];
-                const bw = meta.badge.length > 7 ? 64 : 54;
+                const bw = meta.badge.length > 7 ? 62 : 52;
                 group.add(new Konva.Rect({
-                    x: rw - bw - 6, y: 6, width: bw, height: 20, cornerRadius: 6,
-                    fill: isBW ? '#e2e8f0' : meta.bg,
-                    stroke: '#1e293b', strokeWidth: 2,
+                    x: rw - bw - 4, y: 8, width: bw, height: 17, cornerRadius: 7,
+                    fill: 'rgba(90, 107, 156, 0.34)',
+                    listening: false
+                }));
+                group.add(new Konva.Rect({
+                    x: rw - bw - 6, y: 6, width: bw, height: 17, cornerRadius: 7,
+                    fill: isBW ? '#E2E8F0' : meta.bg,
+                    stroke: '#FFFFFF', strokeWidth: 2.2,
+                    listening: false
+                }));
+                group.add(new Konva.Rect({
+                    x: rw - bw - 6.6, y: 5.4, width: bw + 1.2, height: 18.2, cornerRadius: 7.6,
+                    fill: 'transparent',
+                    stroke: outlineCol, strokeWidth: 1.2,
                     listening: false
                 }));
                 group.add(new Konva.Text({
-                    x: rw - bw - 6, y: 11, width: bw, align: 'center',
+                    x: rw - bw - 6, y: 10, width: bw, align: 'center',
                     text: meta.badge,
-                    fontFamily: 'Fredoka, sans-serif', fontStyle: 'bold', fontSize: 8.8,
-                    fill: isBW ? '#1e293b' : meta.fg,
+                    fontFamily: 'Montserrat, sans-serif', fontStyle: 'bold', fontSize: 7.8,
+                    fill: isBW ? '#334155' : meta.fg,
                     listening: false
                 }));
             }
@@ -1301,61 +1554,68 @@
                 for (let r = 0; r < 2; r++) {
                     for (let c = 0; c < 4; c++) {
                         group.add(new Konva.Rect({
-                            x: rw - 38 + c * 7,
-                            y: 9 + r * 7,
-                            width: 7, height: 7,
-                            fill: (r + c) % 2 === 0 ? '#1e293b' : '#ffffff',
+                            x: rw - 32 + c * 6,
+                            y: 8 + r * 6,
+                            width: 6, height: 6,
+                            fill: (r + c) % 2 === 0 ? '#FFFFFF' : (isBW ? '#94A3B8' : 'rgba(90,107,156,0.52)'),
+                            opacity: 0.9,
                             listening: false
                         }));
                     }
                 }
                 group.add(new Konva.Text({
-                    x: 6, y: rh / 2 - 12, width: rw - 12, align: 'center',
+                    x: 4, y: rh / 2 - 11, width: rw - 8, align: 'center',
                     text: 'START',
-                    fontFamily: 'Fredoka, sans-serif', fontStyle: 'bold', fontSize: 20,
-                    fill: '#1e293b',
+                    fontFamily: 'Montserrat, sans-serif', fontStyle: 'bold', fontSize: 18,
+                    letterSpacing: 1.2,
+                    fill: isBW ? '#334155' : '#FFFFFF',
                     listening: false
                 }));
                 group.add(new Konva.Text({
-                    x: 6, y: rh / 2 + 10, width: rw - 12, align: 'center',
+                    x: 4, y: rh / 2 + 11, width: rw - 8, align: 'center',
                     text: 'ROLL TO BEGIN',
-                    fontFamily: 'Nunito, sans-serif', fontStyle: '800', fontSize: 9,
-                    fill: '#1e293b',
+                    fontFamily: 'Montserrat, sans-serif', fontStyle: 'bold', fontSize: 7.5,
+                    letterSpacing: 0.9,
+                    fill: isBW ? '#64748B' : 'rgba(255,255,255,0.92)',
                     listening: false
                 }));
             } else if (num === N) {
+                group.add(new Konva.Circle({ x: rw / 2 - 18, y: 24, radius: 2, fill: '#FFFFFF', opacity: 0.85, listening: false }));
+                group.add(new Konva.Circle({ x: rw / 2 + 19, y: 27, radius: 1.6, fill: '#FFFFFF', opacity: 0.85, listening: false }));
                 group.add(new Konva.Star({
-                    x: rw / 2, y: 34, numPoints: 5, innerRadius: 7, outerRadius: 15,
-                    fill: isBW ? '#ffffff' : '#fef08a', stroke: '#1e293b', strokeWidth: 2,
+                    x: rw / 2, y: 29, numPoints: 5, innerRadius: 5.5, outerRadius: 12,
+                    fill: isBW ? '#FFFFFF' : ISO.yellow, stroke: outlineCol, strokeWidth: 1.3,
                     listening: false
                 }));
                 group.add(new Konva.Text({
-                    x: 6, y: rh / 2 + 2, width: rw - 12, align: 'center',
-                    text: 'FINISH!',
-                    fontFamily: 'Fredoka, sans-serif', fontStyle: 'bold', fontSize: 21,
-                    fill: '#1e293b',
+                    x: 4, y: rh / 2 + 1, width: rw - 8, align: 'center',
+                    text: 'FINISH',
+                    fontFamily: 'Montserrat, sans-serif', fontStyle: 'bold', fontSize: 17.5,
+                    letterSpacing: 1.1,
+                    fill: isBW ? '#334155' : '#FFFFFF',
                     listening: false
                 }));
                 group.add(new Konva.Text({
-                    x: 6, y: rh / 2 + 24, width: rw - 12, align: 'center',
+                    x: 4, y: rh / 2 + 21, width: rw - 8, align: 'center',
                     text: 'WINNER',
-                    fontFamily: 'Nunito, sans-serif', fontStyle: '800', fontSize: 9.5,
-                    fill: '#1e293b',
+                    fontFamily: 'Montserrat, sans-serif', fontStyle: 'bold', fontSize: 7.5,
+                    letterSpacing: 1.4,
+                    fill: isBW ? '#64748B' : 'rgba(255,255,255,0.92)',
                     listening: false
                 }));
             } else if (promptObj && promptObj.prompt) {
                 const hasAns = Boolean(showAnswers && promptObj.answer);
                 group.add(new Konva.Text({
-                    x: 8, y: 30, width: rw - 16,
-                    height: hasAns ? rh - 54 : rh - 36,
+                    x: 8, y: 28, width: rw - 16,
+                    height: hasAns ? rh - 52 : rh - 34,
                     align: 'center', verticalAlign: 'middle',
                     text: promptObj.prompt,
                     fontFamily: 'Nunito, sans-serif', fontStyle: '800',
-                    fontSize: +((state.cols >= 8 ? 12.5 : (state.cols >= 7 ? 13.5 : 14.5)) * (Number(state.textScale) || 1)).toFixed(1),
+                    fontSize: +((state.cols >= 8 ? 12.2 : (state.cols >= 7 ? 13.2 : 14.2)) * (Number(state.textScale) || 1)).toFixed(1),
                     lineHeight: 1.15,
-                    fill: '#1e293b',
-                    stroke: 'rgba(255,255,255,0.94)',
-                    strokeWidth: 4.5,
+                    fill: isBW ? '#334155' : '#3B4A73',
+                    stroke: 'rgba(255,255,255,0.92)',
+                    strokeWidth: 3.5,
                     fillAfterStrokeEnabled: true,
                     ellipsis: true,
                     listening: false
@@ -1363,37 +1623,38 @@
 
                 if (hasAns) {
                     group.add(new Konva.Rect({
-                        x: 8, y: rh - 24, width: rw - 16, height: 18, cornerRadius: 5, fill: '#1e293b',
+                        x: 8, y: rh - 22, width: rw - 16, height: 17, cornerRadius: 8.5,
+                        fill: isBW ? '#334155' : ISO.shadow,
                         listening: false
                     }));
                     group.add(new Konva.Text({
-                        x: 10, y: rh - 20, width: rw - 20, align: 'center',
+                        x: 10, y: rh - 18.5, width: rw - 20, align: 'center',
                         text: promptObj.answer,
-                        fontFamily: 'JetBrains Mono, monospace', fontStyle: 'bold', fontSize: 10.5,
-                        fill: '#00d063', ellipsis: true,
+                        fontFamily: 'JetBrains Mono, monospace', fontStyle: 'bold', fontSize: 10,
+                        fill: isBW ? '#FFFFFF' : ISO.yellow, ellipsis: true,
                         listening: false
                     }));
                 }
             } else {
                 group.add(new Konva.Text({
-                    x: 0, y: rh / 2 - 14, width: rw, align: 'center',
+                    x: 0, y: rh / 2 - 15, width: rw, align: 'center',
                     text: String(num),
-                    fontFamily: 'Fredoka, sans-serif', fontStyle: 'bold', fontSize: 32,
-                    fill: '#1e293b', opacity: 0.2,
+                    fontFamily: 'Montserrat, sans-serif', fontStyle: 'bold', fontSize: 31,
+                    fill: ISO.shadow, opacity: 0.22,
                     listening: false
                 }));
             }
 
             group.on('mouseenter', () => {
                 document.body.style.cursor = state.editLinksMode ? 'crosshair' : 'pointer';
-                rect.stroke('#1ea7fd');
-                rect.strokeWidth(4.5);
+                rect.stroke(ISO.sky);
+                rect.strokeWidth(3);
                 this.layers.tiles.batchDraw();
             });
             group.on('mouseleave', () => {
                 document.body.style.cursor = 'default';
-                rect.stroke(isSelectedStart ? '#ff4785' : (isLastSelected ? '#1ea7fd' : '#1e293b'));
-                rect.strokeWidth(isSelectedStart ? 5 : (isLastSelected ? 4 : 3));
+                rect.stroke(tileStroke);
+                rect.strokeWidth(tileStrokeW);
                 this.layers.tiles.batchDraw();
             });
             group.on('click tap', () => {
@@ -1408,27 +1669,34 @@
             const c2 = getTileCoords(num + 1, cols, rows);
             const mx = (padX + c1.col * cellW + padX + c2.col * cellW) / 2 + cellW / 2;
             const my = (padY + c1.row * cellH + padY + c2.row * cellH) / 2 + cellH / 2;
+            const outlineCol = isBW ? '#475569' : ISO.shadow;
 
             let pts = [];
-            if (c2.row < c1.row) pts = [mx - 5, my + 3, mx, my - 4, mx + 5, my + 3];
-            else if (c2.col > c1.col) pts = [mx - 3, my - 5, mx + 4, my, mx - 3, my + 5];
-            else pts = [mx + 3, my - 5, mx - 4, my, mx + 3, my + 5];
+            if (c2.row < c1.row) pts = [mx - 4.5, my + 2.5, mx, my - 3.5, mx + 4.5, my + 2.5];
+            else if (c2.col > c1.col) pts = [mx - 2.5, my - 4, mx + 3.5, my, mx - 2.5, my + 4];
+            else pts = [mx + 2.5, my - 4, mx - 3.5, my, mx + 2.5, my + 4];
 
+            // Solid Slate Shadow Blue offset shadow + white pill with thin outline
             this.layers.links.add(new Konva.Circle({
-                x: mx, y: my, radius: 8.5,
-                fill: isBW ? '#ffffff' : '#fef9c3',
-                stroke: '#1e293b', strokeWidth: 2,
+                x: mx + 1.8, y: my + 2.2, radius: 8,
+                fill: 'rgba(90, 107, 156, 0.34)',
+                listening: false
+            }));
+            this.layers.links.add(new Konva.Circle({
+                x: mx, y: my, radius: 8,
+                fill: '#FFFFFF',
+                stroke: outlineCol, strokeWidth: 1.35,
                 listening: false
             }));
             this.layers.links.add(new Konva.Line({
-                points: pts, stroke: '#1e293b', strokeWidth: 2.4,
+                points: pts, stroke: isBW ? '#475569' : ISO.teal, strokeWidth: 2.2,
                 lineCap: 'round', lineJoin: 'round',
                 listening: false
             }));
         }
 
         // -----------------------------------------------------
-        // C. UPGRADED ILLUSTRATED 3D WOODEN LADDERS
+        // C. POLISHED ISOMETRIC LADDERS (THIN OUTLINES + JOINT CAPS)
         // -----------------------------------------------------
         _renderIllustratedLadder(p1, p2, idx, isBW) {
             const dx = p2.x - p1.x;
@@ -1438,12 +1706,14 @@
 
             const ux = dx / len, uy = dy / len;
             const px = -uy, py = ux;
-            const halfW = 15;
+            const halfW = 14;
             const trim = 18;
             const sx = p1.x + ux * trim, sy = p1.y + uy * trim;
             const ex = p2.x - ux * trim, ey = p2.y - uy * trim;
             const effLen = Math.max(24, len - trim * 2);
             const rungs = Math.max(3, Math.floor(effLen / 24));
+            const shadowCol = isBW ? 'rgba(90,107,156,0.22)' : 'rgba(90,107,156,0.34)';
+            const outlineCol = isBW ? '#475569' : ISO.shadow;
 
             const shape = new Konva.Shape({
                 sceneFunc: (ctx, konvaShape) => {
@@ -1457,82 +1727,85 @@
                         const rx = sx + (ex - sx) * t + ox;
                         const ry = sy + (ey - sy) * t + oy;
                         ctx.beginPath();
-                        ctx.moveTo(rx + px * halfW, ry + py * halfW);
-                        ctx.lineTo(rx - px * halfW, ry - py * halfW);
+                        ctx.moveTo(rx + px * (halfW - 0.5), ry + py * (halfW - 0.5));
+                        ctx.lineTo(rx - px * (halfW - 0.5), ry - py * (halfW - 0.5));
                     };
 
                     ctx.lineCap = 'round';
                     ctx.lineJoin = 'round';
 
-                    // 1. Elevated Ground Drop Shadow
-                    ctx.save();
-                    ctx.strokeStyle = 'rgba(15, 23, 42, 0.22)';
+                    // 1. Solid Slate Shadow Blue offset drop shadow (zero blur!)
+                    ctx.strokeStyle = shadowCol;
                     for (let i = 1; i <= rungs; i++) {
-                        drawRung(i / (rungs + 1), 5, 6);
-                        ctx.lineWidth = 9.5;
+                        drawRung(i / (rungs + 1), 4, 5);
+                        ctx.lineWidth = 9;
                         ctx.stroke();
                     }
                     [1, -1].forEach(side => {
-                        drawRail(side, 5, 6);
-                        ctx.lineWidth = 11.5;
-                        ctx.stroke();
-                    });
-                    ctx.restore();
-
-                    // 2. 3D Cylindrical Rungs
-                    for (let i = 1; i <= rungs; i++) {
-                        const t = i / (rungs + 1);
-                        drawRung(t);
-                        ctx.strokeStyle = '#1e293b';
-                        ctx.lineWidth = 10;
-                        ctx.stroke();
-
-                        ctx.strokeStyle = isBW ? '#f1f5f9' : '#f5c26b';
-                        ctx.lineWidth = 5.4;
-                        ctx.stroke();
-
-                        const rx = sx + (ex - sx) * t - ux * 1.2;
-                        const ry = sy + (ey - sy) * t - uy * 1.2;
-                        ctx.beginPath();
-                        ctx.moveTo(rx + px * (halfW - 3), ry + py * (halfW - 3));
-                        ctx.lineTo(rx - px * (halfW - 3), ry - py * (halfW - 3));
-                        ctx.strokeStyle = isBW ? '#ffffff' : '#fef3c7';
-                        ctx.lineWidth = 1.8;
-                        ctx.stroke();
-                    }
-
-                    // 3. 3D Wooden Side Rails
-                    [1, -1].forEach(side => {
-                        drawRail(side);
-                        ctx.strokeStyle = '#1e293b';
+                        drawRail(side, 4, 5);
                         ctx.lineWidth = 12;
                         ctx.stroke();
+                    });
 
-                        const railGrad = ctx.createLinearGradient(
-                            sx + px * halfW * side, sy + py * halfW * side,
-                            ex + px * halfW * side, ey + py * halfW * side
-                        );
+                    // 2. Thin Outlined Gradient Rungs (Yellow -> Coral)
+                    for (let i = 1; i <= rungs; i++) {
+                        const t = i / (rungs + 1);
+                        const rx = sx + (ex - sx) * t;
+                        const ry = sy + (ey - sy) * t;
+                        drawRung(t);
+                        ctx.strokeStyle = outlineCol;
+                        ctx.lineWidth = 10.4;
+                        ctx.stroke();
+
                         if (isBW) {
-                            railGrad.addColorStop(0, '#ffffff');
-                            railGrad.addColorStop(1, '#e2e8f0');
+                            ctx.strokeStyle = '#E2E8F0';
                         } else {
-                            railGrad.addColorStop(0, '#d97706');
-                            railGrad.addColorStop(0.5, '#f59e0b');
-                            railGrad.addColorStop(1, '#b45309');
+                            const rg = ctx.createLinearGradient(rx + px * halfW, ry + py * halfW, rx - px * halfW, ry - py * halfW);
+                            rg.addColorStop(0, ISO.yellow);
+                            rg.addColorStop(1, ISO.coral);
+                            ctx.strokeStyle = rg;
                         }
-                        ctx.strokeStyle = railGrad;
-                        ctx.lineWidth = 6.8;
+                        ctx.lineWidth = 7.4;
                         ctx.stroke();
 
                         ctx.beginPath();
-                        ctx.moveTo(sx + px * (halfW * side - 1.3), sy + py * (halfW * side - 1.3));
-                        ctx.lineTo(ex + px * (halfW * side - 1.3), ey + py * (halfW * side - 1.3));
-                        ctx.strokeStyle = isBW ? '#ffffff' : 'rgba(254, 243, 199, 0.72)';
+                        ctx.moveTo(rx + px * (halfW - 2.5) - ux * 1.3, ry + py * (halfW - 2.5) - uy * 1.3);
+                        ctx.lineTo(rx - px * (halfW - 2.5) - ux * 1.3, ry - py * (halfW - 2.5) - uy * 1.3);
+                        ctx.strokeStyle = 'rgba(255,255,255,0.62)';
                         ctx.lineWidth = 1.8;
+                        ctx.stroke();
+                    }
+
+                    // 3. Thin Outlined Gradient Side Rails (Sky Blue -> Bright Teal)
+                    [1, -1].forEach(side => {
+                        drawRail(side);
+                        ctx.strokeStyle = outlineCol;
+                        ctx.lineWidth = 12.2;
+                        ctx.stroke();
+
+                        if (isBW) {
+                            ctx.strokeStyle = '#CBD5E1';
+                        } else {
+                            const g = ctx.createLinearGradient(
+                                sx + px * halfW * side, sy + py * halfW * side,
+                                ex + px * halfW * side, ey + py * halfW * side
+                            );
+                            g.addColorStop(0, ISO.sky);
+                            g.addColorStop(1, ISO.teal);
+                            ctx.strokeStyle = g;
+                        }
+                        ctx.lineWidth = 9;
+                        ctx.stroke();
+
+                        ctx.beginPath();
+                        ctx.moveTo(sx + px * (halfW * side - 1.6), sy + py * (halfW * side - 1.6));
+                        ctx.lineTo(ex + px * (halfW * side - 1.6), ey + py * (halfW * side - 1.6));
+                        ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+                        ctx.lineWidth = 2;
                         ctx.stroke();
                     });
 
-                    // 4. Rope Lashings / Brass Rivets at Rung Joints
+                    // 4. Crisp Joint Collars / Pins where rungs meet rails
                     for (let i = 1; i <= rungs; i++) {
                         const t = i / (rungs + 1);
                         const rx = sx + (ex - sx) * t;
@@ -1541,24 +1814,37 @@
                             const jx = rx + px * halfW * side;
                             const jy = ry + py * halfW * side;
                             ctx.beginPath();
-                            ctx.arc(jx, jy, 3.2, 0, Math.PI * 2);
-                            ctx.fillStyle = isBW ? '#ffffff' : '#fef08a';
+                            ctx.arc(jx, jy, 2.6, 0, Math.PI * 2);
+                            ctx.fillStyle = '#FFFFFF';
                             ctx.fill();
-                            ctx.lineWidth = 1.6;
-                            ctx.strokeStyle = '#1e293b';
+                            ctx.lineWidth = 1.2;
+                            ctx.strokeStyle = outlineCol;
                             ctx.stroke();
                         });
                     }
 
-                    // 5. Subtle Climb-Up Chevron near base
+                    // 5. Double Climb-Up Chevron near base
                     const baseX = sx + ux * 12;
                     const baseY = sy + uy * 12;
                     ctx.beginPath();
-                    ctx.moveTo(baseX + px * 6 - ux * 4, baseY + py * 6 - uy * 4);
-                    ctx.lineTo(baseX + ux * 5, baseY + uy * 5);
-                    ctx.lineTo(baseX - px * 6 - ux * 4, baseY - py * 6 - uy * 4);
-                    ctx.strokeStyle = isBW ? '#1e293b' : '#00d063';
-                    ctx.lineWidth = 3;
+                    ctx.moveTo(baseX + px * 5.2 - ux * 3.5, baseY + py * 5.2 - uy * 3.5);
+                    ctx.lineTo(baseX + ux * 4.5, baseY + uy * 4.5);
+                    ctx.lineTo(baseX - px * 5.2 - ux * 3.5, baseY - py * 5.2 - uy * 3.5);
+                    ctx.strokeStyle = hexToRgba(outlineCol, 0.45);
+                    ctx.lineWidth = 4;
+                    ctx.stroke();
+                    ctx.strokeStyle = '#FFFFFF';
+                    ctx.lineWidth = 2.2;
+                    ctx.stroke();
+
+                    const baseX2 = baseX - ux * 6.5;
+                    const baseY2 = baseY - uy * 6.5;
+                    ctx.beginPath();
+                    ctx.moveTo(baseX2 + px * 4.5 - ux * 3, baseY2 + py * 4.5 - uy * 3);
+                    ctx.lineTo(baseX2 + ux * 3.8, baseY2 + uy * 3.8);
+                    ctx.lineTo(baseX2 - px * 4.5 - ux * 3, baseY2 - py * 4.5 - uy * 3);
+                    ctx.strokeStyle = 'rgba(255,255,255,0.82)';
+                    ctx.lineWidth = 1.8;
                     ctx.stroke();
 
                     ctx.fillStrokeShape(konvaShape);
@@ -1578,7 +1864,7 @@
         }
 
         // -----------------------------------------------------
-        // D1. UPGRADED ILLUSTRATED CARTOON SNAKES
+        // D1. POLISHED EXPRESSIVE GRADIENT SNAKES (THIN OUTLINES)
         // -----------------------------------------------------
         _renderIllustratedSnake(p1, p2, idx, snakeColorIdx, isBW) {
             const geom = getChuteGeometry(p1.x, p1.y, p2.x, p2.y, idx);
@@ -1586,8 +1872,10 @@
             const { p0, p1: c1, p2: c2, p3 } = geom;
 
             const pal = isBW
-                ? { body: '#ffffff', belly: '#f1f5f9', pattern: '#cbd5e1', cheek: '#e2e8f0' }
+                ? { body: '#CBD5E1', end: '#CBD5E1', cheek: '#94A3B8' }
                 : SNAKE_PALETTES[snakeColorIdx % SNAKE_PALETTES.length];
+            const shadowCol = isBW ? 'rgba(90,107,156,0.22)' : 'rgba(90,107,156,0.34)';
+            const outlineCol = isBW ? '#475569' : ISO.shadow;
 
             const steps = 40;
             const spine = [];
@@ -1602,11 +1890,11 @@
                 const nx = -tan.y / mag;
                 const ny = tan.x / mag;
 
-                let radius = 11.5 * (1 - t * 0.82);
-                if (t < 0.14) radius *= (0.76 + (t / 0.14) * 0.24);
-                else if (t < 0.45) radius *= 1.08;
+                let radius = 11.2 * (1 - t * 0.82);
+                if (t < 0.14) radius *= (0.82 + (t / 0.14) * 0.18);
+                else if (t < 0.42) radius *= 1.06;
 
-                spine.push({ x: pt.x, y: pt.y, nx, ny, radius, t });
+                spine.push({ x: pt.x, y: pt.y, nx, ny, radius, t, angle: Math.atan2(tan.y, tan.x) });
                 leftHull.push({ x: pt.x + nx * radius, y: pt.y + ny * radius });
                 rightHull.unshift({ x: pt.x - nx * radius, y: pt.y - ny * radius });
             }
@@ -1626,31 +1914,31 @@
                         ctx.closePath();
                     };
 
-                    // 1. Ground Drop Shadow
-                    ctx.save();
-                    traceHull(5, 6);
-                    ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+                    // 1. Solid Slate Shadow Blue offset shadow (zero blur!)
+                    traceHull(4, 5);
+                    ctx.fillStyle = shadowCol;
                     ctx.fill();
-                    ctx.restore();
 
-                    // 2. Clipped Body Fill + Scales + Specular Ridge
+                    // 2. Candy Gradient Body Fill + Oval Dorsal Markings + Gloss Sheen
                     ctx.save();
                     traceHull();
-                    ctx.fillStyle = pal.body;
+                    if (isBW) {
+                        ctx.fillStyle = '#CBD5E1';
+                    } else {
+                        const g = ctx.createLinearGradient(p0.x, p0.y, p3.x, p3.y);
+                        g.addColorStop(0, pal.body);
+                        g.addColorStop(1, pal.end);
+                        ctx.fillStyle = g;
+                    }
                     ctx.fill();
                     ctx.clip();
 
-                    for (let i = 3; i < spine.length - 4; i += 4) {
+                    for (let i = 4; i < spine.length - 5; i += 4) {
                         const s = spine[i];
                         ctx.beginPath();
-                        ctx.ellipse(s.x, s.y, s.radius * 0.82, s.radius * 0.48, Math.atan2(s.ny, s.nx), 0, Math.PI * 2);
-                        ctx.fillStyle = pal.pattern;
+                        ctx.ellipse(s.x, s.y, Math.max(2, s.radius * 0.48), Math.max(1.5, s.radius * 0.34), s.angle, 0, Math.PI * 2);
+                        ctx.fillStyle = 'rgba(255,255,255,0.68)';
                         ctx.fill();
-                        if (isBW) {
-                            ctx.lineWidth = 1.4;
-                            ctx.strokeStyle = '#1e293b';
-                            ctx.stroke();
-                        }
                     }
 
                     ctx.beginPath();
@@ -1660,85 +1948,94 @@
                         if (i === 0) ctx.moveTo(hx, hy);
                         else ctx.lineTo(hx, hy);
                     });
-                    ctx.strokeStyle = isBW ? 'rgba(255,255,255,0.5)' : 'rgba(255, 255, 255, 0.48)';
-                    ctx.lineWidth = 3.2;
+                    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+                    ctx.lineWidth = 2.4;
                     ctx.lineCap = 'round';
                     ctx.stroke();
                     ctx.restore();
 
-                    // 3. Crisp Outer Body Contour
+                    // 3. Crisp Thin Slate Shadow Blue Body Contour
                     traceHull();
-                    ctx.lineWidth = 3.4;
+                    ctx.lineWidth = 1.8;
                     ctx.lineJoin = 'round';
-                    ctx.strokeStyle = '#1e293b';
+                    ctx.strokeStyle = outlineCol;
                     ctx.stroke();
 
-                    // 4. Expressive Cartoon Snake Head at p0
+                    // 4. Expressive Capsule Head (thin outline + inner white rim)
                     ctx.save();
                     ctx.translate(p0.x, p0.y);
                     ctx.rotate(headAngle);
 
+                    // Forked pink tongue
                     ctx.beginPath();
-                    ctx.moveTo(0, -13);
-                    ctx.quadraticCurveTo(2.5, -19, 0, -24);
-                    ctx.lineTo(-4.5, -29);
-                    ctx.moveTo(0, -24);
-                    ctx.lineTo(4.5, -29);
-                    ctx.strokeStyle = isBW ? '#1e293b' : '#ef4444';
-                    ctx.lineWidth = 2.6;
+                    ctx.moveTo(0, -12);
+                    ctx.quadraticCurveTo(2, -18, 0, -22.5);
+                    ctx.lineTo(-4.2, -27);
+                    ctx.moveTo(0, -22.5);
+                    ctx.lineTo(4.2, -27);
+                    ctx.strokeStyle = isBW ? '#475569' : ISO.pink;
+                    ctx.lineWidth = 2.4;
                     ctx.lineCap = 'round';
                     ctx.stroke();
 
+                    // Offset shadow
                     ctx.beginPath();
-                    ctx.ellipse(3, 4, 13.5, 15, 0, 0, Math.PI * 2);
-                    ctx.fillStyle = 'rgba(15, 23, 42, 0.2)';
+                    ctx.roundRect(-9.5, -9.5, 24, 26, 12);
+                    ctx.fillStyle = shadowCol;
                     ctx.fill();
 
+                    // Capsule head with thin Slate Shadow Blue outline
                     ctx.beginPath();
-                    ctx.moveTo(0, -15.5);
-                    ctx.bezierCurveTo(13, -15, 15, 4, 8.5, 12.5);
-                    ctx.quadraticCurveTo(0, 16, -8.5, 12.5);
-                    ctx.bezierCurveTo(-15, 4, -13, -15, 0, -15.5);
-                    ctx.closePath();
+                    ctx.roundRect(-12, -13, 24, 26, 12);
                     ctx.fillStyle = pal.body;
                     ctx.fill();
-                    ctx.lineWidth = 3.2;
-                    ctx.strokeStyle = '#1e293b';
+                    ctx.lineWidth = 1.8;
+                    ctx.strokeStyle = outlineCol;
                     ctx.stroke();
 
+                    // Subtle inner white rim highlight
+                    ctx.beginPath();
+                    ctx.roundRect(-10.5, -11.5, 21, 23, 10.5);
+                    ctx.lineWidth = 1.8;
+                    ctx.strokeStyle = 'rgba(255,255,255,0.72)';
+                    ctx.stroke();
+
+                    // Soft cheek dots
                     if (!isBW) {
-                        [-8.5, 8.5].forEach(cx => {
+                        [-6.8, 6.8].forEach(cx => {
                             ctx.beginPath();
-                            ctx.ellipse(cx, 3, 3.2, 2, 0, 0, Math.PI * 2);
+                            ctx.arc(cx, 3.8, 2.7, 0, Math.PI * 2);
                             ctx.fillStyle = pal.cheek;
                             ctx.fill();
                         });
                     }
 
-                    [-3, 3].forEach(nx => {
+                    // Tiny nostrils
+                    [-2.4, 2.4].forEach(nx => {
                         ctx.beginPath();
-                        ctx.arc(nx, -10.5, 1.2, 0, Math.PI * 2);
-                        ctx.fillStyle = '#1e293b';
+                        ctx.arc(nx, -9, 1, 0, Math.PI * 2);
+                        ctx.fillStyle = hexToRgba(outlineCol, 0.65);
                         ctx.fill();
                     });
 
-                    [-5.5, 5.5].forEach(ex => {
+                    // Friendly eyes + sparkle dot
+                    [-4.3, 4.3].forEach(ex => {
                         ctx.beginPath();
-                        ctx.ellipse(ex, -3, 4.2, 4.8, 0, 0, Math.PI * 2);
-                        ctx.fillStyle = '#ffffff';
+                        ctx.arc(ex, -3.2, 3.6, 0, Math.PI * 2);
+                        ctx.fillStyle = '#FFFFFF';
                         ctx.fill();
-                        ctx.lineWidth = 1.8;
-                        ctx.strokeStyle = '#1e293b';
+                        ctx.lineWidth = 1.1;
+                        ctx.strokeStyle = outlineCol;
                         ctx.stroke();
 
                         ctx.beginPath();
-                        ctx.arc(ex, -4.2, 2.1, 0, Math.PI * 2);
-                        ctx.fillStyle = '#1e293b';
+                        ctx.arc(ex, -3.9, 1.7, 0, Math.PI * 2);
+                        ctx.fillStyle = outlineCol;
                         ctx.fill();
 
                         ctx.beginPath();
-                        ctx.arc(ex - 0.9, -5.2, 0.9, 0, Math.PI * 2);
-                        ctx.fillStyle = '#ffffff';
+                        ctx.arc(ex - 0.7, -4.6, 0.7, 0, Math.PI * 2);
+                        ctx.fillStyle = '#FFFFFF';
                         ctx.fill();
                     });
 
@@ -1760,16 +2057,16 @@
         }
 
         // -----------------------------------------------------
-        // D2. UPGRADED 3D PLAYGROUND SLIDES
+        // D2. POLISHED PLAYGROUND RIBBON SLIDES (THIN OUTLINES + CHEVRONS)
         // -----------------------------------------------------
         _renderIllustratedSlide(p1, p2, idx, isBW) {
             const geom = getChuteGeometry(p1.x, p1.y, p2.x, p2.y, idx);
             if (!geom) return;
             const { p0, p1: c1, p2: c2, p3 } = geom;
 
-            const slideColors = ['#ff4785', '#ff7e33', '#1ea7fd'];
-            const railColor = isBW ? '#cbd5e1' : slideColors[idx % slideColors.length];
-            const bedColor = isBW ? '#ffffff' : '#fff7ed';
+            const [colA, colB] = ISO_LINK_GRADS[idx % ISO_LINK_GRADS.length];
+            const shadowCol = isBW ? 'rgba(90,107,156,0.22)' : 'rgba(90,107,156,0.34)';
+            const outlineCol = isBW ? '#475569' : ISO.shadow;
 
             const shape = new Konva.Shape({
                 sceneFunc: (ctx, konvaShape) => {
@@ -1781,52 +2078,100 @@
 
                     ctx.lineCap = 'round';
 
-                    traceCurve(5, 6);
-                    ctx.strokeStyle = 'rgba(15, 23, 42, 0.22)';
-                    ctx.lineWidth = 28;
+                    // Solid Slate Shadow Blue offset shadow (zero blur!)
+                    traceCurve(4, 5);
+                    ctx.strokeStyle = shadowCol;
+                    ctx.lineWidth = 25;
                     ctx.stroke();
 
+                    // Thin Slate Shadow Blue outer contour
                     traceCurve();
-                    ctx.strokeStyle = '#1e293b';
-                    ctx.lineWidth = 28;
+                    ctx.strokeStyle = outlineCol;
+                    ctx.lineWidth = 25.6;
                     ctx.stroke();
 
+                    // Smooth candy gradient outer rails
                     traceCurve();
-                    ctx.strokeStyle = railColor;
-                    ctx.lineWidth = 21;
+                    if (isBW) {
+                        ctx.strokeStyle = '#CBD5E1';
+                    } else {
+                        const g = ctx.createLinearGradient(p0.x, p0.y, p3.x, p3.y);
+                        g.addColorStop(0, colA);
+                        g.addColorStop(1, colB);
+                        ctx.strokeStyle = g;
+                    }
+                    ctx.lineWidth = 22.4;
                     ctx.stroke();
 
-                    traceCurve(-2.5, -2.5);
-                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
-                    ctx.lineWidth = 3;
-                    ctx.stroke();
-
+                    // Subtle recessed rail bevel
                     traceCurve();
-                    ctx.strokeStyle = bedColor;
-                    ctx.lineWidth = 11.5;
+                    ctx.strokeStyle = hexToRgba(outlineCol, 0.22);
+                    ctx.lineWidth = 13.2;
                     ctx.stroke();
 
+                    // Glossy white inner chute bed
+                    traceCurve();
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.82)';
+                    ctx.lineWidth = 11;
+                    ctx.stroke();
+
+                    // Subtle dashed speed line
                     ctx.save();
                     traceCurve();
-                    ctx.setLineDash([6, 12]);
-                    ctx.strokeStyle = railColor;
-                    ctx.lineWidth = 2.6;
+                    ctx.setLineDash([5, 12]);
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+                    ctx.lineWidth = 2;
                     ctx.stroke();
                     ctx.restore();
 
+                    // Direction chevrons along the slide
+                    [0.24, 0.5, 0.76].forEach(t => {
+                        const pt = cubicBezierPoint(p0, c1, c2, p3, t);
+                        const tan = cubicBezierTangent(p0, c1, c2, p3, t);
+                        const ang = Math.atan2(tan.y, tan.x);
+                        ctx.save();
+                        ctx.translate(pt.x, pt.y);
+                        ctx.rotate(ang);
+                        ctx.beginPath();
+                        ctx.moveTo(-3, -4);
+                        ctx.lineTo(2.5, 0);
+                        ctx.lineTo(-3, 4);
+                        ctx.strokeStyle = hexToRgba(outlineCol, 0.58);
+                        ctx.lineWidth = 1.8;
+                        ctx.lineCap = 'round';
+                        ctx.lineJoin = 'round';
+                        ctx.stroke();
+                        ctx.restore();
+                    });
+
+                    // Polished entry cap
                     ctx.beginPath();
                     ctx.arc(p0.x, p0.y, 9, 0, Math.PI * 2);
-                    ctx.fillStyle = railColor;
+                    ctx.fillStyle = isBW ? '#94A3B8' : colA;
                     ctx.fill();
-                    ctx.lineWidth = 3;
-                    ctx.strokeStyle = '#1e293b';
+                    ctx.lineWidth = 1.8;
+                    ctx.strokeStyle = outlineCol;
                     ctx.stroke();
 
                     ctx.beginPath();
-                    ctx.arc(p3.x, p3.y, 7, 0, Math.PI * 2);
-                    ctx.fillStyle = '#ffffff';
-                    ctx.fill();
+                    ctx.arc(p0.x, p0.y, 5.8, 0, Math.PI * 2);
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = '#FFFFFF';
                     ctx.stroke();
+
+                    // Polished exit landing pad
+                    ctx.beginPath();
+                    ctx.arc(p3.x, p3.y, 7, 0, Math.PI * 2);
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.fill();
+                    ctx.lineWidth = 1.7;
+                    ctx.strokeStyle = outlineCol;
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.arc(p3.x, p3.y, 3.4, 0, Math.PI * 2);
+                    ctx.fillStyle = isBW ? '#CBD5E1' : colB;
+                    ctx.fill();
 
                     ctx.fillStrokeShape(konvaShape);
                 },
@@ -1848,7 +2193,7 @@
             node.on('mouseenter', () => {
                 if (!state.editLinksMode) return;
                 document.body.style.cursor = 'pointer';
-                node.opacity(0.65);
+                node.opacity(0.72);
                 this.layers.links.batchDraw();
             });
             node.on('mouseleave', () => {
@@ -1868,15 +2213,28 @@
             const group = new Konva.Group({ x, y, listening: false });
             if (isTurn) {
                 group.add(new Konva.Circle({
-                    radius: 21, stroke: player.color, strokeWidth: 3.5, dash: [5, 4], opacity: 0.95,
+                    radius: 21.5, stroke: player.color, strokeWidth: 3, dash: [5, 4], opacity: 0.95,
                     listening: false
                 }));
             }
-            group.add(new Konva.Circle({ x: 2, y: 4, radius: 15, fill: 'rgba(30, 41, 59, 0.35)', listening: false }));
-            group.add(new Konva.Circle({ radius: 15, fill: player.color, stroke: '#1e293b', strokeWidth: 3.2, listening: false }));
+            // Solid muted Slate Shadow Blue offset drop shadow (zero blur!)
+            group.add(new Konva.Circle({
+                x: 3, y: 4, radius: 15.5,
+                fill: ISO.shadow, opacity: 0.55,
+                listening: false
+            }));
+            // Thick white framed circular token + thin Slate Shadow Blue outer hairline
+            group.add(new Konva.Circle({
+                radius: 15, fill: player.color, stroke: '#FFFFFF', strokeWidth: 3,
+                listening: false
+            }));
+            group.add(new Konva.Circle({
+                radius: 16.2, fill: 'transparent', stroke: ISO.shadow, strokeWidth: 1.35,
+                listening: false
+            }));
             group.add(new Konva.Text({
-                x: -15, y: -6, width: 30, align: 'center',
-                text: player.label, fontFamily: 'Fredoka, sans-serif', fontStyle: 'bold', fontSize: 12, fill: '#ffffff',
+                x: -15, y: -5.5, width: 30, align: 'center',
+                text: player.label, fontFamily: 'Montserrat, sans-serif', fontStyle: 'bold', fontSize: 11, fill: '#FFFFFF',
                 listening: false
             }));
             this.tokenGroups.set(player.id, group);

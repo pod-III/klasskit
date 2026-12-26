@@ -365,17 +365,19 @@ input[type="text"] {
     height: 100%;
     max-width: 100%;
     max-height: 100%;
-    filter: drop-shadow(5px 5px 0 var(--shadow));
+    border-radius: 16px;
+    background: #F7F7F5;
+    filter: drop-shadow(6px 6px 0 #5A6B9C);
     user-select: none;
 }
 
 .board-tile {
     cursor: pointer;
-    transition: filter 0.15s ease;
+    transition: opacity 0.15s ease;
 }
 
 .board-tile:hover .tile-rect {
-    filter: brightness(0.95);
+    filter: brightness(1.03);
 }
 
 .link-group {
@@ -384,7 +386,7 @@ input[type="text"] {
 }
 
 .edit-mode .link-group:hover {
-    filter: drop-shadow(0 0 6px #ff4785);
+    filter: drop-shadow(0 0 6px #F46197);
     opacity: 0.85;
 }
 
