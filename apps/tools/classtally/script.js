@@ -60,6 +60,18 @@ const ClassTallyApp = (function () {
         '#5A6B9C': 'linear-gradient(155deg, #5A6B9C 0%, #4FC3F7 100%)',
         '#26C6DA': 'linear-gradient(155deg, #26C6DA 0%, #80DEEA 100%)',
         '#7ED957': 'linear-gradient(155deg, #7ED957 0%, #38D9C0 100%)',
+        '#FF85C0': 'linear-gradient(155deg, #FF85C0 0%, #B388FF 100%)',
+        '#B388FF': 'linear-gradient(155deg, #B388FF 0%, #7C4DFF 100%)',
+        '#5C6BC0': 'linear-gradient(155deg, #5C6BC0 0%, #9B72F2 100%)',
+        '#3949AB': 'linear-gradient(155deg, #3949AB 0%, #26C6DA 100%)',
+        '#10B981': 'linear-gradient(155deg, #10B981 0%, #38D9C0 100%)',
+        '#2E9E6E': 'linear-gradient(155deg, #2E9E6E 0%, #7ED957 100%)',
+        '#FF7043': 'linear-gradient(155deg, #FF7043 0%, #FFD166 100%)',
+        '#E63963': 'linear-gradient(155deg, #E63963 0%, #FF8E53 100%)',
+        '#D946B8': 'linear-gradient(155deg, #D946B8 0%, #F46197 100%)',
+        '#F4E04D': 'linear-gradient(155deg, #F4E04D 0%, #7ED957 100%)',
+        '#A47148': 'linear-gradient(155deg, #A47148 0%, #FFD166 100%)',
+        '#37416B': 'linear-gradient(155deg, #37416B 0%, #6E8EFB 100%)',
         // Legacy saved palette mappings
         '#3B82F6': 'linear-gradient(155deg, #4FC3F7 0%, #6E8EFB 100%)',
         '#0EA5E9': 'linear-gradient(155deg, #4FC3F7 0%, #1EB2B8 100%)',
@@ -80,10 +92,27 @@ const ClassTallyApp = (function () {
         '#FFFFFF': 'linear-gradient(155deg, #E8F4FA 0%, #FDECF3 100%)'
     };
 
+    function shiftHexColor(hex, amount) {
+        const clean = String(hex).replace('#', '');
+        if (!/^[0-9a-fA-F]{6}$/.test(clean)) return '#4FC3F7';
+        const r = Math.max(0, Math.min(255, parseInt(clean.slice(0, 2), 16) + amount));
+        const g = Math.max(0, Math.min(255, parseInt(clean.slice(2, 4), 16) + amount));
+        const b = Math.max(0, Math.min(255, parseInt(clean.slice(4, 6), 16) + amount));
+        const toHex = n => n.toString(16).padStart(2, '0');
+        return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
+    }
+
     function getCardGradient(hex) {
         if (!hex) return PIV_GRADIENT_MAP['#1EB2B8'];
         const key = String(hex).toUpperCase();
-        return PIV_GRADIENT_MAP[key] || `linear-gradient(155deg, ${hex} 0%, #4FC3F7 100%)`;
+        if (PIV_GRADIENT_MAP[key]) return PIV_GRADIENT_MAP[key];
+        const clean = key.replace('#', '');
+        if (/^[0-9A-F]{6}$/.test(clean)) {
+            const lum = (parseInt(clean.slice(0, 2), 16) * 299 + parseInt(clean.slice(2, 4), 16) * 587 + parseInt(clean.slice(4, 6), 16) * 114) / 1000;
+            const second = lum > 155 ? shiftHexColor(key, -42) : shiftHexColor(key, 48);
+            return `linear-gradient(155deg, ${key} 0%, ${second} 100%)`;
+        }
+        return `linear-gradient(155deg, ${hex} 0%, #4FC3F7 100%)`;
     }
 
     function renderStickerChips(s) {
@@ -180,6 +209,7 @@ const ClassTallyApp = (function () {
         currentStrokeWidth: 14,
         currentCardColor: '#1EB2B8',
         currentAvatar: '😀',
+        activeAvatarCategory: 'all',
         timerSeconds: 0,
         isPicking: false,
         cardSize: 1,
@@ -206,16 +236,59 @@ const ClassTallyApp = (function () {
             { name: 'Aqua', hex: '#26C6DA', bg: 'bg-[#26C6DA]' },
             { name: 'Lime Pop', hex: '#7ED957', bg: 'bg-[#7ED957]' },
             { name: 'Slate Blue', hex: '#5A6B9C', bg: 'bg-[#5A6B9C]' },
+            { name: 'Bubblegum', hex: '#FF85C0', bg: 'bg-[#FF85C0]' },
+            { name: 'Lavender', hex: '#B388FF', bg: 'bg-[#B388FF]' },
+            { name: 'Royal Indigo', hex: '#5C6BC0', bg: 'bg-[#5C6BC0]' },
+            { name: 'Ocean Navy', hex: '#3949AB', bg: 'bg-[#3949AB]' },
+            { name: 'Emerald', hex: '#10B981', bg: 'bg-[#10B981]' },
+            { name: 'Forest', hex: '#2E9E6E', bg: 'bg-[#2E9E6E]' },
+            { name: 'Tangerine', hex: '#FF7043', bg: 'bg-[#FF7043]' },
+            { name: 'Crimson Rose', hex: '#E63963', bg: 'bg-[#E63963]' },
+            { name: 'Berry Magenta', hex: '#D946B8', bg: 'bg-[#D946B8]' },
+            { name: 'Lemon Fizz', hex: '#F4E04D', bg: 'bg-[#F4E04D]' },
+            { name: 'Cocoa Warm', hex: '#A47148', bg: 'bg-[#A47148]' },
+            { name: 'Midnight', hex: '#37416B', bg: 'bg-[#37416B]' },
         ],
 
-        AVATARS: [
-            '😀', '😎', '🤩', '🥳', '🤠', '🤓', '😇', '😂', '😴', '🤔',
-            '🐶', '🐱', '🦊', '🦁', '🐸', '🐼', '🐨', '🐯', '🦄', '🦖', '🐢', '🐙', '🦉', '🦋', '🐝', '🦈',
-            '🤖', '👾', '👽', '👻', '💀', '🤡', '👹', '🧞',
-            '🌈', '🔥', '⚡️', '🌟', '💎', '🚀', '🛸', '🏎️', '⚽️', '🏀', '🎮', '🎨', '🎸',
-            '🍕', '🍔', '🍟', '🍦', '🍩', '🍪', '🍎', '🍓',
-            '🐒', '🦥', '🦩', '🦕', '🦔'
+        AVATAR_CATEGORIES: [
+            { id: 'all', label: 'All' },
+            { id: 'faces', label: 'Faces', items: [
+                '😀', '😄', '😁', '😆', '😂', '🤣', '😊', '😇', '🙂', '😉', '😌', '😍',
+                '🥰', '😘', '😋', '😛', '😜', '🤪', '😎', '🤓', '🧐', '🤩', '🥳', '🤠',
+                '😺', '😸', '😹', '😻', '😴', '🤔', '🤭', '🤫', '🫡', '🥹', '🤗', '😲'
+            ]},
+            { id: 'animals', label: 'Animals', items: [
+                '🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼', '🐻‍❄️', '🐨', '🐯', '🦁',
+                '🐮', '🐷', '🐸', '🐵', '🐒', '🐔', '🐧', '🐦', '🐤', '🦆', '🦅', '🦉',
+                '🦩', '🦚', '🦜', '🐺', '🦝', '🦥', '🦦', '🦔', '🦇', '🐴', '🦄', '🐝',
+                '🐛', '🦋', '🐞', '🐢', '🐍', '🦎', '🦖', '🦕', '🐙', '🦑', '🦀', '🐬',
+                '🐳', '🦈', '🐊', '🐘', '🦒', '🦓', '🦘', '🦙'
+            ]},
+            { id: 'fantasy', label: 'Fantasy', items: [
+                '🤖', '👾', '👽', '👻', '💀', '🤡', '👹', '👺', '🧞', '🧚', '🧙', '🧝',
+                '🧛', '🧜', '🦸', '🦹', '🧑‍🚀', '🥷', '👑', '🔮', '🪄', '🐉', '🐲', '⚔️',
+                '🛡️', '🏴‍☠️'
+            ]},
+            { id: 'sports', label: 'Play', items: [
+                '⚽️', '🏀', '🏈', '⚾️', '🎾', '🏐', '🏉', '🏓', '🏸', '🏒', '🥊', '🥋',
+                '🎯', '🎳', '🎮', '🕹️', '🎲', '♟️', '🧩', '🎨', '🎭', '🎬', '🎤', '🎧',
+                '🎸', '🎹', '🥁', '🎺', '🎷', '🎻', '🏆', '🥇', '🏅', '🚀', '🛸', '🏎️',
+                '🛹', '🚲', '⛵️', '✈️'
+            ]},
+            { id: 'food', label: 'Food', items: [
+                '🍕', '🍔', '🍟', '🌭', '🌮', '🌯', '🥪', '🍿', '🥨', '🧀', '🥚', '🥞',
+                '🧇', '🍦', '🍧', '🍨', '🍩', '🍪', '🎂', '🧁', '🍰', '🍫', '🍬', '🍭',
+                '🍎', '🍏', '🍊', '🍋', '🍌', '🍉', '🍇', '🍓', '🫐', '🍒', '🍑', '🍍',
+                '🥝', '🥑', '🧋', '🧃'
+            ]},
+            { id: 'nature', label: 'Nature', items: [
+                '🌈', '☀️', '🌙', '⭐️', '🌟', '✨', '💫', '⚡️', '🔥', '❄️', '💧', '🌊',
+                '☁️', '🌪️', '🌻', '🌸', '🌺', '🌹', '🌷', '🌼', '🍀', '🌿', '🌵', '🌴',
+                '🍄', '🍁', '💎', '🎈', '🎉', '🎊', '📚', '✏️', '💡', '🔬', '🔭', '🎵'
+            ]},
         ],
+
+        AVATARS: [],
 
         GOOD_EMOJIS: [
             '⭐️', '🌟', '✨', '💫', '❤️', '🧡', '💛', '💚', '💙', '💜', '🔥', '💯', '🏆', '🥇', '🥈', '🥉',
@@ -250,6 +323,11 @@ const ClassTallyApp = (function () {
             '👎', '👊', '🤛', '🤜', '🤚', '🖐️', '✋', '🖖', '🤏', '✌️', '🤞', '🤟', '🤘', '🤙'
         ],
     };
+
+    // Flatten and deduplicate avatar categories into State.AVATARS
+    State.AVATARS = Array.from(new Set(
+        State.AVATAR_CATEGORIES.flatMap(cat => cat.items || [])
+    ));
 
 
     // --- TEAMS MODULE ---
@@ -1026,16 +1104,21 @@ const ClassTallyApp = (function () {
     const UI = {
         initCardColorPicker: () => {
             document.getElementById('card-color-picker').innerHTML = State.CARD_COLORS.map(c =>
-                `<button onclick="ClassTallyApp.UI.setCardColor('${c.hex}')" id="color-btn-${c.hex.substring(1)}" title="${c.name}" class="w-10 h-10 rounded-xl hover:scale-110 transition-transform" style="background: ${getCardGradient(c.hex)}; border: 3px solid #FFFFFF; box-shadow: 2.5px 2.5px 0 rgba(90,107,156,0.35);"></button>`
+                `<button onclick="ClassTallyApp.UI.setCardColor('${c.hex}')" id="color-btn-${c.hex.substring(1)}" title="${c.name}" aria-label="${c.name}" class="w-9 h-9 rounded-xl hover:scale-110 transition-transform" style="background: ${getCardGradient(c.hex)}; border: 3px solid #FFFFFF; box-shadow: 2.5px 2.5px 0 rgba(90,107,156,0.35);"></button>`
             ).join('');
             UI.updateCardColorPicker();
         },
-        setCardColor: (c) => { State.currentCardColor = c; UI.updateCardColorPicker(); },
+        setCardColor: (c) => { State.currentCardColor = String(c).toUpperCase(); UI.updateCardColorPicker(); },
+        setCustomCardColor: (c) => { State.currentCardColor = String(c).toUpperCase(); UI.updateCardColorPicker(); },
         updateCardColorPicker: () => {
+            const current = String(State.currentCardColor || '#1EB2B8').toUpperCase();
+            let matchedPreset = null;
             State.CARD_COLORS.forEach(c => {
                 const btn = document.getElementById(`color-btn-${c.hex.substring(1)}`);
+                const isSelected = c.hex.toUpperCase() === current;
+                if (isSelected) matchedPreset = c;
                 if (btn) {
-                    if (c.hex === State.currentCardColor) {
+                    if (isSelected) {
                         btn.style.transform = 'scale(1.18)';
                         btn.style.boxShadow = '3.5px 3.5px 0 #5A6B9C';
                     } else {
@@ -1044,13 +1127,46 @@ const ClassTallyApp = (function () {
                     }
                 }
             });
+            const labelEl = document.getElementById('card-color-label');
+            if (labelEl) labelEl.textContent = matchedPreset ? `· ${matchedPreset.name}` : `· Custom (${current})`;
+            const customInput = document.getElementById('card-color-custom');
+            const customSwatch = document.getElementById('card-color-custom-swatch');
+            const customChip = customInput ? customInput.closest('.custom-color-chip') : null;
+            if (customInput && /^#[0-9A-F]{6}$/.test(current)) customInput.value = current;
+            if (customSwatch) {
+                customSwatch.style.background = matchedPreset
+                    ? 'conic-gradient(#F46197, #FFD166, #38D9C0, #4FC3F7, #9B72F2, #F46197)'
+                    : getCardGradient(current);
+            }
+            if (customChip) customChip.classList.toggle('active', !matchedPreset);
         },
-        initAvatarPicker: () => {
-            document.getElementById('avatar-picker-grid').innerHTML = State.AVATARS.map(a =>
-                `<button onclick="ClassTallyApp.UI.setAvatar('${a}')" class="avatar-btn w-10 h-10 text-2xl rounded-xl border border-slate-100 bg-white hover:bg-slate-50 ${a === State.currentAvatar ? 'selected' : ''}">${a}</button>`
+        initAvatarCategoryTabs: () => {
+            const tabsEl = document.getElementById('avatar-category-tabs');
+            if (!tabsEl) return;
+            tabsEl.innerHTML = State.AVATAR_CATEGORIES.map(cat =>
+                `<button type="button" onclick="ClassTallyApp.UI.setAvatarCategory('${cat.id}')" class="avatar-cat-btn ${cat.id === State.activeAvatarCategory ? 'active' : ''}">${cat.label}</button>`
             ).join('');
         },
-        setAvatar: (a) => { State.currentAvatar = a; UI.initAvatarPicker(); },
+        setAvatarCategory: (catId) => {
+            State.activeAvatarCategory = catId;
+            UI.initAvatarCategoryTabs();
+            UI.initAvatarPicker();
+        },
+        initAvatarPicker: () => {
+            const cat = State.AVATAR_CATEGORIES.find(c => c.id === State.activeAvatarCategory);
+            const list = (cat && cat.items) ? cat.items : State.AVATARS;
+            const countBadge = document.getElementById('avatar-count-badge');
+            if (countBadge) countBadge.textContent = `(${list.length})`;
+            document.getElementById('avatar-picker-grid').innerHTML = list.map(a =>
+                `<button type="button" data-avatar="${a}" onclick="ClassTallyApp.UI.setAvatar('${a}')" class="avatar-btn w-10 h-10 text-2xl rounded-xl ${a === State.currentAvatar ? 'selected' : ''}">${a}</button>`
+            ).join('');
+        },
+        setAvatar: (a) => {
+            State.currentAvatar = a;
+            document.querySelectorAll('#avatar-picker-grid .avatar-btn').forEach(btn => {
+                btn.classList.toggle('selected', btn.dataset.avatar === a);
+            });
+        },
         setModalView: (v) => {
             State.modalView = v;
             document.querySelectorAll('.tab-button').forEach(b => b.classList.remove('active'));
@@ -1075,7 +1191,7 @@ const ClassTallyApp = (function () {
             // Pre-fill fields if editing
             if (student) {
                 State.currentAvatar = student.avatar || '😀';
-                State.currentCardColor = student.cardColor || '#3B82F6';
+                State.currentCardColor = student.cardColor || '#1EB2B8';
                 document.getElementById('student-name-input').value = student.signatureData ? '' : (student.name || '');
                 if (student.signatureData) {
                     UI.setModalView('draw');
@@ -1089,6 +1205,7 @@ const ClassTallyApp = (function () {
             }
 
             UI.initCardColorPicker();
+            UI.initAvatarCategoryTabs();
             UI.initAvatarPicker();
 
             // Update modal title & button text

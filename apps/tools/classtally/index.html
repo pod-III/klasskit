@@ -461,16 +461,27 @@
                 </div>
 
                 <div class="mb-8">
-                    <label class="text-xs font-bold uppercase tracking-widest mb-3 block pl-1" style="color: var(--piv-ink-muted);">Choose
-                        Avatar</label>
-                    <div class="grid grid-cols-8 sm:grid-cols-10 gap-3 max-h-48 overflow-y-auto custom-scrollbar p-3 piv-log-tray"
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pl-1">
+                        <label class="text-xs font-bold uppercase tracking-widest" style="color: var(--piv-ink-muted);">Choose
+                            Avatar <span id="avatar-count-badge" class="opacity-65 font-semibold normal-case tracking-normal"></span></label>
+                        <div id="avatar-category-tabs" class="flex flex-wrap gap-1.5"></div>
+                    </div>
+                    <div class="grid grid-cols-8 sm:grid-cols-10 gap-2.5 max-h-52 overflow-y-auto custom-scrollbar p-3 piv-log-tray"
                         id="avatar-picker-grid"></div>
                 </div>
 
                 <div class="mb-8">
-                    <label class="text-xs font-bold uppercase tracking-widest mb-3 block pl-1" style="color: var(--piv-ink-muted);">Theme
-                        Color</label>
-                    <div class="flex flex-wrap gap-3 p-4 piv-log-tray"
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pl-1">
+                        <label class="text-xs font-bold uppercase tracking-widest" style="color: var(--piv-ink-muted);">Theme
+                            Color <span id="card-color-label" class="opacity-65 font-semibold normal-case tracking-normal"></span></label>
+                        <label for="card-color-custom" class="custom-color-chip" title="Pick any custom color">
+                            <span id="card-color-custom-swatch" class="custom-color-swatch"></span>
+                            <span>Custom</span>
+                            <input type="color" id="card-color-custom" value="#1EB2B8" class="sr-only"
+                                oninput="ClassTallyApp.UI.setCustomCardColor(this.value)">
+                        </label>
+                    </div>
+                    <div class="flex flex-wrap gap-2.5 p-4 piv-log-tray"
                         id="card-color-picker"></div>
                 </div>
 

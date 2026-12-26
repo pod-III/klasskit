@@ -956,7 +956,18 @@ html.dark .piv-btn-bad {
 .avatar-btn {
     transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
     border: 2.5px solid #FFFFFF;
+    background-color: var(--piv-surface);
     box-shadow: 2px 2px 0 0 rgba(90, 107, 156, 0.18);
+}
+
+.avatar-btn:hover {
+    background-color: var(--piv-surface-soft);
+    transform: scale(1.1);
+}
+
+.dark .avatar-btn {
+    border-color: var(--piv-frame);
+    box-shadow: 2px 2px 0 0 rgba(10, 14, 28, 0.35);
 }
 
 .avatar-btn.selected {
@@ -965,6 +976,71 @@ html.dark .piv-btn-bad {
     box-shadow: 3px 3px 0 0 var(--piv-shadow);
     transform: scale(1.15);
     z-index: 10;
+}
+
+.avatar-cat-btn {
+    font-size: 0.6875rem;
+    font-weight: 800;
+    padding: 0.28rem 0.62rem;
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-color: var(--piv-surface-soft);
+    color: var(--piv-ink-muted);
+    transition: transform 0.12s ease, background-color 0.15s ease, color 0.15s ease;
+    cursor: pointer;
+    line-height: 1.1;
+}
+
+.avatar-cat-btn:hover {
+    color: var(--piv-ink);
+    transform: translateY(-1px);
+}
+
+.avatar-cat-btn.active {
+    background: var(--piv-grad-primary);
+    color: #FFFFFF;
+    border-color: #FFFFFF;
+    box-shadow: 2px 2px 0 0 var(--piv-shadow);
+}
+
+.dark .avatar-cat-btn.active {
+    border-color: var(--piv-frame);
+}
+
+.custom-color-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.3rem 0.72rem;
+    border-radius: 9999px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    background-color: var(--piv-surface-soft);
+    color: var(--piv-ink);
+    border: 2px solid rgba(90, 107, 156, 0.22);
+    box-shadow: 2px 2px 0 0 rgba(90, 107, 156, 0.18);
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.custom-color-chip:hover {
+    transform: translateY(-1px);
+}
+
+.custom-color-chip.active {
+    border-color: var(--piv-teal);
+    box-shadow: 2.5px 2.5px 0 0 var(--piv-shadow);
+}
+
+.custom-color-swatch {
+    width: 0.95rem;
+    height: 0.95rem;
+    border-radius: 9999px;
+    border: 2px solid #FFFFFF;
+    box-shadow: 0 0 0 1px rgba(90, 107, 156, 0.28);
+    background: conic-gradient(#F46197, #FFD166, #38D9C0, #4FC3F7, #9B72F2, #F46197);
 }
 
 .emoji-grid-selected {
