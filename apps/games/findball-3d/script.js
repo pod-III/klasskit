@@ -19,7 +19,9 @@ import {
   TEAM_COLORS,
   STATUS_META,
   CAMERA_PRESETS,
-  CAMERA_ORDER
+  CAMERA_ORDER,
+  FORMATIONS,
+  FORMATION_ORDER
 } from './js/config.js';
 import { createAudioFX } from './js/audio.js';
 import { createSceneController } from './js/scene-controller.js';
@@ -66,6 +68,7 @@ function saveStats(bestStreak) {
 const initialStats = loadStats();
 
 const gameState = {
+  formation: 'triangle', // 'triangle' | 'row' | '2x2' | '2x3' | '3x3' | 'circle'
   cupCount: 3,
   ballCount: 1,
   shuffleSpeed: 1.1,
@@ -106,6 +109,7 @@ Object.defineProperty(window, '__FTB3D_TEST_STATE__', {
       isShuffling: gameState.isShuffling,
       isRevealed: gameState.isRevealed,
       phase: gameState.phase,
+      formation: gameState.formation,
       cupCount: gameState.cupCount,
       ballCount: gameState.ballCount,
       ballPositions: gameState.ballPositions.slice(),
@@ -138,6 +142,7 @@ function cacheDom() {
     'team-mode-select', 'team-scoreboard', 'wins-display', 'streak-display', 'best-streak-display',
     'cup-design-selector', 'cup-style-name', 'bg-selector', 'bg-theme-name',
     'ball-color-selector', 'ball-color-name', 'camera-preset-group', 'cam-cycle-label',
+    'formation-group', 'formation-name-label', 'formation-cycle-btn', 'formation-cycle-label', 'row-cup-stepper',
     'prompts-input', 'prompt-mode-toggle', 'prompt-trigger-select', 'prompt-count-label',
     'stage-prompt-pill', 'prompt-pill-label', 'prompt-banner', 'prompt-banner-text',
     'sound-btn', 'sound-icon-slot', 'fullscreen-icon-slot', 'theme-icon-slot',
@@ -328,9 +333,12 @@ function syncLabelNodes() {
 }
 
 function updateLabelsByPosition() {
+  const isRow = gameState.formation === 'row';
   currentOrder.forEach((cupId, slotIdx) => {
     const pill = labelNodes[cupId];
-    if (pill) pill.textContent = `Cup ${slotIdx + 1}`;
+    if (!pill) return;
+    pill.textContent = isRow ? `Cup ${slotIdx + 1}` : `${slotIdx + 1}`;
+    pill.classList.toggle('is-compact', !isRow);
   });
 }
 
@@ -361,6 +369,7 @@ function broadcastFullState() {
   bc.postMessage({
     type: 'state-update',
     gameState: {
+      formation: gameState.formation,
       cupCount: gameState.cupCount,
       ballCount: gameState.ballCount,
       isShuffling: gameState.isShuffling,
@@ -408,15 +417,24 @@ function setupStudentReceiver() {
       return;
     }
 
+    if (data.type === 'orbit-tween') {
+      if (Array.isArray(data.nextOrder)) currentOrder = data.nextOrder.slice();
+      sceneCtrl?.animateOrbitRotate(data.steps, data.durationMs);
+      return;
+    }
+
     if (data.type !== 'state-update') return;
     const gs = data.gameState;
+    const nextFormation = FORMATIONS[gs.formation] ? gs.formation : 'triangle';
     const needsRebuild =
+      nextFormation !== gameState.formation ||
       gs.cupCount !== gameState.cupCount ||
       gs.selectedCupIndex !== gameState.selectedCupIndex ||
       gs.ballColorIndex !== gameState.ballColorIndex;
     const needsScene = gs.selectedBgIndex !== gameState.selectedBgIndex;
     const needsCam = gs.cameraPreset !== gameState.cameraPreset;
 
+    gameState.formation = nextFormation;
     gameState.cupCount = gs.cupCount;
     gameState.ballCount = gs.ballCount;
     gameState.isShuffling = gs.isShuffling;
@@ -436,7 +454,9 @@ function setupStudentReceiver() {
 
     if (needsScene) sceneCtrl?.setScene(gameState.selectedBgIndex);
     if (needsRebuild) {
-      sceneCtrl?.rebuildCups(gameState.cupCount, gameState.selectedCupIndex, gameState.ballColorIndex, currentOrder);
+      sceneCtrl?.rebuildCups(gameState.cupCount, gameState.selectedCupIndex, gameState.ballColorIndex, currentOrder, {
+        formation: gameState.formation
+      });
       syncLabelNodes();
     } else if (!gameState.isShuffling) {
       sceneCtrl?.syncCupOrderImmediate(currentOrder);
@@ -501,21 +521,46 @@ function syncCameraPresetUI() {
   });
 }
 
+function syncFormationUI() {
+  const f = FORMATIONS[gameState.formation] || FORMATIONS.triangle;
+  const isRow = gameState.formation === 'row';
+  document.querySelectorAll('[data-formation]').forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.formation === gameState.formation);
+  });
+  dom['row-cup-stepper']?.classList.toggle('opacity-45', !isRow);
+  if (dom['formation-name-label']) {
+    dom['formation-name-label'].textContent = `${f.label} (${gameState.cupCount})`;
+  }
+  if (dom['formation-cycle-label']) {
+    dom['formation-cycle-label'].textContent = f.short;
+  }
+}
+
 function updateSummaryChip() {
   if (!dom['summary-chip-text']) return;
   const speedLabel = SHUFFLE_PRESETS[gameState.shufflePreset]?.label || `${gameState.shuffleSpeed.toFixed(1)}x`;
-  const cupWord = gameState.cupCount === 1 ? 'Cup' : 'Cups';
   const ballWord = gameState.ballCount === 1 ? 'Ball' : 'Balls';
-  dom['summary-chip-text'].textContent = `${gameState.cupCount} ${cupWord} • ${gameState.ballCount} ${ballWord} • ${speedLabel}`;
+  const f = FORMATIONS[gameState.formation] || FORMATIONS.triangle;
+  if (gameState.formation === 'row') {
+    const cupWord = gameState.cupCount === 1 ? 'Cup' : 'Cups';
+    dom['summary-chip-text'].textContent = `${gameState.cupCount} ${cupWord} • ${gameState.ballCount} ${ballWord} • ${speedLabel}`;
+    return;
+  }
+  dom['summary-chip-text'].textContent = `${f.label} (${gameState.cupCount}) • ${gameState.ballCount} ${ballWord} • ${speedLabel}`;
 }
 
 function normalizeWorkspace(ws) {
-  const cupCount = Math.min(8, Math.max(2, parseInt(ws?.cupCount, 10) || 3));
+  const formation = FORMATIONS[ws?.formation] ? ws.formation : 'triangle';
+  const f = FORMATIONS[formation];
+  const cupCount = f.count !== null
+    ? f.count
+    : Math.min(8, Math.max(2, parseInt(ws?.cupCount, 10) || 3));
   const ballCount = Math.min(cupCount - 1, Math.max(1, parseInt(ws?.ballCount, 10) || 1));
   const shuffleSpeed = Math.min(2.5, Math.max(0.5, Number(ws?.shuffleSpeed) || 1.1));
   const swapsCount = Math.min(24, Math.max(4, parseInt(ws?.swapsCount, 10) || 10));
   const cameraPreset = CAMERA_PRESETS[ws?.cameraPreset] ? ws.cameraPreset : 'front';
   return {
+    formation,
     cupCount,
     ballCount,
     shuffleSpeed,
@@ -535,6 +580,7 @@ function normalizeWorkspace(ws) {
 
 function getWorkspace() {
   return normalizeWorkspace({
+    formation: gameState.formation,
     cupCount: gameState.cupCount,
     ballCount: gameState.ballCount,
     shuffleSpeed: gameState.shuffleSpeed,
@@ -555,6 +601,7 @@ function applyWorkspace(raw) {
   isHydrating = true;
   try {
     const ws = normalizeWorkspace(raw);
+    gameState.formation = ws.formation;
     gameState.cupCount = ws.cupCount;
     gameState.ballCount = ws.ballCount;
     gameState.shuffleSpeed = ws.shuffleSpeed;
@@ -576,6 +623,7 @@ function applyWorkspace(raw) {
     if (dom['team-mode-select']) dom['team-mode-select'].value = String(ws.teamCount);
 
     resetTeamsState();
+    syncFormationUI();
     updateStepperUI();
     updateSpeedSetting(true);
     syncPresetButtons();
@@ -590,7 +638,9 @@ function applyWorkspace(raw) {
     if (!gameState.isPlaying) {
       currentOrder = Array.from({ length: gameState.cupCount }, (_, i) => i);
       sceneCtrl?.setScene(gameState.selectedBgIndex);
-      sceneCtrl?.rebuildCups(gameState.cupCount, gameState.selectedCupIndex, gameState.ballColorIndex, currentOrder);
+      sceneCtrl?.rebuildCups(gameState.cupCount, gameState.selectedCupIndex, gameState.ballColorIndex, currentOrder, {
+        formation: gameState.formation
+      });
       sceneCtrl?.setCameraPreset(gameState.cameraPreset, { glide: false });
       syncLabelNodes();
       setLabelsVisible(false);
@@ -640,16 +690,48 @@ function toggleControlPanel(forceHide = null) {
 }
 
 // --- STAGE SETUP CONTROLS ---
-function changeCups(delta) {
+function setFormation(formKey) {
+  if (gameState.isPlaying || !FORMATIONS[formKey]) return;
+  gameState.formation = formKey;
+  const f = FORMATIONS[formKey];
+  gameState.cupCount = f.count !== null
+    ? f.count
+    : Math.min(8, Math.max(2, gameState.cupCount > 8 ? 3 : gameState.cupCount));
+  if (gameState.ballCount >= gameState.cupCount) gameState.ballCount = gameState.cupCount - 1;
+  currentOrder = Array.from({ length: gameState.cupCount }, (_, i) => i);
+  syncFormationUI();
+  updateStepperUI();
+  updateSummaryChip();
+  sceneCtrl?.rebuildCups(gameState.cupCount, gameState.selectedCupIndex, gameState.ballColorIndex, currentOrder, {
+    formation: gameState.formation
+  });
+  sceneCtrl?.setCameraPreset(gameState.cameraPreset, { glide: true });
+  syncLabelNodes();
+  setLabelsVisible(false);
+  broadcastFullState();
+  triggerSave();
+}
+
+function cycleFormation() {
   if (gameState.isPlaying) return;
+  const idx = FORMATION_ORDER.indexOf(gameState.formation);
+  const next = FORMATION_ORDER[(idx + 1) % FORMATION_ORDER.length];
+  setFormation(next);
+}
+
+function changeCups(delta) {
+  if (gameState.isPlaying || gameState.formation !== 'row') return;
   const next = gameState.cupCount + delta;
   if (next >= 2 && next <= 8) {
     gameState.cupCount = next;
     if (gameState.ballCount >= gameState.cupCount) gameState.ballCount = gameState.cupCount - 1;
     currentOrder = Array.from({ length: gameState.cupCount }, (_, i) => i);
+    syncFormationUI();
     updateStepperUI();
     updateSummaryChip();
-    sceneCtrl?.rebuildCups(gameState.cupCount, gameState.selectedCupIndex, gameState.ballColorIndex, currentOrder);
+    sceneCtrl?.rebuildCups(gameState.cupCount, gameState.selectedCupIndex, gameState.ballColorIndex, currentOrder, {
+      formation: 'row'
+    });
     syncLabelNodes();
     setLabelsVisible(false);
     broadcastFullState();
@@ -670,10 +752,11 @@ function changeBalls(delta) {
 }
 
 function updateStepperUI() {
+  const isRow = gameState.formation === 'row';
   if (dom['cup-count-display']) dom['cup-count-display'].textContent = String(gameState.cupCount);
   if (dom['ball-count-display']) dom['ball-count-display'].textContent = String(gameState.ballCount);
-  if (dom['btn-cup-minus']) dom['btn-cup-minus'].disabled = gameState.cupCount <= 2;
-  if (dom['btn-cup-plus']) dom['btn-cup-plus'].disabled = gameState.cupCount >= 8;
+  if (dom['btn-cup-minus']) dom['btn-cup-minus'].disabled = !isRow || gameState.cupCount <= 2;
+  if (dom['btn-cup-plus']) dom['btn-cup-plus'].disabled = !isRow || gameState.cupCount >= 8;
   if (dom['btn-ball-minus']) dom['btn-ball-minus'].disabled = gameState.ballCount <= 1;
   if (dom['btn-ball-plus']) dom['btn-ball-plus'].disabled = gameState.ballCount >= gameState.cupCount - 1;
 }
@@ -782,6 +865,8 @@ function updateWinsHud() {
 }
 
 // --- CUP, SCENE & BALL PICKERS ---
+const LEGACY_ASSET_VER = 'v=8';
+
 function renderDesignSelector() {
   const selector = dom['cup-design-selector'];
   if (!selector) return;
@@ -794,7 +879,11 @@ function renderDesignSelector() {
     btn.className = 'picker-card-btn';
     btn.title = style.name;
     btn.setAttribute('aria-label', style.name);
-    btn.innerHTML = `<div class="w-full aspect-square bg-canvas rounded-lg flex items-center justify-center">${cupIconSVG(style)}</div>`;
+    btn.innerHTML = `
+      <div class="w-full aspect-[4/5] bg-canvas rounded-lg flex items-center justify-center overflow-hidden">
+        <img src="../findball/cups/cup-${style.id}.webp?${LEGACY_ASSET_VER}" class="w-[86%] h-[86%] object-contain" alt="${escapeHTML(style.name)}" draggable="false" loading="lazy" />
+      </div>
+    `;
     frag.appendChild(btn);
   });
   selector.replaceChildren(frag);
@@ -813,7 +902,9 @@ function selectCupDesign(index) {
   if (gameState.isPlaying) return;
   gameState.selectedCupIndex = index;
   highlightSelectedDesign(index);
-  sceneCtrl?.rebuildCups(gameState.cupCount, index, gameState.ballColorIndex, currentOrder);
+  sceneCtrl?.rebuildCups(gameState.cupCount, index, gameState.ballColorIndex, currentOrder, {
+    formation: gameState.formation
+  });
   syncLabelNodes();
   setLabelsVisible(false);
   broadcastFullState();
@@ -833,9 +924,8 @@ function renderBgSelector() {
     btn.title = theme.name;
     btn.setAttribute('aria-label', theme.name);
     btn.innerHTML = `
-      <div class="w-full aspect-[16/10] rounded-lg overflow-hidden flex flex-col border border-line-muted">
-        <div class="flex-[3]" style="background:${theme.swatchTop};"></div>
-        <div class="flex-[2] border-t-2 border-line/40" style="background:${theme.swatchBot};"></div>
+      <div class="w-full aspect-[16/10] bg-canvas rounded-lg overflow-hidden border border-line-muted">
+        <img src="../findball/bg/bg-${theme.id}.webp?${LEGACY_ASSET_VER}" class="w-full h-full object-cover object-bottom" alt="${escapeHTML(theme.name)}" draggable="false" loading="lazy" />
       </div>
       <span class="block text-[10px] font-heading font-bold text-ink truncate mt-1 leading-tight">${escapeHTML(theme.name)}</span>
     `;
@@ -1062,10 +1152,11 @@ function toggleSetupControls(enable) {
     dom['team-mode-select'].disabled = !enable;
     dom['team-mode-select'].style.opacity = enable ? '1' : '0.5';
   }
-  document.querySelectorAll('#cup-design-selector button, #bg-selector button, #ball-color-selector .ball-swatch, [data-shuffle-preset]').forEach((btn) => {
+  document.querySelectorAll('#cup-design-selector button, #bg-selector button, #ball-color-selector .ball-swatch, [data-shuffle-preset], [data-formation]').forEach((btn) => {
     btn.disabled = !enable;
     btn.classList.toggle('opacity-50', !enable);
   });
+  if (dom['formation-cycle-btn']) dom['formation-cycle-btn'].disabled = !enable;
 }
 
 function feedbackFlash(type) {
@@ -1158,6 +1249,31 @@ async function performShuffle(token) {
   for (let n = 0; n < swaps; n++) {
     if (token !== roundToken) return;
 
+    // Mix smooth orbital rotations into Triangle & Circle Carousel shuffles!
+    const canOrbit = gameState.formation === 'circle' || gameState.formation === 'triangle';
+    if (canOrbit && n % 3 === 1) {
+      const steps = gameState.formation === 'circle'
+        ? (Math.random() < 0.5 ? 1 : -1) * (gameState.shuffleSpeed >= 1.6 ? 2 : 1)
+        : (Math.random() < 0.5 ? 1 : -1);
+      const nSlots = currentOrder.length;
+      const nextOrder = new Array(nSlots);
+      for (let s = 0; s < nSlots; s++) {
+        nextOrder[(s + steps + nSlots * 4) % nSlots] = currentOrder[s];
+      }
+      currentOrder = nextOrder;
+      AudioFX.playWhoosh(gameState.shuffleSpeed * 0.9);
+      bc?.postMessage({
+        type: 'orbit-tween',
+        steps,
+        durationMs: REDUCED_MOTION ? 75 : Math.round(speedMs * 1.15),
+        nextOrder: currentOrder.slice()
+      });
+      await sceneCtrl.animateOrbitRotate(steps, REDUCED_MOTION ? 75 : Math.round(speedMs * 1.15));
+      if (token !== roundToken) return;
+      if (!REDUCED_MOTION) await wait(20);
+      continue;
+    }
+
     let slotA = 0;
     let slotB = 1;
     for (let attempt = 0; attempt < 6; attempt++) {
@@ -1239,9 +1355,11 @@ function handleCupClick(cupId) {
         setLabelsVisible(false);
         setStartBtnMode('next');
         dom['peek-btn']?.classList.add('is-hidden');
-        // Lift remaining cups softly for closure
-        for (let i = 0; i < gameState.cupCount; i++) {
-          sceneCtrl.setCupLift(i, true, false);
+        // In Row mode lift remaining cups for classic closure; in multi-axis formations keep empty cups down so the winning ball pops!
+        if (gameState.formation === 'row') {
+          for (let i = 0; i < gameState.cupCount; i++) {
+            sceneCtrl.setCupLift(i, true, false);
+          }
         }
         if (typeof window.confetti === 'function' && !REDUCED_MOTION) {
           window.confetti({ particleCount: 110, spread: 70, origin: { y: 0.62 } });
@@ -1349,6 +1467,12 @@ function bindEvents() {
     setCameraPreset(btn.dataset.cameraPreset);
   });
 
+  dom['formation-group']?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-formation]');
+    if (!btn) return;
+    setFormation(btn.dataset.formation);
+  });
+
   dom['team-scoreboard']?.addEventListener('click', (e) => {
     const adjBtn = e.target.closest('[data-team-adj]');
     if (adjBtn) {
@@ -1434,7 +1558,7 @@ function bindEvents() {
       e.preventDefault();
       if (!gameState.isPlaying) startGame();
       else if (gameState.foundBallsCount >= gameState.ballCount || gameState.isRevealed) resetGame();
-    } else if (gameState.isPlaying && !gameState.isShuffling && /^[1-8]$/.test(e.key)) {
+    } else if (gameState.isPlaying && !gameState.isShuffling && /^[1-9]$/.test(e.key)) {
       const posIdx = parseInt(e.key, 10) - 1;
       const targetCupId = currentOrder[posIdx];
       if (typeof targetCupId === 'number') {
@@ -1622,6 +1746,8 @@ window.applyShufflePreset = applyShufflePreset;
 window.setCameraPreset = setCameraPreset;
 window.cycleCameraPreset = cycleCameraPreset;
 window.resetCameraView = resetCameraView;
+window.setFormation = setFormation;
+window.cycleFormation = cycleFormation;
 window.setTeamCount = setTeamCount;
 window.resetScores = resetScores;
 window.toggleTheme = toggleTheme;

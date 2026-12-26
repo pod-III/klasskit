@@ -492,8 +492,10 @@ const BUILDERS = {
 };
 
 export function createCup(id, styleIndex, kit, texLib) {
+  const scale = TABLE_METRICS.cupScale || 1;
   const root = new THREE.Group();
   root.name = `cup-root-${id}`;
+  root.scale.setScalar(scale);
 
   const bodyGroup = new THREE.Group();
   bodyGroup.name = `cup-body-${id}`;
@@ -502,7 +504,7 @@ export function createCup(id, styleIndex, kit, texLib) {
   const builder = BUILDERS[styleIndex] || BUILDERS[1];
   const metrics = builder(bodyGroup, kit, texLib);
 
-  // Grounded Slate-Blue contact shadow (stays on table surface y = 0.009)
+  // Grounded Slate-Blue contact shadow (stays on table/tray surface)
   const shadowMesh = kit.makeContactShadow(
     metrics.shadowScale[0],
     metrics.shadowScale[1],
@@ -514,10 +516,10 @@ export function createCup(id, styleIndex, kit, texLib) {
   );
 
   // Generous invisible raycast cylinder covering full cup footprint
-  const hitGeo = new THREE.CylinderGeometry(metrics.radius * 0.94, metrics.radius * 1.02, metrics.height + 0.16, 12);
+  const hitGeo = new THREE.CylinderGeometry(metrics.radius * 0.96, metrics.radius * 1.04, metrics.height + 0.18, 12);
   const hitMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
   const hitMesh = new THREE.Mesh(hitGeo, hitMat);
-  hitMesh.position.y = (metrics.height + 0.16) / 2;
+  hitMesh.position.y = (metrics.height + 0.18) / 2;
   hitMesh.userData.cupId = id;
   hitMesh.name = `cup-hit-${id}`;
   root.add(hitMesh);
@@ -530,7 +532,7 @@ export function createCup(id, styleIndex, kit, texLib) {
     hitMesh,
     height: metrics.height,
     radius: metrics.radius,
-    labelAnchorY: metrics.height + 0.34,
+    labelAnchorY: (metrics.height + 0.34) * scale,
     baseShadowScale: metrics.shadowScale
   };
 }

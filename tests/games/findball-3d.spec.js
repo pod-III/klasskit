@@ -55,6 +55,24 @@ test.describe('Magic Cups 3D (findball-3d)', () => {
     await expect(page.locator('#bg-selector button')).toHaveCount(6);
     await expect(page.locator('#ball-color-selector .ball-swatch')).toHaveCount(7);
 
+    // Default formation is Triangle (3 cups) directly on the wooden table
+    expect(await page.evaluate(() => window.__FTB3D_TEST_STATE__.formation)).toBe('triangle');
+    expect(await page.evaluate(() => window.__FTB3D_TEST_STATE__.cupCount)).toBe(3);
+
+    // Cycle through all 6 tabletop formations
+    await page.click('[data-formation="2x2"]');
+    expect(await page.evaluate(() => window.__FTB3D_TEST_STATE__.cupCount)).toBe(4);
+    await page.click('[data-formation="2x3"]');
+    expect(await page.evaluate(() => window.__FTB3D_TEST_STATE__.cupCount)).toBe(6);
+    await page.click('[data-formation="3x3"]');
+    expect(await page.evaluate(() => window.__FTB3D_TEST_STATE__.cupCount)).toBe(9);
+    await page.click('[data-formation="circle"]');
+    expect(await page.evaluate(() => window.__FTB3D_TEST_STATE__.cupCount)).toBe(5);
+    await page.click('[data-formation="row"]');
+    expect(await page.evaluate(() => window.__FTB3D_TEST_STATE__.formation)).toBe('row');
+    await page.click('[data-formation="triangle"]');
+    expect(await page.evaluate(() => window.__FTB3D_TEST_STATE__.formation)).toBe('triangle');
+
     // Switch through every 3D cup style & diorama scene cleanly
     for (let i = 1; i <= 10; i++) {
       await page.click(`#cup-select-${i}`);

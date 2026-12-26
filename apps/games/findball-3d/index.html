@@ -101,9 +101,28 @@
             <!-- Tab 1: Game Setup -->
             <div id="tab-stage" class="flex-1 p-3.5 overflow-y-auto custom-scrollbar space-y-4 bg-card">
 
+                <!-- Table Formation (Drawn Directly on the Wood Table) -->
+                <div class="space-y-2 bg-surface-muted/80 p-3 rounded-2xl border-2 border-line-muted">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-heading font-bold uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
+                            <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-green-ink"></i>
+                            <span>Table Setup</span>
+                        </span>
+                        <span id="formation-name-label" class="text-[11px] font-bold text-ink-muted">Triangle (3)</span>
+                    </div>
+                    <div id="formation-group" class="grid grid-cols-3 gap-1.5">
+                        <button type="button" class="seg-pill-btn is-active" data-formation="triangle">Triangle</button>
+                        <button type="button" class="seg-pill-btn" data-formation="row">Row</button>
+                        <button type="button" class="seg-pill-btn" data-formation="2x2">2×2</button>
+                        <button type="button" class="seg-pill-btn" data-formation="2x3">2×3</button>
+                        <button type="button" class="seg-pill-btn" data-formation="3x3">3×3</button>
+                        <button type="button" class="seg-pill-btn" data-formation="circle">Circle</button>
+                    </div>
+                </div>
+
                 <!-- Cups & Balls Steppers -->
                 <div class="grid grid-cols-2 gap-2.5">
-                    <div class="bg-surface-muted p-2.5 rounded-2xl border-2 border-line flex flex-col items-center gap-1.5">
+                    <div id="row-cup-stepper" class="bg-surface-muted p-2.5 rounded-2xl border-2 border-line flex flex-col items-center gap-1.5">
                         <span class="font-heading font-bold text-[11px] uppercase tracking-wider text-ink-muted">Total Cups</span>
                         <div class="flex items-center gap-2">
                             <button type="button" onclick="changeCups(-1)" id="btn-cup-minus" class="btn-stepper" aria-label="Decrease cups">
@@ -116,7 +135,7 @@
                         </div>
                     </div>
 
-                    <div class="bg-surface-muted p-2.5 rounded-2xl border-2 border-line flex flex-col items-center gap-1.5">
+                    <div id="ball-stepper-card" class="bg-surface-muted p-2.5 rounded-2xl border-2 border-line flex flex-col items-center gap-1.5">
                         <span class="font-heading font-bold text-[11px] uppercase tracking-wider text-ink-muted">Hidden Balls</span>
                         <div class="flex items-center gap-2">
                             <button type="button" onclick="changeBalls(-1)" id="btn-ball-minus" class="btn-stepper" aria-label="Decrease balls">
@@ -223,7 +242,7 @@
                 <!-- Shortcuts Legend -->
                 <div class="p-2.5 rounded-xl bg-surface-muted/70 border-2 border-line-muted text-[11px] font-bold text-ink-muted flex flex-wrap gap-x-3 gap-y-1">
                     <span><kbd class="kk-kbd">Space</kbd> Start / Next</span>
-                    <span><kbd class="kk-kbd">1–8</kbd> Pick Cup</span>
+                    <span><kbd class="kk-kbd">1–9</kbd> Pick Cup</span>
                     <span><kbd class="kk-kbd">P</kbd> Reveal All</span>
                     <span><kbd class="kk-kbd">V</kbd> Reset View</span>
                     <span><kbd class="kk-kbd">R</kbd> Reset</span>
@@ -302,6 +321,11 @@
                     <a href="../findball/index.html" class="version-option" title="Switch to classic Magic Cups 2D">2D</a>
                     <span class="version-option active" aria-current="page">3D</span>
                 </nav>
+                <button type="button" id="formation-cycle-btn" onclick="cycleFormation()" title="Cycle table formation (Triangle, Row, 2×2, 2×3, 3×3, Circle)" aria-label="Cycle Table Formation"
+                    class="btn-chunky bg-card text-ink rounded-xl px-2.5 h-9 flex items-center gap-1.5 text-xs">
+                    <i data-lucide="layout-grid" class="w-4 h-4 text-green-ink"></i>
+                    <span id="formation-cycle-label" class="hidden sm:inline">Triangle</span>
+                </button>
                 <button type="button" id="cam-cycle-btn" onclick="cycleCameraPreset()" title="Cycle 3D camera angle" aria-label="Cycle Camera Angle"
                     class="btn-chunky bg-card text-ink rounded-xl px-2.5 h-9 flex items-center gap-1.5 text-xs">
                     <i data-lucide="camera" class="w-4 h-4 text-blue-ink"></i>

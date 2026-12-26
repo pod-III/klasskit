@@ -99,32 +99,60 @@ export const STATUS_META = {
   revealed:  { badge: 'bg-blue text-on-blue',      dot: 'bg-card', text: 'REVEALED' }
 };
 
+export const FORMATIONS = {
+  triangle: { key: 'triangle', label: 'Triangle', short: 'Triangle', count: 3, cols: 3, rows: 2, defaultPitchBoost: 0.20 },
+  row:      { key: 'row',      label: 'Row',      short: 'Row',      count: null, cols: 0, rows: 1, defaultPitchBoost: 0.00 },
+  '2x2':    { key: '2x2',      label: '2×2',      short: '2×2',      count: 4, cols: 2, rows: 2, defaultPitchBoost: 0.22 },
+  '2x3':    { key: '2x3',      label: '2×3',      short: '2×3',      count: 6, cols: 3, rows: 2, defaultPitchBoost: 0.24 },
+  '3x3':    { key: '3x3',      label: '3×3',      short: '3×3',      count: 9, cols: 3, rows: 3, defaultPitchBoost: 0.28 },
+  circle:   { key: 'circle',   label: 'Circle',   short: 'Circle',   count: 5, cols: 5, rows: 2, defaultPitchBoost: 0.26 }
+};
+
+export const FORMATION_ORDER = ['triangle', 'row', '2x2', '2x3', '3x3', 'circle'];
+
 export const CAMERA_PRESETS = {
-  front: { key: 'front', label: 'Front', yaw: 0,    pitch: 0.25, targetY: 1.05, fov: 35, pad: 1.18 },
-  high:  { key: 'high',  label: 'High',  yaw: 0,    pitch: 0.52, targetY: 0.85, fov: 35, pad: 1.24 },
-  angle: { key: 'angle', label: 'Angle', yaw: 0.28, pitch: 0.34, targetY: 1.00, fov: 35, pad: 1.22 }
+  front: { key: 'front', label: 'Front', yaw: 0,    pitch: 0.28, targetY: 0.86, fov: 35, pad: 1.18 },
+  high:  { key: 'high',  label: 'High',  yaw: 0,    pitch: 0.56, targetY: 0.65, fov: 35, pad: 1.24 },
+  angle: { key: 'angle', label: 'Angle', yaw: 0.30, pitch: 0.38, targetY: 0.82, fov: 35, pad: 1.22 }
 };
 
 export const CAMERA_ORDER = ['front', 'high', 'angle'];
 
 export const TABLE_METRICS = {
-  depth: 4.8,
-  thickness: 0.38,
+  cupScale: 0.78, // Smaller realistic cup proportions relative to big table & set
+  depth: 9.2,
+  thickness: 0.44,
   ballRadius: 0.38,
-  liftHeight: 1.48,
-  liftTiltX: -0.36, // Tilts open hollow rim cleanly toward camera so ball & cavity pop!
+  liftHeight: 1.62,
+  liftTiltX: -0.38, // Tilts open hollow rim cleanly toward camera so ball & cavity pop!
   hoverLiftY: 0.22,
   hoverTiltX: -0.14,
-  arcBaseZ: 1.22,
-  cupRadiusApprox: 0.78,
+  arcBaseZ: 1.28,
+  cupRadiusApprox: 0.66,
+  triangleRadius: 2.35,
+  circleRadius: 2.65,
   getSpacing(cupCount) {
-    if (cupCount <= 3) return 2.58;
+    if (cupCount <= 3) return 2.65;
     if (cupCount <= 4) return 2.38;
-    if (cupCount <= 6) return 2.18;
-    return 2.04;
+    if (cupCount <= 6) return 2.16;
+    return 1.98;
   },
-  getTableWidth(cupCount) {
-    const span = Math.max(1, cupCount - 1) * this.getSpacing(cupCount);
-    return Math.max(11.4, span + 4.8);
+  getGridSpacing(cols, rows) {
+    return {
+      x: cols >= 3 ? 2.42 : 2.58,
+      z: rows >= 3 ? 2.44 : 2.52
+    };
+  },
+  getTableWidth(formation, cupCount) {
+    const f = FORMATIONS[formation] || FORMATIONS.triangle;
+    if (formation === '2x2' || formation === '2x3' || formation === '3x3') {
+      const gs = this.getGridSpacing(f.cols, f.rows);
+      return Math.max(17.8, (f.cols - 1) * gs.x + 11.4);
+    }
+    if (formation === 'row') {
+      const span = Math.max(1, cupCount - 1) * this.getSpacing(cupCount);
+      return Math.max(17.6, span + 7.2);
+    }
+    return 17.8;
   }
 };

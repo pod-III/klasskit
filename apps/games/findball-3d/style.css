@@ -160,6 +160,14 @@ body {
   transition: opacity 0.18s ease;
 }
 
+.cup-pill.is-compact {
+  padding: 0.14rem 0.5rem;
+  min-width: 1.75rem;
+  text-align: center;
+  border-radius: 9999px;
+  font-size: 0.8rem;
+}
+
 /* --- Collapsible Drawer --- */
 #controls {
   background: var(--surface-card);

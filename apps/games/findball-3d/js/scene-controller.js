@@ -10,7 +10,7 @@
  *   - WebGL fallback & safe GPU disposal
  */
 import * as THREE from 'three';
-import { CAMERA_PRESETS, BALL_COLORS, TABLE_METRICS } from './config.js';
+import { CAMERA_PRESETS, BALL_COLORS, FORMATIONS, TABLE_METRICS } from './config.js';
 import { createVectorKit } from './shader.js';
 import { createTextureLibrary } from './textures.js';
 import { createCup, createBall } from './cups.js';
@@ -19,7 +19,7 @@ import { createSceneEnvironment } from './scenes.js';
 const MIN_YAW = -0.66;
 const MAX_YAW = 0.66;
 const MIN_PITCH = 0.19;
-const MAX_PITCH = 0.86;
+const MAX_PITCH = 1.04;
 const DRAG_THRESHOLD_PX = 6;
 
 const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -77,6 +77,8 @@ export function createSceneController(mountEl, options = {}) {
   const projVec = new THREE.Vector3();
 
   let cupCount = 3;
+  let formation = 'triangle'; // 'triangle' | 'row' | '2x2' | '2x3' | '3x3' | 'circle'
+  let baseSurfaceY = 0;
   let cupStyleIndex = 1;
   let ballColorIndex = 0;
   let sceneIndex = 1;
@@ -109,19 +111,58 @@ export function createSceneController(mountEl, options = {}) {
   let rafId = 0;
   let renderFrameCount = 0;
   let swapAnims = [];     // Active 3D swap arcs
+  let orbitAnims = [];    // Active orbital ring rotations (Triangle & Circle Carousel!)
   let liftAnims = new Map(); // cupId -> { from, to, start, dur }
   let squishAnims = new Map(); // cupId -> { start, dur }
   let hoverAnims = new Map();  // cupId -> { from, to, start, dur }
   let disposed = false;
 
-  function computeSlotPositions(count) {
+  function computeSlotPositions(formKey, count) {
+    const f = FORMATIONS[formKey] || FORMATIONS.triangle;
+    if (formKey === 'triangle') {
+      const r = TABLE_METRICS.triangleRadius;
+      return [
+        { x: 0, z: -r * 0.86 },            // 1: Top-back
+        { x: -r * 1.06, z: r * 0.68 },     // 2: Front-left
+        { x: r * 1.06, z: r * 0.68 }       // 3: Front-right
+      ];
+    }
+    if (formKey === 'circle') {
+      const r = TABLE_METRICS.circleRadius;
+      const out = [];
+      const n = f.count;
+      for (let i = 0; i < n; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI * 2) / n;
+        out.push({ x: Math.cos(a) * r, z: Math.sin(a) * r });
+      }
+      return out;
+    }
+    if (formKey === '2x2' || formKey === '2x3' || formKey === '3x3') {
+      const gs = TABLE_METRICS.getGridSpacing(f.cols, f.rows);
+      const out = [];
+      for (let r = 0; r < f.rows; r++) {
+        for (let c = 0; c < f.cols; c++) {
+          out.push({
+            x: (c - (f.cols - 1) / 2) * gs.x,
+            z: (r - (f.rows - 1) / 2) * gs.z
+          });
+        }
+      }
+      return out;
+    }
     const spacing = TABLE_METRICS.getSpacing(count);
     const totalSpan = Math.max(0, count - 1) * spacing;
     const out = [];
     for (let s = 0; s < count; s++) {
-      out.push(-totalSpan / 2 + s * spacing);
+      out.push({ x: -totalSpan / 2 + s * spacing, z: 0 });
     }
     return out;
+  }
+
+  function getEffectivePresetPitch(presetKey) {
+    const preset = CAMERA_PRESETS[presetKey] || CAMERA_PRESETS.front;
+    const f = FORMATIONS[formation] || FORMATIONS.triangle;
+    return Math.min(MAX_PITCH - 0.04, preset.pitch + (f.defaultPitchBoost || 0));
   }
 
   function computeCameraDistance() {
@@ -129,18 +170,32 @@ export function createSceneController(mountEl, options = {}) {
     const w = Math.max(1, mountEl.clientWidth || 960);
     const h = Math.max(1, mountEl.clientHeight || 640);
     const aspect = w / h;
+    const f = FORMATIONS[formation] || FORMATIONS.triangle;
 
-    const spacing = TABLE_METRICS.getSpacing(cupCount);
-    const cupsWidth = Math.max(1, cupCount - 1) * spacing + 2.8;
-    const stageHeight = 5.95; // Keeps lifted tilted cups + pills + Challenge Card cleanly separated!
+    let stageWidth;
+    let stageHeight;
+    if (formation === '2x2' || formation === '2x3' || formation === '3x3') {
+      const gs = TABLE_METRICS.getGridSpacing(f.cols, f.rows);
+      stageWidth = (f.cols - 1) * gs.x + 5.6;
+      stageHeight = (f.rows - 1) * gs.z + 5.4;
+    } else if (formation === 'circle') {
+      stageWidth = TABLE_METRICS.circleRadius * 2 + 5.4;
+      stageHeight = TABLE_METRICS.circleRadius * 2 + 3.6;
+    } else if (formation === 'triangle') {
+      stageWidth = TABLE_METRICS.triangleRadius * 2 + 6.4;
+      stageHeight = 5.9;
+    } else {
+      const spacing = TABLE_METRICS.getSpacing(cupCount);
+      stageWidth = Math.max(12.2, Math.max(1, cupCount - 1) * spacing + 5.8);
+      stageHeight = 5.6;
+    }
 
     const vFovRad = THREE.MathUtils.degToRad(preset.fov);
     const hFovRad = 2 * Math.atan(Math.tan(vFovRad / 2) * aspect);
 
-    const distH = (cupsWidth / 2) / Math.tan(hFovRad / 2);
+    const distH = (stageWidth / 2) / Math.tan(hFovRad / 2);
     const distV = (stageHeight / 2) / Math.tan(vFovRad / 2);
-    // Extra zoom headroom on slightly narrow portrait screens
-    return Math.max(9.0, Math.max(distH, distV) * preset.pad);
+    return Math.max(11.6, Math.max(distH, distV) * preset.pad);
   }
 
   function applyCameraTransform() {
@@ -165,10 +220,10 @@ export function createSceneController(mountEl, options = {}) {
     const w = mountEl.clientWidth || 1;
     const h = mountEl.clientHeight || 1;
     const list = cups.map((c) => {
-      const liftY = c.bodyGroup.position.y;
+      const liftWorldY = c.bodyGroup.position.y * TABLE_METRICS.cupScale;
       projVec.set(
         c.root.position.x,
-        liftY + c.labelAnchorY,
+        c.root.position.y + liftWorldY + c.labelAnchorY,
         c.root.position.z
       );
       projVec.project(camera);
@@ -194,6 +249,7 @@ export function createSceneController(mountEl, options = {}) {
   function hasActiveAnimations() {
     return (
       swapAnims.length > 0 ||
+      orbitAnims.length > 0 ||
       liftAnims.size > 0 ||
       squishAnims.size > 0 ||
       hoverAnims.size > 0 ||
@@ -235,7 +291,7 @@ export function createSceneController(mountEl, options = {}) {
       if (p >= 1) camGlide = null;
     }
 
-    // 2. Active 3D arc swaps
+    // 2. Active 3D arc swaps (supports both Row X/Z curves & 2D Grid perpendicular + hop arcs!)
     for (let i = swapAnims.length - 1; i >= 0; i--) {
       const sw = swapAnims[i];
       const p = Math.min(1, (now - sw.start) / Math.max(1, sw.dur));
@@ -245,34 +301,65 @@ export function createSceneController(mountEl, options = {}) {
       const nodeA = cups[sw.cupIdA];
       const nodeB = cups[sw.cupIdB];
       if (nodeA && nodeB) {
-        const dirSign = sw.arcDir || 1;
         const dx = sw.toXA - sw.fromXA;
         const bank = Math.sign(dx || 1) * arc * 0.075;
+        const offX = sw.perpX * arc * sw.arcSpread;
+        const offZ = sw.perpZ * arc * sw.arcSpread;
 
-        nodeA.root.position.x = sw.fromXA + (sw.toXA - sw.fromXA) * e;
-        nodeA.root.position.z = arc * sw.arcZ * dirSign;
+        nodeA.root.position.x = sw.fromXA + (sw.toXA - sw.fromXA) * e + offX;
+        nodeA.root.position.z = sw.fromZA + (sw.toZA - sw.fromZA) * e + offZ;
+        nodeA.root.position.y = baseSurfaceY;
         nodeA.root.rotation.z = -bank;
-        nodeA.bodyGroup.position.y = sw.hop ? arc * 0.34 : 0;
+        nodeA.bodyGroup.position.y = sw.hop ? arc * sw.hopHeight : 0;
 
-        nodeB.root.position.x = sw.fromXB + (sw.toXB - sw.fromXB) * e;
-        nodeB.root.position.z = -arc * sw.arcZ * dirSign;
+        nodeB.root.position.x = sw.fromXB + (sw.toXB - sw.fromXB) * e - offX;
+        nodeB.root.position.z = sw.fromZB + (sw.toZB - sw.fromZB) * e - offZ;
+        nodeB.root.position.y = baseSurfaceY;
         nodeB.root.rotation.z = bank;
         nodeB.bodyGroup.position.y = 0;
       }
 
       if (p >= 1) {
         if (nodeA) {
-          nodeA.root.position.set(sw.toXA, 0, 0);
+          nodeA.root.position.set(sw.toXA, baseSurfaceY, sw.toZA);
           nodeA.root.rotation.z = 0;
           updateCupBodyVisual(nodeA);
         }
         if (nodeB) {
-          nodeB.root.position.set(sw.toXB, 0, 0);
+          nodeB.root.position.set(sw.toXB, baseSurfaceY, sw.toZB);
           nodeB.root.rotation.z = 0;
           updateCupBodyVisual(nodeB);
         }
         swapAnims.splice(i, 1);
         sw.resolve?.();
+      }
+    }
+
+    // 2b. Orbital rotation moves (Triangle 120° & Circle Carousel spins!)
+    for (let i = orbitAnims.length - 1; i >= 0; i--) {
+      const ob = orbitAnims[i];
+      const p = Math.min(1, (now - ob.start) / Math.max(1, ob.dur));
+      const e = easeInOutCubic(p);
+
+      ob.items.forEach((it) => {
+        const node = cups[it.cupId];
+        if (!node) return;
+        const ang = it.startAngle + it.deltaAngle * e;
+        const rad = it.r0 + (it.r1 - it.r0) * e;
+        node.root.position.x = Math.cos(ang) * rad;
+        node.root.position.z = Math.sin(ang) * rad;
+        node.root.position.y = baseSurfaceY;
+      });
+
+      if (p >= 1) {
+        ob.items.forEach((it) => {
+          const node = cups[it.cupId];
+          if (!node) return;
+          const dest = slotPositions[it.toSlot] || { x: 0, z: 0 };
+          node.root.position.set(dest.x, baseSurfaceY, dest.z);
+        });
+        orbitAnims.splice(i, 1);
+        ob.resolve?.();
       }
     }
 
@@ -349,6 +436,8 @@ export function createSceneController(mountEl, options = {}) {
   function clearCups() {
     swapAnims.forEach((s) => s.resolve?.());
     swapAnims = [];
+    orbitAnims.forEach((o) => o.resolve?.());
+    orbitAnims = [];
     liftAnims.clear();
     hoverAnims.clear();
     squishAnims.clear();
@@ -362,17 +451,25 @@ export function createSceneController(mountEl, options = {}) {
     hitMeshes = [];
   }
 
-  function rebuildCups(count, styleIdx, ballIdx, order = null) {
-    cupCount = Math.min(8, Math.max(2, parseInt(count, 10) || 3));
+  function rebuildCups(count, styleIdx, ballIdx, order = null, opts = null) {
+    if (opts?.formation && FORMATIONS[opts.formation]) formation = opts.formation;
+
+    const f = FORMATIONS[formation] || FORMATIONS.triangle;
+    cupCount = f.count !== null
+      ? f.count
+      : Math.min(8, Math.max(2, parseInt(count, 10) || 3));
     cupStyleIndex = Math.min(10, Math.max(1, parseInt(styleIdx, 10) || 1));
     ballColorIndex = Math.min(BALL_COLORS.length - 1, Math.max(0, parseInt(ballIdx, 10) || 0));
+    baseSurfaceY = 0;
 
     clearCups();
 
-    const tableW = TABLE_METRICS.getTableWidth(cupCount);
+    const tableW = TABLE_METRICS.getTableWidth(formation, cupCount);
     env.setTableWidth(tableW);
 
-    slotPositions = computeSlotPositions(cupCount);
+    slotPositions = computeSlotPositions(formation, cupCount);
+    env.setFormationGuides(formation, slotPositions);
+
     currentOrder = Array.isArray(order) && order.length === cupCount
       ? order.slice()
       : Array.from({ length: cupCount }, (_, i) => i);
@@ -381,12 +478,12 @@ export function createSceneController(mountEl, options = {}) {
 
     for (let id = 0; id < cupCount; id++) {
       const built = createCup(id, cupStyleIndex, kit, texLib);
-      // Create ball inside cup.root at local (0,0,0) so it stays glued to tabletop under cup during X/Z swaps & lifts!
       const ball = createBall(ballHex, kit);
       built.root.add(ball.root);
 
       const slot = Math.max(0, currentOrder.indexOf(id));
-      built.root.position.set(slotPositions[slot] ?? 0, 0, 0);
+      const pos = slotPositions[slot] || { x: 0, z: 0 };
+      built.root.position.set(pos.x, baseSurfaceY, pos.z);
 
       cupsGroup.add(built.root);
       hitMeshes.push(built.hitMesh);
@@ -464,6 +561,8 @@ export function createSceneController(mountEl, options = {}) {
   function resetAllCupsState(order = null) {
     swapAnims.forEach((s) => s.resolve?.());
     swapAnims = [];
+    orbitAnims.forEach((o) => o.resolve?.());
+    orbitAnims = [];
     liftAnims.clear();
     hoverAnims.clear();
     squishAnims.clear();
@@ -477,7 +576,8 @@ export function createSceneController(mountEl, options = {}) {
 
     cups.forEach((c) => {
       const slot = Math.max(0, currentOrder.indexOf(c.id));
-      c.root.position.set(slotPositions[slot] ?? 0, 0, 0);
+      const pos = slotPositions[slot] || { x: 0, z: 0 };
+      c.root.position.set(pos.x, baseSurfaceY, pos.z);
       c.root.rotation.set(0, 0, 0);
       c.bodyGroup.scale.set(1, 1, 1);
       c.lifted = false;
@@ -495,7 +595,8 @@ export function createSceneController(mountEl, options = {}) {
     currentOrder = order.slice();
     cups.forEach((c) => {
       const slot = Math.max(0, currentOrder.indexOf(c.id));
-      c.root.position.set(slotPositions[slot] ?? 0, 0, 0);
+      const pos = slotPositions[slot] || { x: 0, z: 0 };
+      c.root.position.set(pos.x, baseSurfaceY, pos.z);
       c.root.rotation.z = 0;
     });
     renderImmediate();
@@ -506,35 +607,109 @@ export function createSceneController(mountEl, options = {}) {
     const nodeB = cups[cupIdB];
     if (!nodeA || !nodeB) return Promise.resolve();
 
-    const fromXA = slotPositions[slotA] ?? 0;
-    const toXA = slotPositions[slotB] ?? 0;
-    const fromXB = slotPositions[slotB] ?? 0;
-    const toXB = slotPositions[slotA] ?? 0;
+    const posA = slotPositions[slotA] || { x: 0, z: 0 };
+    const posB = slotPositions[slotB] || { x: 0, z: 0 };
+    const fromXA = posA.x;
+    const fromZA = posA.z;
+    const toXA = posB.x;
+    const toZA = posB.z;
+    const fromXB = posB.x;
+    const fromZB = posB.z;
+    const toXB = posA.x;
+    const toZB = posA.z;
 
     currentOrder[slotA] = cupIdB;
     currentOrder[slotB] = cupIdA;
 
     if (reducedMotion || durationMs <= 40) {
-      nodeA.root.position.set(toXA, 0, 0);
-      nodeB.root.position.set(toXB, 0, 0);
+      nodeA.root.position.set(toXA, baseSurfaceY, toZA);
+      nodeB.root.position.set(toXB, baseSurfaceY, toZB);
       renderImmediate();
       return Promise.resolve();
     }
 
-    const spanDist = Math.abs(toXA - fromXA);
-    const arcZ = Math.min(1.42, Math.max(0.95, 0.85 + spanDist * 0.08));
+    const dx = toXA - fromXA;
+    const dz = toZA - fromZA;
+    const spanDist = Math.hypot(dx, dz) || 1;
+    // Perpendicular offset vector keeps opposing arcs from clipping!
+    const perpX = (-dz / spanDist) * (arcDir || 1);
+    const perpZ = (dx / spanDist) * (arcDir || 1);
+    const isGrid = formation === '2x2' || formation === '2x3' || formation === '3x3';
+    const arcSpread = isGrid
+      ? Math.min(0.95, 0.52 + spanDist * 0.08)
+      : Math.min(1.48, Math.max(0.96, 0.88 + spanDist * 0.08));
+    // On multi-axis formations, hop one cup softly when crossing crowded interiors!
+    const shouldHop = hop || ((isGrid || formation === 'circle') && spanDist > 2.6);
+    const hopHeight = isGrid || formation === 'circle' ? 1.12 : 0.42;
 
     return new Promise((resolve) => {
       swapAnims.push({
         cupIdA,
         cupIdB,
         fromXA,
+        fromZA,
         toXA,
+        toZA,
         fromXB,
+        fromZB,
         toXB,
-        arcZ,
-        arcDir,
-        hop,
+        toZB,
+        perpX,
+        perpZ,
+        arcSpread,
+        hop: shouldHop,
+        hopHeight,
+        start: performance.now(),
+        dur: durationMs,
+        resolve
+      });
+      requestRender();
+    });
+  }
+
+  function animateOrbitRotate(steps, durationMs) {
+    const n = currentOrder.length;
+    if (n < 3 || (formation !== 'circle' && formation !== 'triangle')) return Promise.resolve();
+
+    const stepDir = steps >= 0 ? 1 : -1;
+    const absSteps = Math.max(1, Math.min(n - 1, Math.abs(steps)));
+    const nextOrder = new Array(n);
+    const items = [];
+
+    for (let slot = 0; slot < n; slot++) {
+      const cupId = currentOrder[slot];
+      const toSlot = (slot + stepDir * absSteps + n * 4) % n;
+      nextOrder[toSlot] = cupId;
+
+      const p0 = slotPositions[slot];
+      const p1 = slotPositions[toSlot];
+      const startAngle = Math.atan2(p0.z, p0.x);
+      let endAngle = Math.atan2(p1.z, p1.x);
+      // Ensure shortest/consistent signed rotation direction
+      if (stepDir > 0) {
+        while (endAngle <= startAngle) endAngle += Math.PI * 2;
+      } else {
+        while (endAngle >= startAngle) endAngle -= Math.PI * 2;
+      }
+      const r0 = Math.hypot(p0.x, p0.z);
+      const r1 = Math.hypot(p1.x, p1.z);
+      items.push({ cupId, toSlot, startAngle, deltaAngle: endAngle - startAngle, r0, r1 });
+    }
+
+    currentOrder = nextOrder;
+
+    if (reducedMotion || durationMs <= 40) {
+      items.forEach((it) => {
+        const dest = slotPositions[it.toSlot] || { x: 0, z: 0 };
+        cups[it.cupId]?.root.position.set(dest.x, baseSurfaceY, dest.z);
+      });
+      renderImmediate();
+      return Promise.resolve();
+    }
+
+    return new Promise((resolve) => {
+      orbitAnims.push({
+        items,
         start: performance.now(),
         dur: durationMs,
         resolve
@@ -547,10 +722,11 @@ export function createSceneController(mountEl, options = {}) {
     const key = CAMERA_PRESETS[presetKey] ? presetKey : 'front';
     cameraPresetKey = key;
     const preset = CAMERA_PRESETS[key];
+    const targetPitch = getEffectivePresetPitch(key);
     if (!glide || reducedMotion) {
       camGlide = null;
       yaw = preset.yaw;
-      pitch = preset.pitch;
+      pitch = targetPitch;
       renderImmediate();
       return;
     }
@@ -558,7 +734,7 @@ export function createSceneController(mountEl, options = {}) {
       fromYaw: yaw,
       fromPitch: pitch,
       toYaw: preset.yaw,
-      toPitch: preset.pitch,
+      toPitch: targetPitch,
       start: performance.now(),
       dur: 340
     };
@@ -714,7 +890,11 @@ export function createSceneController(mountEl, options = {}) {
   function getCupScreenBounds() {
     const rect = mountEl.getBoundingClientRect();
     return cups.map((c) => {
-      projVec.set(c.root.position.x, c.bodyGroup.position.y + c.height * 0.5, c.root.position.z);
+      projVec.set(
+        c.root.position.x,
+        c.root.position.y + (c.bodyGroup.position.y + c.height * 0.5) * TABLE_METRICS.cupScale,
+        c.root.position.z
+      );
       projVec.project(camera);
       return {
         id: c.id,
@@ -734,6 +914,7 @@ export function createSceneController(mountEl, options = {}) {
       yaw,
       pitch,
       cameraPreset: cameraPresetKey,
+      formation,
       cupCount,
       cupStyleIndex,
       sceneIndex,
@@ -774,6 +955,7 @@ export function createSceneController(mountEl, options = {}) {
     resetAllCupsState,
     syncCupOrderImmediate,
     animateSwap,
+    animateOrbitRotate,
     setCameraPreset,
     resetCamera,
     clearHover,

@@ -63,28 +63,55 @@ export function createTextureLibrary() {
     return cache.get(key);
   }
 
-  // Warm flat wooden tabletop planks with subtle Slate-tinted plank seams
+  // Crafted flat wooden tabletop planks with staggered butt joints, subtle knots & bevel highlights
   function woodPlanks(baseHex = '#DFB37B', altHex = '#D7A870', seamHex = '#9B6F46') {
     return getOrCreate(`wood:${baseHex}`, () => {
       const c = document.createElement('canvas');
-      c.width = 512;
+      c.width = 1024;
       c.height = 512;
       const ctx = c.getContext('2d');
       const planks = 6;
       const ph = c.height / planks;
+      const shadeTones = [baseHex, altHex, baseHex, altHex, baseHex, altHex];
       for (let i = 0; i < planks; i++) {
-        ctx.fillStyle = i % 2 === 0 ? baseHex : altHex;
-        ctx.fillRect(0, i * ph, c.width, ph);
+        const y0 = i * ph;
+        ctx.fillStyle = shadeTones[i % shadeTones.length];
+        ctx.fillRect(0, y0, c.width, ph);
 
-        // Subtle flat grain ribbons
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(130, 82, 42, 0.08)' : 'rgba(255, 240, 210, 0.12)';
-        const gy = i * ph + ph * 0.28 + ((i * 19) % 14);
-        ctx.fillRect(0, gy, c.width, 6);
-        ctx.fillRect(0, gy + 18, c.width, 3);
+        // Soft upper plank bevel highlight strip for crafted depth
+        ctx.fillStyle = 'rgba(255, 248, 228, 0.18)';
+        ctx.fillRect(0, y0 + 3, c.width, 5);
+
+        // Clean flat grain ribbons
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(130, 82, 42, 0.085)' : 'rgba(130, 82, 42, 0.06)';
+        const gy = y0 + ph * 0.32 + ((i * 19) % 14);
+        ctx.fillRect(0, gy, c.width, 5);
+        ctx.fillRect(0, gy + 16, c.width, 3);
+
+        // Staggered vertical plank butt-joint
+        const jx = ((i * 317 + 180) % (c.width - 120)) + 60;
+        ctx.fillStyle = seamHex;
+        ctx.globalAlpha = 0.48;
+        ctx.fillRect(jx, y0, 3, ph);
+        ctx.globalAlpha = 1;
+
+        // Subtle flat oval wood knot on alternating planks
+        if (i % 2 === 1) {
+          const kx = ((i * 421 + 140) % (c.width - 200)) + 100;
+          const ky = y0 + ph * 0.56;
+          ctx.fillStyle = 'rgba(130, 82, 42, 0.12)';
+          ctx.beginPath();
+          ctx.ellipse(kx, ky, 22, 8, 0.04, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(130, 82, 42, 0.10)';
+          ctx.beginPath();
+          ctx.ellipse(kx, ky, 10, 4, 0.04, 0, Math.PI * 2);
+          ctx.fill();
+        }
 
         // Clean plank seam
         ctx.fillStyle = seamHex;
-        ctx.fillRect(0, i * ph, c.width, 3);
+        ctx.fillRect(0, y0, c.width, 3);
       }
       ctx.fillStyle = seamHex;
       ctx.fillRect(0, c.height - 3, c.width, 3);
