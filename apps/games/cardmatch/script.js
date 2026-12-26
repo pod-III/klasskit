@@ -2376,7 +2376,12 @@ const app = {
 
         cards.forEach((card, index) => {
             const el = document.createElement('div');
-            el.className = 'game-card';
+            const reduceMotion = prefersReducedMotion();
+            el.className = reduceMotion ? 'game-card' : 'game-card is-dealing';
+            if (!reduceMotion) {
+                el.style.setProperty('--deal-delay', `${Math.min(index * 24, 360)}ms`);
+                el.addEventListener('animationend', () => el.classList.remove('is-dealing'), { once: true });
+            }
             el.dataset.index = String(index);
             el.dataset.matchId = card.matchId;
             el.dataset.type = card.type;

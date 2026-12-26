@@ -120,6 +120,12 @@ body.is-stage-fullscreen #stageMain {
     letter-spacing: 0.05em;
     text-transform: uppercase;
     pointer-events: none;
+    animation: peek-drop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes peek-drop {
+    0% { opacity: 0; transform: translate(-50%, -12px) scale(0.92); }
+    100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
 }
 
 /* --- 3D Card Flip Mechanics --- */
@@ -158,8 +164,23 @@ body.is-stage-fullscreen #stageMain {
 }
 
 .game-card:hover:not(.matched):not(.flipped) .card-inner {
-    transform: translateY(-2px);
+    transform: translateY(-3px);
     box-shadow: var(--shadow-md);
+}
+
+.game-card:active:not(.matched):not(.flipped) .card-inner {
+    transform: translateY(0) scale(0.97);
+    transition-duration: 0.08s;
+}
+
+.game-card.is-dealing {
+    opacity: 0;
+    animation: card-deal-in 0.36s cubic-bezier(0.22, 1, 0.36, 1) var(--deal-delay, 0ms) forwards;
+}
+
+@keyframes card-deal-in {
+    0% { opacity: 0; transform: translateY(14px) scale(0.9); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .game-card:focus-visible {
@@ -194,15 +215,17 @@ body.is-stage-fullscreen #stageMain {
 }
 
 @keyframes match-pop {
-    0% { transform: rotateY(180deg) scale(1); }
-    50% { transform: rotateY(180deg) scale(1.045); }
-    100% { transform: rotateY(180deg) scale(1); }
+    0% { transform: rotateY(180deg) scale(1); box-shadow: 0 0 0 2px var(--color-green), var(--shadow-sm); }
+    45% { transform: rotateY(180deg) scale(1.06); box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-green) 45%, transparent), var(--shadow-md); }
+    100% { transform: rotateY(180deg) scale(1); box-shadow: 0 0 0 2px var(--color-green), var(--shadow-sm); }
 }
 
 @keyframes mismatch-shake {
     0%, 100% { transform: rotateY(180deg) translateX(0); }
-    25% { transform: rotateY(180deg) translateX(-6px); }
-    75% { transform: rotateY(180deg) translateX(6px); }
+    20% { transform: rotateY(180deg) translateX(-7px); }
+    40% { transform: rotateY(180deg) translateX(7px); }
+    60% { transform: rotateY(180deg) translateX(-4px); }
+    80% { transform: rotateY(180deg) translateX(4px); }
 }
 
 .card-front,
@@ -367,6 +390,12 @@ body.is-stage-fullscreen #stageMain {
 
 .game-card.matched .card-match-badge {
     display: inline-flex;
+    animation: badge-pop 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes badge-pop {
+    0% { transform: scale(0); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
 }
 
 .card-match-badge.team-blue { background: var(--color-blue); color: var(--on-blue); }
@@ -438,6 +467,55 @@ body.is-stage-fullscreen #stageMain {
     outline-offset: 2px;
 }
 
+/* --- View Transitions (Mode Selection <-> Game Screen) --- */
+#mode-selection:not(.is-hidden) {
+    animation: view-enter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+#mode-selection:not(.is-hidden) .mode-card {
+    animation: card-deal-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+#mode-selection:not(.is-hidden) .mode-card:nth-child(2) {
+    animation-delay: 55ms;
+}
+
+#mode-selection:not(.is-hidden) .mode-card:nth-child(3) {
+    animation-delay: 110ms;
+}
+
+#mode-selection:not(.is-hidden) .mode-card:nth-child(4) {
+    animation-delay: 165ms;
+}
+
+#game-screen:not(.is-hidden) {
+    animation: view-enter 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.setup-editor-pane:not(.hidden),
+#team-config-panel:not(.is-hidden) {
+    animation: panel-reveal 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tab-content:not(.hidden) {
+    animation: tab-fade 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes panel-reveal {
+    0% { opacity: 0; transform: translateY(8px); }
+    100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes tab-fade {
+    0% { opacity: 0; transform: translateX(6px); }
+    100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes view-enter {
+    0% { opacity: 0; transform: translateY(10px) scale(0.985); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 /* --- Modal Backdrop & Setup Shell --- */
 .kk-modal-backdrop {
     position: fixed;
@@ -454,6 +532,21 @@ body.is-stage-fullscreen #stageMain {
 
 .kk-modal-backdrop.is-open {
     display: flex;
+    animation: backdrop-fade 0.18s ease-out both;
+}
+
+.kk-modal-backdrop.is-open > * {
+    animation: modal-pop 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes backdrop-fade {
+    0% { opacity: 0; }
+    100% { opacity: 1; }
+}
+
+@keyframes modal-pop {
+    0% { opacity: 0; transform: translateY(10px) scale(0.96); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .setup-shell {
@@ -546,6 +639,10 @@ body.is-stage-fullscreen #stageMain {
 
 .mode-pill-btn:hover {
     transform: translateY(-1px);
+}
+
+.mode-pill-btn:active {
+    transform: translateY(0) scale(0.96);
 }
 
 .mode-pill-btn.active {
@@ -647,6 +744,10 @@ body.is-stage-fullscreen #stageMain {
     color: var(--on-blue);
 }
 
+.preset-pill-btn:active {
+    transform: translateY(0) scale(0.96);
+}
+
 /* --- Tabs --- */
 .tab-btn {
     padding: 0.45rem 0.85rem;
@@ -691,6 +792,10 @@ body.is-stage-fullscreen #stageMain {
     transform: translateY(-1px);
 }
 
+.team-pill:active {
+    transform: translateY(0) scale(0.96);
+}
+
 .team-pill.is-active-turn {
     transform: translateY(-1px);
     border-color: var(--color-orange);
@@ -725,8 +830,12 @@ body.is-stage-fullscreen #stageMain {
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: rgb(var(--text-secondary-rgb));
-    transition: all 0.15s ease;
+    transition: transform 0.14s ease, background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease, box-shadow 0.2s ease;
     cursor: pointer;
+}
+
+.qc-pill-btn:active {
+    transform: scale(0.95);
 }
 
 .qc-pill-btn.is-active {
@@ -760,14 +869,46 @@ body.is-stage-fullscreen #stageMain {
     transform: scaleX(1);
 }
 
+.team-pill.is-active-turn .team-dot {
+    animation: turn-dot-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes turn-dot-pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.22); }
+}
+
+#streak-badge:not(.is-hidden) {
+    animation: streak-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes streak-pop {
+    0% { transform: scale(0.75); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
 /* --- Reduced Motion --- */
 @media (prefers-reduced-motion: reduce) {
+    #mode-selection:not(.is-hidden),
+    #mode-selection:not(.is-hidden) .mode-card,
+    #game-screen:not(.is-hidden),
+    .setup-editor-pane:not(.hidden),
+    #team-config-panel:not(.is-hidden),
+    .tab-content:not(.hidden),
     .card-inner,
+    .game-card.is-dealing,
     .game-card.matched .card-inner,
+    .game-card.matched .card-match-badge,
     .game-card.mismatch .card-inner,
+    .peek-banner,
+    .kk-modal-backdrop.is-open,
+    .kk-modal-backdrop.is-open > *,
+    .team-pill.is-active-turn .team-dot,
+    #streak-badge:not(.is-hidden),
     .mode-card,
     .team-pill {
         animation: none !important;
         transition-duration: 0.01ms !important;
+        opacity: 1 !important;
     }
 }
