@@ -1526,20 +1526,42 @@
                 return tiles;
             }
 
+            /** Pick balanced grid dimensions for Winding, Spiral, or Zig-Zag */
+            function pickGridDims(count, shape) {
+                if (count <= 1) return { cols: 1, rows: 1 };
+                const isPortrait = shape === 'zigzag';
+                const tileW = isPortrait ? 175 : 165;
+                const tileH = isPortrait ? 112 : 114;
+                const gap = 28;
+                const targetRatio = isPortrait ? 0.78 : 1.65;
+
+                let best = null;
+                for (let cols = 2; cols <= count; cols++) {
+                    const rows = Math.ceil(count / cols);
+                    if (isPortrait && cols > rows) continue;
+                    if (!isPortrait && cols < rows) continue;
+
+                    const empty = cols * rows - count;
+                    const w = cols * tileW + (cols - 1) * gap;
+                    const h = rows * tileH + (rows - 1) * gap;
+                    const ratio = w / h;
+                    const ratioPenalty = Math.abs(Math.log(ratio / targetRatio));
+                    const remainder = count % cols;
+                    const lonelyPenalty = shape !== 'spiral' && remainder === 1 ? 8 : 0;
+                    const score = empty * 2.0 + ratioPenalty * 9.5 + lonelyPenalty;
+
+                    if (!best || score < best.score) {
+                        best = { cols, rows, score };
+                    }
+                }
+                if (best) return { cols: best.cols, rows: best.rows };
+                const cols = Math.ceil(Math.sqrt(count));
+                return { cols, rows: Math.ceil(count / cols) };
+            }
+
             /** Compute (x, y) grid coordinates for Winding, Spiral, or Zig-Zag */
             function computeGridCoords(count, shape) {
-                let cols, rows;
-                if (shape === 'zigzag') {
-                    cols = count <= 16 ? 3 : 4;
-                    rows = Math.ceil(count / cols);
-                } else if (shape === 'spiral') {
-                    cols = Math.ceil(Math.sqrt(count * 1.35));
-                    rows = Math.ceil(count / cols);
-                } else {
-                    // winding (landscape S-curve)
-                    cols = count <= 14 ? 5 : count <= 20 ? 5 : count <= 24 ? 6 : 7;
-                    rows = Math.ceil(count / cols);
-                }
+                const { cols, rows } = pickGridDims(count, shape);
 
                 const coords = [];
                 if (shape === 'spiral') {
