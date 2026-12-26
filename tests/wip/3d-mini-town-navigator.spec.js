@@ -40,11 +40,12 @@ test.describe('3D Mini-Town Navigator (Sunnybrook Town 3D)', () => {
     // Pausing Motion freezes the town completely (bit-for-bit identical canvas).
     await page.click('#btn-motion');
     await expect(page.locator('#btn-motion')).toHaveAttribute('aria-pressed', 'false');
-    await page.waitForTimeout(300);
+    await expect(page.locator('#toast')).not.toHaveClass(/show/, { timeout: 5000 });
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const canvas = page.locator('#scene-wrap canvas');
-    const shotA = await canvas.screenshot();
+    const shotA = await canvas.screenshot({ animations: 'disabled' });
     await page.waitForTimeout(900);
-    const shotB = await canvas.screenshot();
+    const shotB = await canvas.screenshot({ animations: 'disabled' });
     expect(Buffer.compare(shotA, shotB)).toBe(0);
     // Resume live ambience!
     await page.click('#btn-motion');
