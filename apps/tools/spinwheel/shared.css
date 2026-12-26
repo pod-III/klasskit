@@ -64,13 +64,34 @@ select:focus-visible {
 }
 
 /* --- Hub Mode Cards --- */
+@keyframes ss-card-enter {
+  0% { opacity: 0; transform: translateY(14px) scale(0.96); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes ss-pop-in {
+  0% { transform: scale(0.92); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes ss-spin-slow {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
 .ss-tool-card {
   background: var(--surface-card);
   border: 3px solid var(--border-primary);
   border-radius: var(--ss-radius-lg);
   box-shadow: 5px 5px 0 var(--shadow-color);
   transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: ss-card-enter 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+.ss-tool-card:nth-child(2) { animation-delay: 50ms; }
+.ss-tool-card:nth-child(3) { animation-delay: 100ms; }
+.ss-tool-card:nth-child(4) { animation-delay: 150ms; }
+.ss-tool-card:nth-child(5) { animation-delay: 200ms; }
 
 .ss-tool-card:hover {
   transform: translate(-3px, -3px);
@@ -390,6 +411,11 @@ select:focus-visible {
   box-shadow: 3px 3px 0 var(--shadow-color);
 }
 
+.ss-seg-btn:active:not(:disabled) {
+  transform: translate(1px, 1px) scale(0.96);
+  box-shadow: 1px 1px 0 var(--shadow-color);
+}
+
 .ss-seg-btn.active {
   background: var(--color-blue);
   color: var(--on-blue);
@@ -429,9 +455,14 @@ select:focus-visible {
   color: var(--text-primary);
 }
 
+.ss-mode-pill:active {
+  transform: scale(0.95);
+}
+
 .ss-mode-pill.active {
   background: var(--color-blue);
   color: var(--on-blue);
+  animation: ss-pop-in 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* --- Card-Match / Reveal-Pic Style Mode Picker Overlay --- */
@@ -471,6 +502,15 @@ select:focus-visible {
   box-shadow: 5px 5px 0 var(--shadow-color);
   transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+
+.ss-mode-picker.active .ss-mode-card {
+  animation: ss-card-enter 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ss-mode-picker.active .ss-mode-card:nth-child(2) { animation-delay: 45ms; }
+.ss-mode-picker.active .ss-mode-card:nth-child(3) { animation-delay: 90ms; }
+.ss-mode-picker.active .ss-mode-card:nth-child(4) { animation-delay: 135ms; }
+.ss-mode-picker.active .ss-mode-card:nth-child(5) { animation-delay: 180ms; }
 
 .ss-mode-card:hover {
   transform: translate(-2px, -2px);
@@ -519,10 +559,15 @@ html.player-mode #ss-quick-dock {
   color: var(--text-primary);
 }
 
+.ss-qc-btn:active {
+  transform: scale(0.95);
+}
+
 .ss-qc-btn.active {
   background: var(--color-blue);
   color: var(--on-blue);
   box-shadow: 1px 1px 0 var(--shadow-color);
+  animation: ss-pop-in 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 body.ss-quick-mode #controls,
@@ -538,6 +583,7 @@ body.ss-quick-mode #right-toggle-btn {
 
 body.ss-quick-mode #ss-quick-dock {
   display: flex;
+  animation: ss-card-enter 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 body.ss-focus-mode #ss-qc-pill,
@@ -571,6 +617,7 @@ body.ss-focus-mode #right-toggle-btn {
 
 body.ss-focus-mode #focus-exit-btn {
   display: inline-flex;
+  animation: ss-pop-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* --- Student View (?player=1) Mode --- */
@@ -705,7 +752,11 @@ html.player-mode .wheels-grid.count-1 .wheel-wrapper {
   display: flex;
   flex-direction: column;
   align-items: center;
+  animation: ss-pop-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+.wheel-wrapper:nth-child(2) { animation-delay: 60ms; }
+.wheel-wrapper:nth-child(3) { animation-delay: 120ms; }
 
 .wheel-container {
   aspect-ratio: 1 / 1;
@@ -750,6 +801,11 @@ html.player-mode .wheels-grid.count-1 .wheel-wrapper {
   transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
 }
 
+.spinner-option:hover {
+  transform: translateY(-1px);
+  box-shadow: 3px 3px 0 var(--shadow-color);
+}
+
 .spinner-option.active {
   background: rgb(var(--color-blue-rgb) / 0.16);
   border-color: var(--color-blue);
@@ -765,7 +821,16 @@ html.player-mode .wheels-grid.count-1 .wheel-wrapper {
   border-radius: 1rem;
   box-shadow: 4px 4px 0 var(--shadow-color);
   transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.2s ease, opacity 0.25s ease, background-color 0.15s ease;
+  animation: ss-card-enter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+.elim-card:nth-child(2) { animation-delay: 25ms; }
+.elim-card:nth-child(3) { animation-delay: 50ms; }
+.elim-card:nth-child(4) { animation-delay: 75ms; }
+.elim-card:nth-child(5) { animation-delay: 100ms; }
+.elim-card:nth-child(6) { animation-delay: 125ms; }
+.elim-card:nth-child(7) { animation-delay: 150ms; }
+.elim-card:nth-child(8) { animation-delay: 175ms; }
 
 .elim-card:hover:not(.is-eliminated):not(.is-highlight) {
   transform: translateY(-3px);
@@ -834,6 +899,7 @@ html.player-mode .wheels-grid.count-1 .wheel-wrapper {
   z-index: 40;
   opacity: 0;
   transition: opacity 0.7s ease;
+  animation: ss-spin-slow 24s linear infinite;
 }
 
 /* --- Mystery Deck 3D Cards --- */
@@ -871,6 +937,21 @@ html.player-mode .wheels-grid.count-1 .wheel-wrapper {
   background: linear-gradient(135deg, var(--color-blue) 0%, var(--color-pink) 55%, var(--color-orange) 100%);
   color: var(--on-blue);
   z-index: 2;
+}
+
+.card-front::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.playing-card:hover:not(.flipped) .card-front::after {
+  transform: translateX(120%);
 }
 
 .card-front.pattern-stripes::before {
@@ -951,7 +1032,14 @@ html.player-mode .wheels-grid.count-1 .wheel-wrapper {
   aspect-ratio: 3 / 4;
   max-width: 155px;
   margin-inline: auto;
+  animation: ss-card-enter 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+.playing-card.is-grid:nth-child(2) { animation-delay: 30ms; }
+.playing-card.is-grid:nth-child(3) { animation-delay: 60ms; }
+.playing-card.is-grid:nth-child(4) { animation-delay: 90ms; }
+.playing-card.is-grid:nth-child(5) { animation-delay: 120ms; }
+.playing-card.is-grid:nth-child(6) { animation-delay: 150ms; }
 
 .playing-card.is-grid:hover:not(.flipped) {
   transform: translateY(-6px) scale(1.03);
@@ -988,6 +1076,7 @@ html.player-mode .wheels-grid.count-1 .wheel-wrapper {
 
 .stack-container:hover .stack-card:nth-child(1) { transform: translate(-2px, -6px) rotate(-2.5deg); }
 .stack-container:hover .stack-card:nth-child(2) { transform: translate(2px, -2px) rotate(0deg); }
+.stack-container:active .stack-card:nth-child(1) { transform: translate(0, 0) scale(0.96); }
 
 /* --- Modals (Winner, History, Reveal Stage, Quick Roster) --- */
 .ss-modal-overlay {
@@ -1034,6 +1123,10 @@ html.player-mode .wheels-grid.count-1 .wheel-wrapper {
 .ss-reveal-card {
   width: min(82vw, 310px);
   height: min(58vh, 410px);
+}
+
+.ss-modal-overlay.active .ss-reveal-card {
+  animation: ss-card-enter 0.36s cubic-bezier(0.175, 0.885, 0.32, 1.275) 40ms both;
 }
 
 /* --- Reduced Motion --- */
